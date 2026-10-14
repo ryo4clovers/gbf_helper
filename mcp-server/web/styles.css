@@ -550,3 +550,19 @@ footer { padding: 0 20px 30px; text-align: center; color: var(--ink-soft); font-
  .protagonist-ability-editor label { display: grid; gap: 4px; margin: 10px 0; min-width: 0; }
  .protagonist-ability-editor select { width: 100%; min-width: 0; max-width: 100%; }
  .protagonist-ability-editor p, .protagonist-ability-editor small { overflow-wrap: anywhere; }
+
+.protagonist-ability-summary { grid-column: 1 / -1; min-width: 0; padding: 12px; border-top: 1px solid var(--outline-soft); }
+.ability-summary-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.ability-summary-heading h3 { margin: 0; font-size: 1rem; }
+.ability-slot-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; }
+.ability-slot { min-width: 0; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 1px solid var(--outline-soft); border-radius: 12px; color: inherit; background: var(--surface-container); }
+.ability-slot:hover { background: var(--primary-container); }
+.ability-slot-art { position: relative; width: 48px; height: 48px; flex: 0 0 48px; display: grid; place-items: center; border-radius: 9px; overflow: hidden; background: var(--surface-high); }
+.ability-art-fallback { font-weight: 700; color: var(--primary); }
+.ability-slot-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.ability-slot-art.image-loaded .ability-art-fallback { visibility: hidden; }
+.ability-slot-name { font-size: .78rem; line-height: 1.4; overflow-wrap: anywhere; }
+.ability-slot small { font-size: .68rem; color: var(--secondary); }
+.protagonist-ability-dialog .picker-header { flex-shrink: 0; gap: 12px; align-items: center; }
+.protagonist-ability-dialog-body { min-height: 0; padding: 0 24px 24px; overflow-y: auto; }
+.protagonist-ability-dialog .protagonist-ability-editor { padding: 0; border: 0; }

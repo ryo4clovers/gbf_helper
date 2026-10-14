@@ -1,5 +1,5 @@
 import { weaponAwakeningStatBonus } from "/weapon-awakening-stats.js";
-import { createProtagonistAbilityEditor } from "/protagonist-ability-editor.js?v=1";
+import { createProtagonistAbilityEditor, createProtagonistAbilitySummary } from "/protagonist-ability-editor.js?v=2";
 import { validateAbilitySelection, reconcileAbilitySelection } from "/protagonist-abilities.js?v=1";
 import { BATTLE_SETUP_STORAGE_KEY, battleSetupStatIssues } from "/battle-state.js?v=10";
 import {
@@ -912,10 +912,24 @@ function renderJobEditor(config) {
   );
   choice.append(icon, details);
   card.append(choice);
-  card.append(createProtagonistAbilityEditor(config.protagonist, job?.abilities, (abilityIds) => {
-    config.protagonist.abilityIds = abilityIds;
-    writeDeckConfig(config);
-    renderJobEditor(config);
+  card.append(createProtagonistAbilitySummary(config.protagonist, job?.abilities, (slot, index) => {
+    const dialog = $("protagonist-ability-dialog");
+    dialog.onclose = () => {
+      const summary = document.querySelector(".protagonist-ability-summary");
+      const target = index === undefined ? summary?.querySelector(".ability-summary-heading button")
+        : summary?.querySelector('[data-ability-index="' + index + '"]');
+      target?.focus();
+    };
+    if (!dialog.open) dialog.showModal();
+    if (slot !== undefined) $("protagonist-ability-fields").querySelector('[data-ability-slot="' + slot + '"]')?.focus();
+  }));
+  $("protagonist-ability-fields").replaceChildren(createProtagonistAbilityEditor(config.protagonist, job?.abilities, (abilityIds, slot) => {
+    const current = readDeckConfig();
+    current.protagonist.abilityIds = abilityIds;
+    writeDeckConfig(current);
+    persistCurrentState("主人公アビリティをこの端末に自動保存しました");
+    renderJobEditor(current);
+    $("protagonist-ability-fields").querySelector('[data-ability-slot="' + slot + '"]')?.focus();
     void calculate();
   }));
   if (jobId) {

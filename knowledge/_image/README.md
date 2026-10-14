@@ -37,6 +37,6 @@ node scripts/localize-knowledge-images.mjs --collect --both-variants --source=ht
 
 固定CDNの既知の静的パスだけを直列で取得し、開始間隔最低1.5秒、タイムアウト15秒、各画像最大1MiBです。保存済み正常画像は再取得しません。リダイレクト・ゲームAPI・不正形式を拒否します。破損した既存ファイルは上書きせず、失敗は同一実行内で自動再試行しません。同時に複数の収集コマンドを起動しないでください。bufficonは手動配置用で、取得元の規則を確認するまで自動収集に対応しません。
 
-旧配置 `knowledge/_images/cdn/` と旧manifestは移行元として残します。別checkoutから移行する場合は `--apply --legacy-root=C:/path/to/old-checkout` を使います。旧manifestのURL・SHA-256を検証してコピーし、元画像を削除しません。
+このcheckoutの旧配置 knowledge/_images/ は移行完了後に削除しました。現在の対応表は knowledge/_image/manifest.json です。他の旧checkoutから移行する場合は --apply --legacy-root=C:/path/to/old-checkout を使えます。現在の対応表に従って画像とSHA-256を検証し、旧checkoutの画像を削除せずコピーします。
 
 Webは `/images/<分類>/<ファイル名>` で配信します。`GBF_IMAGE_DIR` にこのフォルダーの絶対パスを指定すると保存先を共有できます。旧 `GBF_THUMBNAIL_CACHE_DIR` と `/thumbnails/` は廃止しました。JPEG/PNGのみ、最大1MiB、ブラウザーキャッシュ1時間です。差し替え後はキャッシュを無視して再読み込みしてください。
