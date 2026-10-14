@@ -262,4 +262,4 @@ WebのimageUrlは /images/<分類>/<ファイル名> です。GBF_IMAGE_DIR に�
 
 収集はユーザー自身、またはユーザーが生成AIへ明示的に依頼した場合のみ行います。node scripts/localize-knowledge-images.mjs --apply はオフラインの参照変換・旧配置からのコピーです。--scan は対象確認、--verify はローカル画像・参照・SHA-256の厳密な任意検証です。画像がないcheckoutでも通常のcheck/buildは成功する必要があります。
 
-外部取得は明示した --collect だけで行い、--both-variants で通常版とlow版をそれぞれ対象にします。固定CDNの既知の静的画像だけを直列、開始間隔最低1.5秒で収集し、ゲームAPI・認証通信を使用しません。保存済み正常画像は再取得せず、破損画像は勝手に置換しません。出典URLは表示用画像と区別して残します。旧manifestと旧画像は移行元として保持します。詳細は [ローカル画像のREADME](knowledge/_image/README.md) を参照してください。
+外部取得は明示した --collect だけで行い、--both-variants で通常版とlow版をそれぞれ対象にします。固定CDNの既知の静的画像だけを直列、開始間隔最低1.5秒で収集し、ゲームAPI・認証通信を使用しません。保存済み正常画像は再取得せず、破損画像は勝手に置換しません。出典URLは表示用画像と区別して残します。このcheckoutの旧 _images/ は移行完了後に削除済みで、knowledge/_image/manifest.json を正本とします。他の旧checkoutからのオフライン移行機能は残しています。詳細は [ローカル画像のREADME](knowledge/_image/README.md) を参照してください。

@@ -15,6 +15,24 @@ function section(markdown: string, heading: string) {
 /** Existing sanitized knowledge only; no account/capture files or new numeric combat claims. */
 export function createJobAbilityConfigs(knowledgeBasePath: string, documents: { slug: string; jobId: string; classTier: string; markdown: string }[]): Map<string, JobAbilityConfig> {
   const data: CandidateData = JSON.parse(readFileSync(path.join(knowledgeBasePath, "abilities", "free-slot-candidates.json"), "utf8"));
+  // Resolve icons from existing Markdown evidence; ambiguous names keep the text fallback.
+  const iconsByName = new Map<string, Set<string>>();
+  const ownIcons = new Map<string, Map<string, Set<string>>>();
+  for (const doc of documents) {
+    const icons = new Map<string, Set<string>>();
+    for (const match of doc.markdown.matchAll(/!\[([^\]]+)\]\(\.\.\/_image\/ability\/([A-Za-z0-9_-]+\.png)\)/g)) {
+      const name = normalizeName(match[1]);
+      const url = "/images/ability/" + match[2];
+      for (const map of [icons, iconsByName]) {
+        const values = map.get(name) ?? new Set<string>(); values.add(url); map.set(name, values);
+      }
+    }
+    ownIcons.set(doc.slug, icons);
+  }
+  const iconFor = (doc: { slug: string }, name: string) => {
+    const values = ownIcons.get(doc.slug)?.get(normalizeName(name)) ?? iconsByName.get(normalizeName(name));
+    return values?.size === 1 ? [...values][0] : undefined;
+  };
   const configs = new Map<string, JobAbilityConfig>();
   const exIds = [...new Set(Object.values(data.jobs).flatMap(j => j.ex_ability_ids))];
   for (const doc of documents) {
@@ -22,6 +40,7 @@ export function createJobAbilityConfigs(knowledgeBasePath: string, documents: { 
     const headers = [...section(doc.markdown, "アビリティ構成").matchAll(/^### アビリティ(\d+):\s*(.+)$/gm)];
     const fixed = headers.filter(m => Number(m[1]) <= fixedCount).map(m => ({
       id: `${doc.slug}:fixed:${m[1]}`, name: cleanName(m[2]),
+      imageUrl: iconFor(doc, cleanName(m[2])),
       minimumJobLevel: Number(m[2].match(/Lv(\d+)で習得/)?.[1] ?? 1),
       battleStatus: doc.jobId === "100501" && m[1] === "1" ? "Lv50で状態のみ対応・数値効果未計算" : "戦闘効果未実装",
     }));
@@ -39,7 +58,7 @@ export function createJobAbilityConfigs(knowledgeBasePath: string, documents: { 
       .flatMap(([category, ids]) => ids.map(id => {
         const a = data.abilities[id];
         if (!a) throw new Error(`unknown candidate: ${id}`);
-        const row: JobAbility = { id, name: a.name, description: a.comment, category,
+        const row: JobAbility = { id, name: a.name, imageUrl: iconFor(doc, a.name), description: a.comment, category,
           battleStatus: doc.jobId === "100501" && ["202071", "200721", "203961"].includes(id)
             ? "Lv50で状態・発動のみ対応・数値効果未計算" : "戦闘効果未実装" };
         // Own explicit unlock levels only. Inherited source-job training is not represented in deck settings.
