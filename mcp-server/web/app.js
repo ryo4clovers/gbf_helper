@@ -20,7 +20,7 @@ import {
   serializeCalculatorFormation,
   serializeCalculatorProfiles,
   upsertCalculatorProfile,
-} from "/calculator-state-storage.js?v=12";
+} from "/calculator-state-storage.js?v=13";
 import { DEFAULT_CALCULATOR_DECK } from "/calculator-default-deck.js?v=1";
 import { createWeaponAwakeningControls, weaponAwakeningSummary } from "/weapon-awakening-controls.js?v=3";
 import {
@@ -56,7 +56,7 @@ import {
   calculateMemorialItemModifiers,
   defaultMemorialItemSettings,
   describeMemorialItemEffect,
-} from "/memorial-item-config.js";
+} from "/memorial-item-config.js?v=2";
 import {
   CREW_SUPPORT_DEFINITIONS,
   calculateCrewSupportEffects,
@@ -1429,7 +1429,7 @@ function applyCharacterStats(response) {
     const label = document.querySelector(`[data-character-battle-hp-slot="${entry.slot}"]`);
     if (!label) continue;
     const hp = entry.result;
-    label.textContent = hp ? `戦闘最大HP（暫定）: ${numberFormat.format(hp.hp)}\n表示HP ${hp.baseHp} / 武器HP ${hp.weaponSkillHpPercent}%${hp.hpOverskillPercent === undefined ? "" : `（400%上限・オーバースキル ${hp.hpOverskillPercent}%）`}${hp.weaponHpReductionPercent ? ` / 武器HP減少 ${hp.effectiveWeaponHpReductionPercent}%（別乗算・要検証）` : ""} / 加護HP ${hp.summonAuraPercent}%${hp.summonHpReductionPercent ? `（減少 ${hp.summonHpReductionPercent}%を含む・要検証）` : ""} / 久遠 ${entry.perpetuityRingPercent}% / 御朱印帳 ${entry.divineStampBookPercent}% / 固定加算 ${hp.summonAuraFlatHp ?? 0}` : "戦闘最大HP: 表示HPを設定してください";
+    label.textContent = hp ? `戦闘最大HP（暫定）: ${numberFormat.format(hp.hp)}\n表示HP ${hp.baseHp} / 武器HP ${hp.weaponSkillHpPercent}%${hp.hpOverskillPercent === undefined ? "" : `（400%上限・オーバースキル ${hp.hpOverskillPercent}%）`}${hp.weaponHpReductionPercent ? ` / 武器HP減少 ${hp.effectiveWeaponHpReductionPercent}%（別乗算・要検証）` : ""} / 加護HP ${hp.summonAuraPercent}%${hp.summonHpReductionPercent ? `（減少 ${hp.summonHpReductionPercent}%を含む・要検証）` : ""} / 久遠 ${entry.perpetuityRingPercent}% / 御朱印帳 ${entry.divineStampBookPercent}%${entry.ringOfDeathHpPercent ? ` / リング・オブ・デス ${entry.ringOfDeathHpPercent}%（暫定）` : ""} / 固定加算 ${hp.summonAuraFlatHp ?? 0}` : "戦闘最大HP: 表示HPを設定してください";
   }
 }
 
@@ -2450,6 +2450,11 @@ function readMemorialItemSettings() {
   return {
     includeExtinctionCrestInLocalResults: $("include-extinction-crest-local")?.checked ?? true,
     items: Object.fromEntries(MEMORIAL_ITEM_DEFINITIONS.map((definition) => {
+      if (definition.kind === "ring-of-death") {
+        const hpEnabled = $("memorial-hp-2003")?.checked ?? false;
+        const damageEnabled = $("memorial-damage-2003")?.checked ?? false;
+        return [definition.id, { enabled: hpEnabled || damageEnabled, hpEnabled, damageEnabled }];
+      }
       const enabled = $(`memorial-enabled-${definition.id}`)?.checked ?? true;
       const levelField = $(`memorial-level-${definition.id}`);
       const amountField = $(`memorial-amount-${definition.id}`);
@@ -2502,6 +2507,18 @@ function renderMemorialItemEditor(savedSettings) {
       nameLabel.append(checkbox, name);
       const controls = document.createElement("div");
       controls.className = "memorial-controls";
+      if (definition.kind === "ring-of-death") {
+        row.classList.add("ring-of-death-row");
+        checkbox.hidden = true;
+        checkbox.disabled = true;
+        for (const [key, label, checked] of [["hp", "闇キャラHP+30%", state.hpEnabled === true], ["damage", "対光与ダメージ+10%（暫定）", state.damageEnabled === true]]) {
+          const control = document.createElement("label");
+          control.className = "ring-effect-toggle";
+          const input = document.createElement("input"); input.type = "checkbox";
+          input.id = `memorial-${key}-2003`; input.checked = checked;
+          control.append(input, document.createTextNode(label)); controls.append(control);
+        }
+      }
       if (definition.defaultLevel !== undefined) {
         const levelLabel = document.createElement("label");
         levelLabel.className = "number-field";
@@ -2835,7 +2852,8 @@ function renderLocalResult(result) {
     if ((hp.summonAuraFlatHp ?? 0) > 0) {
       notes.push(`召喚石固定HP +${formatDamage(hp.summonAuraFlatHp)}`);
     }
-    if (hp.weaponSkillHpPercent === 0 && hp.summonAuraPercent === 0 && !hp.weaponHpReductionPercent && (hp.summonAuraFlatHp ?? 0) === 0) {
+    if (hp.otherHpPercent) notes.push(`リング・オブ・デス +${numberFormat.format(hp.otherHpPercent)}%（暫定）`);
+    if (hp.weaponSkillHpPercent === 0 && hp.summonAuraPercent === 0 && !hp.weaponHpReductionPercent && !hp.otherHpPercent && (hp.summonAuraFlatHp ?? 0) === 0) {
       notes.push("補正なし");
     }
     if (hp.issues.includes("fractional-rounding-unresolved")) notes.push("端数処理は暫定");
@@ -2974,6 +2992,7 @@ function render(response, predictions) {
   }
 
   const notices = [
+    ...(response.warnings ?? []),
     ...result.issues.map((issue) => issueNames[issue] || issue),
     ...response.deckResolutionIssues.map((issue) => `${issue.path}: ${issue.message}`),
   ];

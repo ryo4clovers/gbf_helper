@@ -53,6 +53,9 @@ export function createJobAbilityConfigs(knowledgeBasePath: string, documents: { 
       if (!peerEntry) throw new Error(`${doc.slug}: missing series candidate evidence`);
       entry = { ...peerEntry, ex_ability_ids: exIds.filter(id => !fixed.some(a => normalizeName(a.name) === normalizeName(data.abilities[id].name))), base_ability_ids: [] };
     }
+    // Completion-only registration: do not invent inherited or unobserved choices.
+    const completionOnly = doc.jobId === "170501" && !entry;
+    if (completionOnly) entry = { slot_caps: { ex: 0, base: 0, zenith_limit: 0 }, ex_ability_ids: [], limit_ability_ids: [], base_ability_ids: [] };
     if (!entry) throw new Error(`${doc.slug}: candidate coverage is incomplete`);
     const candidateRows: JobAbility[] = ([['ex', entry.ex_ability_ids], ['limit', entry.limit_ability_ids], ['base', entry.base_ability_ids]] as const)
       .flatMap(([category, ids]) => ids.map(id => {
@@ -75,9 +78,9 @@ export function createJobAbilityConfigs(knowledgeBasePath: string, documents: { 
       fixed, freeSlots: (doc.classTier === "ClassI" ? 3 : 4) - fixedCount,
       caps: { ex: entry.slot_caps.ex, limit: entry.slot_caps.zenith_limit, base: entry.slot_caps.base },
       ...(doc.classTier === "オリジン" ? { limitCapIncreaseLevel: doc.jobId === "130501" ? 40 : 30 } : {}),
-      candidates: candidateRows, coverage: derived ? "同系列リミット候補・共通EXプールから導出（候補一覧未観測）" : "既存候補一覧を収録（習得済みアカウントの観測範囲）",
-      verificationStatus: "下書き", observedOn: "2026-09-07",
-      evidence: "knowledge/abilities/free-slot-candidates.json / knowledge/mechanics/abilities.md / 各ジョブMarkdown。ClassI自由1枠は要再検証。習得・源ジョブLv/極致・武器等の追加条件は別途確認。Origin枠上限増加Lv: clover公開調査2026-10-05 https://gbf.wiki/Fighter_Origin#Level_Bonuses / https://gbf.wiki/Lancer_Origin#Level_Bonuses / https://gbf.wiki/Wizard_Origin#Level_Bonuses（実機未再検証）。",
+      candidates: candidateRows, coverage: completionOnly ? "コンプ用最小登録。自由アビ候補・戦闘効果未実装（選択不可）" : derived ? "同系列リミット候補・共通EXプールから導出（候補一覧未観測）" : "既存候補一覧を収録（習得済みアカウントの観測範囲）",
+      verificationStatus: "下書き", observedOn: completionOnly ? "2026-10-20" : "2026-09-07",
+      evidence: completionOnly ? "knowledge/jobs/origin1-ranger-origin.md。ユーザー提供のジョブ概要・Lv詳細から固定アビ名とLv30の枠上限増加だけ確認。自由候補・戦闘効果は未実装。" : "knowledge/abilities/free-slot-candidates.json / knowledge/mechanics/abilities.md / 各ジョブMarkdown。ClassI自由1枠は要再検証。習得・源ジョブLv/極致・武器等の追加条件は別途確認。Origin枠上限増加Lv: clover公開調査2026-10-05 https://gbf.wiki/Fighter_Origin#Level_Bonuses / https://gbf.wiki/Lancer_Origin#Level_Bonuses / https://gbf.wiki/Wizard_Origin#Level_Bonuses（実機未再検証）。",
     });
   }
   return configs;

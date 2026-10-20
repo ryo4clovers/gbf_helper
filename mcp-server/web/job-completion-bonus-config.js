@@ -1,5 +1,5 @@
 const effect = (key, label, amount, condition) => ({ key, label, amount, unit: "%", condition });
-const bonus = (name, description, effects) => ({ name, description, effects });
+const bonus = (name, description, effects, defaultEnabled = true) => ({ name, description, effects, defaultEnabled });
 
 const NON_CLASS_V = "non-class-v";
 
@@ -8,6 +8,7 @@ const NON_CLASS_V = "non-class-v";
  * job is checked in game; names are joined to the server-provided job catalog.
  */
 export const JOB_COMPLETION_BONUS_DEFINITIONS = [
+  bonus("レンジャー・オリジン", "Lv50コンプ：アビリティダメージ+2%、弱体成功率+1%", [effect("abilityDamage", "アビリティダメージ", 2), effect("debuffSuccess", "弱体成功率", 1)], false),
   bonus("ファイター・オリジン", "攻撃力+3%、HP+2%", [effect("attack", "攻撃力", 3), effect("hp", "HP", 2)]),
   bonus("ウィザード・オリジン", "攻撃力+2%、アビリティダメージ+3%", [effect("attack", "攻撃力", 2), effect("abilityDamage", "アビリティダメージ", 3)]),
   bonus("ランサー・オリジン", "DA率+3%、TA率+2%", [effect("da", "DA率", 3), effect("ta", "TA率", 2)]),
@@ -103,7 +104,7 @@ const weaponConditionByCode = {
 };
 
 export function defaultCompletedJobIds(jobCatalog) {
-  const definitionNames = new Set(JOB_COMPLETION_BONUS_DEFINITIONS.map((entry) => entry.name));
+  const definitionNames = new Set(JOB_COMPLETION_BONUS_DEFINITIONS.filter(entry => entry.defaultEnabled).map((entry) => entry.name));
   return jobCatalog.filter((job) => definitionNames.has(job.name)).map((job) => job.jobId);
 }
 

@@ -30,10 +30,11 @@ function roundPercentage(value: number): number {
 }
 
 /** Applies resolved weapon HP skills, then de-duplicated passive summon HP auras. */
-export function calculateProtagonistHp(deck: DeckSnapshot): ProtagonistHpResult | undefined {
+export function calculateProtagonistHp(deck: DeckSnapshot, ringOfDeathHpEnabled = false): ProtagonistHpResult | undefined {
   return calculateCombatHp({
     baseHp: deck.protagonist.hp, elementCode: deck.protagonist.elementCode,
     effects: deck.effectiveWeaponSkillEffects,
+    otherHpPercent: ringOfDeathHpEnabled && deck.protagonist.elementCode === "6" ? 30 : 0,
     auras: deck.effectiveCharacterHpAuras, flatAuras: deck.effectiveCharacterHpFlatAuras,
   });
 }

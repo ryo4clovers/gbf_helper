@@ -397,6 +397,7 @@ export interface DamageModifier {
 }
 
 export interface AccountBonusSnapshot {
+  ringOfDeath?: { hpEnabled: boolean; damageEnabled: boolean };
   divineStampBookEnabled?: boolean;
   schemaVersion: 1;
   modifiers: DamageModifier[];
@@ -632,7 +633,7 @@ export interface CalculatorDeckProtagonistConfig {
   hpOverride?: number;
   memorialItems?: {
     includeExtinctionCrestInLocalResults: boolean;
-    items: Record<string, { enabled: boolean; level?: number; amountPercent?: number }>;
+    items: Record<string, { enabled: boolean; level?: number; amountPercent?: number; hpEnabled?: boolean; damageEnabled?: boolean }>;
   };
   crewSupport?: {
     airshipEnabled: boolean;

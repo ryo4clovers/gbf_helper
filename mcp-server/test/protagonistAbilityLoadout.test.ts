@@ -76,8 +76,8 @@ test("integrated Web and batch generation retain equipped automatic Fang referen
   assert.equal(automatic.preAttenuationDamage?.kind, "pre-attenuation-reference");
 });
 
-test("all 80 jobs expose class-correct fixed/free slots and only catalog candidates", () => {
-  assert.equal(jobs.length, 80);
+test("all 81 jobs expose class-correct fixed/free slots and only catalog candidates", () => {
+  assert.equal(jobs.length, 81);
   const counts: Record<string, [number, number]> = { ClassI: [2, 1], ClassII: [3, 1], ClassIII: [3, 1], ClassIV: [1, 3], ClassV: [1, 3], エクストラ: [3, 1], エクストラII: [1, 3], オリジン: [1, 3] };
   for (const j of jobs) {
     const c = j.abilities!;

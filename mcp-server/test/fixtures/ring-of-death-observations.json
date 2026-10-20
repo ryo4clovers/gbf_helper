@@ -1,0 +1,25 @@
+{
+  "source": "ユーザー提供の2026-10-20編成ON/OFF・戦闘開始記録から必要なゲーム数値のみ抽出",
+  "scope": "闇ファイター・オリジン単独、同じ装備・光オールド木人。段階・味方・追撃・減衰境界は未検証",
+  "baseHp": 13741,
+  "offHp": 19238,
+  "onHp": 23360,
+  "offStartHp": 11543,
+  "onStartHp": 14016,
+  "candidateOtherHpPercent": 40,
+  "startHpDamagePercent": 40,
+  "offAdvantageEstimate": 804360,
+  "onAdvantageEstimate": 876371,
+  "neutralEstimate": 751792,
+  "symbolumAmicitiaeAmountPercent": 3.7,
+  "symbolumScope": "このユーザーの2026-10-20提供分および今後の提供データの条件。過去実測・全ユーザーの既定値へ遡及しない",
+  "candidateDragonAmplificationPercent": 5,
+  "candidateNormalOnlyCompletionPercent": 3,
+  "candidateExistingNormalAmplificationPercent": 11.7,
+  "normalBeforeCharge": {
+    "off": { "count": 7, "minimum": 802562, "maximum": 803710 },
+    "on": { "count": 14, "minimum": 874227, "maximum": 876216 }
+  },
+  "firstCharge": { "off": 2957855, "on": 3231116 },
+  "interpretation": "HP補正枠と与ダメージ加算候補への限定照合。実測乱数の一致・全計算式の検証済み化を意味しない"
+}

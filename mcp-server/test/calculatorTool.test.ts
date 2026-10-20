@@ -113,7 +113,8 @@ test("lists and calls the normal attack calculator as a read-only MCP tool", asy
     const jobResponse = JSON.parse(jobText?.type === "text" ? jobText.text : "{}") as {
       jobs?: Array<{ jobId?: string }>;
     };
-    assert.equal(jobResponse.jobs?.length, 80);
+    assert.equal(jobResponse.jobs?.length, 81);
+    assert.ok(jobResponse.jobs?.some((job) => job.jobId === "170501"));
     assert.ok(jobResponse.jobs?.some((job) => job.jobId === "100501"));
 
     const fallbackResult = await client.callTool({

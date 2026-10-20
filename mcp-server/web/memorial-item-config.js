@@ -1,4 +1,6 @@
+import { resolveRingOfDeathSettings } from "./ring-of-death.js";
 export const MEMORIAL_ITEM_DEFINITIONS = [
+  { id: "2003", name: "リング・オブ・デス", group: "運命の契環", kind: "ring-of-death", effect: "闇キャラHP+30%／対光与ダメージ+10%（効果別設定・暫定）" },
   { id: "1001", name: "祝融の玲瓏佩", group: "四聖の玲瓏佩・龍心", kind: "four-saints", effect: "火属性キャラをLvに応じて強化", elementCode: "1", targetElementCode: "4", defaultLevel: 10, maxLevel: 10 },
   { id: "1002", name: "玄冥の玲瓏佩", group: "四聖の玲瓏佩・龍心", kind: "four-saints", effect: "水属性キャラをLvに応じて強化", elementCode: "2", targetElementCode: "1", defaultLevel: 10, maxLevel: 10 },
   { id: "1003", name: "蓐収の玲瓏佩", group: "四聖の玲瓏佩・龍心", kind: "four-saints", effect: "土属性キャラをLvに応じて強化", elementCode: "3", targetElementCode: "2", defaultLevel: 10, maxLevel: 10 },
@@ -24,7 +26,8 @@ export function defaultMemorialItemSettings() {
   return {
     includeExtinctionCrestInLocalResults: true,
     items: Object.fromEntries(MEMORIAL_ITEM_DEFINITIONS.map((item) => [item.id, {
-      enabled: true,
+      enabled: item.kind !== "ring-of-death",
+      ...(item.kind === "ring-of-death" ? { hpEnabled: false, damageEnabled: false } : {}),
       ...(item.defaultLevel === undefined ? {} : { level: item.defaultLevel }),
       ...(item.defaultAmountPercent === undefined ? {} : { amountPercent: item.defaultAmountPercent }),
     }])),
@@ -90,6 +93,8 @@ export function calculateMemorialItemModifiers(settings, protagonistElementCode,
     abilityDamageCapPercent: 0,
     defensePercent: 0,
     incomingElementalDamageReductionPercents: [],
+    ringOfDeathHpEnabled: resolveRingOfDeathSettings(settings).hpEnabled,
+    ringOfDeathDamageEnabled: resolveRingOfDeathSettings(settings).damageEnabled,
   };
   for (const definition of MEMORIAL_ITEM_DEFINITIONS) {
     const state = activeSetting(settings, definition);

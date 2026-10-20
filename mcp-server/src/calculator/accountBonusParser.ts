@@ -1,3 +1,4 @@
+import { ringOfDeathDamageModifiers, RING_OF_DEATH_WARNING } from "../../web/ring-of-death.js";
 import { z } from "zod";
 import type { AccountBonusSnapshot, DamageModifier, DamageModifierStage } from "./types.js";
 
@@ -131,9 +132,20 @@ export function parseAccountBonusResponse(input: unknown): AccountBonusSnapshot 
   const modifiers: DamageModifier[] = [];
   const issues: string[] = [];
   let divineStampBookEnabled = false;
+  let ringOfDeath: AccountBonusSnapshot["ringOfDeath"];
 
   for (const category of categories) {
     for (const item of category.item) {
+      if (String(item.item_id) === "2003") {
+        const actions = Array.isArray(item.action_list) ? item.action_list.map(asRecord).filter(Boolean) : [];
+        ringOfDeath = {
+          hpEnabled: actions.some(a => String(a?.action_id) === "200301" && isAcquired(a?.set_flg)),
+          damageEnabled: actions.some(a => String(a?.action_id) === "200302" && isAcquired(a?.set_flg)),
+        };
+        modifiers.push(...ringOfDeathDamageModifiers(ringOfDeath.damageEnabled));
+        if (ringOfDeath.hpEnabled || ringOfDeath.damageEnabled) issues.push(RING_OF_DEATH_WARNING);
+        continue; // Item/category flags are not the independent per-action switches.
+      }
       if (!isAcquired(item.set_flg)) continue;
       const itemId = String(item.item_id);
       if (itemId === "9016") divineStampBookEnabled = true;
@@ -163,6 +175,6 @@ export function parseAccountBonusResponse(input: unknown): AccountBonusSnapshot 
     }
   }
 
-  if (modifiers.length === 0) issues.push("No supported acquired damage modifiers were found.");
-  return { schemaVersion: 1, modifiers, issues, divineStampBookEnabled };
+  if (modifiers.length === 0 && !ringOfDeath?.hpEnabled) issues.push("No supported acquired damage modifiers were found.");
+  return { schemaVersion: 1, modifiers, issues, divineStampBookEnabled, ...(ringOfDeath ? { ringOfDeath } : {}) };
 }

@@ -26,6 +26,6 @@ export function calculateIlsaDamage(calculation: NormalAttackCalculationRequest,
       kind === "ability" ? "不散花別の4ラインは実測候補。2個60%・1個40%区間と丸めは追加検証が必要"
         : "奥義は4.5倍・固定加算2000・標準減衰表の下書き。キャラ覚醒と登録済みの武器覚醒補正を反映。その他の奥義専用武器スキルは未接続",
       "上限貫通と上限増加分の切り上げを適用。1アビの確定クリティカルは有利属性に適用",
-      ...result.issues.filter((issue) => /HP依存|未接続/.test(issue)),
+      ...result.issues.filter((issue) => /HP依存|未接続|リング・オブ・デス/.test(issue)),
     ] };
 }

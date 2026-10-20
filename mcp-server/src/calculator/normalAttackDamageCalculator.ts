@@ -434,7 +434,9 @@ export function calculateNormalAttackDamage(
   ];
   const abilityPostAttenuationPercent = [
     ...(input.accountBonuses?.modifiers ?? []).filter(
-      (modifier) => modifier.stage === "damage-dealt" || modifier.stage === "target-element-damage",
+      (modifier) => (modifier.stage === "damage-dealt" || modifier.stage === "target-element-damage")
+        && (!modifier.elementCode || modifier.elementCode === input.deck.protagonist.elementCode)
+        && (!modifier.targetElementCode || modifier.targetElementCode === target?.elementCode),
     ).map((modifier) => modifier.amountPercent),
     otherWeaponSkills.damageDealt.effectivePercent,
     summonDamageEffects.amplificationPercent,
@@ -505,7 +507,7 @@ export function calculateNormalAttackDamage(
     ...(options.compareDestructionPursuitRounding && destructionPursuitDamage ? {
       destructionPursuitRoundingCandidates: calculateDestructionPursuitRoundingCandidates(input, attackPower, hpDependentAttack, destructionPursuitDamage),
     } : {}),
-    protagonistHp: character ? undefined : calculateProtagonistHp(input.deck),
+    protagonistHp: character ? undefined : calculateProtagonistHp(input.deck, input.accountBonuses?.ringOfDeath?.hpEnabled),
     multiattackRates: character ? undefined : calculateProtagonistMultiattackRates(input.deck),
     otherWeaponSkills,
     abilityDamage,

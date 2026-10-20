@@ -8,7 +8,7 @@ import { createJobAbilityConfigs } from "../src/calculator/jobAbilityCatalog.ts"
 
 test("job loadout icons come from local Markdown assets and preserve inherited Origin abilities", () => {
   const jobs = createSelectableJobCatalog().jobs;
-  assert.equal(jobs.length, 80);
+  assert.equal(jobs.length, 81);
   const fighter = jobs.find(j => j.jobId === "100501")!.abilities!;
   assert.equal(fighter.fixed[0].imageUrl, "/images/ability/2711_3.png");
   assert.equal(fighter.candidates.find(a => a.id === "202071")?.imageUrl, "/images/ability/1978_1.png");

@@ -17,8 +17,8 @@ export function calculateBattleStartHp(maxHp: number | undefined, elementCode: s
 }
 
 /** Starting max HP; does not overwrite the party screen's displayed base HP. */
-export function calculateBattleHp(deck: DeckSnapshot, supportSummon?: ResolvedSupportSummon, divineStampBookEnabled = false) {
-  const protagonist = calculateProtagonistHp(deck);
+export function calculateBattleHp(deck: DeckSnapshot, supportSummon?: ResolvedSupportSummon, divineStampBookEnabled = false, ringOfDeathHpEnabled = false) {
+  const protagonist = calculateProtagonistHp(deck, ringOfDeathHpEnabled);
   return {
     protagonist,
     protagonistStart: calculateBattleStartHp(protagonist?.hp, deck.protagonist.elementCode, deck.effectiveWeaponSkillEffects),
@@ -26,15 +26,16 @@ export function calculateBattleHp(deck: DeckSnapshot, supportSummon?: ResolvedSu
       const perpetuityRingPercent = character.perpetuityRing ? 10 : 0;
       // Same explicitly supported general as the damage model. Never infer from name.
       const divineStampBookPercent = divineStampBookEnabled && character.masterId === "3040512000" ? 10 : 0;
+      const ringOfDeathHpPercent = ringOfDeathHpEnabled && character.elementCode === "6" ? 30 : 0;
       const result = calculateCombatHp({ baseHp: character.hp, elementCode: character.elementCode,
         effects: deck.effectiveWeaponSkillEffects,
         auras: resolveEffectiveCharacterHpAuras(deck.summons, character.elementCode, supportSummon),
         flatAuras: resolveEffectiveCharacterHpFlatAuras(deck.summons, character.elementCode, supportSummon),
-        otherHpPercent: perpetuityRingPercent + divineStampBookPercent,
+        otherHpPercent: perpetuityRingPercent + divineStampBookPercent + ringOfDeathHpPercent,
       });
       return { slot: character.slot, characterId: character.masterId, result,
         start: calculateBattleStartHp(result?.hp, character.elementCode, deck.effectiveWeaponSkillEffects),
-        perpetuityRingPercent, divineStampBookPercent };
+        perpetuityRingPercent, divineStampBookPercent, ...(ringOfDeathHpPercent ? { ringOfDeathHpPercent } : {}) };
     }),
   };
 }

@@ -47,6 +47,8 @@ const memorialItemSettingsSchema = z
     includeExtinctionCrestInLocalResults: z.boolean(),
     items: z.record(z.string().regex(/^\d+$/), z.object({
       enabled: z.boolean(),
+      hpEnabled: z.boolean().optional(),
+      damageEnabled: z.boolean().optional(),
       level: nonNegativeNumberSchema.optional(),
       amountPercent: nonNegativeNumberSchema.optional(),
     }).strict()),

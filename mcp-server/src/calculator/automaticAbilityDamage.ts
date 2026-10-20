@@ -1,3 +1,4 @@
+import { ringOfDeathDamagePercent, RING_OF_DEATH_WARNING } from "../../web/ring-of-death.js";
 import { calculateWeaponOverskills, applyDamageCapPenetration } from "./weaponOverskills.js";
 import { calculateWeaponSkillCriticalProfile } from "./criticalBodyDamageCalculator.js";
 import { z } from "zod";
@@ -140,7 +141,8 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
     completionCap: character || charge ? 0 : resolution.protagonistAbilityCompletion.capPercent };
   const capPercent = Object.values(capContributions).reduce((sum, value) => sum + value, 0);
   const advantageous = profile.element === "destruction" || elementalSuperiorityPercent(actor.deck.protagonist.elementCode, target.elementCode) > 0;
-  const amplificationPercent = (calculation.modifiers.damageDealtPercent ?? 0) + (advantageous ? calculation.modifiers.targetElementDamagePercent ?? 0 : 0)
+  const ringDamagePercent = ringOfDeathDamagePercent(original.accountBonuses?.modifiers, actor.deck.protagonist.elementCode, target.elementCode);
+  const amplificationPercent = ringDamagePercent + (calculation.modifiers.damageDealtPercent ?? 0) + (advantageous ? calculation.modifiers.targetElementDamagePercent ?? 0 : 0)
     + (charge ? 0 : weaponCap("special-ability-damage-dealt-up", 10)) + weapons.damageDealt.effectivePercent + summons.amplificationPercent + artifact.fullHpAmplificationPercent
     + (advantageous ? frames.elementalSuperiority.effectivePercent : 0) + level * 2;
   const supplementalDamage = weapons.supplementalDamage.effectiveAmount + (charge ? weapons.chargeSupplementalDamage.effectiveAmount : weapons.abilitySupplementalDamage.effectiveAmount)
@@ -195,6 +197,7 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
       fang ? "オリジンファイターLv50のアビ倍率補正0%・全上限25%を接続（二次情報）。他Lvは要検証" : "主人公のジョブLv補正40%/20%・LB・選択済みジョブのコンプリート補正は主人公だけに自動加算（二次情報）",
       ...(!character && !resolution.protagonistAbilityCompletion.specified
         ? ["completedJobIds未入力のためアビリティのコンプリート補正は未反映（全取得を仮定しない）"] : []),
+      ...(ringDamagePercent ? [RING_OF_DEATH_WARNING] : []),
       ...(abilityId === "mythical-arms" ? [profile.multiplierStatus] : []),
       ...(weapons.supplementalDamage.effectiveAmount > 0 ? ["武器の敵最大HP依存与ダメージは加算上限値で計算（低HP敵は未検証）"] : []),
       ...(summons.enemyHpCapUnresolved || mastery.enemyHpCapUnresolved ? ["敵最大HP未入力のためHP依存の固定与ダメージは上限値で計算"] : []),

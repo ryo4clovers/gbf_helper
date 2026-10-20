@@ -1,3 +1,4 @@
+import { resolveRingOfDeathSettings, RING_OF_DEATH_WARNING } from "../../web/ring-of-death.js";
 import { z } from "zod";
 import { calculateWeaponChargeDamage } from "./weaponChargeAttack.js";
 import { battleActionStateSchema, generateBattleActions } from "./battleActionGenerator.js";
@@ -56,6 +57,8 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     "下書き：自動アビリティは実測未一致の候補値。武器技巧100%以上・イルザ1アビは適用。総ダメージも参考値です。",
     "手動アビリティは浴衣イルザとLv50オリファイの対応アビ、奥義は対応メイン武器と浴衣イルザ。オリファイ置換奥義のダメージ、チェインバースト・召喚・交代・劇毒・被ターゲット効果は未対応です。",
   ]);
+  const ring = resolveRingOfDeathSettings(parseCalculatorDeckConfig(request.calculation.deckConfig).protagonist.memorialItems, request.calculation.modifiers);
+  if (ring.hpEnabled || ring.damageEnabled) warnings.add(RING_OF_DEATH_WARNING);
   const resolution = resolveCalculatorDeckConfig(request.calculation.deckConfig);
   const deck = resolution.deck;
   const ilsaCharacter = deck.characters.find((entry) => entry.position === "front" && entry.masterId === ILSA_ID);

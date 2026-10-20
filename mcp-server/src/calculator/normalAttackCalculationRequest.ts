@@ -1,3 +1,4 @@
+import { resolveRingOfDeathSettings, ringOfDeathDamageModifiers, RING_OF_DEATH_WARNING } from "../../web/ring-of-death.js";
 import { z } from "zod";
 import { calculateBattleHp } from "./battleHpCalculator.js";
 import { resolveCalculatorDeckConfig } from "./calculatorDeckResolver.js";
@@ -69,6 +70,8 @@ export const normalAttackCalculationRequestSchema = z
     modifiers: z
       .object({
         divineStampBookEnabled: z.boolean().optional(),
+        ringOfDeathHpEnabled: z.boolean().optional(),
+        ringOfDeathDamageEnabled: z.boolean().optional(),
         allElementAttackPercent: optionalPercent,
         elementAttackPercent: optionalPercent,
         shipAttackPercent: optionalPercent,
@@ -181,7 +184,9 @@ export function resolveDamageCalculationRequest(input: unknown) {
   const protagonistElementCode = request.attacker
     ? resolution.deck.characters.find((character) => character.slot === request.attacker!.characterSlot)?.elementCode ?? "6"
     : resolution.deck.protagonist.elementCode;
+  const ringOfDeath = resolveRingOfDeathSettings(parseCalculatorDeckConfig(request.deckConfig).protagonist.memorialItems, request.modifiers);
   const accountModifiers: DamageModifier[] = [
+    ...ringOfDeathDamageModifiers(ringOfDeath.damageEnabled),
     ...modifier(
       "elemental-attack",
       request.modifiers.allElementAttackPercent,
@@ -220,9 +225,9 @@ export function resolveDamageCalculationRequest(input: unknown) {
     ),
   ];
   const accountBonuses: AccountBonusSnapshot | undefined =
-    accountModifiers.length === 0
+    accountModifiers.length === 0 && !ringOfDeath.hpEnabled
       ? undefined
-      : { schemaVersion: 1, modifiers: accountModifiers, issues: [] };
+      : { schemaVersion: 1, modifiers: accountModifiers, issues: ringOfDeath.hpEnabled || ringOfDeath.damageEnabled ? [RING_OF_DEATH_WARNING] : [], ringOfDeath };
 
   if (request.modifiers.jobNormalAttackDamagePercent !== undefined) {
     resolution.deck.protagonist.job ??= {
@@ -286,9 +291,9 @@ export function calculateNormalAttackFromRequest(input: unknown,
   return {
     schemaVersion: 1,
     deckResolutionIssues: resolution.issues,
-    ...(resolution.deck.protagonist.job?.masterId === FIGHTER_ORIGIN_ID ? { warnings: [FIGHTER_ORIGIN_UNRESOLVED] } : {}),
+    warnings: [...(resolution.deck.protagonist.job?.masterId === FIGHTER_ORIGIN_ID ? [FIGHTER_ORIGIN_UNRESOLVED] : []), ...(calculationInput.accountBonuses?.issues ?? [])],
     characterStats: resolution.characterStats,
-    battleHp: calculateBattleHp(resolution.deck, supportSummon, request.modifiers.divineStampBookEnabled),
+    battleHp: calculateBattleHp(resolution.deck, supportSummon, request.modifiers.divineStampBookEnabled, calculationInput.accountBonuses?.ringOfDeath?.hpEnabled),
     result: calculateNormalAttackDamage(calculationInput, {
       ...diagnostics,
       baseDamageModel: request.calculationModel,

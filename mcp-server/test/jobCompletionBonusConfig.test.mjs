@@ -13,9 +13,10 @@ const catalog = JOB_COMPLETION_BONUS_DEFINITIONS.map((definition, index) => ({
   classTier: classVNames.has(definition.name) ? "ClassV" : "ClassIV",
 }));
 
-test("all 80 completed jobs reproduce the verified account-wide totals", () => {
-  assert.equal(JOB_COMPLETION_BONUS_DEFINITIONS.length, 80);
+test("81-job catalog keeps the previous completion defaults without enabling new bonuses", () => {
+  assert.equal(JOB_COMPLETION_BONUS_DEFINITIONS.length, 81);
   const ids = defaultCompletedJobIds(catalog);
+  assert.equal(ids.length, 80);
   const result = calculateJobCompletionBonuses(ids, catalog, catalog.find((job) => job.name === "ナイト"));
   assert.equal(result.totals.attack, 24);
   assert.equal(result.totals.hp, 20);

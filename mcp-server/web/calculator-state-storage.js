@@ -90,6 +90,12 @@ function sanitizeMemorialItems(value) {
       throw new Error("大事なものの項目設定が正しくありません");
     }
     const item = { enabled: raw.enabled };
+    for (const key of ["hpEnabled", "damageEnabled"]) {
+      if (raw[key] !== undefined) {
+        if (typeof raw[key] !== "boolean") throw new Error(`大事なもの.${id}.${key} は真偽値である必要があります`);
+        item[key] = raw[key];
+      }
+    }
     for (const key of ["level", "amountPercent"]) {
       if (raw[key] !== undefined) {
         if (typeof raw[key] !== "number" || !Number.isFinite(raw[key]) || raw[key] < 0) {

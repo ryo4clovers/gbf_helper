@@ -6,7 +6,7 @@ test("creates a deterministic browser-safe catalog from all job knowledge", () =
   const catalog = createSelectableJobCatalog();
 
   assert.equal(catalog.schemaVersion, 1);
-  assert.equal(catalog.jobs.length, 80);
+  assert.equal(catalog.jobs.length, 81);
   const fighterOrigin = catalog.jobs.find((job) => job.jobId === "100501");
   assert.equal(fighterOrigin?.name, "ファイター・オリジン");
   assert.equal(
