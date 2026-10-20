@@ -47,7 +47,11 @@ npm run start:web
 
 - [.codex/README.md](.codex/README.md) — Codexのプロジェクト権限設定と安全上の注意
 - [CONTRIBUTING.md](CONTRIBUTING.md) — 開発環境、検証コマンド、ナレッジ更新ルール
-- [docs/data-collection-notes.md](docs/data-collection-notes.md) — データ収集の情報源・取得方法・優先順位などの作業メモ
+- [docs/development-docs.md](docs/development-docs.md) — 恒久ルール・暫定仕様・実装状況・履歴・将来案の案内
+- [docs/data-policy.md](docs/data-policy.md) — 現行の情報源・取得制約・ローカルデータ保護
+- [docs/calculator-current-spec.md](docs/calculator-current-spec.md) — 計算機の現行仕様・対応範囲・未検証事項
+- [docs/future-ideas.md](docs/future-ideas.md) — 過去の将来案・優先順位（未採用の実装許可ではない）
+- [docs/data-collection-notes.md](docs/data-collection-notes.md) — 日付付きの取得・観測・検証履歴
 - [mcp-server/README.md](mcp-server/README.md) — ナレッジベースをMCPサーバーとして公開する仕組みのセットアップ手順
 - [tools/network-recorder/README.md](tools/network-recorder/README.md) — 実機データ収集用Chrome拡張機能の使い方
 - [prompts/README.md](prompts/README.md) — 新しいチャット/Codexへの引き継ぎプロンプトの生成方法

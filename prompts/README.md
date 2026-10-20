@@ -13,6 +13,14 @@
 | [generate-handoff.mjs](./generate-handoff.mjs) | 雛形の `{{...}}` を **リポジトリの現在状態**(ブランチ・直近コミット・ナレッジ件数・`draft/` の状況・収集メモの最新見出し)で埋め、貼り付け可能なプロンプトを標準出力に出す |
 | `../.claude/skills/session-handoff/SKILL.md` | Claude Code 用スキル。上記スクリプトを呼び出す薄いラッパ(Claude Code / Codex に「prompts 機能」が無いため) |
 
+## 実行条件
+
+現行の `generate-handoff.mjs` は `draft/` のフォルダー名・JSON件数を必ず列挙します。
+**draftの確認依頼がある場合だけ**、以下の生成コマンドやClaudeスキルを使います。
+依頼がない場合は実行せず `handoff-template.md` を手動で埋め、draft欄は「依頼なし・未確認」とします。
+生成文に残る処理指示は依頼がある場合だけ適用し、列挙や件数だけで処理を開始しません。
+列挙の任意化は別のコード変更タスクです。
+
 ## 使い方
 
 ### Claude Code(スキル)
