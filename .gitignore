@@ -6,6 +6,9 @@ mcp-server/dist/
 .claude/settings.local.json
 .claude/*.lock
 
+# 開発者の個人用Codexスキルが旧配置から配布されるのを防ぐ。
+/.agents/skills/gbf-notice-observer/
+
 # Network Recorder captures: local-only reference data (see captures/README.md).
 # Kept on disk for future DB-building reference, never committed.
 tools/network-recorder/captures/*

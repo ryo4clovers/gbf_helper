@@ -35,6 +35,8 @@
 | [summon-master-id.md](./summon-master-id.md) | 召喚石マスターIDのレアリティ・内部番号構造 | 下書き |
 | [summon-aura-types.md](./summon-aura-types.md) | 召喚石の加護・召喚仕様 | 下書き |
 | [team-building-basics.md](./team-building-basics.md) | パーティ編成の基本(サブ限・適正編成など) | 下書き |
+| [new-player-tutorial.md](./new-player-tutorial.md) | 新規開始とチュートリアルの観察 | 下書き |
+| [events-updates-2026-12.md](./events-updates-2026-12.md) | 2026年12月のイベント・キャンペーン・更新情報（確認日時点） | 下書き |
 | [battle-flow.md](./battle-flow.md) | 戦闘の流れ(ターン制、行動順など) | 下書き |
 | [battle-start-hp.md](./battle-start-hp.md) | 暴君の最大HP減少・修羅の開始時HPと実測カバレッジ | 下書き |
 | [multi-battle.md](./multi-battle.md) | マルチバトル(参加人数、貢献度、報酬など) | 下書き |
