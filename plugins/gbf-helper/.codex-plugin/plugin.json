@@ -1,0 +1,11 @@
+{
+  "name": "gbf-helper",
+  "version": "0.1.0",
+  "description": "グラブルの知識・履歴の検索、編成解析、ダメージ計算",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "GBF Helper",
+    "shortDescription": "グラブルの物語・攻略を質問し、手持ちの編成を検証する"
+  }
+}

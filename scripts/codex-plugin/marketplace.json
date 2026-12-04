@@ -1,0 +1,20 @@
+{
+  "name": "gbf-helper-players",
+  "interface": {
+    "displayName": "GBF Helper"
+  },
+  "plugins": [
+    {
+      "name": "gbf-helper",
+      "source": {
+        "source": "local",
+        "path": "./plugins/gbf-helper"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
