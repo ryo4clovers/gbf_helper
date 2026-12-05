@@ -5,6 +5,10 @@
 記載された案を新たに採用したものではなく、着手前に最新の依頼・採用判断・実装状況を確認します。
 現行ルールは [開発文書の案内](development-docs.md)、計算機の仕様は [現行仕様](calculator-current-spec.md) を参照します。
 
+## GBF Helper Connectorへの統合予定（2026-12-06）
+
+ユーザーの方針として、GBF Artifact Toolを将来Connectorに取り込む。対象は、通常プレイでゲームが受信したアーティファクト一覧をローカルで管理・評価・表示する機能。現行ツールの仕様は [gbf_af のREADME](https://github.com/ryo4clovers/gbf_af#readme) を参照。
+
 ## 今後の追加候補(2026-08-20時点)
 
 現状: `characters/`(SSR/SR/R全1018体)と`summons/`(SSR全268体、召喚ターン情報込み)が収集完了。残りは大きく分けて「未着手のカテゴリ」「既存データの穴埋め」の2種類。

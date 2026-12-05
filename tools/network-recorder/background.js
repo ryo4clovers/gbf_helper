@@ -1,4 +1,4 @@
-// GBF Network Recorder — background service worker.
+// GBF Helper Connector — background service worker.
 //
 // IMPORTANT (design intent): this extension only ever *reads* network traffic
 // that Chrome already received as a result of the human's own manual play in

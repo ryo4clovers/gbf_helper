@@ -14,7 +14,7 @@ codex plugin list --marketplace gbf-helper-players
 
 この試作はローカルマーケットプレイスとして導入する。展開先は登録後も保持する。GitHubリリースへの自動更新は今後の配布工程で扱う。
 
-ChromeのNetwork Recorder v0.5.0以降を別途利用する場合は、記録中に一時フォルダーへ自動保存されるJSONも参照できる。[レコーダーの設定](../tools/network-recorder/README.md#使い方)・[手持ちや編成への取り込み](../user/README.md#レコーダーの一時フォルダーから整理する)
+Chrome拡張のGBF Helper Connector（旧称GBF Network Recorder）のv0.5.0以降を別途利用する場合は、記録中に一時フォルダーへ自動保存されるJSONも参照できる。[レコーダーの設定](../tools/network-recorder/README.md#使い方)・[手持ちや編成への取り込み](../user/README.md#レコーダーの一時フォルダーから整理する)
 
 ## 開発リポジトリで使う（Windows x64）
 

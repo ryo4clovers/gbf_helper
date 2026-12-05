@@ -45,13 +45,13 @@ Windows x64向けCodex試作版は、ナレッジ、年別告知、検索・編�
 
 ナレッジは人物（`characters/`）、召喚石（`summons/`）、武器（`weapons/`）、ジョブ（`jobs/`）、アビリティ（`abilities/`）、ゲーム仕様（`mechanics/`）、イベント（`events/`）、その他（`misc/`）などに分け、各カテゴリの記事をMarkdownで管理します。
 
-開発リポジトリには、配布物を作る `scripts/codex-plugin/`、データ収集用の `tools/network-recorder/`、引き継ぎ用の `prompts/` や `.claude/skills/` もあります。ビルド時に利用者向けファイルだけを選び、上記の配置を保ってZIPに収めます。
+開発リポジトリには、配布物を作る `scripts/codex-plugin/`、Chrome拡張「GBF Helper Connector」の `tools/network-recorder/`、引き継ぎ用の `prompts/` や `.claude/skills/` もあります。ビルド時に利用者向けファイルだけを選び、上記の配置を保ってZIPに収めます。
 
 ## プレイヤーの個人データ
 
 チャットの引き継ぎメモ、所持状況、保存編成の実体は `%LOCALAPPDATA%\GBFHelper\user\` に置きます。開発時も配布版も同じWindowsユーザーの保存先を使い、最初の保存時に必要なフォルダーを作ります。リポジトリ直下の `user/` から配布するのは保存方法の説明書だけです。[個人データの構成](user/README.md)
 
-ChromeのNetwork Recorderは、初期設定では受信したJSONをブラウザー内に記録し、ユーザーが選んだときにファイルへ書き出します。「お任せ収集」を有効にすると、記録中のJSONを専用の一時フォルダーへ自動保存します。チャットで「今開いた編成を保存して」と頼むと、AIは該当する記録を読み、計算機用に変換して個人フォルダーに整理します。[レコーダーの初回設定](tools/network-recorder/README.md#使い方)
+GBF Helper Connectorのレコーダーは、初期設定では受信したJSONをブラウザー内に記録し、ユーザーが選んだときにファイルへ書き出します。「お任せ収集」を有効にすると、記録中のJSONを専用の一時フォルダーへ自動保存します。チャットで「今開いた編成を保存して」と頼むと、AIは該当する記録を読み、計算機用に変換して個人フォルダーに整理します。[レコーダーの初回設定](tools/network-recorder/README.md#使い方)
 
 ## ローカル計算画面
 
@@ -74,5 +74,5 @@ npm run start:web
 - [docs/future-ideas.md](docs/future-ideas.md) — 過去の将来案・優先順位（未採用の実装許可ではない）
 - [docs/data-collection-notes.md](docs/data-collection-notes.md) — 日付付きの取得・観測・検証履歴
 - [mcp-server/README.md](mcp-server/README.md) — ナレッジベースをMCPサーバーとして公開する仕組みのセットアップ手順
-- [tools/network-recorder/README.md](tools/network-recorder/README.md) — 実機データ収集用Chrome拡張機能の使い方
+- [tools/network-recorder/README.md](tools/network-recorder/README.md) — GBF Helper Connectorの使い方（レコーダー・計算機の起動）
 - [prompts/README.md](prompts/README.md) — 新しいチャット/Codexへの引き継ぎプロンプトの生成方法

@@ -123,7 +123,7 @@ node scripts/generate-battle-actions.mjs examples/battle-actions-request.v1.json
 
 ローカル照合用入力は`{ "schemaVersion": 1, "cases": [{ "label": "任意", "request": { ...単発API入力 }, "observedDamage": [整数の実測hit] }] }`。ビルド後に`node scripts/compare-automatic-abilities.mjs <入力.json> <新規出力.json>`で実測範囲内件数・101候補との完全一致数・最寄り差を保存します。既存出力は上書きしません。生exportやアカウント設定はGit管理外へ置き、記録から条件を復元する工程と予測式を分けてください。
 
-Network Recorderの書き出しはオフラインで解析し、実測トレースと予測計算を分けます。
+GBF Helper Connectorのレコーダーによる書き出しはオフラインで解析し、実測トレースと予測計算を分けます。
 ビルド後、以下のスクリプトで編成・戦闘の書き出しを読み込めます。
 出力には個人の装備設定や表示ステータスが含まれるため、`captures/`などGit管理外へ保存します。
 

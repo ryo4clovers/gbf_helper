@@ -34,7 +34,7 @@ $("deck-file").addEventListener("change", async () => {
   const file = $("deck-file").files[0];
   if (!file) return;
   try {
-    if (file.size > 1_048_576) throw new Error("1 MiB以下の編成JSONを選んでください。Network Recorderの生exportは入力対象外です。");
+    if (file.size > 1_048_576) throw new Error("1 MiB以下の編成JSONを選んでください。GBF Helper Connectorのレコーダーから書き出した生データは入力対象外です。");
     const value = JSON.parse(await file.text());
     $("deck-json").value = JSON.stringify(value.deckConfig ?? value, null, 2);
     if (value.automaticAbilityConditions) $("damage-conditions").value = JSON.stringify(value.automaticAbilityConditions, null, 2);

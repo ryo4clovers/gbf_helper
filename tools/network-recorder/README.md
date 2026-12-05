@@ -1,6 +1,6 @@
-# GBF Network Recorder
+# GBF Helper Connector
 
-通常プレイ中に `game.granbluefantasy.jp` から受信したJSONを、AIが後から参照できるローカルの一時フォルダーへ保存するChrome拡張です。
+GBF HelperのChrome拡張です。ポップアップから計算機を開いたり、レコーダーで通常プレイ中の受信済みJSONを記録したりできます。旧名は「GBF Network Recorder」です。更新時は `chrome://extensions` で読み込み済みの拡張を再読み込みしてください。
 
 ## 設計方針(重要)
 
@@ -19,7 +19,7 @@
 ポップアップの「計算機を開く」でローカルの計算画面を新しいタブに開きます。記録の開始やゲームへのログインは不要です。初回のみ、Chromeと計算機をつなぐランチャーをWindowsの現在のユーザーに登録します。
 
 1. 配布版のGBF HelperをCodexにインストールして有効にします。[配布版の導入手順](../../docs/codex-player-plugin.md)
-2. `chrome://extensions` で「GBF Network Recorder」の32文字のIDをコピーします。拡張を更新した場合は、同じ画面で再読み込みします。
+2. `chrome://extensions` で「GBF Helper Connector」の32文字のIDをコピーします。拡張を更新した場合は、同じ画面で再読み込みします。
 3. 拡張のフォルダー（`tools/network-recorder`）でPowerShellを開き、次を実行します。IDは手順2の値に置き換えます。
 
 ```powershell
