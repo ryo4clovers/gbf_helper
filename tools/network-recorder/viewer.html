@@ -17,9 +17,6 @@
   .preset input { flex: none; }
   .preset code { display: block; overflow-wrap: anywhere; color: #666; font-size: 11px; }
   .toolbar button { padding: 6px 12px; font-size: 13px; cursor: pointer; }
-  .tabs { display: flex; gap: 4px; margin-bottom: 10px; }
-  .tabs button { padding: 6px 14px; font-size: 13px; cursor: pointer; border: 1px solid #ccc; background: #f7f7f7; }
-  .tabs button.active { background: #333; color: #fff; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #eee; vertical-align: top; }
   th { position: sticky; top: 0; background: #fafafa; }
@@ -28,7 +25,6 @@
   .url { word-break: break-all; max-width: 480px; }
   .detail { display: none; background: #fafafa; }
   .detail pre { white-space: pre-wrap; word-break: break-all; max-height: 400px; overflow: auto; font-size: 11px; }
-  .detail img { max-width: 200px; max-height: 200px; display: block; }
   .actions { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
   .actions button { padding: 4px 10px; font-size: 12px; cursor: pointer; }
   .action-status { font-size: 11px; color: #1e7e34; }
@@ -38,6 +34,10 @@
 <body>
   <h1>GBF Network Recorder — 記録データ</h1>
   <div class="toolbar">
+    <button id="chooseInbox">一時フォルダーを選択</button>
+    <span id="inboxStatus" role="status"></span>
+  </div>
+  <div class="toolbar">
     <div class="filters" role="search" aria-label="URLのOR検索">
       <label for="urlFilter">URL検索（カンマ区切りでOR検索）</label>
       <input id="urlFilter" type="search" placeholder="例: /party/deck, start.json, result.json" aria-describedby="filterHelp" />
@@ -45,15 +45,11 @@
     </div>
     <button id="export">全件をJSONでエクスポート</button>
     <button id="exportFiltered">絞り込み結果をエクスポート</button>
-    <button id="clear">全データ削除</button>
+    <button id="clear">ビューアーのJSON履歴を削除</button>
     <button id="reload">再読込</button>
   </div>
   <div id="filterPresets" role="group" aria-label="よく使うURL（OR検索）"></div>
   <div id="summary"></div>
-  <div class="tabs">
-    <button id="tabApi" class="active">apiCalls</button>
-    <button id="tabAssets">assets</button>
-  </div>
   <table>
     <thead><tr id="theadRow"></tr></thead>
     <tbody id="tbody"></tbody>

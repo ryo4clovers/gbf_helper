@@ -18,12 +18,14 @@
 <body>
   <h1>GBF Network Recorder</h1>
   <div id="status" class="off">未記録</div>
-  <div id="counts">assets: -- / apiCalls: --</div>
+  <div id="counts"></div>
+  <label><input type="checkbox" id="saveToInbox" /> お任せ収集（一時フォルダーにも自動保存）</label>
   <button id="toggle">記録開始</button>
-  <button id="openViewer">記録内容を見る / エクスポート</button>
+  <button id="openViewer">保存先設定・記録一覧</button>
+  <button id="openCalculator">計算機を開く</button>
   <div id="error"></div>
   <div id="note">
-    ゲームタブでの通常のプレイ操作によって発生した通信のみを記録します。この拡張機能が自ら通信を発行することはありません。
+    通常はブラウザー内に記録し、必要なJSONを手動で書き出せます。お任せ収集では、記録中のJSONを選択したフォルダーに保存し、AIが参照できるようにします。
   </div>
   <script src="popup.js"></script>
 </body>

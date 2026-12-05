@@ -1,6 +1,6 @@
 {
   "name": "gbf-helper",
-  "version": "0.1.1",
+  "version": "0.1.4",
   "description": "グラブルの知識・履歴の検索、編成解析、ダメージ計算",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

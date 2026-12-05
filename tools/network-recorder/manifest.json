@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
   "name": "GBF Network Recorder",
-  "version": "0.4.1",
-  "description": "Passively records network traffic (XHR/Fetch JSON responses, images, scripts) on game.granbluefantasy.jp during normal manual play, for later offline analysis. Never sends requests of its own.",
-  "permissions": ["debugger", "storage", "tabs", "clipboardWrite"],
+  "version": "0.6.0",
+  "minimum_chrome_version": "118",
+  "description": "ゲームの通常操作で受信したJSONを、選択したローカルの一時フォルダーに保存します。",
+  "permissions": ["debugger", "storage", "tabs", "clipboardWrite", "nativeMessaging"],
   "host_permissions": [
-    "https://game.granbluefantasy.jp/*",
-    "https://*.akamaized.net/*"
+    "https://game.granbluefantasy.jp/*"
   ],
   "background": {
     "service_worker": "background.js",
