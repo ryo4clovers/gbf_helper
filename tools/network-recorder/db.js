@@ -1,18 +1,9 @@
-// Shared IndexedDB helper, used by both background.js (service worker) and
-// viewer.js (extension page). Two object stores:
-//
-//  - "assets": static resources (images/scripts/stylesheets/fonts/media).
-//    Keyed by URL, so re-requesting the same asset overwrites instead of
-//    duplicating (these are effectively cacheable-by-URL in the game client).
-//
-//  - "apiCalls": XHR/Fetch/Document responses. Auto-incrementing id, since
-//    each response is a meaningful point-in-time snapshot even if the URL
-//    repeats (e.g. the same job_equipped endpoint queried at different times).
+import { jsonBody } from "./inbox.js";
 
 const DB_NAME = "gbf_network_recorder";
-const DB_VERSION = 1;
-const ASSETS_STORE = "assets";
+const DB_VERSION = 3;
 const API_CALLS_STORE = "apiCalls";
+const FORMAT_INDEX = "historyFormat";
 
 let dbPromise = null;
 
@@ -22,55 +13,74 @@ export function openDb() {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
-      if (!db.objectStoreNames.contains(ASSETS_STORE)) {
-        db.createObjectStore(ASSETS_STORE, { keyPath: "url" });
-      }
+      if (!db.objectStoreNames.contains("settings")) db.createObjectStore("settings");
       if (!db.objectStoreNames.contains(API_CALLS_STORE)) {
         const store = db.createObjectStore(API_CALLS_STORE, { keyPath: "id", autoIncrement: true });
         store.createIndex("url", "url", { unique: false });
         store.createIndex("timestamp", "timestamp", { unique: false });
       }
+      const store = req.transaction.objectStore(API_CALLS_STORE);
+      store.createIndex(FORMAT_INDEX, FORMAT_INDEX);
+      // Mark only valid legacy JSON. Leave old assets and non-JSON rows in place.
+      const scan = store.openCursor();
+      scan.onsuccess = () => {
+        const cursor = scan.result;
+        if (!cursor) return;
+        const record = cursor.value;
+        const body = jsonBody({ body: record.body, base64Encoded: record.bodyEncoding === "base64" });
+        if (body !== null) cursor.update({ ...record, body, bodyEncoding: "text", historyFormat: "json" });
+        cursor.continue();
+      };
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => { db.close(); dbPromise = null; };
+      resolve(db);
+    };
     req.onerror = () => reject(req.error);
   });
   return dbPromise;
 }
 
-async function putRecord(storeName, record) {
+// The capture path validates and decodes the response with jsonBody before calling this.
+export async function putApiCall(record) {
   const db = await openDb();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(storeName, "readwrite");
-    tx.objectStore(storeName).put(record);
+    const tx = db.transaction(API_CALLS_STORE, "readwrite");
+    tx.objectStore(API_CALLS_STORE).put({ ...record, historyFormat: "json" });
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
 }
 
-export function putAsset(record) {
-  return putRecord(ASSETS_STORE, record);
-}
-
-export function putApiCall(record) {
-  return putRecord(API_CALLS_STORE, record);
-}
-
-async function getAll(storeName) {
+export async function setInbox(directory) {
   const db = await openDb();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(storeName, "readonly");
-    const req = tx.objectStore(storeName).getAll();
+    const tx = db.transaction("settings", "readwrite");
+    tx.objectStore("settings").put(directory, "inbox");
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+export async function getInbox() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction("settings").objectStore("settings").get("inbox");
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
 }
 
-export function getAllAssets() {
-  return getAll(ASSETS_STORE);
-}
+function publicRecord({ historyFormat, ...record }) { return record; }
 
-export function getAllApiCalls() {
-  return getAll(API_CALLS_STORE);
+export async function getAllApiCalls() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(API_CALLS_STORE).objectStore(API_CALLS_STORE).index(FORMAT_INDEX).getAll("json");
+    req.onsuccess = () => resolve(req.result.map(publicRecord));
+    req.onerror = () => reject(req.error);
+  });
 }
 
 export async function getApiCallById(id) {
@@ -78,32 +88,32 @@ export async function getApiCallById(id) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(API_CALLS_STORE, "readonly");
     const req = tx.objectStore(API_CALLS_STORE).get(id);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-async function count(storeName) {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(storeName, "readonly");
-    const req = tx.objectStore(storeName).count();
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => resolve(req.result?.historyFormat === "json" ? publicRecord(req.result) : undefined);
     req.onerror = () => reject(req.error);
   });
 }
 
 export async function getCounts() {
-  const [assets, apiCalls] = await Promise.all([count(ASSETS_STORE), count(API_CALLS_STORE)]);
-  return { assets, apiCalls };
-}
-
-export async function clearAll() {
   const db = await openDb();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction([ASSETS_STORE, API_CALLS_STORE], "readwrite");
-    tx.objectStore(ASSETS_STORE).clear();
-    tx.objectStore(API_CALLS_STORE).clear();
+    const req = db.transaction(API_CALLS_STORE).objectStore(API_CALLS_STORE).index(FORMAT_INDEX).count("json");
+    req.onsuccess = () => resolve({ apiCalls: req.result, assets: 0 });
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function clearJsonHistory() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(API_CALLS_STORE, "readwrite");
+    const store = tx.objectStore(API_CALLS_STORE);
+    const req = store.index(FORMAT_INDEX).openKeyCursor("json");
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor) return;
+      store.delete(cursor.primaryKey);
+      cursor.continue();
+    };
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });

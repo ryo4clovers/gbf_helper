@@ -40,7 +40,7 @@ function bodyLength(record) {
 }
 
 function jsonTopLevelKeys(record) {
-  if (record.bodyEncoding !== "text" || !record.mimeType?.includes("json")) return [];
+  if (record.bodyEncoding !== "text") return [];
   try {
     const parsed = JSON.parse(record.body);
     if (!parsed || Array.isArray(parsed) || typeof parsed !== "object") return [];
@@ -161,7 +161,7 @@ export function serializeRecordedApiCall(record, maxBodyChars = MAX_WEBMCP_BODY_
       ...result,
       body: null,
       truncated: false,
-      note: "バイナリ本文はWebMCPでは返しません。ビューアーの個別エクスポートを使用してください。",
+      note: "バイナリ本文はWebMCPでは返しません。",
     };
   }
   const body = String(record.body ?? "");
@@ -180,7 +180,7 @@ export function findRecordedWeaponSkills(records, input = {}) {
   const sorted = [...records].sort((a, b) => Number(b.timestamp ?? 0) - Number(a.timestamp ?? 0));
 
   for (const record of sorted) {
-    if (record.bodyEncoding !== "text" || !record.mimeType?.includes("json")) continue;
+    if (record.bodyEncoding !== "text") continue;
     let parsed;
     try {
       parsed = JSON.parse(record.body);
@@ -231,7 +231,7 @@ export function registerRecorderWebMcpTools({
   registerTool(modelContext, {
     name: "get_recorder_state",
     title: "レコーダー状態を取得",
-    description: "ローカルに記録済みのAPIレスポンス・アセット件数と、ビューアーのURL絞り込み条件を読み取る。記録開始・停止や保存内容は変更しない。",
+    description: "ローカルのJSON履歴の件数とビューアーのURL絞り込み条件を読み取る。",
     inputSchema: EMPTY_INPUT_SCHEMA,
     annotations: READ_ONLY_ANNOTATIONS,
     execute: async () => getRecorderState(),

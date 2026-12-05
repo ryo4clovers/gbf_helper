@@ -18,9 +18,22 @@ GBF Helperの中心は、AIがグラブルについての質問に答えるた�
 - 蓄積したデータを生成AI(Claude等)のコンテキスト/RAGソースとして利用し、グラブルに特化した回答を可能にする
 - AIによる編成候補の数値検証を主用途とし、プレイヤーも条件を指定して直接検証できるよう、MCPツールとローカルWeb画面で計算コアを共有する
 
-## 配布方針
+## プラグインの構成と配布
 
-利用者がGBF Helperを一度追加すれば、普段のAIにグラブルの質問や編成の相談ができる形を目指します。利用者向けプラグインには次のものを同梱する方針です。
+利用者がインストールする単位は、GBF Helperプラグインひとつです。開発リポジトリのルートが、そのままプラグインのルートに対応します。たとえば、開発者が編集する `knowledge/mechanics/new-player-tutorial.md` は、インストール後も同じパスでAIが参照します。
+
+```text
+./                               開発リポジトリ／インストール済みプラグインのルート
+├─ knowledge/                    AIが参照するグラブルの知識集
+├─ docs/history/notice-archive/  年別のゲーム内告知
+├─ mcp-server/                   検索MCP・計算コア・ローカルWeb画面
+├─ tools/                        notices.mjs（告知検索）、convert-deck.mjs（編成解析）
+├─ skills/gbf-helper/SKILL.md    AI向けの利用手順
+├─ user/README.md                Windowsでの個人データの保存先と形式
+├─ .codex-plugin/plugin.json     プラグインの名前・バージョン・入口
+├─ .mcp.json                     MCPサーバーの起動設定
+└─ runtime/                      実行用Node.js（開発時は初回準備で生成、配布時は同梱）
+```
 
 - **ナレッジ**：ストーリー、人物、歴史、攻略、ゲーム仕様を、AIが出典とともに参照できる知識集。
 - **計算機**：計算コアとカタログ、AIが計算を呼び出すMCPツール、プレイヤーが直接検証に使うローカルWeb画面。
@@ -28,29 +41,17 @@ GBF Helperの中心は、AIがグラブルについての質問に答えるた�
 
 ナレッジ・計算機・ツールを一緒に動作確認し、一つのバージョンとしてGitHubから配布します。利用者側のAIが定期タスクで新しいリリースを確認し、プラグイン一式を更新する運用を想定しています。利用者の保存編成やプレイ記録は更新対象の外に置きます。開発者が実機の受信データを収集・照合するためのスキルは、非公開の開発者用プラグインで管理します。
 
-## ディレクトリ構成
+Windows x64向けCodex試作版は、ナレッジ、年別告知、検索・編成解析ツール、計算機、実行用Node.jsを1つのZIPにまとめます。[初回導入と動作確認](docs/codex-player-plugin.md)
 
-```
-knowledge/
-  characters/   キャラクター情報
-  summons/      召喚石情報
-  weapons/      武器情報
-  jobs/         ジョブ(主人公専用)情報
-  abilities/    アビリティ情報(内部IDで名寄せ、ダメージ計算用)
-  mechanics/    ゲームシステム・仕様
-  events/       イベント情報
-  misc/         その他
-tools/
-  network-recorder/  実機プレイ中の通信を受動的に記録するChrome拡張機能(データ収集補助)
-prompts/
-  新しいチャット/Codexへの引き継ぎプロンプトの雛形と生成スクリプト
-mcp-server/
-  ナレッジ検索MCP、通常攻撃計算MCP、ローカルWeb計算画面
-.claude/skills/
-  Claude Code 用スキル(session-handoff: 引き継ぎプロンプト生成)
-```
+ナレッジは人物（`characters/`）、召喚石（`summons/`）、武器（`weapons/`）、ジョブ（`jobs/`）、アビリティ（`abilities/`）、ゲーム仕様（`mechanics/`）、イベント（`events/`）、その他（`misc/`）などに分け、各カテゴリの記事をMarkdownで管理します。
 
-各カテゴリ配下は Markdown ファイルで記述する。
+開発リポジトリには、配布物を作る `scripts/codex-plugin/`、データ収集用の `tools/network-recorder/`、引き継ぎ用の `prompts/` や `.claude/skills/` もあります。ビルド時に利用者向けファイルだけを選び、上記の配置を保ってZIPに収めます。
+
+## プレイヤーの個人データ
+
+チャットの引き継ぎメモ、所持状況、保存編成の実体は `%LOCALAPPDATA%\GBFHelper\user\` に置きます。開発時も配布版も同じWindowsユーザーの保存先を使い、最初の保存時に必要なフォルダーを作ります。リポジトリ直下の `user/` から配布するのは保存方法の説明書だけです。[個人データの構成](user/README.md)
+
+ChromeのNetwork Recorderは、初期設定では受信したJSONをブラウザー内に記録し、ユーザーが選んだときにファイルへ書き出します。「お任せ収集」を有効にすると、記録中のJSONを専用の一時フォルダーへ自動保存します。チャットで「今開いた編成を保存して」と頼むと、AIは該当する記録を読み、計算機用に変換して個人フォルダーに整理します。[レコーダーの初回設定](tools/network-recorder/README.md#使い方)
 
 ## ローカル計算画面
 
