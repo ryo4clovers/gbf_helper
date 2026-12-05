@@ -14,12 +14,24 @@ codex plugin list --marketplace gbf-helper-players
 
 この試作はローカルマーケットプレイスとして導入する。展開先は登録後も保持する。GitHubリリースへの自動更新は今後の配布工程で扱う。
 
-## 開発者による再ビルドと検証
+## 開発リポジトリで使う（Windows x64）
 
-このリポジトリのルートで実行する。ビルド側ではWindows版Node.js/npm、Git、PowerShell、tar.exeを使う。
+リポジトリ直下がプラグインのルート。Windows版Node.js/npmとPowerShellで、次のコマンドをルートから実行する。初回準備で配布版と同じ `runtime/node.exe` と `mcp-server/dist/` がそろう。
 
 ```powershell
 npm.cmd ci --prefix mcp-server
+./scripts/codex-plugin/prepare-runtime.ps1
+npm.cmd run build --prefix mcp-server
+./runtime/node.exe tools/notices.mjs "正式サービス開始"
+```
+
+利用者向けスキルに載せるパスやコマンドは、この状態のリポジトリでそのまま試せる。ナレッジや告知の編集は次回起動時に参照できる。計算機のTypeScriptを編集したときは `npm.cmd run build --prefix mcp-server` で再コンパイルする。
+
+## 配布ZIPの作成と新規インストールの検証
+
+開発リポジトリのルートで実行する。パッケージ作成にはGitとtar.exeも使う。
+
+```powershell
 ./scripts/codex-plugin/build.ps1
 ```
 
