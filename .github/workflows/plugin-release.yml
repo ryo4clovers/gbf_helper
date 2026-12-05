@@ -1,0 +1,113 @@
+name: Windows plugin release
+
+on:
+  push:
+    branches: [develop, master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify Windows plugin
+    runs-on: windows-2022
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check release version
+        id: version
+        shell: pwsh
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          $version = (Get-Content .codex-plugin/plugin.json -Raw | ConvertFrom-Json).version
+          if ([string]([semver]$version) -cne $version) { throw "Expected a semantic version: $version" }
+          if ($env:PR_BASE) {
+            git show-ref --verify --quiet "refs/tags/v$version"
+            if ($LASTEXITCODE -eq 0) { throw "v$version already exists. Bump .codex-plugin/plugin.json on develop." }
+            git cat-file -e "${env:PR_BASE}:.codex-plugin/plugin.json" 2>$null
+            if ($LASTEXITCODE -eq 0) {
+              $previous = (git show "${env:PR_BASE}:.codex-plugin/plugin.json" | ConvertFrom-Json).version
+              if ([semver]$version -le [semver]$previous) { throw "Release version must be newer than $previous." }
+            }
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          exit 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+      - run: npm ci --prefix mcp-server --no-audit --no-fund
+      - run: npm run check --prefix mcp-server
+      - run: npm test --prefix tools/network-recorder
+      - name: Build distribution
+        run: ./scripts/codex-plugin/build.ps1
+      - name: Verify fresh Windows installation
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'codex-cli.zip'
+          Invoke-WebRequest 'https://github.com/openai/codex/releases/download/rust-v0.137.0/codex-x86_64-pc-windows-msvc.exe.zip' -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne '66c114e17a90547ed95af3400df40cc95dd32c1a46bc95faae787e8d5ffc1691') { throw 'Unexpected Codex CLI checksum' }
+          $directory = Join-Path $env:RUNNER_TEMP 'codex-cli'
+          Expand-Archive $archive $directory
+          $codex = Join-Path $directory 'codex-x86_64-pc-windows-msvc.exe'
+          ./scripts/codex-plugin/verify.ps1 -Archive "artifacts/codex/$env:VERSION/gbf-helper-$env:VERSION-win-x64.zip" -CodexExe $codex
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        with:
+          name: windows-plugin
+          path: artifacts/codex/${{ steps.version.outputs.version }}/gbf-helper-${{ steps.version.outputs.version }}-win-x64.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Publish GitHub Release
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-plugin
+          path: dist
+      - name: Publish verified ZIP for the merged commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          asset="gbf-helper-$VERSION-win-x64.zip"
+          test -s "dist/$asset"
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$GITHUB_SHA" || { echo "::error::Tag $tag belongs to another commit"; exit 1; }
+          else
+            git push origin "$GITHUB_SHA:refs/tags/$tag"
+          fi
+          if info=$(gh release view "$tag" --json isDraft,assets); then
+            if [[ $(jq -r '.isDraft' <<< "$info") == false ]]; then
+              jq -e --arg name "$asset" '.assets | any(.name == $name and .size > 0)' <<< "$info" >/dev/null
+              echo "$tag is already published."
+              exit 0
+            fi
+          else
+            flags=()
+            [[ "${VERSION%%+*}" != *-* ]] || flags+=(--prerelease)
+            gh release create "$tag" --draft --verify-tag --title "GBF Helper $tag (Windows x64)" --generate-notes "${flags[@]}"
+          fi
+          gh release upload "$tag" "dist/$asset" --clobber
+          gh release edit "$tag" --draft=false
