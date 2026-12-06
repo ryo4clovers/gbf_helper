@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { readFile, writeFile, mkdtemp } from "node:fs/promises";
+import { readFile, writeFile, mkdtemp, mkdir } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { once } from "node:events";
 import path from "node:path";
@@ -75,6 +75,30 @@ try {
   assert.equal(converted.weapons[0].weaponId, "1010000400");
   assert(!JSON.stringify(converted).includes("instance-must-be-absent"));
   console.log("Notice ID 1 and synthetic deck conversion OK");
+  const afOptions = { ...options, env: { ...env, LOCALAPPDATA: workspace } };
+  const afCli = (...args) => JSON.parse(execFileSync(runtime, [path.join(plugin, "tools/af-inventory.mjs"), ...args], afOptions));
+  const oldAf = path.join(workspace, "test-af.json");
+  await writeFile(oldAf, JSON.stringify([{ id: "9007199254740993", name: "試験AF" }]));
+  assert.deepEqual(afCli("list"), []);
+  afCli("import-json", oldAf);
+  afCli("candidate", "9007199254740993", "favorite", "試験用");
+  assert.equal(afCli("get", "9007199254740993").candidate, "favorite");
+  console.log("Installed SQLite AF inventory and candidate update OK");
+  const imagePack = path.join(workspace, "drive-download");
+  const imageName = "3000000001_01_low.jpg";
+  const sampleImage = Buffer.from([255,216,1,2,255,217]);
+  await mkdir(path.join(imagePack, "character"), { recursive: true });
+  await writeFile(path.join(imagePack, "character", imageName), sampleImage);
+  const archive = path.join(workspace, "drive-images.zip");
+  execFileSync("tar.exe", ["-a", "-cf", archive, "-C", imagePack, "character"], options);
+  const imageOptions = { ...afOptions, env: { ...afOptions.env, GBF_IMAGE_DIR: "" } };
+  const powershell = path.join(process.env.SystemRoot, "System32/WindowsPowerShell/v1.0/powershell.exe");
+  const install = () => JSON.parse(execFileSync(powershell, ["-NoProfile", "-NonInteractive", "-File",
+    path.join(plugin, "tools/install-drive-images.ps1"), "-Archive", archive], imageOptions));
+  assert.equal(install().installed, 1);
+  assert.equal(install().unchanged, 1);
+  assert.deepEqual(await readFile(path.join(workspace, "GBFHelper/user/images/character", imageName)), sampleImage);
+  console.log("Downloaded image archive installed into the isolated Windows user directory");
   const request = JSON.parse(await readFile(path.join(plugin, "mcp-server/examples/normal-attack-request.v1.json"), "utf8"));
   const baseline = (await call("calculate_normal_attack_damage", request)).structuredContent;
   const changed = structuredClone(request);

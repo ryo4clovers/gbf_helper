@@ -17,6 +17,31 @@ mcp-server/dist/
 # Kept on disk for future DB-building reference, never committed.
 tools/network-recorder/captures/*
 !tools/network-recorder/captures/README.md
+# Only the confirmed, project-generated Connector artwork belongs in Git.
+/tools/network-recorder/af-assets/**
+!/tools/network-recorder/af-assets/artifacts/
+!/tools/network-recorder/af-assets/artifacts/3010[1-9]0[1-3]01.png
+!/tools/network-recorder/af-assets/artifacts/301100[1-3]01.png
+!/tools/network-recorder/af-assets/artifacts/40111040[1-5].png
+!/tools/network-recorder/af-assets/artifacts/999999999.png
+!/tools/network-recorder/af-assets/elements/
+!/tools/network-recorder/af-assets/elements/fire.png
+!/tools/network-recorder/af-assets/elements/water.png
+!/tools/network-recorder/af-assets/elements/earth.png
+!/tools/network-recorder/af-assets/elements/wind.png
+!/tools/network-recorder/af-assets/elements/light.png
+!/tools/network-recorder/af-assets/elements/dark.png
+!/tools/network-recorder/af-assets/weapons/
+!/tools/network-recorder/af-assets/weapons/sabre.png
+!/tools/network-recorder/af-assets/weapons/dagger.png
+!/tools/network-recorder/af-assets/weapons/spear.png
+!/tools/network-recorder/af-assets/weapons/axe.png
+!/tools/network-recorder/af-assets/weapons/staff.png
+!/tools/network-recorder/af-assets/weapons/gun.png
+!/tools/network-recorder/af-assets/weapons/melee.png
+!/tools/network-recorder/af-assets/weapons/bow.png
+!/tools/network-recorder/af-assets/weapons/harp.png
+!/tools/network-recorder/af-assets/weapons/katana.png
 
 # 引き継ぎプロンプトの生成結果(prompts/generate-handoff.mjs の出力)。雛形と
 # スクリプトはコミットするが、生成された貼り付け用テキストはコミットしない。

@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "GBF Helper Connector",
-  "version": "0.6.1",
+  "version": "0.8.0",
   "minimum_chrome_version": "118",
   "description": "GBF HelperのChrome拡張です。レコーダーでゲームの受信済みJSONを記録し、ローカルの計算機を開けます。",
-  "permissions": ["debugger", "storage", "tabs", "clipboardWrite", "nativeMessaging"],
+  "permissions": ["debugger", "storage", "tabs", "clipboardWrite", "nativeMessaging", "sidePanel"],
   "host_permissions": [
     "https://game.granbluefantasy.jp/*"
   ],
@@ -15,5 +15,8 @@
   "action": {
     "default_popup": "popup.html",
     "default_title": "GBF Helper Connector"
+  },
+  "side_panel": {
+    "default_path": "af-panel.html"
   }
 }

@@ -1,4 +1,5 @@
 import { createLocalImageStore } from "./services/localImageStore.js";
+import { imageDirectory } from "../../tools/image-directory.mjs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -23,6 +24,10 @@ const WEB_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const MAX_BODY_BYTES = 1_048_576;
 
 const staticFiles: Record<string, { file: string; contentType: string }> = {
+  "/artifacts.html": { file: "artifacts.html", contentType: "text/html; charset=utf-8" },
+  "/artifacts.js": { file: "artifacts.js", contentType: "text/javascript; charset=utf-8" },
+  "/artifact-weights.js": { file: "artifact-weights.js", contentType: "text/javascript; charset=utf-8" },
+  "/artifacts.css": { file: "artifacts.css", contentType: "text/css; charset=utf-8" },
   "/ring-of-death.js": { file: "ring-of-death.js", contentType: "text/javascript; charset=utf-8" },
   "/protagonist-abilities.js": { file: "protagonist-abilities.js", contentType: "text/javascript; charset=utf-8" },
   "/protagonist-ability-editor.js": { file: "protagonist-ability-editor.js", contentType: "text/javascript; charset=utf-8" },
@@ -101,13 +106,31 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "計算中に不明なエラーが発生しました";
 }
 
-const localImages = createLocalImageStore(
-  process.env.GBF_IMAGE_DIR ?? path.resolve(WEB_ROOT, "..", "..", "knowledge", "_image"),
-);
+const localImages = createLocalImageStore(imageDirectory(path.resolve(WEB_ROOT, "..", "..")));
 
 const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url ?? "/", `http://${HOST}:${PORT}`);
+    if (url.pathname.startsWith("/api/af/")) {
+      const origin = `http://${HOST}:${PORT}`;
+      if (request.headers.host !== `${HOST}:${PORT}` || request.headers.origin !== origin) {
+        json(response, 403, { error: "ローカルのAF管理画面から操作してください。" });
+        return;
+      }
+      if (request.method !== "POST" || request.headers["content-type"]?.split(";")[0] !== "application/json") {
+        json(response, 400, { error: "JSONのPOSTが必要です。" });
+        return;
+      }
+      const actions = new Map([["/api/af/list", "search"], ["/api/af/get", "get"], ["/api/af/update", "updateReview"],
+        ["/api/af/settings", "scoreSettings"], ["/api/af/preview", "previewScores"], ["/api/af/save-settings", "updateScoreSettings"]]);
+      const action = actions.get(url.pathname);
+      if (!action) { json(response, 404, { error: "未対応のAF操作です。" }); return; }
+      const input = await readJsonBody(request);
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw Error("入力形式が不正です。");
+      const { runInventory } = await import("../../tools/af-inventory.mjs");
+      json(response, 200, runInventory({ ...input, action }));
+      return;
+    }
     if ((request.method === "GET" || request.method === "HEAD") && url.pathname.startsWith("/images/")) {
       securityHeaders(response);
       try {
@@ -176,6 +199,7 @@ const server = createServer(async (request, response) => {
       return;
     }
     const content = await readFile(path.join(WEB_ROOT, target.file));
+    if (url.pathname === "/artifacts.html") response.setHeader("X-Frame-Options", "DENY");
     securityHeaders(response);
     response.writeHead(200, {
       "Content-Type": target.contentType,
@@ -183,7 +207,7 @@ const server = createServer(async (request, response) => {
     });
     response.end(request.method === "HEAD" ? undefined : content);
   } catch (error) {
-    json(response, 400, { error: errorMessage(error) });
+    json(response, error instanceof Error && error.name === "AfReviewConflict" ? 409 : 400, { error: errorMessage(error) });
   }
 });
 

@@ -64,4 +64,20 @@ calculatorBtn.addEventListener("click", async () => {
   }
 });
 
+// Resolve the window before the click so open() runs inside the user gesture.
+const afPanelBtn = document.getElementById("openAfPanel");
+chrome.windows.getCurrent().then(({ id }) => {
+  afPanelBtn.addEventListener("click", async () => {
+    try {
+      await chrome.sidePanel.open({ windowId: id });
+      window.close();
+    } catch (error) {
+      errorEl.textContent = "AF管理を開けませんでした。" + error.message;
+    }
+  });
+  afPanelBtn.disabled = false;
+}).catch((error) => {
+  errorEl.textContent = "AF管理の起動先を確認できませんでした。" + error.message;
+});
+
 refresh();

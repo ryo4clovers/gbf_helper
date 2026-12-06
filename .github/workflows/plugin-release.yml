@@ -49,6 +49,13 @@ jobs:
       - run: npm test --prefix tools/network-recorder
       - name: Build distribution
         run: ./scripts/codex-plugin/build.ps1
+      - name: Verify Connector images in both archives
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          ./scripts/codex-plugin/verify-connector.ps1 -Archive "artifacts/codex/$env:VERSION/gbf-helper-$env:VERSION-win-x64.zip"
+          ./scripts/codex-plugin/verify-connector.ps1 -Archive "artifacts/codex/$env:VERSION/gbf-helper-connector-$env:VERSION.zip"
       - name: Verify fresh Windows installation
         shell: pwsh
         env:
@@ -65,7 +72,9 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         with:
           name: windows-plugin
-          path: artifacts/codex/${{ steps.version.outputs.version }}/gbf-helper-${{ steps.version.outputs.version }}-win-x64.zip
+          path: |
+            artifacts/codex/${{ steps.version.outputs.version }}/gbf-helper-${{ steps.version.outputs.version }}-win-x64.zip
+            artifacts/codex/${{ steps.version.outputs.version }}/gbf-helper-connector-${{ steps.version.outputs.version }}.zip
           if-no-files-found: error
           compression-level: 0
           overwrite: true
@@ -94,7 +103,9 @@ jobs:
           set -euo pipefail
           tag="v$VERSION"
           asset="gbf-helper-$VERSION-win-x64.zip"
+          connector="gbf-helper-connector-$VERSION.zip"
           test -s "dist/$asset"
+          test -s "dist/$connector"
           if git show-ref --verify --quiet "refs/tags/$tag"; then
             test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$GITHUB_SHA" || { echo "::error::Tag $tag belongs to another commit"; exit 1; }
           else
@@ -102,7 +113,9 @@ jobs:
           fi
           if info=$(gh release view "$tag" --json isDraft,assets); then
             if [[ $(jq -r '.isDraft' <<< "$info") == false ]]; then
-              jq -e --arg name "$asset" '.assets | any(.name == $name and .size > 0)' <<< "$info" >/dev/null
+              for name in "$asset" "$connector"; do
+                jq -e --arg name "$name" '.assets | any(.name == $name and .size > 0)' <<< "$info" >/dev/null
+              done
               echo "$tag is already published."
               exit 0
             fi
@@ -111,5 +124,5 @@ jobs:
             [[ "${VERSION%%+*}" != *-* ]] || flags+=(--prerelease)
             gh release create "$tag" --draft --verify-tag --title "GBF Helper $tag (Windows x64)" --generate-notes "${flags[@]}"
           fi
-          gh release upload "$tag" "dist/$asset" --clobber
+          gh release upload "$tag" "dist/$asset" "dist/$connector" --clobber
           gh release edit "$tag" --draft=false

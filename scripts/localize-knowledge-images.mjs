@@ -2,6 +2,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
+import { constants } from "node:fs";
+import { imageDirectory } from "../tools/image-directory.mjs";
 
 const HOST = "prd-game-a-granbluefantasy.akamaized.net";
 const MAX_BYTES = 1_048_576;
@@ -90,7 +92,7 @@ export async function inventoryImages(root) {
 }
 
 /** Offline verification of referenced files and committed source mapping. */
-export async function verifyLocalImages(root) {
+export async function verifyLocalImages(root, imageDir = imageDirectory(root)) {
   const manifest = await readManifest(root);
   const errors = [];
   let references = 0;
@@ -108,7 +110,7 @@ export async function verifyLocalImages(root) {
   for (const entry of manifest.images) {
     try {
       if (localImagePath(entry.source) !== entry.localPath) throw new Error("Invalid manifest path");
-      const bytes = await fs.readFile(path.join(root, entry.localPath));
+      const bytes = await fs.readFile(path.join(imageDir, entry.localPath.slice("knowledge/_image/".length)));
       if (!validImage(bytes, entry.localPath) || createHash("sha256").update(bytes).digest("hex") !== entry.sha256) {
         throw new Error("Invalid image or SHA-256 mismatch");
       }
@@ -118,7 +120,7 @@ export async function verifyLocalImages(root) {
 }
 
 /** Resumable: committed manifest restores images even after Markdown URLs are localized. */
-export async function localizeImages(root, { apply = false, collect = false, bothVariants = false, sources = [], legacyRoot = root, fetchImage = fetch, delayMs = 1500,
+export async function localizeImages(root, { apply = false, collect = false, bothVariants = false, sources = [], legacyRoot = root, imageDir = imageDirectory(root), fetchImage = fetch, delayMs = 1500,
   sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), now = Date.now,
   onProgress = console.log } = {}) {
   const inventory = await inventoryImages(root);
@@ -159,22 +161,25 @@ export async function localizeImages(root, { apply = false, collect = false, bot
   let nextFetchAt = 0;
   let processed = 0;
   for (const entry of entries) {
-    const destination = path.join(root, entry.localPath);
+    const destination = path.join(imageDir, entry.localPath.slice("knowledge/_image/".length));
     try {
       let bytes;
       try { bytes = await fs.readFile(destination); }
       catch (error) { if (error.code !== "ENOENT") throw error; }
       if (!bytes) {
-        // Copy from the previous layout only; retain the source as a local backup.
-        try {
-          bytes = await fs.readFile(path.join(legacyRoot, legacyImagePath(entry.source)));
+        // Both checkout layouts predate the per-user image directory.
+        for (const candidate of new Set([path.join(root, entry.localPath), path.join(legacyRoot, entry.localPath), path.join(legacyRoot, legacyImagePath(entry.source))])) {
+          if (path.resolve(candidate) === path.resolve(destination)) continue;
+          try { bytes = await fs.readFile(candidate); }
+          catch (error) { if (error.code === "ENOENT") continue; throw error; }
           if (!validImage(bytes, entry.localPath) || (entry.sha256 && createHash("sha256").update(bytes).digest("hex") !== entry.sha256)) {
             throw new Error("Invalid legacy image or SHA-256 mismatch");
           }
           await fs.mkdir(path.dirname(destination), { recursive: true });
           await fs.writeFile(destination, bytes, { flag: "wx" });
           summary.migrated++;
-        } catch (error) { if (error.code !== "ENOENT") throw error; }
+          break;
+        }
       }
       if (bytes && validImage(bytes, entry.localPath)
         && (!entry.sha256 || createHash("sha256").update(bytes).digest("hex") === entry.sha256)) summary.reused++;
@@ -211,6 +216,19 @@ export async function localizeImages(root, { apply = false, collect = false, bot
       entry.bytes = bytes.length;
       entry.downloadedAt ??= (await fs.stat(destination)).mtime.toISOString();
       entry.sha256 = createHash("sha256").update(bytes).digest("hex");
+      // The maintained Markdown uses portable relative links. Only materialize a
+      // local reference for documents that actually use the image.
+      const reference = path.join(root, entry.localPath);
+      if (entry.documents?.length && path.resolve(reference) !== path.resolve(destination)) {
+        await fs.mkdir(path.dirname(reference), { recursive: true });
+        try { await fs.link(destination, reference); }
+        catch (error) {
+          if (["EXDEV", "EPERM", "ENOTSUP", "EACCES"].includes(error.code)) {
+            try { await fs.copyFile(destination, reference, constants.COPYFILE_EXCL); }
+            catch (copyError) { if (copyError.code !== "EEXIST") throw copyError; }
+          } else if (error.code !== "EEXIST") throw error;
+        }
+      }
       delete entry.error;
     } catch (error) {
       entry.error = error.message;

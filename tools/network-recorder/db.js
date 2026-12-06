@@ -1,7 +1,7 @@
 import { jsonBody } from "./inbox.js";
 
 const DB_NAME = "gbf_network_recorder";
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 const API_CALLS_STORE = "apiCalls";
 const FORMAT_INDEX = "historyFormat";
 
@@ -20,6 +20,7 @@ export function openDb() {
         store.createIndex("timestamp", "timestamp", { unique: false });
       }
       const store = req.transaction.objectStore(API_CALLS_STORE);
+      if (store.indexNames.contains(FORMAT_INDEX)) return;
       store.createIndex(FORMAT_INDEX, FORMAT_INDEX);
       // Mark only valid legacy JSON. Leave old assets and non-JSON rows in place.
       const scan = store.openCursor();
@@ -40,6 +41,16 @@ export function openDb() {
     req.onerror = () => reject(req.error);
   });
   return dbPromise;
+}
+
+export async function getLegacyOwnedRows() {
+  const db = await openDb();
+  if (!db.objectStoreNames.contains("ownedArtifacts")) return [];
+  return new Promise((resolve, reject) => {
+    const req = db.transaction("ownedArtifacts").objectStore("ownedArtifacts").getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
 }
 
 // The capture path validates and decodes the response with jsonBody before calling this.

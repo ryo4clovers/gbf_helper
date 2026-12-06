@@ -15,7 +15,7 @@
 - Follow the current source and collection policy in `docs/data-policy.md`. `docs/data-collection-notes.md` records dated history, not current permissions. Do not bypass authenticated-game or browser restrictions.
 - Read `draft/` only when the user requests it; do not inspect or enumerate it routinely, including through handoff generators. `draft/` and `tools/network-recorder/captures/` are local-only and may contain account data. Do not commit, quote, or expose raw contents unless explicitly requested; minimize and anonymize any material approved for sharing.
 
-- Calculator and knowledge images must reference local files under knowledge/_image/; keep normal and _low variants separate. Never collect images during display, startup or routine checks. Collect only at the user's explicit request, serialize static image requests at least 1.5 seconds apart, and keep binaries out of Git. Missing images must not block selection or calculation. See CONTRIBUTING.md.
+- Store official game images locally under %LOCALAPPDATA%\GBFHelper\user\images on Windows, honoring GBF_IMAGE_DIR. Keep portable document references and the source manifest under knowledge/_image/ and keep normal and _low variants separate. Never collect images during display, startup or routine checks. Collect only at the user's explicit request, serialize static image requests at least 1.5 seconds apart, and keep official image binaries out of Git. Missing images must not block selection or calculation. See CONTRIBUTING.md.
 
 ## Editing conventions
 

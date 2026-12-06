@@ -14,6 +14,7 @@
 | ファイル | トピック | ステータス |
 | --- | --- | --- |
 | [elements.md](./elements.md) | 属性システム(火/水/土/風/光/闇、有利不利) | 下書き |
+| [artifact-scoring.md](./artifact-scoring.md) | アーティファクト（AF）の装備条件・スキル・用途別の重み付けと採点 | 下書き |
 | [damage-calculation.md](./damage-calculation.md) | ダメージ計算式 | 下書き |
 | [damage-attenuation.md](./damage-attenuation.md) | 通常攻撃・奥義・チェインバースト・アビリティの多段階減衰 | 下書き |
 | [charge-attack-chain-burst.md](./charge-attack-chain-burst.md) | 奥義ゲージ・チェインバースト | 下書き |

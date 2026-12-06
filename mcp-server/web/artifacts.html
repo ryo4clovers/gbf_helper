@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AFデータ一覧 | GBF Helper</title>
+  <link rel="stylesheet" href="/artifacts.css">
+  <script type="module" src="/artifacts.js"></script>
+</head>
+<body>
+  <header><span>GBF Helper</span><a href="/">計算機を開く</a></header>
+  <main>
+    <h1>AFデータ一覧</h1>
+    <details id="scoreEditor"><summary>カスタムスコア設定</summary>
+      <form id="weights"><fieldset id="weightFields" disabled>
+        <div id="weightGroups"></div>
+        <details><summary>理想構成（属性・武器種別）</summary>
+          <label>構成リスト（JSON）<textarea id="ideals" rows="10" spellcheck="false"></textarea></label>
+          <p>attributeKeys は火・水・土・風・光・闇の順に 1〜6、kindKeys は剣・短剣・槍・斧・杖・銃・格闘・弓・楽器・刀の順に 1〜10 の文字列です。slots に各枠のスキルキーを指定します。null は任意一致、空のリストは理想構成なしです。</p>
+        </details>
+        <div class="bar"><button class="primary">採点設定を保存</button><button id="previewWeights" type="button">選択中のAFで比較</button></div>
+      </fieldset></form>
+      <button type="button" id="reloadWeights">設定を読み直す</button>
+      <p id="weightStatus" role="status"></p><div id="weightPreview"></div>
+    </details>
+    <div class="workspace">
+      <section aria-label="観測済みアーティファクト">
+        <form id="search"><label for="query">名前・個体IDで検索</label>
+          <div class="bar"><input id="query" type="search" maxlength="200"><button>検索</button></div>
+        </form>
+        <p id="listStatus" role="status"></p>
+        <table><thead><tr><th>アーティファクト</th><th>スコア</th><th>評価</th><th>候補</th></tr></thead><tbody id="rows"></tbody></table>
+        <nav aria-label="ページ切り替え"><button id="prev" disabled>前へ</button><span id="pageNumber"></span><button id="next" disabled>次へ</button></nav>
+      </section>
+      <section aria-label="個体詳細">
+        <p id="selection">一覧から編集するAFを選んでください。</p>
+        <article id="detail" hidden>
+          <h2 id="name"></h2><p id="identity"></p>
+          <ul id="skills"></ul>
+          <p id="customScore"></p>
+          <form id="review">
+            <fieldset id="fields"><legend>個体の評価</legend>
+              <div class="pair"><label>評価<select id="rating">
+                <option value="0">未評価</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+              </select></label>
+              <label>分類候補<select id="candidate"><option value="">なし</option><option value="favorite">お気に入り候補</option><option value="unnecessary">不要候補</option></select></label></div>
+              <label>候補の理由<input id="reason" maxlength="1000"></label>
+              <label>メモ<textarea id="memo" rows="4" maxlength="2000"></textarea></label>
+              <div class="bar"><button class="primary">変更を保存</button><button type="button" id="reload">保存済みの値を読み直す</button></div>
+            </fieldset>
+          </form>
+        </article>
+        <p id="editStatus" role="status"></p>
+      </section>
+    </div>
+    <p id="toolStatus" role="status"></p>
+  </main>
+</body>
+</html>

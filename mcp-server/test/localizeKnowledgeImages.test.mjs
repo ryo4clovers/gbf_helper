@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { localImagePath, inventoryImages, localizeImages, verifyLocalImages } from "../../scripts/localize-knowledge-images.mjs";
+import { imageDirectory } from "../../tools/image-directory.mjs";
 
 const host = "https://prd-game-a-granbluefantasy.akamaized.net";
 const job = `${host}/assets/img/sp/assets/leader/m/100501_01.jpg`;
@@ -12,11 +13,45 @@ const jpeg = Buffer.from([255, 216, 1, 2, 255, 217]);
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6Z8sAAAAASUVORK5CYII=", "base64");
 async function setup(t) {
   const root = await fs.mkdtemp(path.join(tmpdir(), "gbf-document-images-"));
+  const previous = process.env.GBF_IMAGE_DIR;
+  process.env.GBF_IMAGE_DIR = path.join(root, "knowledge", "_image");
+  t.after(() => {
+    if (previous === undefined) delete process.env.GBF_IMAGE_DIR;
+    else process.env.GBF_IMAGE_DIR = previous;
+  });
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   await fs.mkdir(path.join(root, "knowledge/jobs"), { recursive: true });
   await fs.mkdir(path.join(root, "docs"));
   return root;
 }
+
+test("Windows image storage is shared across checkouts and preserves existing local images offline", async t => {
+  const root = await setup(t);
+  const appData = path.join(root, "AppData");
+  const directory = imageDirectory(root, { LOCALAPPDATA: appData });
+  assert.equal(directory, path.join(appData, "GBFHelper", "user", "images"));
+  assert.equal(imageDirectory(path.join(root, "new-release"), { LOCALAPPDATA: appData }), directory);
+  assert.equal(imageDirectory(root, { LOCALAPPDATA: appData, GBF_IMAGE_DIR: root }), root);
+  process.env.GBF_IMAGE_DIR = directory;
+  const checkoutFile = path.join(root, localImagePath(job));
+  await fs.mkdir(path.dirname(checkoutFile), { recursive: true });
+  await fs.writeFile(checkoutFile, jpeg);
+  await fs.writeFile(path.join(root, "knowledge/jobs/job.md"), `![job](${job})\n![ability](${ability})`);
+  const offline = { apply: true, onProgress() {}, fetchImage: () => assert.fail("unexpected download") };
+  const first = await localizeImages(root, offline);
+  assert.equal(first.migrated, 1);
+  assert.deepEqual(await fs.readFile(path.join(directory, "job", path.basename(checkoutFile))), jpeg);
+  assert.deepEqual(await fs.readFile(checkoutFile), jpeg);
+  const second = await localizeImages(root, { collect: true, onProgress() {}, fetchImage: async url => {
+    assert.equal(url, ability);
+    return new Response(png, { headers: { "content-type": "image/png" } });
+  } });
+  assert.equal(second.downloaded, 1);
+  assert.equal(second.migrated, 0);
+  assert.deepEqual(await fs.readFile(path.join(directory, "ability", "18_3.png")), png);
+  assert.deepEqual(await fs.readFile(path.join(root, localImagePath(ability))), png);
+  assert.deepEqual((await verifyLocalImages(root)).errors, []);
+});
 
 test("document inventory deduplicates CDN images; delayed localization preserves titles and restores offline", async t => {
   const root = await setup(t);

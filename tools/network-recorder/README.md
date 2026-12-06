@@ -10,15 +10,33 @@ GBF HelperのChrome拡張です。ポップアップから計算機を開いた�
 
 ## インストール方法(開発者モードで読み込み)
 
-1. Chromeで `chrome://extensions` を開く
+1. 配布ZIPを常設フォルダーに展開し、Chromeで `chrome://extensions` を開く
 2. 右上の「デベロッパーモード」をONにする
-3. 「パッケージ化されていない拡張機能を読み込む」をクリックし、このフォルダ(`tools/network-recorder`)を選択
+3. 「パッケージ化されていない拡張機能を読み込む」をクリックし、展開先の `connector`（開発時は `tools/network-recorder`）を選択。更新時も同じフォルダーを使います。
+
+## AF管理を開く
+
+各カードにはAFの種類画像と、左下に属性・右下に得意武器のアイコンを表示します。画像は拡張フォルダー内のローカル素材を使います。未配置の画像は文字表示になり、既知の属性・武器種はアイコンにマウスを置いても名前を確認できます。
+
+旧ツール用に生成した52枚（属性6枚、武器種10枚、AF本体36枚）は同梱されています。配布対象のファイル名、由来、SHA-256は[画像リスト](./af-images.json)に記録しています。
+
+1. グラブルのタブで拡張のポップアップから「AF管理」を開きます。
+2. サイドパネルに「ゲームでAF一覧を開くか、一覧のページを切り替えてください」と表示されたら、ゲームでAF一覧を開きます。すでに一覧を開いている場合は、一覧を開き直すか別のページを選んでください。
+3. そのページのAFがゲームの一覧と同じ順に、左上から横に5件ずつ表示されます。ページ移動や絞り込みで新しい一覧を受信すると、表示も入れ替わります。
+
+AF管理は選択中のゲームタブに接続します。AF管理またはレコーダーで受信した絞り込みなしの一覧を、Windowsユーザーの `%LOCALAPPDATA%\GBFHelper\user\artifacts.sqlite` に所持個体ID単位で記録します。SQLiteはGBFHelperの配布ランタイムに含まれます。初回、および旧ランチャーからの更新時は下の登録手順を実行してください。旧IndexedDBの個体記録は初回利用時に移行します。途中で失敗した場合は次の利用時に再試行します。
+
+「AFデータ一覧を開く」を押すと、観測済みの個体を検索・編集するローカル画面が別タブで開きます。評価・メモ・分類候補を手動またはWebMCPで編集できます。保存した候補と理由をゲームの横で確認するには、サイドパネルの「候補を再読み込み」を押してください。[編集手順とWebMCPツール](https://github.com/ryo4clovers/gbf_helper/blob/master/user/README.md#afの評価とメモを編集する)
+
+サイドパネルは絞り込み中も現在のページをゲーム順に表示します。全件表示に戻すには、ゲームの「絞り込み」→「全てリセットする」→「選択完了」を押します。
+
+レコーダーの記録中は、絞り込みの有無を問わず通常のJSON履歴にも保存します。「お任せ収集」ではページごとの生JSONを保存します。AIはSQLiteを参照するため、旧版の `~af-inventory.json` の自動更新は終了します。「観測済みのAFをJSONで保存」は個体情報の配列を手動で書き出す機能です。
 
 ## 計算機を開く（Windows）
 
 ポップアップの「計算機を開く」でローカルの計算画面を新しいタブに開きます。記録の開始やゲームへのログインは不要です。初回のみ、Chromeと計算機をつなぐランチャーをWindowsの現在のユーザーに登録します。
 
-1. 配布版のGBF HelperをCodexにインストールして有効にします。[配布版の導入手順](../../docs/codex-player-plugin.md)
+1. 配布版のGBF HelperをCodexにインストールして有効にします。[配布版の導入手順](https://github.com/ryo4clovers/gbf_helper/blob/master/docs/codex-player-plugin.md)
 2. `chrome://extensions` で「GBF Helper Connector」の32文字のIDをコピーします。拡張を更新した場合は、同じ画面で再読み込みします。
 3. 拡張のフォルダー（`tools/network-recorder`）でPowerShellを開き、次を実行します。IDは手順2の値に置き換えます。
 
@@ -32,6 +50,7 @@ GBF HelperのChrome拡張です。ポップアップから計算機を開いた�
 
 ```powershell
 $checkout = 'C:\work\gbf_helper'
+& "$checkout\scripts\codex-plugin\prepare-runtime.ps1"
 npm.cmd run build --prefix "$checkout\mcp-server"
 .\launcher\register.ps1 -ExtensionId '<拡張ID>' -Checkout $checkout
 ```
@@ -40,13 +59,13 @@ npm.cmd run build --prefix "$checkout\mcp-server"
 
 同じ計算機が起動済みならそのサーバーを再利用します。タブを閉じた後もサーバーは動作します。別のプロセスや更新前の版がポートを使用している場合は、先に起動した計算機を終了するか、登録コマンドに `-Port 4180` など空きポートを指定してください。開発中に再ビルドした内容を反映するときも、そのサーバーを終了してからボタンを押します。
 
-ランチャーと設定の保存先は `%LOCALAPPDATA%\GBFHelper\calculator-launcher\`、Chromeの登録先は `HKCU\Software\Google\Chrome\NativeMessagingHosts\jp.gbfhelper.calculator` です。PCから登録を解除する場合はこのレジストリキーとランチャーフォルダーを削除します。
+ランチャーと設定は `%LOCALAPPDATA%\GBFHelper\calculator-launcher\` に配置します。Chromeの登録先は `HKCU\Software\Google\Chrome\NativeMessagingHosts` 配下の `jp.gbfhelper.calculator` と `jp.gbfhelper.artifacts` です。登録解除の対象はこの2つのキーとランチャーフォルダーです。
 
 ## 使い方
 
 1. ポップアップの「お任せ収集」で保存方法を選びます。**旧方式（初期設定・オフ）** は、記録を自分で管理したい人向けです。保存先フォルダーの設定は不要で、JSONをChrome内の履歴に記録し、自分でエクスポートしたときだけファイルを書き出します。**新方式（お任せ収集・オン）** は、AIに必要な情報を拾ってもらいたい人向けです。初回は「保存先設定・記録一覧」→「一時フォルダーを選択」で専用フォルダーを選んでください。推奨先は `%USERPROFILE%\Downloads\GBFHelper-inbox\` です。選んだ方式は次回も使われます。
 2. グラブルのタブで「記録開始」を押して通常通りプレイします。どちらの方式でもJSONとして読み取れる応答だけを記録します。「記録停止」で終了します。自動保存では同じURLパスのファイルを上書きします。
-3. AIに「直近の編成で相談したい」「今開いた編成を保存して」と依頼します。AIはURLに対応するフォルダーと更新日時から対象を絞り、必要な本文だけを読みます。整理先は `%LOCALAPPDATA%\GBFHelper\user\` です。[AIが個人データに取り込む手順](../../user/README.md)
+3. AIに「直近の編成で相談したい」「今開いた編成を保存して」と依頼します。AIはURLに対応するフォルダーと更新日時から対象を絞り、必要な本文だけを読みます。整理先は `%LOCALAPPDATA%\GBFHelper\user\` です。[AIが個人データに取り込む手順](https://github.com/ryo4clovers/gbf_helper/blob/master/user/README.md)
 
 v0.5.2からは、ゲーム本体のURLパスに沿ってフォルダーを作り、末尾に `.json` を付けます。たとえば `/weapon/list/1` と `/weapon/list/2` はそれぞれ `weapon/list/1.json` と `weapon/list/2.json` です。再受信すると同じパスの内容だけが更新されます。クエリ・フラグメント・末尾のスラッシュは区別しません。新しいページ番号やIDの分だけファイルが増えます。
 

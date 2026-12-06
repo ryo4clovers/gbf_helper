@@ -41,7 +41,7 @@ GBF Helperの中心は、AIがグラブルについての質問に答えるた�
 
 ナレッジ・計算機・ツールを一緒に動作確認し、一つのバージョンとしてGitHubから配布します。利用者側のAIが定期タスクで新しいリリースを確認し、プラグイン一式を更新する運用を想定しています。利用者の保存編成やプレイ記録は更新対象の外に置きます。開発者が実機の受信データを収集・照合するためのスキルは、非公開の開発者用プラグインで管理します。
 
-Windows x64向けCodex試作版は、ナレッジ、年別告知、検索・編成解析ツール、計算機、実行用Node.jsを1つのZIPにまとめます。[初回導入と動作確認](docs/codex-player-plugin.md)
+Windows x64向けの一式ZIPには、ナレッジ、年別告知、検索・編成解析ツール、計算機、実行用Node.jsとChrome拡張「GBF Helper Connector」が含まれます。Chrome拡張を使う場合は、展開先の `connector` フォルダーを読み込みます。AF表示用の自作画像も同梱しています。[初回導入と動作確認](docs/codex-player-plugin.md)
 
 ナレッジは人物（`characters/`）、召喚石（`summons/`）、武器（`weapons/`）、ジョブ（`jobs/`）、アビリティ（`abilities/`）、ゲーム仕様（`mechanics/`）、イベント（`events/`）、その他（`misc/`）などに分け、各カテゴリの記事をMarkdownで管理します。
 

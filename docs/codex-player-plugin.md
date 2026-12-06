@@ -14,7 +14,7 @@ codex plugin list --marketplace gbf-helper-players
 
 この試作はローカルマーケットプレイスとして導入する。展開先は登録後も保持する。GitHubリリースへの自動更新は今後の配布工程で扱う。
 
-Chrome拡張のGBF Helper Connector（旧称GBF Network Recorder）のv0.5.0以降を別途利用する場合は、記録中に一時フォルダーへ自動保存されるJSONも参照できる。[レコーダーの設定](../tools/network-recorder/README.md#使い方)・[手持ちや編成への取り込み](../user/README.md#レコーダーの一時フォルダーから整理する)
+Chrome拡張も使う場合は、同じZIPの展開先にある `connector` フォルダーを、Chromeの拡張機能画面で読み込む。Connectorだけを取得する場合は同じReleaseの `gbf-helper-connector-<version>.zip` を使う。どちらにも自作のAF表示画像が含まれる。[Connectorの初回設定](../tools/network-recorder/README.md)・[手持ちや編成への取り込み](../user/README.md#レコーダーの一時フォルダーから整理する)
 
 ## 開発リポジトリで使う（Windows x64）
 
@@ -37,7 +37,7 @@ npm.cmd run build --prefix mcp-server
 ./scripts/codex-plugin/build.ps1
 ```
 
-成果物は `artifacts/codex/<version>/gbf-helper-<version>-win-x64.zip`。再ビルド時は `-OutputDirectory` に新しいディレクトリを指定できる。ビルドは固定した公式Node.jsのZIPとSHA-256を照合し、ライセンスを同梱する。事前取得済みのZIPは `-NodeArchive` で指定できる。プレイヤーに配るデータはGit管理下のナレッジ・告知・カタログ等から選ぶ。ローカルの記録、任意の画像、開発者用収集スキルは配布対象外。
+成果物は `artifacts/codex/<version>/` 内の一式ZIPとConnector単体ZIP。再ビルド時は `-OutputDirectory` に新しいディレクトリを指定できる。ビルドは固定した公式Node.jsのZIPとSHA-256を照合し、ライセンスを同梱する。事前取得済みのZIPは `-NodeArchive` で指定できる。プレイヤーに配るデータはGit管理下のナレッジ・告知・カタログ等から選ぶ。Connectorの画像は管理者が配布可能と確認したファイルをリストで指定し、内容のハッシュが一致したものを収録する。
 
 検証スクリプトはZIPを一時フォルダーに展開し、専用の空のCodex設定にプラグインをインストールする。実際のCodexネイティブ実行ファイルを `-CodexExe` に渡す。npm版Codexでは、Codexのプラットフォーム別パッケージにある `codex.exe` を指定する。
 
@@ -53,6 +53,6 @@ npm.cmd run build --prefix mcp-server
 
 `Verify Windows plugin` はWindowsでテスト、配布ZIPのビルド、空のCodex環境へのインストール、MCP・CLI・Web計算機の動作確認を行う。`develop` へのpushでも検証を実行する。リリースPRの検証が通ったらマージする。個人開発のため第三者の承認数は0とし、`master` はPRと検証を必須にする。
 
-マージ後のActionsは `master` の実際のコミットで再度ビルドと検証を行い、合格したZIPを引き継ぐ。そのコミットに `v<version>` タグを付け、ZIPを添付したGitHub Releaseを公開する。例として `0.1.4` の添付名は `gbf-helper-0.1.4-win-x64.zip`。プレリリース版（例 `0.2.0-beta.1`）はGitHubでもPre-releaseになる。
+マージ後のActionsは `master` の実際のコミットで再度ビルドと検証を行い、合格したZIPを引き継ぐ。そのコミットに `v<version>` タグを付け、ZIPを添付したGitHub Releaseを公開する。例として `0.1.4` の添付名は `gbf-helper-0.1.4-win-x64.zip` と `gbf-helper-connector-0.1.4.zip`。プレリリース版（例 `0.2.0-beta.1`）はGitHubでもPre-releaseになる。
 
 失敗時はActionsの該当runを確認し、一時的な障害は同じrunを再実行する。公開途中のドラフトは同じタグで再開する。別コミットの既存タグはエラーとして扱い、公開済みのReleaseとZIPは上書きしない。

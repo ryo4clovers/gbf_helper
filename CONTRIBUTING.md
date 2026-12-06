@@ -117,7 +117,9 @@ Claude Codeの `session-handoff` も同じ条件です。詳細は [prompts/READ
 
 ### 画像はローカル参照・収集は明示操作
 
-計算機とナレッジ文書の画像は knowledge/_image/{job,character,ability,bufficon,weapon,summon}/ に集約します。通常版と低解像度版は ID.jpg / ID_low.jpg（アビ等はpng）として別々に保持し、スタイル等の識別子も保持します。画像バイナリはGit管理・配布に含めません。
+Connector用にプロジェクトで自作・生成した画像は、由来と配布の可否を確認して `tools/network-recorder/af-images.json` にファイル名・SHA-256を登録し、配布できる。ゲーム本家の画像や由来未確認の画像は同梱しない。旧ツール由来の素材もファイルごとに扱う。
+
+計算機と画像取得ツールはWindowsで `%LOCALAPPDATA%\GBFHelper\user\images` を共有します。配下の分類は job / character / ability / bufficon / weapon / summon です。文書の相対リンクと対応表には `knowledge/_image/` を使います。通常版と低解像度版は ID.jpg / ID_low.jpg（アビ等はpng）として別々に保持し、スタイル等の識別子も保持します。本家画像のバイナリはGit・リリースZIPの対象外です。利用者向けには管理者の公開Googleドライブで別途提供し、ユーザーの希望時にAIが配置します。[利用者向けの配布元・手順](user/README.md#googleドライブから画像を導入する)
 
 WebのimageUrlは /images/<分類>/<ファイル名> です。GBF_IMAGE_DIR に保存先の絶対パスを指定できます。表示・起動・check/buildは本家への取得を発生させず、未保存なら404と名前・代替アイコンへ退避します。編成選択と戦闘計算は画像なしで動くことを前提に維持します。旧 /thumbnails/ の自動取得と GBF_THUMBNAIL_CACHE_DIR は廃止しました。
 

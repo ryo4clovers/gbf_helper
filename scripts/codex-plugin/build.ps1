@@ -24,6 +24,12 @@ $playerFiles = @(
     'user/README.md'
     'tools/notices.mjs'
     'tools/convert-deck.mjs'
+    'tools/image-directory.mjs'
+    'tools/install-drive-images.ps1'
+    'tools/af-inventory.mjs'
+    'tools/af-score.mjs'
+    'tools/af-score-catalog.json'
+    'tools/af-native.mjs'
 )
 
 # Only tracked distribution data is eligible. Local images and captured responses stay outside.
@@ -43,7 +49,14 @@ try {
     if ($LASTEXITCODE) { throw 'Production dependency installation failed' }
 } finally { Pop-Location }
 
+$connector = Join-Path $market 'connector'
+& (Join-Path $runtime 'node.exe') (Join-Path $PSScriptRoot 'stage-connector.mjs') $connector
+if ($LASTEXITCODE) { throw 'Could not stage the Connector' }
+$connectorArtifact = Join-Path $output "gbf-helper-connector-$version.zip"
+tar.exe -a -cf $connectorArtifact -C $market connector
+if ($LASTEXITCODE) { throw 'Could not create the Connector ZIP' }
 $artifact = Join-Path $output "gbf-helper-$version-win-x64.zip"
-tar.exe -a -cf $artifact -C $market .agents plugins
+tar.exe -a -cf $artifact -C $market .agents plugins connector
 if ($LASTEXITCODE) { throw 'Could not create the marketplace ZIP' }
 Write-Output $artifact
+Write-Output $connectorArtifact
