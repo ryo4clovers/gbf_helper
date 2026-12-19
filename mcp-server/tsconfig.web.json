@@ -10,7 +10,7 @@
     "allowJs": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["web/calculator/*"]
+      "@/*": ["../packages/ui/*"]
     }
   },
   "include": [

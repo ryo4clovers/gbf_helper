@@ -1,3 +1,4 @@
+import { copyFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -23,8 +24,15 @@ export default defineConfig(({ mode }) => {
   return {
     root: local("./web"),
     publicDir: false,
-    plugins: [react(), tailwindcss()],
-    resolve: { alias: { "@": local("./web/calculator") } },
+    plugins: [react(), tailwindcss(), connector && {
+      name: "connector-brand",
+      writeBundle() {
+        for (const asset of ["favicon16.png", "favicon32.png", "clover-A-refined.svg"]) {
+          copyFileSync(local("../assets/brand/" + asset), local("../tools/network-recorder/" + asset));
+        }
+      },
+    }],
+    resolve: { alias: { "@": local("../packages/ui") } },
     build: {
       outDir: local(connector ? "../tools/network-recorder/ui-dist" : "./dist/calculator-ui"),
       manifest: connector,

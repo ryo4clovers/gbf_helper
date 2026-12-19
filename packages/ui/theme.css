@@ -3,11 +3,7 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @source "./";
-@source "../artifacts";
-@source "../battle";
-@source "../actions.jsx";
-@source "../progress.jsx";
-@source "../connector";
+@source "../../mcp-server/web";
 @custom-variant dark (&:where([data-scheme="dark"], [data-scheme="dark"] *));
 
 /* Also emit the tokens used by the unbundled layout stylesheets. */

@@ -1,4 +1,4 @@
-import { Button } from "./components/ui/button";
+import { Button } from "@/components/ui/button";
 import * as React from "react";
 import { useFormation, publish, currentFormation } from "./formation";
 import { MEMORIAL_ITEM_DEFINITIONS, describeMemorialItemEffect } from "../memorial-item-config.js";

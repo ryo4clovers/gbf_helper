@@ -1,4 +1,4 @@
-import { Button } from "./components/ui/button";
+import { Button } from "@/components/ui/button";
 import * as React from "react";
 import { Art, EditorDialog } from "./Controls";
 import { useFormation, openEditor, editDeck, closeEditor } from "./formation";

@@ -5,7 +5,7 @@
   "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "web/calculator/theme.css",
+    "css": "../packages/ui/theme.css",
     "baseColor": "neutral",
     "cssVariables": true,
     "prefix": ""

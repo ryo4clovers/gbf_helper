@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useScreen } from "./screen";
-import { Card } from "./components/ui/card";
+import { Card } from "@/components/ui/card";
 
 export function Predictions() {
   const { prediction } = useScreen();

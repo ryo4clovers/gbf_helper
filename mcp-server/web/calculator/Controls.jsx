@@ -1,6 +1,6 @@
 import * as React from "react";
 import { closeEditor } from "./formation";
-import { Input } from "./components/ui/input";
+import { Input } from "@/components/ui/input";
 
 export function Art({ className, src, alt, fallback, children, job = false, ability = false }) {
   const [loaded, setLoaded] = React.useState(null),

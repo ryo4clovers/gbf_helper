@@ -33,10 +33,10 @@ test("all eight entry pages load the same shadcn radius scale", async () => {
   assert.deepEqual(scales[0], scales[1]);
 });
 test("page styles use shared radii with no asymmetric decorative corners", async () => {
-  const paths = ["styles", "actions", "artifacts", "battle", "progress", "calculator/theme"].map(
+  const paths = ["styles", "actions", "artifacts", "battle", "progress"].map(
     (name) => "../web/" + name + ".css",
   );
-  paths.push(...["helper-theme.css", "connector.css", "viewer.html"].map((name) => extension + name));
+  paths.push("../../packages/ui/theme.css", ...["helper-theme.css", "connector.css", "viewer.html"].map((name) => extension + name));
   for (const path of paths) {
     const styles = await read(path);
     for (const [, value] of styles.matchAll(/border-radius:\s*([^;}]+)/g)) {

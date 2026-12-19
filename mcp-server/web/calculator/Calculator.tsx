@@ -1,4 +1,4 @@
-import { Button } from "./components/ui/button";
+import { Button } from "@/components/ui/button";
 import { useScreen, useFields } from "./screen";
 import { CrestToggle } from "./Environment";
 import { LocalMetrics } from "./LocalMetrics";
