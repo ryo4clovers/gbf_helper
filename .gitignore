@@ -1,4 +1,5 @@
-mcp-server/node_modules/
+node_modules/
+/dist/
 mcp-server/dist/
 /artifacts/codex/
 /runtime/
@@ -43,8 +44,7 @@ tools/network-recorder/captures/*
 !/tools/network-recorder/af-assets/weapons/harp.png
 !/tools/network-recorder/af-assets/weapons/katana.png
 
-# 引き継ぎプロンプトの生成結果(prompts/generate-handoff.mjs の出力)。雛形と
-# スクリプトはコミットするが、生成された貼り付け用テキストはコミットしない。
+# Legacy local handoff files
 /handoff.txt
 /handoff*.txt
 

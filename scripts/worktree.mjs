@@ -139,7 +139,7 @@ git worktree list --porcelain、git branch --list ${branch}、作成先 ${JSON.s
 自動削除・強制処理は行いません。同じコマンドを再試行する前に状態を確認してください。`);
           throw error;
         }
-        console.log("依存関係は新worktreeのmcp-serverでpnpm install --frozen-lockfileを実行してください。");
+        console.log("依存関係は新worktreeのルートでpnpm install --frozen-lockfileを実行してください。");
       }
     }
   }

@@ -13,7 +13,7 @@
 - Change an entry to `検証済み` only when its contents have been checked against an official source or actual in-game behavior, and record the source and confirmation date.
 - Preserve uncertainty and disagreements between sources in `未確認・要検証事項`.
 - Follow the current source and collection policy in `docs/data-policy.md`. `docs/data-collection-notes.md` records dated history, not current permissions. Do not bypass authenticated-game or browser restrictions.
-- Read `draft/` only when the user requests it; do not inspect or enumerate it routinely, including through handoff generators. `draft/` and `tools/network-recorder/captures/` are local-only and may contain account data. Do not commit, quote, or expose raw contents unless explicitly requested; minimize and anonymize any material approved for sharing.
+- Read `draft/` only when the user requests it; do not inspect or enumerate it routinely. `draft/` and `tools/network-recorder/captures/` are local-only and may contain account data. Do not commit, quote, or expose raw contents unless explicitly requested; minimize and anonymize any material approved for sharing.
 
 - Store official game images locally under %LOCALAPPDATA%\GBFHelper\user\images on Windows, honoring GBF_IMAGE_DIR. Keep portable document references and the source manifest under knowledge/_image/ and keep normal and _low variants separate. Never collect images during display, startup or routine checks. Collect only at the user's explicit request, serialize static image requests at least 1.5 seconds apart, and keep official image binaries out of Git. Missing images must not block selection or calculation. See CONTRIBUTING.md.
 
@@ -29,7 +29,6 @@
 - Before editing, report the absolute worktree path, branch, base commit, owned files, and verification plan. Stop if existing changes or ownership are unclear. Never reset, stash, overwrite, or commit another agent's work.
 - Assign one owner for shared calculator code, schemas, catalogs/knowledge indexes, dependency lockfiles, and workflow instructions. Coordinate cross-cutting changes before editing and integrate one task at a time.
 - For dot-directed concurrent work, review committed changes at an agreed SHA in a separate worktree and integrate one task at a time. Solo work may be reviewed in place with editing stopped. Report checks and remaining risks. For commit, merge, push, PR creation, and publication, follow the current user request and effective environment approvals; do not infer authorization from editing alone or repeat an approval already granted.
-- When handing work to a fresh session, use `prompts/handoff-template.md` and report the task scope, SHA, checks, and remaining issues. The current generator also enumerates `draft/`: run it only when the request includes draft inspection; otherwise fill the template manually. See `prompts/README.md`.
 
 ## Required verification
 

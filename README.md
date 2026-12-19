@@ -45,7 +45,7 @@ Windows x64向けの一式ZIPには、ナレッジ、年別告知、検索・編
 
 ナレッジは人物（`characters/`）、召喚石（`summons/`）、武器（`weapons/`）、ジョブ（`jobs/`）、アビリティ（`abilities/`）、ゲーム仕様（`mechanics/`）、イベント（`events/`）、その他（`misc/`）などに分け、各カテゴリの記事をMarkdownで管理します。
 
-開発リポジトリには、配布物を作る `scripts/codex-plugin/`、Chrome拡張「GBF Helper Connector」の `tools/network-recorder/`、引き継ぎ用の `prompts/` や `.claude/skills/` もあります。ビルド時に利用者向けファイルだけを選び、上記の配置を保ってZIPに収めます。
+開発リポジトリには、配布物を作る `scripts/codex-plugin/`、Chrome拡張「GBF Helper Connector」の `tools/network-recorder/` もあります。ビルド時に利用者向けファイルだけを選び、上記の配置を保ってZIPに収めます。
 
 ## プレイヤーの個人データ
 
@@ -81,4 +81,3 @@ pnpm run start:web
 - [docs/data-collection-notes.md](docs/data-collection-notes.md) — 日付付きの取得・観測・検証履歴
 - [mcp-server/README.md](mcp-server/README.md) — ナレッジベースをMCPサーバーとして公開する仕組みのセットアップ手順
 - [tools/network-recorder/README.md](tools/network-recorder/README.md) — GBF Helper Connectorの使い方（レコーダー・計算機の起動）
-- [prompts/README.md](prompts/README.md) — 新しいチャット/Codexへの引き継ぎプロンプトの生成方法

@@ -1,0 +1,53 @@
+{
+  "name": "gbf-helper",
+  "version": "0.1.0",
+  "description": "GBF Helper workspace",
+  "type": "module",
+  "scripts": {
+    "build": "cd mcp-server && tsc && vite build && vite build --mode connector",
+    "dev:web": "cd mcp-server && vite build && vite build --mode connector && pnpm run --parallel \"/^watch:/\"",
+    "check": "cd mcp-server && node scripts/validate-knowledge.mjs && tsc -p tsconfig.web.json && cd .. && pnpm test",
+    "dev": "pnpm run dev:web",
+    "start": "cd mcp-server && node dist/index.js",
+    "start:web": "cd mcp-server && node dist/webServer.js",
+    "test": "cd mcp-server && cd .. && pnpm run build && cd mcp-server && tsx --test test/**/*.test.ts test/**/*.test.mjs && cd .. && pnpm --dir tools/network-recorder test",
+    "typecheck": "cd mcp-server && tsc --noEmit && tsc -p tsconfig.web.json",
+    "validate:knowledge": "cd mcp-server && node scripts/validate-knowledge.mjs",
+    "build:web": "cd mcp-server && vite build && vite build --mode connector",
+    "watch:api": "cd mcp-server && tsx watch src/webServer.ts",
+    "watch:connector": "cd mcp-server && vite build --mode connector --watch",
+    "watch:ui": "cd mcp-server && vite build --watch",
+    "dev:mcp": "cd mcp-server && tsx watch src/index.ts",
+    "dev:connector": "pnpm run watch:connector",
+    "release:build": "pwsh -File scripts/codex-plugin/build.ps1"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "gray-matter": "^4.0.3",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@radix-ui/react-slot": "^1.5.4",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "jsdom": "^27.4.0",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^8.4.4"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "private": true
+}

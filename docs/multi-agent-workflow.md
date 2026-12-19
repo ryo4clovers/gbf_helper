@@ -99,7 +99,7 @@ worktree: C:\...\gbf_helper-worktrees\weapon-picker
 | `mcp-server/src/services/`、`src/tools/`、`src/webServer.ts`、型・入出力スキーマ | API契約の変更を先に共有。利用側と対応テストを同じタスクで調整 |
 | `mcp-server/catalog/`、`knowledge/`、カテゴリREADME、`docs/data-collection-notes.md` | カテゴリごとに所有者を決める。出典・確度・ID・索引・記録をまとめて更新 |
 | `package.json`、`package-lock.json` | 依存担当1人。追加理由を先に報告。並行更新をしない |
-| `AGENTS.md`、`CONTRIBUTING.md`、`prompts/`、運用スクリプト | 運用担当1人が指示を整合。変更中は他タスクに新ルールの採用時点を伝える |
+| `AGENTS.md`、`CONTRIBUTING.md`、運用スクリプト | 運用担当1人が指示を整合。変更中は他タスクに新ルールの採用時点を伝える |
 
 担当範囲が重なる・共通部分が必要になる場合は、先行タスクの統合と確認を待ち、
 そのコミットを基点に次のタスクを開始します。実装人数を増やすのはこの流れに慣れてからです。

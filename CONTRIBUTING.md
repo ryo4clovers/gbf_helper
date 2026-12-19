@@ -107,17 +107,6 @@ node scripts/sheets/sync-catalog-sheet.mjs --dry-run
 
 認証方法と本同期の手順は [scripts/sheets/README.md](scripts/sheets/README.md) を参照してください。
 
-## セッションの引き継ぎ
-
-新しいチャットや Codex に作業を渡すときは `prompts/handoff-template.md` を使い、作業範囲・現在のSHA・検証結果・残件を明示します。
-
-現行の `prompts/generate-handoff.mjs` は `draft/` のフォルダー名・JSON件数も列挙します。
-**draftの確認依頼がある場合だけ** `node prompts/generate-handoff.mjs --task "今回の依頼"` を実行します。
-依頼がない場合はスクリプトを実行せず、テンプレートを手動で埋め、draft欄を「依頼なし・未確認」とします。
-Claude Codeの `session-handoff` も同じ条件です。詳細は [prompts/README.md](prompts/README.md)。
-
-運用ルールを変えたら `prompts/handoff-template.md` の固定部分も更新してください（正本は `AGENTS.md` / `CONTRIBUTING.md`）。
-
 ## MCP開発
 
 - MCPのstdoutはJSON-RPC専用です。ログはstderrへ出力します。

@@ -46,10 +46,7 @@ jobs:
           package-manager-cache: false
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
-        working-directory: mcp-server
       - run: pnpm run check
-        working-directory: mcp-server
-      - run: npm test --prefix tools/network-recorder
       - name: Build distribution
         run: ./scripts/codex-plugin/build.ps1
       - name: Verify Connector images in both archives
