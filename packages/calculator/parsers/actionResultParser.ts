@@ -1,3 +1,4 @@
+import { type JsonRecord, asRecord, optionalString, optionalNumber } from "./values.js";
 import { z } from "zod";
 import type {
   BattleActionKind,
@@ -12,7 +13,6 @@ import type {
   ObservedStatusEffect,
 } from "../types/types.js";
 
-type JsonRecord = Record<string, unknown>;
 
 const actionResultSchema = z
   .object({
@@ -25,27 +25,6 @@ const actionResultSchema = z
       .passthrough(),
   })
   .passthrough();
-
-function asRecord(value: unknown): JsonRecord | undefined {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
-  return value as JsonRecord;
-}
-
-function optionalString(value: unknown): string | undefined {
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    return trimmed.length > 0 ? trimmed : undefined;
-  }
-  if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  return undefined;
-}
-
-function optionalNumber(value: unknown, path: string): number | undefined {
-  if (value === undefined || value === null || value === "") return undefined;
-  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
-  if (!Number.isFinite(parsed)) throw new Error(`${path} must be a finite number or numeric string`);
-  return parsed;
-}
 
 function optionalFlag(value: unknown, path: string): boolean | undefined {
   if (value === undefined || value === null || value === "") return undefined;

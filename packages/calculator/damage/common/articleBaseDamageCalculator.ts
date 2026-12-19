@@ -1,4 +1,5 @@
 import {
+  appliesToTarget,
   elementalSuperiorityPercent,
   type AppliedDamageStage,
   type ArticleBaseDamageTrace,
@@ -55,18 +56,6 @@ export function calculateArticleCrewAttackSteps(
     furnaceStep,
     crewAdjustedAttack: furnaceStep * 10,
   };
-}
-
-function appliesToTarget(
-  modifier: DamageModifier,
-  protagonistElementCode: string | undefined,
-  targetElementCode: string | undefined,
-  jobClassCode: string | undefined,
-): boolean {
-  if (modifier.elementCode !== undefined && modifier.elementCode !== protagonistElementCode) return false;
-  if (modifier.targetElementCode !== undefined && modifier.targetElementCode !== targetElementCode) return false;
-  if (modifier.condition === "non-class-v" && jobClassCode === "5") return false;
-  return true;
 }
 
 function crewModifier(

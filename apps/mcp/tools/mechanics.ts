@@ -1,19 +1,8 @@
+import { READ_ONLY_ANNOTATIONS, textResult } from "./common.js";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { loadMechanicsTopics } from "@gbf/knowledge/knowledgeStore.js";
 import { searchDocs } from "@gbf/knowledge/search.js";
-
-const READ_ONLY_ANNOTATIONS = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: false,
-};
-
-function textResult(text: string): CallToolResult {
-  return { content: [{ type: "text", text }] };
-}
 
 export function registerMechanicsTools(server: McpServer, knowledgeBasePath: string): void {
   server.registerTool(

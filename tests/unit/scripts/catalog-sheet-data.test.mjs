@@ -348,3 +348,8 @@ test("同期先の行列が不足している場合は値を書き込む前に�
   ]);
   assert.match(calls[2].url, /values:batchUpdate$/);
 });
+
+test("awakening attack effects have Japanese labels in sheet exports", () => {
+  assert.equal(displayCode("magna-attack-up", EFFECT_KIND_LABELS, "effect.kind"), "方陣攻刃");
+  assert.equal(displayCode("weapon-elemental-attack-up", EFFECT_KIND_LABELS, "effect.kind"), "武器属性攻撃UP");
+});

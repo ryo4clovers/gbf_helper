@@ -1,3 +1,4 @@
+import { READ_ONLY_ANNOTATIONS } from "./common.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { calculateAutomaticAbilityDamage, automaticAbilityCalculationRequestSchema } from "@gbf/calculator/damage/ability/automaticAbilityDamage.js";
 import { generateBattleActions, battleActionGenerationRequestSchema } from "@gbf/battle/battleActionGenerator.js";
@@ -6,13 +7,6 @@ import { createSelectableJobCatalog } from "@gbf/calculator/catalog/jobCatalogVi
 import { createJobFallbackWeaponCatalogView } from "@gbf/calculator/catalog/jobFallbackWeaponCatalog.js";
 import { createSelectableWeaponCatalog } from "@gbf/calculator/weapon/weaponCatalogView.js";
 import { createSelectableSummonCatalog } from "@gbf/calculator/summon/summonCatalogView.js";
-
-const READ_ONLY_ANNOTATIONS = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: false,
-};
 
 export function registerCalculatorTools(server: McpServer): void {
   server.registerTool("calculate_automatic_ability_damage", {

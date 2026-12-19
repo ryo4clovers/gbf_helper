@@ -1,3 +1,5 @@
+import { EFFECT_KIND_LABELS } from "../../packages/shared/weapon-effect-labels.mjs";
+
 export const ELEMENT_LABELS = Object.freeze({
   "0": "属性可変",
   "1": "火",
@@ -99,48 +101,7 @@ export const WIKI_SERIES_LABELS = Object.freeze({
   xeno: "六道武器",
 });
 
-export const EFFECT_KIND_LABELS = Object.freeze({
-  "normal-attack-up": "通常攻刃",
-  "ex-attack-up": "EX攻刃",
-  "special-ex-attack-up": "EX攻刃（特殊）",
-  "weapon-defense-up": "防御力UP（武器スキル）",
-  "normal-frame-damage-cap-up": "ダメージ上限UP（通常枠）",
-  "special-frame-damage-cap-up": "ダメージ上限UP（特殊枠）",
-  "normal-stamina-up": "通常渾身",
-  "magna-stamina-up": "方陣渾身",
-  "normal-enmity-up": "通常背水",
-  "normal-hp-up": "通常HPUP",
-  "weapon-hp-down": "武器最大HP減少",
-  "battle-start-hp-damage": "開幕HPダメージ",
-  "magna-hp-up": "方陣HPUP",
-  "normal-skill-boost": "通常スキル効果量UP",
-  "character-hp-up": "キャラHPUP",
-  "character-hp-down": "キャラ最大HP減少",
-  "critical-rate-up": "クリティカル確率UP",
-  "double-attack-rate-up": "ダブルアタック確率UP",
-  "triple-attack-rate-up": "トリプルアタック確率UP",
-  "healing-cap-up": "回復上限UP",
-  "debuff-resistance-up": "弱体耐性UP",
-  "damage-dealt-up": "与ダメージUP",
-  "enemy-defense-ignore": "敵防御無視",
-  "normal-only-damage-cap-up": "通常攻撃ダメージ上限UP",
-  "normal-only-damage-dealt-up": "通常攻撃与ダメージUP",
-  "special-normal-damage-dealt-up": "通常攻撃与ダメージUP（特殊）",
-  "elemental-superiority-damage-up": "有利属性与ダメージUP",
-  "normal-supplemental-damage": "通常攻撃与ダメージ上昇",
-  "destruction-pursuit": "破壊属性追撃",
-  "separate-normal-supplemental-damage": "通常攻撃与ダメージ上昇（別枠）",
-  "ability-damage-cap-up": "アビリティダメージ上限UP",
-  "ability-damage-up": "アビリティダメージUP",
-  "charge-damage-up": "奥義ダメージUP",
-  "charge-damage-cap-up": "奥義ダメージ上限UP",
-  "charge-supplemental-damage": "奥義与ダメージ上昇",
-  "special-ability-damage-cap-up": "アビリティダメージ上限UP（特殊枠）",
-  "special-ability-damage-dealt-up": "アビリティ与ダメージUP（特殊枠）",
-  "ability-supplemental-damage": "アビリティ与ダメージ上昇",
-  "supplemental-damage": "与ダメージ上昇",
-  "elemental-pursuit": "属性追撃",
-});
+export { EFFECT_KIND_LABELS };
 
 export const WEAPON_STAT_LEVELS = Object.freeze([1, 100, 150, 200, 250]);
 export const WEAPON_SKILL_SLOT_COUNT = 4;
