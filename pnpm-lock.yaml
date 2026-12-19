@@ -171,9 +171,6 @@ importers:
       '@gbf/calculator':
         specifier: workspace:*
         version: link:../../packages/calculator
-      '@gbf/connector':
-        specifier: workspace:*
-        version: link:../connector
       '@gbf/storage':
         specifier: workspace:*
         version: link:../../packages/storage

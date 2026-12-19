@@ -15,6 +15,8 @@ export default defineConfig(({ mode }) => {
         viewer: local("./apps/connector/src/viewer.tsx"),
       }
     : {
+        "calculator-webmcp": local("./apps/web/shared/calculator-webmcp.js"),
+        "named-profiles": local("./apps/web/calculator/named-profiles.js"),
         actions: local("./apps/web/actions/index.tsx"),
         progress: local("./apps/web/progress/index.tsx"),
         app: local("./apps/web/calculator/app.js"),
@@ -27,7 +29,9 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss(), connector && {
       name: "connector-brand",
       writeBundle() {
-        copyFileSync(local("./packages/ui/af-thumbnail.js"), local("./apps/connector/af-thumbnail.js"));
+        for (const asset of ["af-thumbnail.js", "helper-theme.js", "helper-theme.css"]) {
+          copyFileSync(local("./packages/ui/" + asset), local("./apps/connector/" + asset));
+        }
         for (const asset of ["favicon16.png", "favicon32.png", "clover-A-refined.svg"]) {
           copyFileSync(local("./assets/brand/" + asset), local("./apps/connector/" + asset));
         }
@@ -41,6 +45,8 @@ export default defineConfig(({ mode }) => {
       cssCodeSplit: false,
       rolldownOptions: {
         input,
+        // Preserve exports on the standalone browser module URLs.
+        preserveEntrySignatures: connector ? false : "strict",
         output: {
           entryFileNames: "[name].js",
           chunkFileNames: "ui/[hash].js",

@@ -1,7 +1,7 @@
 import type { Payload } from "@gbf/ui/payload";
 import { useState, useEffect, useRef } from "react";
 import { Button, send, mount } from "./ui";
-import { downloadBlob } from "../download.js";
+import { downloadBlob } from "@gbf/ui/download";
 import { managementLabels } from "@gbf/ui/af-thumbnail.js";
 import { Thumbnail } from "@gbf/ui/Thumbnail";
 function scanText(scan: Payload | null | undefined, connected: boolean | undefined) {

@@ -6,7 +6,7 @@ import {
   getInbox,
   setInbox,
 } from "../db.js";
-import { downloadBlob } from "../download.js";
+import { downloadBlob } from "@gbf/ui/download";
 import {
   URL_FILTER_PRESETS,
   collectUrlFilters,

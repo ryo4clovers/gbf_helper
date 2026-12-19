@@ -4,6 +4,8 @@
   "type": "module",
   "exports": {
     "./theme.css": "./theme.css",
+    "./download": "./lib/download.ts",
+    "./webmcp": "./lib/webmcp.js",
     "./payload": "./payload.ts",
     "./Thumbnail": "./Thumbnail.tsx",
     "./af-thumbnail.js": "./af-thumbnail.js",

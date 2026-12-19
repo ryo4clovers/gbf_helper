@@ -5,9 +5,6 @@
   "scripts": {
     "test": "node --test viewer-filters.test.js inbox.test.js af-page.test.js af-sqlite.test.js"
   },
-  "exports": {
-    "./download.js": "./download.js"
-  },
   "dependencies": {
     "@gbf/artifacts": "workspace:*",
     "@gbf/ui": "workspace:*",

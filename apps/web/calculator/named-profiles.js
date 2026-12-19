@@ -1,3 +1,4 @@
+import { downloadBlob } from "@gbf/ui/download";
 import {
   CALCULATOR_PROFILES_STORAGE_KEY,
   parseCalculatorProfiles,
@@ -52,11 +53,7 @@ export async function migrateBrowserProfiles(storage, api, names) {
 
 function download(data, name) {
   const content = JSON.stringify(JSON.parse(data), null, 2);
-  const anchor = document.createElement("a");
-  anchor.href = URL.createObjectURL(new Blob([content], { type: "application/json" }));
-  anchor.download = formationFileName(name, []);
-  anchor.click();
-  URL.revokeObjectURL(anchor.href);
+  downloadBlob(new Blob([content], { type: "application/json" }), formationFileName(name, []));
 }
 
 export function createProfileManager() {

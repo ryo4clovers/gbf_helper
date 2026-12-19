@@ -1,28 +1,8 @@
-const EMPTY_INPUT_SCHEMA = Object.freeze({
-  type: "object",
-  properties: Object.freeze({}),
-  additionalProperties: false,
-});
-
-const READ_ONLY_ANNOTATIONS = Object.freeze({
-  readOnlyHint: true,
-  destructiveHint: false,
-  openWorldHint: false,
-  idempotentHint: true,
-});
+import { EMPTY_INPUT_SCHEMA, READ_ONLY_ANNOTATIONS, registerTool } from "@gbf/ui/webmcp";
 
 const MAX_SEARCH_RESULTS = 50;
 const DEFAULT_SEARCH_RESULTS = 20;
 export const MAX_WEBMCP_BODY_CHARS = 200_000;
-
-function registerTool(modelContext, definition, onRegistrationError) {
-  try {
-    const registration = modelContext.registerTool(definition);
-    Promise.resolve(registration).catch(onRegistrationError);
-  } catch (error) {
-    onRegistrationError(error);
-  }
-}
 
 function sanitizedUrl(url) {
   try {

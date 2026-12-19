@@ -1,5 +1,5 @@
 import type { Payload } from "@gbf/ui/payload";
-import { downloadBlob } from "@gbf/connector/download.js";
+import { downloadBlob } from "@gbf/ui/download";
 import { createRoot } from "react-dom/client";
 import { useState, useRef } from "react";
 import { Button } from "@gbf/ui/components/ui/button";

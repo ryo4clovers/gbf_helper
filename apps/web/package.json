@@ -5,7 +5,6 @@
   "dependencies": {
     "@gbf/battle": "workspace:*",
     "@gbf/calculator": "workspace:*",
-    "@gbf/connector": "workspace:*",
     "@gbf/storage": "workspace:*",
     "@gbf/ui": "workspace:*",
     "lucide-react": "catalog:",

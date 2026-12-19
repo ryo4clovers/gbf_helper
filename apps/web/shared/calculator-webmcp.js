@@ -1,24 +1,4 @@
-const EMPTY_INPUT_SCHEMA = Object.freeze({
-  type: "object",
-  properties: Object.freeze({}),
-  additionalProperties: false,
-});
-
-const READ_ONLY_ANNOTATIONS = Object.freeze({
-  readOnlyHint: true,
-  destructiveHint: false,
-  openWorldHint: false,
-  idempotentHint: true,
-});
-
-function registerTool(modelContext, definition, onRegistrationError) {
-  try {
-    const registration = modelContext.registerTool(definition);
-    Promise.resolve(registration).catch(onRegistrationError);
-  } catch (error) {
-    onRegistrationError(error);
-  }
-}
+import { EMPTY_INPUT_SCHEMA, READ_ONLY_ANNOTATIONS, registerTool } from "@gbf/ui/webmcp";
 
 export function registerCalculatorWebMcpTools({
   modelContext,

@@ -29,8 +29,8 @@ $playerFiles = @(
     'tools/notices.mjs'
     'tools/convert-deck.mjs'
     'tools/install-drive-images.ps1'
-    'apps/connector/helper-theme.css'
-    'apps/connector/helper-theme.js'
+    'packages/ui/helper-theme.css'
+    'packages/ui/helper-theme.js'
     'assets/brand/clover-A-refined.svg'
     'assets/brand/favicon16.png'
     'assets/brand/favicon32.png'
@@ -42,7 +42,7 @@ if ($LASTEXITCODE) { throw 'Could not enumerate distribution data' }
 $runtimeFiles = $files | Where-Object {
     $_ -match '^(knowledge|docs/history/notice-archive|data)/.+\.(md|json)$' -or
     $_ -match '^apps/web/[^/]+/(index\.html|styles\.css)$' -or
-    $_ -match '^apps/web/[^/]+/(named-profiles|calculator-webmcp|calculator-default-deck|job-picker-filter|catalog-picker-filter|catalog-progress-filter|battle-turn-client)\.js$' -or
+    $_ -match '^apps/web/[^/]+/(calculator-default-deck|job-picker-filter|catalog-picker-filter|catalog-progress-filter|battle-turn-client)\.js$' -or
     $_ -match '^packages/(calculator|battle|storage|shared|artifacts)/.+\.(js|mjs)$' -or
     $_ -eq 'packages/artifacts/af-score-catalog.json'
 }
