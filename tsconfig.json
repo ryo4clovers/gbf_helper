@@ -12,10 +12,16 @@
     "resolveJsonModule": true,
     "declaration": false,
     "sourceMap": false,
-    "allowJs": true
+    "allowJs": true,
+    "paths": {
+      "@/*": [
+        "./packages/ui/*"
+      ]
+    }
   },
   "include": [
-    "mcp-server/src/**/*.ts",
+    "apps/server/**/*.ts",
+    "apps/mcp/**/*.ts",
     "packages/**/*.ts",
     "packages/**/*.js",
     "packages/**/*.mjs"

@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowJs": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["packages/ui/*"]
+    }
+  },
+  "include": [
+    "apps/web/calculator",
+    "apps/web/artifacts",
+    "apps/web/battle",
+    "apps/web/actions.jsx",
+    "apps/web/progress.jsx",
+    "apps/connector/src",
+    "vite.config.ts"
+  ]
+}

@@ -1,7 +1,0 @@
-{
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "test": "node --test viewer-filters.test.js inbox.test.js af-page.test.js af-sqlite.test.js"
-  }
-}

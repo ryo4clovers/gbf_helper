@@ -70,7 +70,27 @@ importers:
         specifier: ^8.4.4
         version: 8.4.4(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)
 
-  tools/network-recorder: {}
+  apps/connector: {}
+
+  apps/mcp: {}
+
+  apps/server: {}
+
+  apps/web: {}
+
+  packages/artifacts: {}
+
+  packages/battle: {}
+
+  packages/calculator: {}
+
+  packages/knowledge: {}
+
+  packages/shared: {}
+
+  packages/storage: {}
+
+  packages/ui: {}
 
 packages:
 
