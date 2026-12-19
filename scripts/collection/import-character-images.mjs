@@ -84,7 +84,7 @@ function main() {
   const characters = readdirSync(path.join(root, "knowledge/characters")).sort()
     .filter((name) => name.endsWith(".md") && !name.startsWith("_") && name !== "README.md")
     .map((name) => matter(readFileSync(path.join(root, "knowledge/characters", name), "utf8")).data);
-  const resolutions = JSON.parse(readFileSync(path.join(root, "mcp-server/catalog/character-image-resolutions.v1.json"), "utf8")).entries;
+  const resolutions = JSON.parse(readFileSync(path.join(root, "data/catalog/character-image-resolutions.v1.json"), "utf8")).entries;
   const { entries, unmatched } = resolveCharacterImages(characters, rows, resolutions);
   const date = process.argv.find((arg) => arg.startsWith("--date="))?.slice(7)
     ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -94,7 +94,7 @@ function main() {
     imageUrlPattern: "https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/assets/npc/m/{masterId}_01.jpg",
     styleImageUrlPattern: "https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/assets/npc/m/{masterId}_01_st{styleId}.jpg",
     entries };
-  if (process.argv.includes("--apply")) writeFileSync(path.join(root, "mcp-server/catalog/character-images.v1.json"), JSON.stringify(output, null, 2) + "\n");
+  if (process.argv.includes("--apply")) writeFileSync(path.join(root, "data/catalog/character-images.v1.json"), JSON.stringify(output, null, 2) + "\n");
   console.log(JSON.stringify({ matched: Object.keys(entries).length, unmatched }, null, 2));
 }
 

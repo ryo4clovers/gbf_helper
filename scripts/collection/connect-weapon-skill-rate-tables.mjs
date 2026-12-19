@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDirectory, "../..");
-const catalogPath = path.join(repositoryRoot, "mcp-server/catalog/weapon-skills.v1.json");
+const catalogPath = path.join(repositoryRoot, "data/catalog/weapon-skills.v1.json");
 
 const links = new Map();
 

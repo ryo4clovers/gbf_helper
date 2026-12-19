@@ -16,7 +16,7 @@ test("lists and calls the normal attack calculator as a read-only MCP tool", asy
     const automatic = tools.tools.find((tool) => tool.name === "calculate_automatic_ability_damage");
     assert.equal(automatic?.annotations?.readOnlyHint, true);
     assert.equal(automatic?.annotations?.destructiveHint, false);
-    const automaticDeck = JSON.parse(readFileSync(new URL("../../mcp-server/examples/battle-actions-request.v1.json", import.meta.url), "utf8")).deckConfig;
+    const automaticDeck = JSON.parse(readFileSync(new URL("../../data/examples/battle-actions-request.v1.json", import.meta.url), "utf8")).deckConfig;
     const automaticResult = await client.callTool({ name: "calculate_automatic_ability_damage", arguments: {
       abilityId: "mythical-arms", calculation: { schemaVersion: 1, deckConfig: automaticDeck,
         enemy: { elementCode: "6", defense: 10 } },
@@ -30,7 +30,7 @@ test("lists and calls the normal attack calculator as a read-only MCP tool", asy
     assert.equal(generator.annotations?.destructiveHint, false);
     assert.equal(generator.annotations?.openWorldHint, false);
     assert.equal(generator.annotations?.idempotentHint, true);
-    const generatorInput = JSON.parse(readFileSync(new URL("../../mcp-server/examples/battle-actions-request.v1.json", import.meta.url), "utf8"));
+    const generatorInput = JSON.parse(readFileSync(new URL("../../data/examples/battle-actions-request.v1.json", import.meta.url), "utf8"));
     const generated = await client.callTool({ name: "generate_battle_actions", arguments: generatorInput });
     assert.notEqual(generated.isError, true);
     assert.equal((generated.structuredContent as { verificationStatus: string }).verificationStatus, "下書き");
@@ -67,7 +67,7 @@ test("lists and calls the normal attack calculator as a read-only MCP tool", asy
     assert.ok(calculator.inputSchema.properties?.supportSummon);
 
     const request = JSON.parse(
-      readFileSync(new URL("../../mcp-server/examples/normal-attack-request.v1.json", import.meta.url), "utf8"),
+      readFileSync(new URL("../../data/examples/normal-attack-request.v1.json", import.meta.url), "utf8"),
     ) as Record<string, unknown>;
     const callResult = await client.callTool({
       name: "calculate_normal_attack_damage",

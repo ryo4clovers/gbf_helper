@@ -1,6 +1,6 @@
 # 公開カタログシート同期
 
-`mcp-server/catalog/` のGit管理カタログを、Google Sheetsの閲覧用タブへ一方向同期する。
+`data/catalog/` のGit管理カタログを、Google Sheetsの閲覧用タブへ一方向同期する。
 内部コードはJSON側に保持し、シートへ書き出す直前に利用者向け表示名へ変換する。
 
 ## 同期対象
@@ -38,7 +38,7 @@
 
 シリーズは `knowledge/weapons/wiki-catalog.v1.json` を補助データとして使う。
 奥義とスキル名は英語Wikiから転記・機械翻訳せず、`knowledge/weapons/*.md` と
-`mcp-server/catalog/weapon-skills.v1.json` に日本語名があるものだけ表示する。奥義は
+`data/catalog/weapon-skills.v1.json` に日本語名があるものだけ表示する。奥義は
 `knowledge/weapons/*.md` の
 「奥義(チャージアタック)」に実機由来の日本語名・効果がある武器だけ表示する。
 未収録の奥義・スキル名は空欄とし、確度は `検証状態`・`確認日`・`出典` で判別する。

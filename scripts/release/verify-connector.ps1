@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Archive)
 $ErrorActionPreference = 'Stop'
-$source = Join-Path $PSScriptRoot '../../tools/network-recorder/af-images.json'
+$source = Join-Path $PSScriptRoot '../../apps/connector/af-images.json'
 $approved = (Get-Content -Raw -Encoding utf8 -LiteralPath $source | ConvertFrom-Json).files
 $expected = @($approved.psobject.Properties.Name | ForEach-Object { "connector/af-assets/$_" })
 Add-Type -AssemblyName System.IO.Compression.FileSystem

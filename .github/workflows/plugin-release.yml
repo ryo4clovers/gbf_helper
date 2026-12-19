@@ -48,14 +48,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
       - name: Build distribution
-        run: ./scripts/codex-plugin/build.ps1
+        run: ./scripts/release/build.ps1
       - name: Verify Connector images in both archives
         shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          ./scripts/codex-plugin/verify-connector.ps1 -Archive "artifacts/codex/$env:VERSION/gbf-helper-$env:VERSION-win-x64.zip"
-          ./scripts/codex-plugin/verify-connector.ps1 -Archive "artifacts/codex/$env:VERSION/gbf-helper-connector-$env:VERSION.zip"
+          ./scripts/release/verify-connector.ps1 -Archive "artifacts/codex/$env:VERSION/gbf-helper-$env:VERSION-win-x64.zip"
+          ./scripts/release/verify-connector.ps1 -Archive "artifacts/codex/$env:VERSION/gbf-helper-connector-$env:VERSION.zip"
       - name: Verify fresh Windows installation
         shell: pwsh
         env:
@@ -67,7 +67,7 @@ jobs:
           $directory = Join-Path $env:RUNNER_TEMP 'codex-cli'
           Expand-Archive $archive $directory
           $codex = Join-Path $directory 'codex-x86_64-pc-windows-msvc.exe'
-          ./scripts/codex-plugin/verify.ps1 -Archive "artifacts/codex/$env:VERSION/gbf-helper-$env:VERSION-win-x64.zip" -CodexExe $codex
+          ./scripts/release/verify.ps1 -Archive "artifacts/codex/$env:VERSION/gbf-helper-$env:VERSION-win-x64.zip" -CodexExe $codex
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         with:

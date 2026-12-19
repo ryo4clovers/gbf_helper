@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
-import { imageDirectory } from "../packages/storage/image-directory.mjs";
+import { imageDirectory } from "../../packages/storage/image-directory.mjs";
 
 const HOST = "prd-game-a-granbluefantasy.akamaized.net";
 const MAX_BYTES = 1_048_576;
@@ -255,7 +255,7 @@ export async function localizeImages(root, { apply = false, collect = false, bot
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
   const summary = process.argv.includes("--verify") ? await verifyLocalImages(root)
     : await localizeImages(root, { apply: process.argv.includes("--apply"), collect: process.argv.includes("--collect"), bothVariants: process.argv.includes("--both-variants"),
       sources: process.argv.filter(value => value.startsWith("--source=")).map(value => value.slice(9)),

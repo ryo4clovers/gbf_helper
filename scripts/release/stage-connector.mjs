@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const source = fileURLToPath(new URL("../../tools/network-recorder/", import.meta.url));
+const source = fileURLToPath(new URL("../../apps/connector/", import.meta.url));
 if (!process.argv[2]) throw Error("Specify an empty Connector staging path.");
 const target = path.resolve(process.argv[2]);
 const runtimeFiles = [

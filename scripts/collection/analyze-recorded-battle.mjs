@@ -1,12 +1,12 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { parseRecordedBattleExports } from "../../mcp-server/dist/calculator/recordedBattleParser.js";
-import { resolveCalculatorDeckConfig } from "../../mcp-server/dist/calculator/calculatorDeckResolver.js";
-import { calculateNormalAttackFromRequest } from "../../mcp-server/dist/calculator/normalAttackCalculationRequest.js";
-import { parseAccountBonusResponse } from "../../mcp-server/dist/calculator/accountBonusParser.js";
-import { compareRecordedNormalAttacks, compareRecordedNormalAttackStates } from "../../mcp-server/dist/calculator/recordedNormalAttackComparison.js";
-import { reconstructRecordedNormalAttackStates } from "../../mcp-server/dist/calculator/recordedNormalAttackState.js";
-import { parseCharacterDamageSettings } from "../../mcp-server/dist/calculator/calculatorDeckConfig.js";
-import { importCharacterEnhancementExports } from "../../mcp-server/dist/calculator/characterEnhancementImport.js";
+import { parseRecordedBattleExports } from "../../dist/packages/calculator/recordedBattleParser.js";
+import { resolveCalculatorDeckConfig } from "../../dist/packages/calculator/calculatorDeckResolver.js";
+import { calculateNormalAttackFromRequest } from "../../dist/packages/calculator/normalAttackCalculationRequest.js";
+import { parseAccountBonusResponse } from "../../dist/packages/calculator/accountBonusParser.js";
+import { compareRecordedNormalAttacks, compareRecordedNormalAttackStates } from "../../dist/packages/calculator/recordedNormalAttackComparison.js";
+import { reconstructRecordedNormalAttackStates } from "../../dist/packages/calculator/recordedNormalAttackState.js";
+import { parseCharacterDamageSettings } from "../../dist/packages/calculator/calculatorDeckConfig.js";
+import { importCharacterEnhancementExports } from "../../dist/packages/calculator/characterEnhancementImport.js";
 
 function argument(name) {
   const index = process.argv.indexOf(name);
@@ -33,7 +33,7 @@ if (mythicalLancerLevel !== undefined && (!Number.isInteger(mythicalLancerLevel)
 const crew = { shipAttackPercent: Number(argument("--ship") ?? 0), furnaceAttackPercent: Number(argument("--furnace") ?? 0) };
 if (Object.values(crew).some((value) => !Number.isFinite(value) || value < 0 || value > 100)) throw new Error("--ship and --furnace must be in 0..100.");
 if (!battleCapture || !output) {
-  console.error("usage: node scripts/data-collection/analyze-recorded-battle.mjs --battle-capture <export.json> [--deck-capture <export.json>] --output <local-report.json> [--defense <value>] [--ship <percent>] [--furnace <percent>] [--account-bonuses <local.json>] [--mythical-lancer-level <0..5>] [--compare-turn <turn>] [--recorded-state] [--compare-characters] [--character-capture <export.json>] [--character-settings <local.json>] [--compare-destruction-rounding]");
+  console.error("usage: node scripts/collection/analyze-recorded-battle.mjs --battle-capture <export.json> [--deck-capture <export.json>] --output <local-report.json> [--defense <value>] [--ship <percent>] [--furnace <percent>] [--account-bonuses <local.json>] [--mythical-lancer-level <0..5>] [--compare-turn <turn>] [--recorded-state] [--compare-characters] [--character-capture <export.json>] [--character-settings <local.json>] [--compare-destruction-rounding]");
   process.exit(1);
 }
 const inputs = await Promise.all([deckCapture, battleCapture].filter(Boolean).map(async (file) =>

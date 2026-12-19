@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { z } from "zod";
-import { automaticAbilityCalculationRequestSchema, calculateAutomaticAbilityDamage } from "../dist/calculator/automaticAbilityDamage.js";
+import { automaticAbilityCalculationRequestSchema, calculateAutomaticAbilityDamage } from "../../dist/packages/calculator/automaticAbilityDamage.js";
 
 // This input is a locally prepared comparison manifest, not a raw game export.
 // Explicit pre-cast conditions keep the predictor independent of recorded actions.

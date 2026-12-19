@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDirectory, "../..");
-const catalogPath = path.join(repositoryRoot, "mcp-server/catalog/weapon-skills.v1.json");
+const catalogPath = path.join(repositoryRoot, "data/catalog/weapon-skills.v1.json");
 const normalAttackCollectionPath = path.join(
   repositoryRoot,
   "knowledge/mechanics/weapon-skill-id-collection.md",
@@ -265,7 +265,7 @@ lines.push(
   "## 更新方法",
   "",
   "```powershell",
-  `node scripts/data-collection/generate-weapon-skill-id-collection.mjs --date ${date}`,
+  `node scripts/collection/generate-weapon-skill-id-collection.mjs --date ${date}`,
   "```",
   "",
   "新しい命名系列を確認した場合は、推定で既存系列へ寄せず、生成スクリプトの規則と本ファイルの出典を同時に更新する。",

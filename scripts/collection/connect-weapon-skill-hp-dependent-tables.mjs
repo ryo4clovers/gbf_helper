@@ -4,11 +4,11 @@ import { fileURLToPath } from "node:url";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDirectory, "../..");
-const skillCatalogPath = path.join(repositoryRoot, "mcp-server/catalog/weapon-skills.v1.json");
-const weaponCatalogPath = path.join(repositoryRoot, "mcp-server/catalog/weapons.v1.json");
+const skillCatalogPath = path.join(repositoryRoot, "data/catalog/weapon-skills.v1.json");
+const weaponCatalogPath = path.join(repositoryRoot, "data/catalog/weapons.v1.json");
 const tablePath = path.join(
   repositoryRoot,
-  "mcp-server/catalog/weapon-skill-hp-dependent-attack-tables.v1.json",
+  "data/catalog/weapon-skill-hp-dependent-attack-tables.v1.json",
 );
 
 const source = "GameWith・神ゲー攻略の効果量表とHP依存式（2026-09-13閲覧）。二次情報のため要検証";

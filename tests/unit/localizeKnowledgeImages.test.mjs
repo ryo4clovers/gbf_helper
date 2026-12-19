@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import { localImagePath, inventoryImages, localizeImages, verifyLocalImages } from "../../scripts/localize-knowledge-images.mjs";
+import { localImagePath, inventoryImages, localizeImages, verifyLocalImages } from "../../scripts/collection/localize-knowledge-images.mjs";
 import { imageDirectory } from "../../packages/storage/image-directory.mjs";
 
 const host = "https://prd-game-a-granbluefantasy.akamaized.net";

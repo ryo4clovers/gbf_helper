@@ -4,7 +4,7 @@ import path from "node:path";
 const root = process.cwd();
 const draftRoot = path.resolve(root, "draft", "召喚石");
 const knowledgeRoot = path.resolve(root, "knowledge", "summons");
-const catalogPath = path.resolve(root, "mcp-server", "catalog", "summons.v1.json");
+const catalogPath = path.resolve(root, "data", "catalog", "summons.v1.json");
 const captureRoot = path.resolve(root, "tools", "network-recorder", "captures", "summons");
 const apply = process.argv.includes("--apply");
 const today = "2026-09-09";

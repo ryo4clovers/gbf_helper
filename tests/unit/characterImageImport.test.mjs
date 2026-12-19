@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { resolveCharacterImages } from "../../mcp-server/scripts/import-character-images.mjs";
+import { resolveCharacterImages } from "../../scripts/collection/import-character-images.mjs";
 
 const character = {
   id: "water-ssr-silva-grand", name_en: "Silva (Grand)", rarity: "SSR", element: "水",

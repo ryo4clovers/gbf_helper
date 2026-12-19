@@ -138,8 +138,8 @@ function findSheetProperties(metadata, title) {
 
 export async function buildSyncPayload() {
   const [weaponCatalog, skillCatalog, wikiCatalog, japaneseWeaponKnowledge] = await Promise.all([
-    loadCatalog("mcp-server/catalog/weapons.v1.json"),
-    loadCatalog("mcp-server/catalog/weapon-skills.v1.json"),
+    loadCatalog("data/catalog/weapons.v1.json"),
+    loadCatalog("data/catalog/weapon-skills.v1.json"),
     loadCatalog("knowledge/weapons/wiki-catalog.v1.json"),
     loadJapaneseWeaponKnowledge(),
   ]);

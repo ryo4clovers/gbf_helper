@@ -6,7 +6,7 @@ import { calculateWeaponChargeDamage, resolveWeaponChargeAttack } from "../../pa
 import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
 
 function request(eresh = false): any {
-  const { deckConfig } = JSON.parse(readFileSync(new URL("../../mcp-server/examples/battle-actions-request.v1.json", import.meta.url), "utf8"));
+  const { deckConfig } = JSON.parse(readFileSync(new URL("../../data/examples/battle-actions-request.v1.json", import.meta.url), "utf8"));
   if (!eresh) {
     deckConfig.weapons = [{ slot: 1, position: "main", weaponId: "1040014300", level: 150, uncapLevel: 4, skillLevel: 15 }];
     deckConfig.protagonist.jobId = "110001"; deckConfig.protagonist.jobLevel = 20;

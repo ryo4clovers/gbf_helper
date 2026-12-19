@@ -3,7 +3,7 @@ import { basename, join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const KNOWLEDGE_CATALOG = join(ROOT, "knowledge", "weapons", "wiki-catalog.v1.json");
-const CALCULATOR_CATALOG = join(ROOT, "mcp-server", "catalog", "weapons.v1.json");
+const CALCULATOR_CATALOG = join(ROOT, "data", "catalog", "weapons.v1.json");
 const APPLY = process.argv.includes("--apply");
 const inputDirectoryIndex = process.argv.indexOf("--input-dir");
 const inputDirectory = inputDirectoryIndex >= 0
@@ -52,7 +52,7 @@ const STAT_LEVELS = {
 
 function usage(message) {
   if (message) console.error(message);
-  console.error("usage: node scripts/data-collection/import-wiki-weapon-cargo.mjs --input-dir <dir> [--apply]");
+  console.error("usage: node scripts/collection/import-wiki-weapon-cargo.mjs --input-dir <dir> [--apply]");
   process.exit(1);
 }
 

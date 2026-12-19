@@ -76,7 +76,7 @@ try {
   assert(!JSON.stringify(converted).includes("instance-must-be-absent"));
   console.log("Notice ID 1 and synthetic deck conversion OK");
   const afOptions = { ...options, env: { ...env, LOCALAPPDATA: workspace } };
-  const afCli = (...args) => JSON.parse(execFileSync(runtime, [path.join(plugin, "tools/af-inventory.mjs"), ...args], afOptions));
+  const afCli = (...args) => JSON.parse(execFileSync(runtime, [path.join(plugin, "packages/artifacts/af-inventory.mjs"), ...args], afOptions));
   const oldAf = path.join(workspace, "test-af.json");
   await writeFile(oldAf, JSON.stringify([{ id: "9007199254740993", name: "試験AF" }]));
   assert.deepEqual(afCli("list"), []);
@@ -99,7 +99,7 @@ try {
   assert.equal(install().unchanged, 1);
   assert.deepEqual(await readFile(path.join(workspace, "GBFHelper/user/images/character", imageName)), sampleImage);
   console.log("Downloaded image archive installed into the isolated Windows user directory");
-  const request = JSON.parse(await readFile(path.join(plugin, "mcp-server/examples/normal-attack-request.v1.json"), "utf8"));
+  const request = JSON.parse(await readFile(path.join(plugin, "data/examples/normal-attack-request.v1.json"), "utf8"));
   const baseline = (await call("calculate_normal_attack_damage", request)).structuredContent;
   const changed = structuredClone(request);
   changed.deckConfig.weapons[1] = { ...converted.weapons[0], slot: 2, position: "grid" };
@@ -108,7 +108,7 @@ try {
   assert(range(baseline).minimumDamage > range(replacement).minimumDamage);
   console.log("Original / replacement range:", [baseline, replacement].map(r => [range(r).minimumDamage, range(r).maximumDamage]));
   const port = String(20000 + process.pid % 25000);
-  web = spawn(runtime, [path.join(plugin, "mcp-server/dist/webServer.js")], {
+  web = spawn(runtime, [path.join(plugin, "dist/apps/server/webServer.js")], {
     ...options, env: { ...env, GBF_CALCULATOR_PORT: port }, stdio: ["ignore", "ignore", "pipe"]
   });
   const webReady = once(web.stderr, "data", { signal: AbortSignal.timeout(10000) });

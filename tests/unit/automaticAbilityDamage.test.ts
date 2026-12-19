@@ -7,7 +7,7 @@ import { resolveDamageCalculationRequest } from "../../packages/calculator/norma
 import { createSelectableJobCatalog } from "../../packages/calculator/jobCatalogView.ts";
 
 function setup() {
-  return JSON.parse(readFileSync(new URL("../../mcp-server/examples/battle-actions-request.v1.json", import.meta.url), "utf8"));
+  return JSON.parse(readFileSync(new URL("../../data/examples/battle-actions-request.v1.json", import.meta.url), "utf8"));
 }
 function request(abilityId = "mythical-arms") {
   return { abilityId, calculation: { schemaVersion: 1, deckConfig: setup().deckConfig,

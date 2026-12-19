@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const WIKI_CATALOG = join(ROOT, "knowledge", "weapons", "wiki-catalog.v1.json");
-const CALCULATOR_CATALOG = join(ROOT, "mcp-server", "catalog", "weapons.v1.json");
+const CALCULATOR_CATALOG = join(ROOT, "data", "catalog", "weapons.v1.json");
 const APPLY = process.argv.includes("--apply");
 
 const wikiCatalog = JSON.parse(readFileSync(WIKI_CATALOG, "utf8"));

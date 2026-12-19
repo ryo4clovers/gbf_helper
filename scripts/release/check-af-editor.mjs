@@ -21,7 +21,7 @@ try {
   const port = listener.address().port;
   await new Promise(resolve => listener.close(resolve));
   const env = { ...process.env, LOCALAPPDATA: local, GBF_CALCULATOR_PORT: String(port) };
-  const cli = (...args) => JSON.parse(execFileSync(process.execPath, ["tools/af-inventory.mjs", ...args], { cwd, env }));
+  const cli = (...args) => JSON.parse(execFileSync(process.execPath, ["packages/artifacts/af-inventory.mjs", ...args], { cwd, env }));
   const id = "9007199254740993";
   const data = Array.from({ length: 185 }, (_, i) => ({
     id: i === 0 ? id : String(i), name: i < 2 ? "同名AF" : "検証AF" + i, level: "5",
@@ -36,7 +36,7 @@ try {
   const fixture = path.join(local, "fixture.json");
   await writeFile(fixture, JSON.stringify(data));
   cli("import-json", fixture);
-  server = spawn(process.execPath, ["mcp-server/dist/webServer.js"], { cwd, env, windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
+  server = spawn(process.execPath, ["dist/apps/server/webServer.js"], { cwd, env, windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
   await Promise.race([once(server.stderr, "data"), once(server, "exit").then(() => { throw Error("Server exited before startup"); })]);
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ["--enable-experimental-web-platform-features", "--enable-features=WebMCP"] });
   const page = await browser.newPage();

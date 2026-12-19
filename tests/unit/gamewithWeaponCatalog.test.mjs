@@ -5,7 +5,7 @@ import {
   buildGameWithCatalog,
   matchGameWithWeapon,
   normalizeWeaponName,
-} from "../../scripts/data-collection/import-gamewith-weapon-catalog.mjs";
+} from "../../scripts/collection/import-gamewith-weapon-catalog.mjs";
 
 const wikiRows = [
   {

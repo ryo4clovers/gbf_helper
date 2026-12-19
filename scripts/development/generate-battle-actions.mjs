@@ -1,5 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { generateBattleActions } from "../dist/calculator/battleActionGenerator.js";
+import { generateBattleActions } from "../../dist/packages/battle/battleActionGenerator.js";
 
 const [input, output, ...extra] = process.argv.slice(2);
 if (!input || !output || extra.length) {

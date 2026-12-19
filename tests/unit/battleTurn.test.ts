@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { calculateBattleTurn } from "../../packages/battle/battleTurn.ts";
 
 function request() {
-  const example = JSON.parse(readFileSync(new URL("../../mcp-server/examples/battle-actions-request.v1.json", import.meta.url), "utf8"));
+  const example = JSON.parse(readFileSync(new URL("../../data/examples/battle-actions-request.v1.json", import.meta.url), "utf8"));
   return { calculation: { schemaVersion: 1, deckConfig: example.deckConfig, enemy: { elementCode: "5", defense: 10, maxHp: 1_000_000_000 } },
     mode: "downside", secondsPerTurn: 15, characters: [1, 2, 3].map((characterSlot) => ({ characterSlot, currentHpPercent: 100 })) };
 }

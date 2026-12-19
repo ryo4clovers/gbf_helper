@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const DEFAULT_WIKI_CATALOG = join(ROOT, "knowledge", "weapons", "wiki-catalog.v1.json");
-const DEFAULT_CALCULATOR_CATALOG = join(ROOT, "mcp-server", "catalog", "weapons.v1.json");
+const DEFAULT_CALCULATOR_CATALOG = join(ROOT, "data", "catalog", "weapons.v1.json");
 const DEFAULT_OUTPUT = join(ROOT, "knowledge", "weapons", "gamewith-catalog.v1.json");
 const WEAPON_DIRECTORY = join(ROOT, "knowledge", "weapons");
 
@@ -223,7 +223,7 @@ export function buildGameWithCatalog({ rawCatalog, wikiCatalog, calculatorCatalo
 function main() {
   const options = parseArguments(process.argv.slice(2));
   if (!options.input) {
-    console.error("usage: node scripts/data-collection/import-gamewith-weapon-catalog.mjs --input <browser-capture.json> [--apply]");
+    console.error("usage: node scripts/collection/import-gamewith-weapon-catalog.mjs --input <browser-capture.json> [--apply]");
     process.exit(1);
   }
   const catalog = buildGameWithCatalog({

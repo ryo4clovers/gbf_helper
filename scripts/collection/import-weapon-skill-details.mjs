@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDirectory, "../..");
 const wikiCatalogPath = path.join(repositoryRoot, "knowledge/weapons/wiki-catalog.v1.json");
-const weaponCatalogPath = path.join(repositoryRoot, "mcp-server/catalog/weapons.v1.json");
-const skillCatalogPath = path.join(repositoryRoot, "mcp-server/catalog/weapon-skills.v1.json");
+const weaponCatalogPath = path.join(repositoryRoot, "data/catalog/weapons.v1.json");
+const skillCatalogPath = path.join(repositoryRoot, "data/catalog/weapon-skills.v1.json");
 const skillKeys = ["skill1", "skill2", "skill3", "skill4"];
 
 function argumentValue(name) {
@@ -105,7 +105,7 @@ function newWeaponFromWiki(row, wiki, date) {
 
 const inputArgument = argumentValue("--input-dir");
 if (!inputArgument) {
-  console.error("usage: node scripts/data-collection/import-weapon-skill-details.mjs --input-dir <dir> [--date YYYY-MM-DD] [--apply]");
+  console.error("usage: node scripts/collection/import-weapon-skill-details.mjs --input-dir <dir> [--date YYYY-MM-DD] [--apply]");
   process.exit(1);
 }
 

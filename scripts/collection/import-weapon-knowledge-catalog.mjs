@@ -3,8 +3,8 @@ import { basename, join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const KNOWLEDGE_DIR = join(ROOT, "knowledge", "weapons");
-const WEAPONS_CATALOG = join(ROOT, "mcp-server", "catalog", "weapons.v1.json");
-const SKILLS_CATALOG = join(ROOT, "mcp-server", "catalog", "weapon-skills.v1.json");
+const WEAPONS_CATALOG = join(ROOT, "data", "catalog", "weapons.v1.json");
+const SKILLS_CATALOG = join(ROOT, "data", "catalog", "weapon-skills.v1.json");
 const APPLY = process.argv.includes("--apply");
 const SKILL_LEVEL_CAPS_ONLY = process.argv.includes("--skill-level-caps-only");
 const wikiListIndex = process.argv.indexOf("--wiki-list");

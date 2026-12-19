@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDirectory, "../..");
-const catalogDirectory = path.join(repositoryRoot, "mcp-server/catalog");
+const catalogDirectory = path.join(repositoryRoot, "data/catalog");
 const skillCatalogPath = path.join(catalogDirectory, "weapon-skills.v1.json");
 const wikiSource = "gbf.wiki『Weapon Skills』のSLv1/10/15/20/25代表値（2026-09-21閲覧）を区間内等差で展開。二次情報のため実機未検証値は下書き";
 

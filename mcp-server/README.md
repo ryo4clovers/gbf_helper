@@ -19,7 +19,7 @@ pnpm run start:web
 Webの5画面とChrome拡張の3画面は React、Vite、shadcn/ui を使用します。色とロゴは共通テーマを参照します。
 
 - `pnpm run build:web` で両方のUIをビルドします。Web画面（計算機、AF管理、戦闘、カタログ、行動検証）は `dist/calculator-ui/` から配信します。
-- Chrome拡張のポップアップ、AFサイドパネル、記録一覧は `web/connector/` で編集します。出力先は `../tools/network-recorder/ui-dist/` です。拡張機能のHTMLは相対パスでビルド済みファイルを読み込みます。変更後はChromeで拡張機能を再読み込みしてください。
+- Chrome拡張のポップアップ、AFサイドパネル、記録一覧は `web/connector/` で編集します。出力先は `../apps/connector/ui-dist/` です。拡張機能のHTMLは相対パスでビルド済みファイルを読み込みます。変更後はChromeで拡張機能を再読み込みしてください。
 
 編成とダイアログの状態は `web/calculator/formation.js`、計算条件と結果は `web/calculator/screen.ts`、名前付き保存は `web/named-profiles.js` で管理します。React は `useSyncExternalStore` 経由で変更を購読します。編集時は最新の編成を取得してから更新し、画面上の要素を直接書き換えないでください。
 

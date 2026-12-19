@@ -10,15 +10,15 @@ const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "worktree
 function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gbf-worktree-test-"));
   const repo = path.join(dir, "元 repo");
-  fs.mkdirSync(path.join(repo, "scripts"), { recursive: true });
-  fs.copyFileSync(script, path.join(repo, "scripts", "worktree.mjs"));
+  fs.mkdirSync(path.join(repo, "scripts", "development"), { recursive: true });
+  fs.copyFileSync(script, path.join(repo, "scripts", "development", "worktree.mjs"));
   // The fixture creates commits only in a disposable repository, never the project.
   const git = (...args) => execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
   git("init", "-b", "main");
-  git("add", "scripts/worktree.mjs");
+  git("add", "scripts/development/worktree.mjs");
   git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-m", "fixture");
   const base = git("rev-parse", "HEAD");
-  const run = (...args) => spawnSync(process.execPath, [path.join(repo, "scripts", "worktree.mjs"), ...args], { encoding: "utf8", cwd: dir });
+  const run = (...args) => spawnSync(process.execPath, [path.join(repo, "scripts", "development", "worktree.mjs"), ...args], { encoding: "utf8", cwd: dir });
   t.after(() => {
     // Absolute temp-root boundary and mkdtemp prefix checked before recursive cleanup.
     const resolved = fs.realpathSync.native(dir);

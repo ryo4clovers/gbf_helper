@@ -9,7 +9,7 @@ import { createSelectableCharacterCatalog } from "../../packages/calculator/char
 import { resolveCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckResolver.ts";
 
 function input(): any {
-  const example = JSON.parse(readFileSync(new URL("../../mcp-server/examples/battle-actions-request.v1.json", import.meta.url), "utf8"));
+  const example = JSON.parse(readFileSync(new URL("../../data/examples/battle-actions-request.v1.json", import.meta.url), "utf8"));
   return { calculation: { schemaVersion: 1, deckConfig: example.deckConfig,
     enemy: { elementCode: "5", defense: 10, maxHp: 1_000_000_000 } },
     mode: "downside", secondsPerTurn: 15,

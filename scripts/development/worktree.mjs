@@ -5,11 +5,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const help = `使い方 (Windows版Node.js / Git、追加依存なし):
-  node scripts/worktree.mjs status
-  node scripts/worktree.mjs review --base <基点コミットまたはブランチ>
-  node scripts/worktree.mjs new <task名> --base <基点> --directory <絶対パス> [--dry-run]
+  node scripts/development/worktree.mjs status
+  node scripts/development/worktree.mjs review --base <基点コミットまたはブランチ>
+  node scripts/development/worktree.mjs new <task名> --base <基点> --directory <絶対パス> [--dry-run]
 
 new は task/<task名> を新規作成。英小文字・数字・ハイフンのみ使用。
 基点と作成先は必須。作成先は全worktreeの外側の、存在しないパスに限定。
