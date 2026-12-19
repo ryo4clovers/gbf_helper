@@ -17,8 +17,10 @@
     "build:web": "vite build && vite build --mode connector",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.web.json",
     "validate:knowledge": "node scripts/validation/validate-knowledge.mjs",
-    "test": "pnpm run build && pnpm run test:unit && pnpm --dir apps/connector test",
+    "test": "pnpm run build && pnpm run test:unit && pnpm run test:regression && pnpm run test:integration && pnpm --dir apps/connector test",
     "test:unit": "tsx --test tests/unit/**/*.test.ts tests/unit/**/*.test.mjs",
+    "test:regression": "tsx --test tests/regression/**/*.test.ts",
+    "test:integration": "tsx --test tests/integration/**/*.test.mjs",
     "check": "pnpm run validate:knowledge && tsc -p tsconfig.web.json && pnpm test",
     "release:build": "pwsh -File scripts/release/build.ps1"
   },

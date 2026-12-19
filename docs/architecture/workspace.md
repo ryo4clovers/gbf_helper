@@ -14,7 +14,10 @@ Windows 版 Node.js 24 と pnpm 11 を使い、リポジトリ直下で操作し
 | [data](../../data) | 計算用マスターとリクエスト例 |
 | [tools](../../tools) | 配布版でも利用するコマンド |
 | [scripts](../../scripts) | 開発、検証、収集、配布、シート同期 |
-| [tests/unit](../../tests/unit) | 対象別のテスト |
+| [tests/unit](../../tests/unit) | 単体テスト |
+| [tests/integration](../../tests/integration) | ビルドした画面と HTTP サーバーの結合テスト |
+| [tests/regression](../../tests/regression) | 計算結果や警告の回帰テスト |
+| [tests/helpers](../../tests/helpers) | テスト用サーバーの起動・終了処理 |
 | [tests/fixtures](../../tests/fixtures) | 匿名化した入力例とテスト用データ |
 
 複数のワークスペースで使う外部ライブラリのバージョンは `pnpm-workspace.yaml` の `catalog` にまとめ、各依存定義に `"catalog:"` を指定します。
@@ -24,6 +27,10 @@ Windows 版 Node.js 24 と pnpm 11 を使い、リポジトリ直下で操作し
 - 別のパッケージを使う場合は、利用側の `dependencies` に `"@gbf/calculator": "workspace:*"` のように追加し、`pnpm install` でロックファイルを更新します。公開するモジュールは提供側の `exports` に含めます。
 - 計算処理は TypeScript、React コンポーネントは TSX で管理します。Node.js 用の import は `@gbf/calculator/deck/equipment-uncap.js` のように出力時の拡張子を使います。Vite はソースをバンドルし、サーバーと MCP は `tsc` の後に `tsc-alias` で相対パスに変換します。
 - Windows 配布版はルートの本番依存だけをインストールするため、実行時に必要な外部ライブラリはルートの `dependencies` にも追加します。配布先で直接実行する AF の `.mjs` は相対パスで共通処理を参照します。
+
+## テストの実行
+
+単体テストは pnpm run test:unit、回帰テストは pnpm run test:regression で実行します。結合テストは pnpm run build の後に pnpm run test:integration を実行します。pnpm test はビルド、各テスト、拡張機能のテストを順に実行します。
 
 ## 起動と検証
 

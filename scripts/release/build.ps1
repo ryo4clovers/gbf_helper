@@ -71,6 +71,7 @@ $connector = Join-Path $market 'connector'
 & (Join-Path $runtime 'node.exe') (Join-Path $PSScriptRoot 'stage-connector.mjs') $connector
 if ($LASTEXITCODE) { throw 'Could not stage the Connector' }
 $editorAssets = Join-Path $plugin 'apps/connector'
+[IO.Directory]::CreateDirectory($editorAssets) | Out-Null
 foreach ($entry in @('af-thumbnail.js', 'af-images.json', 'af-assets')) {
     Copy-Item -LiteralPath (Join-Path $connector $entry) -Destination $editorAssets -Recurse
 }

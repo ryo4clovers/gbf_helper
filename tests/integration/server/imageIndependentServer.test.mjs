@@ -1,40 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtemp, rm, mkdir, writeFile, readdir } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { createServer } from "node:net";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const directory = fileURLToPath(new URL("../../..", import.meta.url));
-async function startServer(t, mode, assets = {}) {
-  const cache = await mkdtemp(path.join(tmpdir(), "gbf-image-unavailable-"));
-  for (const [key, bytes] of Object.entries(assets)) {
-    await mkdir(path.dirname(path.join(cache, key)), { recursive: true });
-    await writeFile(path.join(cache, key), bytes);
-  }
-  const reservation = createServer();
-  await new Promise(resolve => reservation.listen(0, "127.0.0.1", resolve));
-  const port = reservation.address().port;
-  await new Promise(resolve => reservation.close(resolve));
-  const child = spawn(process.execPath, ["--import", "./tests/fixtures/imageUnavailablePreload.mjs", "dist/apps/server/webServer.js"], {
-    cwd: directory, windowsHide: true, env: { ...process.env, GBF_CALCULATOR_PORT: String(port),
-      GBF_IMAGE_DIR: cache, GBF_TEST_IMAGE_MODE: mode }, stdio: ["ignore", "ignore", "pipe"],
-  });
-  let diagnostics = "";
-  child.stderr.on("data", data => { diagnostics += String(data); });
-  t.after(() => assert.ok(!diagnostics.includes("TEST_UNEXPECTED_EXTERNAL_FETCH"), "Display and calculations must never fetch from upstream"));
-  const exited = new Promise(resolve => child.once("exit", resolve));
-  t.after(async () => { child.kill(); await exited; await rm(cache, { recursive: true, force: true }); });
-  await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("Test server did not start")), 30000);
-    child.once("error", error => { clearTimeout(timer); reject(error); });
-    child.stderr.on("data", data => { if (String(data).includes("GBF Calculator:")) { clearTimeout(timer); resolve(); } });
-    child.once("exit", code => { clearTimeout(timer); reject(new Error(`Server exited: ${code}`)); });
-  });
-  return `http://127.0.0.1:${port}`;
-}
+import { readdir } from "node:fs/promises";
+import { startServer } from "../../helpers/server.mjs";
 
 async function post(base, endpoint, body) {
   const response = await fetch(base + endpoint, { method: "POST", headers: { "content-type": "application/json" },
@@ -46,7 +13,7 @@ async function post(base, endpoint, body) {
 
 test("only HTML permits the reviewed Codex annotation stylesheet", async t => {
   const base = await startServer(t, "offline");
-  const chunks = await readdir(path.join(directory, "dist/calculator-ui/ui"));
+  const chunks = await readdir(new URL("../../../dist/calculator-ui/ui/", import.meta.url));
   assert.ok(chunks.length);
   for (const route of [...chunks.map(name => "/ui/" + name), "/", "/artifacts.html", "/actions.html", "/battle.html", "/progress.html", "/app.js", "/named-profiles.js", "/calculator-webmcp.js", "/actions.js", "/progress.js", "/artifacts.js", "/battle.js", "/calculator.css"]) {
     const response = await fetch(base + route);
