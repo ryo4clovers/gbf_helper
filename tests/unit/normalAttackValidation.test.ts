@@ -104,3 +104,20 @@ test("rejects validation without displayed or observed normal damage", () => {
     /displayedDamageInfo/,
   );
 });
+
+test("counts missing concurrent indexes as body hits and excludes ineligible packets", () => {
+  const deck: DeckSnapshot = {
+    schemaVersion: 1, protagonist: { attack: 1000 }, characters: [], weapons: [], summons: [],
+    displayedDamageInfo: { assumedAdvantageDamage: 101, effectValues: [] },
+  };
+  const action = resultWithBodyDamage([101, 102, 103, 104, 105]);
+  delete action.damage[0].concurrentIndex;
+  action.damage[1].concurrentIndex = 1;
+  action.damage[2].critical = true;
+  action.damage[3].missed = true;
+  action.damage[4].guarded = true;
+  const result = validateDisplayedNormalAttackDamage(deck, [action], { damageMode: "advantage" });
+  assert.equal(result.observed.count, 1);
+  assert.equal(result.observed.average, 101);
+  assert.equal(result.randomMultiplierInference.finalRounding, "ceil");
+});

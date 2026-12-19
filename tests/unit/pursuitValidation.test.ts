@@ -93,3 +93,20 @@ test("requires one matching displayed pursuit percentage", () => {
     /expected exactly one percentage effect/,
   );
 });
+
+test("matches only explicit pursuit indexes and respects custom rounding and range", () => {
+  const action = makeResult([160, 161, 162]);
+  delete action.damage[0].concurrentIndex;
+  action.damage[1].concurrentIndex = 0;
+  const result = validateDisplayedPursuitDamage(deck, [action], {
+    concurrentIndex: 0,
+    randomMultiplierMin: 1,
+    randomMultiplierMax: 1,
+    inferenceFinalRounding: "ceil",
+  });
+  assert.equal(result.observed.count, 1);
+  assert.equal(result.observed.average, 161);
+  assert.equal(result.acceptedRange.min, 161);
+  assert.equal(result.acceptedRange.max, 161);
+  assert.throws(() => validateDisplayedPursuitDamage(deck, [action], { concurrentIndex: 2 }), /no eligible/);
+});

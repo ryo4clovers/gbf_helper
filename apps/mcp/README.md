@@ -265,8 +265,8 @@ createDamageCalculationInput(deckJson, startJson, 1, {
 
 `packages/calculator/pursuitValidation.ts` は表示上の想定ダメージと追撃率を、通常攻撃レスポンスの
 `concurrent_attack_count` で分離した実測追撃と比較します。乱数倍率は暫定的に0.950～1.050を
-既定値とし、丸め順序が未確定なため許容範囲は下限を切り捨て、上限を切り上げた保守的な整数範囲に
-します。結果の `status` は、正確な端数処理が確定するまで `provisional` です。
+既定値とし、追撃の名目値に乱数倍率を掛けた後、各ヒットの小数点以下を切り捨てて許容範囲を求めます。
+結果の `status` は、正確な端数処理が確定するまで `provisional` です。
 `packages/calculator/randomMultiplierInference.ts` は、名目ダメージの事前丸めと最終丸めを明示的な仮説として
 受け取り、各実測値を生成できる乱数倍率を列挙します。既定の範囲は0.950～1.050、刻みは0.001で
 101候補です。小さな追撃ダメージでは複数倍率が同じ整数になるため、単一値へ決め打ちせず候補配列と
