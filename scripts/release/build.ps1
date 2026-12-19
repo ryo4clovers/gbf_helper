@@ -10,11 +10,10 @@ if (Test-Path -LiteralPath $output) { throw "Choose a new output directory: $out
 
 $market = Join-Path $output 'marketplace'
 $plugin = Join-Path $market 'plugins/gbf-helper'
-$server = Join-Path $plugin 'mcp-server'
 $runtime = Join-Path $plugin 'runtime'
 $marketConfig = Join-Path $market '.agents/plugins'
 & (Join-Path $PSScriptRoot 'prepare-runtime.ps1') -Destination $runtime -NodeArchive $NodeArchive
-New-Item -ItemType Directory -Path $marketConfig,$server | Out-Null
+New-Item -ItemType Directory -Path $marketConfig | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'marketplace.json') -Destination $marketConfig
 # tools/ also contains developer utilities. Package only the player entry points.
 $playerFiles = @(
@@ -23,42 +22,43 @@ $playerFiles = @(
     'skills/gbf-helper/SKILL.md'
     'skills/gbf-helper-update/SKILL.md'
     'skills/gbf-helper-update/scripts/update.ps1'
-    'mcp-server/pnpm-lock.yaml'
-    'mcp-server/pnpm-workspace.yaml'
+    'package.json'
+    'pnpm-lock.yaml'
+    'pnpm-workspace.yaml'
     'user/README.md'
     'tools/notices.mjs'
     'tools/convert-deck.mjs'
-    'tools/image-directory.mjs'
-    'tools/network-recorder/helper-theme.css'
-    'tools/network-recorder/clover-A-refined.svg'
-    'tools/network-recorder/favicon16.png'
-    'tools/network-recorder/favicon32.png'
-    'tools/network-recorder/helper-theme.js'
     'tools/install-drive-images.ps1'
-    'tools/af-inventory.mjs'
-    'tools/af-score.mjs'
-    'tools/af-score-catalog.json'
-    'tools/af-native.mjs'
+    'apps/connector/helper-theme.css'
+    'apps/connector/helper-theme.js'
+    'assets/brand/clover-A-refined.svg'
+    'assets/brand/favicon16.png'
+    'assets/brand/favicon32.png'
 )
 
-# Only tracked distribution data is eligible. Local images and captured responses stay outside.
-$files = git -C $root -c core.quotepath=false ls-files -- knowledge docs/history/notice-archive mcp-server/catalog mcp-server/web mcp-server/examples mcp-server/package.json
+# Only tracked player data, static pages and runtime modules. Do not copy local caches.
+$files = git -C $root -c core.quotepath=false ls-files -- knowledge docs/history/notice-archive data/catalog data/examples apps/web packages
 if ($LASTEXITCODE) { throw 'Could not enumerate distribution data' }
-foreach ($file in ($playerFiles + @($files -notmatch '^mcp-server/web/((app|actions|progress|artifacts|artifact-weights|battle)\.js$|(calculator|artifacts|battle|connector)/)' -match '\.(md|json|html|css|js)$'))) {
+$runtimeFiles = $files | Where-Object {
+    $_ -match '^(knowledge|docs/history/notice-archive|data)/.+\.(md|json)$' -or
+    $_ -match '^apps/web/[^/]+\.(html|css|js)$' -and $_ -ne 'apps/web/app.js' -or
+    $_ -match '^packages/(calculator|battle|storage|shared|artifacts)/[^/]+\.(js|mjs)$' -or
+    $_ -eq 'packages/artifacts/af-score-catalog.json'
+}
+foreach ($file in ($playerFiles + $runtimeFiles)) {
     $dest = Join-Path $plugin $file
     [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest)) | Out-Null
     [IO.File]::Copy((Join-Path $root $file),$dest)
 }
-$source = Join-Path $root 'mcp-server'
-& (Join-Path $runtime 'node.exe') (Join-Path $source 'node_modules/typescript/bin/tsc') -p (Join-Path $source 'tsconfig.json') --outDir (Join-Path $server 'dist')
+& (Join-Path $runtime 'node.exe') (Join-Path $root 'node_modules/typescript/bin/tsc') -p (Join-Path $root 'tsconfig.json') --outDir (Join-Path $plugin 'dist')
 if ($LASTEXITCODE) { throw 'TypeScript compilation failed' }
-Push-Location $source
+Push-Location $root
 try {
     pnpm.cmd run build:web
-    if ($LASTEXITCODE) { throw 'Calculator compilation failed' }
-    Copy-Item -LiteralPath (Join-Path $source 'dist/calculator-ui') -Destination (Join-Path $server 'dist/calculator-ui') -Recurse
+    if ($LASTEXITCODE) { throw 'UI compilation failed' }
+    Copy-Item -LiteralPath (Join-Path $root 'dist/calculator-ui') -Destination (Join-Path $plugin 'dist/calculator-ui') -Recurse
 } finally { Pop-Location }
-Push-Location $server
+Push-Location $plugin
 try {
     pnpm.cmd install --prod --frozen-lockfile --ignore-scripts --config.node-linker=hoisted
     if ($LASTEXITCODE) { throw 'Production dependency installation failed' }
@@ -67,7 +67,7 @@ try {
 $connector = Join-Path $market 'connector'
 & (Join-Path $runtime 'node.exe') (Join-Path $PSScriptRoot 'stage-connector.mjs') $connector
 if ($LASTEXITCODE) { throw 'Could not stage the Connector' }
-$editorAssets = Join-Path $plugin 'tools/network-recorder'
+$editorAssets = Join-Path $plugin 'apps/connector'
 foreach ($entry in @('af-thumbnail.js', 'af-images.json', 'af-assets')) {
     Copy-Item -LiteralPath (Join-Path $connector $entry) -Destination $editorAssets -Recurse
 }

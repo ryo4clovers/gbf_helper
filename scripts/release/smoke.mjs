@@ -115,6 +115,17 @@ try {
   assert.match((await webReady)[0].toString(), /GBF Calculator/);
   const url = "http://127.0.0.1:" + port;
   assert.match(await (await fetch(url)).text(), /計算/);
+  for (const route of [
+    "artifacts.html", "battle.html", "actions.html", "progress.html",
+    "app.js", "artifacts.js", "battle.js", "actions.js", "progress.js",
+    "calculator.css", "helper-theme.css", "helper-theme.js", "af-thumbnail.js",
+    "clover-A-refined.svg", "favicon16.png", "favicon32.png",
+  ]) {
+    const response = await fetch(url + "/" + route);
+    assert.equal(response.status, 200, route);
+    assert.ok((await response.arrayBuffer()).byteLength > 0, route);
+  }
+  console.log("Installed Web pages, bundles and shared assets OK");
   const viaWeb = await fetch(url + "/api/calculate", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(changed)
   });

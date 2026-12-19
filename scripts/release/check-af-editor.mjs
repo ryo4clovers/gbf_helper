@@ -1,4 +1,4 @@
-// Run after building mcp-server. Set CHROME_PATH and PLAYWRIGHT_PATH for the test browser.
+// Run after pnpm build. Set CHROME_PATH and PLAYWRIGHT_PATH for the test browser.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";

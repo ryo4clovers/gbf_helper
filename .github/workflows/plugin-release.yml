@@ -47,6 +47,7 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
+      - run: node --test scripts/development/worktree.test.mjs
       - name: Build distribution
         run: ./scripts/release/build.ps1
       - name: Verify Connector images in both archives
