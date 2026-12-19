@@ -35,3 +35,7 @@ Windows 版 Node.js 24 と pnpm 11 を使い、リポジトリ直下で操作し
 
 - `packages/calculator/` では編成入力を `deck/`、入力解析を `parsers/`、ダメージ計算を `damage/`、実測値との検算を `validation/` に置きます。武器・召喚石・キャラクター・主人公の固有処理は対象別に管理します。
 - `packages/battle/` はターン進行と行動生成を担当し、戦闘記録の復元・比較は `recordings/` に置きます。戦闘側から計算処理を呼び出し、計算側は戦闘側に依存しません。
+
+## Web画面
+
+`apps/web/` の各画面は `index.html` と `styles.css` を持ち、React の入口は `vite.config.ts` で指定します。画面間で共有する処理は `shared/` に置きます。公開URLは `apps/server/webServer.ts` の配信表で維持します。配布時に必要な静的ファイルを追加した場合は `scripts/release/build.ps1` も確認してください。

@@ -4,8 +4,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { calculatorProfiles } from "../../../packages/storage/calculatorProfiles.ts";
-import { DEFAULT_CALCULATOR_DECK } from "../../../apps/web/calculator-default-deck.js";
-import { migrateBrowserProfiles, nextSettingName } from "../../../apps/web/named-profiles.js";
+import { DEFAULT_CALCULATOR_DECK } from "../../../apps/web/calculator/calculator-default-deck.js";
+import { migrateBrowserProfiles, nextSettingName } from "../../../apps/web/calculator/named-profiles.js";
 import {
   CALCULATOR_PROFILES_STORAGE_KEY, createCalculatorFormation, serializeCalculatorFormation,
   serializeCalculatorProfiles, serializeCalculatorEnvironment, parseCalculatorEnvironment,

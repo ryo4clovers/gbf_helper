@@ -10,8 +10,8 @@
     "apps/web/calculator",
     "apps/web/artifacts",
     "apps/web/battle",
-    "apps/web/actions.jsx",
-    "apps/web/progress.jsx",
+    "apps/web/actions/index.jsx",
+    "apps/web/progress/index.jsx",
     "apps/connector/src",
     "vite.config.ts"
   ]

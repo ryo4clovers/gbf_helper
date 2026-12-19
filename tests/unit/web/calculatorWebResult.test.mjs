@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { resolveCalculatorDeckConfig } from "../../../packages/calculator/deck/calculatorDeckResolver.js";
-import { DEFAULT_CALCULATOR_DECK } from "../../../apps/web/calculator-default-deck.js";
+import { DEFAULT_CALCULATOR_DECK } from "../../../apps/web/calculator/calculator-default-deck.js";
 
 import { localMetrics } from "../../../apps/web/calculator/local-metrics.js";
 import { calculationBreakdownRows, currentTargetRequest } from "../../../apps/web/calculator/damage-view.js";
@@ -61,7 +61,7 @@ test("local result area exposes HP, critical rate, DA/TA, and the crest toggle",
   const [html, metrics, app] = await Promise.all([
     calculatorHtml,
     readFile(new URL("../../../apps/web/calculator/local-metrics.js", import.meta.url), "utf8"),
-    readFile(new URL("../../../apps/web/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/app.js", import.meta.url), "utf8"),
   ]);
 
   for (const id of ["protagonist-hp", "critical-rate", "da-rate", "ta-rate", "limit-bonus-critical-toggle", "include-extinction-crest-local"]) {
@@ -108,7 +108,7 @@ test("local result area exposes HP, critical rate, DA/TA, and the crest toggle",
 test("formation area contains support summon and reset control with the requested default", async () => {
   const [html, app, storage] = await Promise.all([
     calculatorHtml,
-    readFile(new URL("../../../apps/web/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/app.js", import.meta.url), "utf8"),
     readFile(new URL("../../../packages/storage/calculator-state-storage.js", import.meta.url), "utf8"),
   ]);
 
@@ -134,7 +134,7 @@ test("formation area contains support summon and reset control with the requeste
 });
 
 test("catalog initialization never overwrites persisted job completion state after a restart failure", async () => {
-  const app = await readFile(new URL("../../../apps/web/app.js", import.meta.url), "utf8");
+  const app = await readFile(new URL("../../../apps/web/calculator/app.js", import.meta.url), "utf8");
   const loadPosition = app.indexOf("await loadCalculatorCatalogs();");
   const restorePosition = app.indexOf("restorePersistedState();", loadPosition);
   const persistencePosition = app.indexOf("persistenceReady = true;", loadPosition);
@@ -145,7 +145,7 @@ test("catalog initialization never overwrites persisted job completion state aft
 
 test("web server exposes the bundled calculator and any root-relative imports", async () => {
   const [app, webServer] = await Promise.all([
-    readFile(new URL("../../../apps/web/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/app.js", import.meta.url), "utf8"),
     readFile(new URL("../../../apps/server/webServer.ts", import.meta.url), "utf8"),
   ]);
   const importedPaths = [...app.matchAll(/from\s+["'](\/[^"']+)["']/gu)]
@@ -177,8 +177,8 @@ test("weapon slots link uncap to integer equipment and skill level controls", as
 test("occupied equipment opens settings on click or context menu and supports replacement", async () => {
   const [html, app, styles] = await Promise.all([
     calculatorHtml,
-    readFile(new URL("../../../apps/web/app.js", import.meta.url), "utf8"),
-    readFile(new URL("../../../apps/web/styles.css", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/styles.css", import.meta.url), "utf8"),
   ]);
 
   const previous=currentFormation();
@@ -204,7 +204,7 @@ test("web server restricts thumbnails to local images without widening other CSP
 });
 
 test("job thumbnails retain the source image aspect ratio at larger sizes", async () => {
-  const styles = await readFile(new URL("../../../apps/web/styles.css", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../../../apps/web/calculator/styles.css", import.meta.url), "utf8");
   assert.match(styles, /\.job-symbol \{[^}]*width: 140px;[^}]*height: 80px;[^}]*aspect-ratio: 7 \/ 4;/u);
   assert.match(styles, /\.job-catalog-art \{[^}]*width: 140px;[^}]*height: 80px;[^}]*aspect-ratio: 7 \/ 4;/u);
   assert.match(styles, /\.job-thumbnail \{[^}]*object-fit: contain;/u);
@@ -212,8 +212,8 @@ test("job thumbnails retain the source image aspect ratio at larger sizes", asyn
 
 test("weapon and summon thumbnails retain the existing calculator art size", async () => {
   const [app, styles] = await Promise.all([
-    readFile(new URL("../../../apps/web/app.js", import.meta.url), "utf8"),
-    readFile(new URL("../../../apps/web/styles.css", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/styles.css", import.meta.url), "utf8"),
   ]);
   const art=renderToStaticMarkup(createElement(Art,{src:"/images/example.png",alt:"剣",className:"weapon-art"}));
   assert.match(art,/class="equipment-thumbnail"/);
@@ -223,8 +223,8 @@ test("weapon and summon thumbnails retain the existing calculator art size", asy
 
 test("only weapon and summon picker thumbnails use the source image aspect ratio", async () => {
   const [app, styles] = await Promise.all([
-    readFile(new URL("../../../apps/web/app.js", import.meta.url), "utf8"),
-    readFile(new URL("../../../apps/web/styles.css", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/styles.css", import.meta.url), "utf8"),
   ]);
   const card=kind=>renderToStaticMarkup(createElement(CatalogCard,{kind,item:{skills:[]}}));
   assert.match(card("weapon"),/catalog-weapon-card catalog-equipment-card"/);
@@ -236,8 +236,8 @@ test("only weapon and summon picker thumbnails use the source image aspect ratio
 test("weapon and summon pickers expose remove actions while protecting the main summon", async () => {
   const [html, app, styles] = await Promise.all([
     calculatorHtml,
-    readFile(new URL("../../../apps/web/app.js", import.meta.url), "utf8"),
-    readFile(new URL("../../../apps/web/styles.css", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/styles.css", import.meta.url), "utf8"),
   ]);
   assert.match(html, /id="remove-weapon"[^>]*>外す<\/button>/u);
   assert.match(html, /id="remove-summon"[^>]*>外す<\/button>/u);
@@ -265,13 +265,13 @@ test("job picker exposes class filter controls below search", async () => {
   assert.match(html, /id="job-picker-title">主人公ジョブ<\/h2>/u);
   assert.doesNotMatch(html, /job-class-filter-status|JOB CATALOG|名前・クラス・得意武器から検索できます/u);
   assert.match(html, /id="reset-job"[^>]*>リセット<\/button>/u);
-  const app = await readFile(new URL("../../../apps/web/app.js", import.meta.url), "utf8");
+  const app = await readFile(new URL("../../../apps/web/calculator/app.js", import.meta.url), "utf8");
 });
 
 test("protagonist LB editor groups inputs with icons and connection status", async () => {
   const [app, styles] = await Promise.all([
     readFile(new URL("../../../apps/web/calculator/Jobs.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../../../apps/web/styles.css", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/styles.css", import.meta.url), "utf8"),
   ]);
   for (const label of ["基礎ステータス", "クリティカル", "得意武器攻撃", "連続攻撃", "属性攻撃"]) {
     assert.match(app, new RegExp(`label: ["']${label}["']`, "u"));

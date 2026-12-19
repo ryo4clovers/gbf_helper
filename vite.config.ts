@@ -15,9 +15,9 @@ export default defineConfig(({ mode }) => {
         viewer: local("./apps/connector/src/viewer.jsx"),
       }
     : {
-        actions: local("./apps/web/actions.jsx"),
-        progress: local("./apps/web/progress.jsx"),
-        app: local("./apps/web/app.js"),
+        actions: local("./apps/web/actions/index.jsx"),
+        progress: local("./apps/web/progress/index.jsx"),
+        app: local("./apps/web/calculator/app.js"),
         artifacts: local("./apps/web/artifacts/index.jsx"),
         battle: local("./apps/web/battle/index.jsx"),
       };

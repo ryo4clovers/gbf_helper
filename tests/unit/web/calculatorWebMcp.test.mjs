@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { registerCalculatorWebMcpTools, profileTools, artifactViewTools, battleTools, registerPageTools } from "../../../apps/web/calculator-webmcp.js";
+import { registerCalculatorWebMcpTools, profileTools, artifactViewTools, battleTools, registerPageTools } from "../../../apps/web/shared/calculator-webmcp.js";
 
 test("registers two read-only calculator site tools without inputs", async () => {
   const tools = [];
@@ -42,7 +42,7 @@ test("does not register tools when the browser has no WebMCP implementation", ()
 
 test("calculator WebMCP does not apply arbitrary inputs to the UI", async () => {
   const app = await import("node:fs/promises").then(({ readFile }) =>
-    readFile(new URL("../../../apps/web/app.js", import.meta.url), "utf8"));
+    readFile(new URL("../../../apps/web/calculator/app.js", import.meta.url), "utf8"));
 
   assert.match(app, /registerCalculatorWebMcpTools/u);
   assert.match(app, /rememberSuccessfulCalculation\(request, response, predictions\)/u);

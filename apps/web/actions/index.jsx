@@ -1,10 +1,10 @@
-import { downloadBlob } from "../connector/download.js";
+import { downloadBlob } from "../../connector/download.js";
 import { createRoot } from "react-dom/client";
 import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { BATTLE_SETUP_STORAGE_KEY } from "../../packages/battle/battle-state.js";
-import { readTool, registerPageTools } from "./calculator-webmcp.js";
+import { BATTLE_SETUP_STORAGE_KEY } from "../../../packages/battle/battle-state.js";
+import { readTool, registerPageTools } from "../shared/calculator-webmcp.js";
 
 const actors = [
   ["protagonist", "主人公"],

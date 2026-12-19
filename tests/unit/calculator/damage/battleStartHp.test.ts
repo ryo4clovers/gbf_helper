@@ -5,7 +5,7 @@ import { calculateNormalAttackFromRequest } from "../../../../packages/calculato
 import { calculateCombatHp } from "../../../../packages/calculator/protagonist/protagonistHpCalculator.ts";
 import { calculateBattleTurn } from "../../../../packages/battle/battleTurn.ts";
 import { createInitialBattleState, applyItem, applyGeneratedTurn } from "../../../../packages/battle/battle-state.js";
-import { buildBattleTurnRequest } from "../../../../apps/web/battle-turn-client.js";
+import { buildBattleTurnRequest } from "../../../../apps/web/battle/battle-turn-client.js";
 import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../../../../packages/calculator/types/types.ts";
 
 const effect = (kind: EffectiveWeaponSkillEffect["kind"], amount = 20, elementCode = "6"): EffectiveWeaponSkillEffect => ({

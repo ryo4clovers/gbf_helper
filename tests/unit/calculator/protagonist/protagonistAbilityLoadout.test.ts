@@ -9,7 +9,7 @@ import { reconcileAbilitySelection, validateAbilitySelection, fighterLoadoutFrom
 import { createCalculatorFormation, serializeCalculatorFormation, parseCalculatorFormation, mergeCalculatorFormation,
   serializeCalculatorProfiles, parseCalculatorProfiles, upsertCalculatorProfile } from "../../../../packages/storage/calculator-state-storage.js";
 import { createInitialBattleState, serializeBattleSession, restoreBattleSession } from "../../../../packages/battle/battle-state.js";
-import { buildBattleTurnRequest, automaticAbilityPackets } from "../../../../apps/web/battle-turn-client.js";
+import { buildBattleTurnRequest, automaticAbilityPackets } from "../../../../apps/web/battle/battle-turn-client.js";
 
 const jobs = createSelectableJobCatalog().jobs;
 const job = (id: string) => jobs.find(j => j.jobId === id)!;

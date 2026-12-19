@@ -6,7 +6,7 @@ import { calculateBattleTurn } from "../../../../packages/battle/battleTurn.ts";
 import { calculateNormalAttackFromRequest } from "../../../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
 import { consumeFighterOriginGauge } from "../../../../packages/calculator/protagonist/fighterOriginState.ts";
 import { createInitialBattleState, applyGeneratedTurn } from "../../../../packages/battle/battle-state.js";
-import { buildBattleTurnRequest } from "../../../../apps/web/battle-turn-client.js";
+import { buildBattleTurnRequest } from "../../../../apps/web/battle/battle-turn-client.js";
 import { resolveFighterOriginIncoming } from "../../../../packages/calculator/protagonist/fighter-origin-reactions.js";
 
 const fixture = JSON.parse(readFileSync(new URL("../../../fixtures/observations/fighter-origin-observations.json", import.meta.url), "utf8"));

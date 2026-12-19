@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { DEFAULT_CALCULATOR_DECK } from "../calculator-default-deck.js";
+import { DEFAULT_CALCULATOR_DECK } from "./calculator-default-deck.js";
 import {
   createEquipmentUncapStages,
   maximumLevelForUncap,

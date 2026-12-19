@@ -1,4 +1,4 @@
-import { battleTools, registerPageTools } from "../calculator-webmcp.js";
+import { battleTools, registerPageTools } from "../shared/calculator-webmcp.js";
 import {
   BATTLE_SETUP_STORAGE_KEY,
   battleSetupStatIssues,

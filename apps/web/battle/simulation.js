@@ -4,7 +4,7 @@ import {
   resolveDamageMultiplier,
   resolveEnemyAttackDamage,
 } from "../../../packages/battle/battle-state.js";
-import { buildBattleTurnRequest, automaticAbilityPackets } from "../battle-turn-client.js";
+import { buildBattleTurnRequest, automaticAbilityPackets } from "./battle-turn-client.js";
 import { scaleDamageCapThreshold, finalizeNormalAttackHit } from "../../../packages/calculator/damage/normal/normal-attack-rounding.js";
 export const numberFormat = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 0 });
 export async function postCalculation(request) {

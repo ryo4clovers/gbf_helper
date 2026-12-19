@@ -9,7 +9,7 @@ import {
   filterCatalogItems,
   facetOptions,
 } from "./catalog-progress-filter.js";
-import { readTool, registerPageTools } from "./calculator-webmcp.js";
+import { readTool, registerPageTools } from "../shared/calculator-webmcp.js";
 const number = new Intl.NumberFormat("ja-JP");
 const PAGE_SIZE = 50;
 const elementLabels = { 0: "属性可変", 1: "火", 2: "水", 3: "土", 4: "風", 5: "光", 6: "闇" };

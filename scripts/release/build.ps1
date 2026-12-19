@@ -41,7 +41,8 @@ $files = git -C $root -c core.quotepath=false ls-files -- knowledge docs/history
 if ($LASTEXITCODE) { throw 'Could not enumerate distribution data' }
 $runtimeFiles = $files | Where-Object {
     $_ -match '^(knowledge|docs/history/notice-archive|data)/.+\.(md|json)$' -or
-    $_ -match '^apps/web/[^/]+\.(html|css|js)$' -and $_ -ne 'apps/web/app.js' -or
+    $_ -match '^apps/web/[^/]+/(index\.html|styles\.css)$' -or
+    $_ -match '^apps/web/[^/]+/(named-profiles|calculator-webmcp|calculator-default-deck|job-picker-filter|catalog-picker-filter|catalog-progress-filter|battle-turn-client)\.js$' -or
     $_ -match '^packages/(calculator|battle|storage|shared|artifacts)/.+\.(js|mjs)$' -or
     $_ -eq 'packages/artifacts/af-score-catalog.json'
 }

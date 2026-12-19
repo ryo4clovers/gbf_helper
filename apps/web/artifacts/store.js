@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { artifactViewTools } from "../calculator-webmcp.js";
+import { artifactViewTools } from "../shared/calculator-webmcp.js";
 import { elements, weapons, managementLabels } from "@/af-thumbnail.js";
 const gameStates = { unclassified: "未分類", favorite: "お気に入り", unnecessary: "不要品" };
 const artifactTypes = { normal: "通常", quirk: "クァーキー" };

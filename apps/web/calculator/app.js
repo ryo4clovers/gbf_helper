@@ -1,4 +1,4 @@
-import { screenState, updateScreen, setFields } from "./calculator/screen";
+import { screenState, updateScreen, setFields } from "./screen";
 import {
   publish,
   currentFormation,
@@ -7,8 +7,8 @@ import {
   applyCatalogWeaponLevelStats,
   applyCatalogSummonLevelStats,
   normalizeWeapon,
-} from "./calculator/formation";
-import { localMetrics } from "./calculator/local-metrics.js";
+} from "./formation";
+import { localMetrics } from "./local-metrics.js";
 import {
   numberFormat,
   formatDamage,
@@ -17,12 +17,12 @@ import {
   calculationBreakdownRows,
   issueNames,
   calculationModelNames,
-} from "./calculator/damage-view.js";
-import { mountCalculator } from "./calculator/mount";
-import { confirmFormationAction } from "./calculator/Profiles";
+} from "./damage-view.js";
+import { mountCalculator } from "./mount";
+import { confirmFormationAction } from "./Profiles";
 import { bindProfiles } from "./named-profiles.js";
-import { validateAbilitySelection, reconcileAbilitySelection } from "../../packages/calculator/protagonist/protagonist-abilities.js";
-import { BATTLE_SETUP_STORAGE_KEY, battleSetupStatIssues } from "../../packages/battle/battle-state.js";
+import { validateAbilitySelection, reconcileAbilitySelection } from "../../../packages/calculator/protagonist/protagonist-abilities.js";
+import { BATTLE_SETUP_STORAGE_KEY, battleSetupStatIssues } from "../../../packages/battle/battle-state.js";
 import {
   CALCULATOR_ENVIRONMENT_STORAGE_KEY,
   CALCULATOR_FORMATION_STORAGE_KEY,
@@ -35,7 +35,7 @@ import {
   parseCalculatorFormation,
   serializeCalculatorEnvironment,
   serializeCalculatorFormation,
-} from "../../packages/storage/calculator-state-storage.js";
+} from "../../../packages/storage/calculator-state-storage.js";
 import { DEFAULT_CALCULATOR_DECK } from "./calculator-default-deck.js";
 import {
   PROTAGONIST_CRITICAL_LIMIT_BONUS_DEFINITIONS,
@@ -43,19 +43,19 @@ import {
   PROTAGONIST_MULTIATTACK_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS,
-} from "../../packages/calculator/protagonist/protagonist-displayed-stats.js";
-import { PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS } from "../../packages/calculator/protagonist/protagonist-limit-bonus-catalog.js";
-import { createEquipmentUncapStages, maximumSkillLevelForUncap } from "../../packages/calculator/deck/equipment-uncap.js";
+} from "../../../packages/calculator/protagonist/protagonist-displayed-stats.js";
+import { PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS } from "../../../packages/calculator/protagonist/protagonist-limit-bonus-catalog.js";
+import { createEquipmentUncapStages, maximumSkillLevelForUncap } from "../../../packages/calculator/deck/equipment-uncap.js";
 import {
   rebaseProtagonistForCompletionBonusChange,
   rebaseProtagonistForRankChange,
   rebaseProtagonistForSummonChange,
-} from "../../packages/calculator/protagonist/summon-stat-contribution.js";
-import { calculateMemorialItemModifiers, defaultMemorialItemSettings } from "../../packages/calculator/environment/memorial-item-config.js";
-import { calculateCrewSupportEffects, normalizeCrewSupportSettings } from "../../packages/calculator/environment/crew-support-config.js";
-import { calculateJobCompletionBonuses, normalizeCompletedJobIds } from "../../packages/calculator/protagonist/job-completion-bonus-config.js";
-import { calculateJobGrowthBonuses, normalizeJobGrowthLevels } from "../../packages/calculator/protagonist/job-growth-config.js";
-import { profileTools, registerCalculatorWebMcpTools, registerPageTools } from "./calculator-webmcp.js";
+} from "../../../packages/calculator/protagonist/summon-stat-contribution.js";
+import { calculateMemorialItemModifiers, defaultMemorialItemSettings } from "../../../packages/calculator/environment/memorial-item-config.js";
+import { calculateCrewSupportEffects, normalizeCrewSupportSettings } from "../../../packages/calculator/environment/crew-support-config.js";
+import { calculateJobCompletionBonuses, normalizeCompletedJobIds } from "../../../packages/calculator/protagonist/job-completion-bonus-config.js";
+import { calculateJobGrowthBonuses, normalizeJobGrowthLevels } from "../../../packages/calculator/protagonist/job-growth-config.js";
+import { profileTools, registerCalculatorWebMcpTools, registerPageTools } from "../shared/calculator-webmcp.js";
 
 mountCalculator();
 function reportUnexpectedUiError(error) {
