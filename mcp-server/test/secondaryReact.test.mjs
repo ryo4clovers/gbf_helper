@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import { BATTLE_SETUP_STORAGE_KEY } from "../web/battle-state.js";
+import { BATTLE_SETUP_STORAGE_KEY } from "../../packages/battle/battle-state.js";
 function mount(t, api, extra = {}) {
   const { window } = new JSDOM('<div id="root"></div>', { url: "https://ui.invalid/" });
   const { document, sessionStorage, FormData, HTMLElement, HTMLInputElement } = window;

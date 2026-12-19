@@ -8,12 +8,12 @@ import {
   PROTAGONIST_MULTIATTACK_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS,
-} from "../web/protagonist-displayed-stats.js";
+} from "../../packages/calculator/protagonist-displayed-stats.js";
 import {
   PROTAGONIST_OTHER_LIMIT_BONUS_CATEGORIES,
   PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_OTHER_LIMIT_BONUS_IDS,
-} from "../web/protagonist-limit-bonus-catalog.js";
+} from "../../packages/calculator/protagonist-limit-bonus-catalog.js";
 
 test("registers every calculator-unconnected protagonist LB with unique IDs", () => {
   assert.equal(PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS.length, 48);

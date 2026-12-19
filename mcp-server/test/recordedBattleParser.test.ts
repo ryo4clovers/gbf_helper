@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseRecordedBattleExports } from "../src/calculator/recordedBattleParser.ts";
+import { parseRecordedBattleExports } from "../../packages/calculator/recordedBattleParser.ts";
 
 function capture(body: unknown, path: string, timestamp: number) {
   return { url: `https://game.granbluefantasy.jp${path}?user_id=private`, timestamp, body: JSON.stringify(body), id: "private-call" };

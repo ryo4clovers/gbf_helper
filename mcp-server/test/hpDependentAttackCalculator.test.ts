@@ -4,11 +4,11 @@ import {
   calculateEnmityAmountPercent,
   calculateHpDependentAttack,
   calculateStaminaAmountPercent,
-} from "../src/calculator/hpDependentAttackCalculator.ts";
-import { calculateNormalAttackFromRequest } from "../src/calculator/normalAttackCalculationRequest.ts";
-import { calculateArticleBaseDamage } from "../src/calculator/articleBaseDamageCalculator.ts";
-import { calculateNormalAttackPower } from "../src/calculator/normalAttackPowerCalculator.ts";
-import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../src/calculator/types.ts";
+} from "../../packages/calculator/hpDependentAttackCalculator.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
+import { calculateArticleBaseDamage } from "../../packages/calculator/articleBaseDamageCalculator.ts";
+import { calculateNormalAttackPower } from "../../packages/calculator/normalAttackPowerCalculator.ts";
+import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../../packages/calculator/types.ts";
 
 // Historical percentage checkpoints were recorded to six decimals; calculation
 // keeps full precision and is checked separately at an integer damage boundary.

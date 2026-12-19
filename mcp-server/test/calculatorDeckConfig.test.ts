@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import {
   convertDeckResponseToCalculatorDeckConfig,
   parseCalculatorDeckConfig,
-} from "../src/calculator/calculatorDeckConfig.ts";
+} from "../../packages/calculator/calculatorDeckConfig.ts";
 import {
   PROTAGONIST_CRITICAL_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_ELEMENT_ATTACK_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_MULTIATTACK_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS,
-} from "../web/protagonist-displayed-stats.js";
+} from "../../packages/calculator/protagonist-displayed-stats.js";
 
 const protagonistLimitBonusDefinitions = [
   ...PROTAGONIST_CRITICAL_LIMIT_BONUS_DEFINITIONS,

@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { calculateBattleTurn } from "../src/calculator/battleTurn.ts";
-import { generateBattleActions } from "../src/calculator/battleActionGenerator.ts";
-import { consumeFighterOriginGauge, fighterAbilitiesSchema } from "../src/calculator/fighterOriginState.ts";
-import { castFighterAbility } from "../src/calculator/fighterOriginAbilities.ts";
-import { beastFangPreAttenuationDamage, applyBeastFangEffects, beastFangEnemyAttackMultiplier } from "../src/calculator/beastFangDamage.ts";
-import { calculateAutomaticAbilityDamage } from "../src/calculator/automaticAbilityDamage.ts";
-import { resolveBattleDamageEffects } from "../src/calculator/battleDamageEffects.ts";
-import { createInitialBattleState, applyGeneratedTurn, serializeBattleSession, restoreBattleSession } from "../web/battle-state.js";
+import { calculateBattleTurn } from "../../packages/battle/battleTurn.ts";
+import { generateBattleActions } from "../../packages/battle/battleActionGenerator.ts";
+import { consumeFighterOriginGauge, fighterAbilitiesSchema } from "../../packages/calculator/fighterOriginState.ts";
+import { castFighterAbility } from "../../packages/calculator/fighterOriginAbilities.ts";
+import { beastFangPreAttenuationDamage, applyBeastFangEffects, beastFangEnemyAttackMultiplier } from "../../packages/calculator/beastFangDamage.ts";
+import { calculateAutomaticAbilityDamage } from "../../packages/calculator/automaticAbilityDamage.ts";
+import { resolveBattleDamageEffects } from "../../packages/calculator/battleDamageEffects.ts";
+import { createInitialBattleState, applyGeneratedTurn, serializeBattleSession, restoreBattleSession } from "../../packages/battle/battle-state.js";
 import { buildBattleTurnRequest, automaticAbilityPackets } from "../web/battle-turn-client.js";
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/fighter-origin-beast-observations.json", import.meta.url), "utf8"));

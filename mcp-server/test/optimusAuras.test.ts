@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveCalculatorDeckConfig } from "../src/calculator/calculatorDeckResolver.ts";
-import { calculateNormalAttackPower } from "../src/calculator/normalAttackPowerCalculator.ts";
-import { calculateCombatHp } from "../src/calculator/protagonistHpCalculator.ts";
-import { resolveEffectiveCharacterHpAuras } from "../src/calculator/summonAuraEffectResolver.ts";
-import { loadIncrementalSummonCatalog, resolveBattleSupportSummon, resolveCatalogSummonAura } from "../src/calculator/summonCatalog.ts";
-import { resolveEffectiveWeaponSkillEffects } from "../src/calculator/weaponEffectResolver.ts";
-import type { DeckSummon, DeckWeapon, ResolvedSupportSummon } from "../src/calculator/types.ts";
+import { resolveCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckResolver.ts";
+import { calculateNormalAttackPower } from "../../packages/calculator/normalAttackPowerCalculator.ts";
+import { calculateCombatHp } from "../../packages/calculator/protagonistHpCalculator.ts";
+import { resolveEffectiveCharacterHpAuras } from "../../packages/calculator/summonAuraEffectResolver.ts";
+import { loadIncrementalSummonCatalog, resolveBattleSupportSummon, resolveCatalogSummonAura } from "../../packages/calculator/summonCatalog.ts";
+import { resolveEffectiveWeaponSkillEffects } from "../../packages/calculator/weaponEffectResolver.ts";
+import type { DeckSummon, DeckWeapon, ResolvedSupportSummon } from "../../packages/calculator/types.ts";
 
 const series = [
   ["2040094000", "Agni", "1", ["火", "業火", "紅蓮"]],

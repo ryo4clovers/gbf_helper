@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyCalculatorDeckEquipmentRules } from "../src/calculator/calculatorDeckEquipmentRules.ts";
-import { parseCalculatorDeckConfig } from "../src/calculator/calculatorDeckConfig.ts";
+import { applyCalculatorDeckEquipmentRules } from "../../packages/calculator/calculatorDeckEquipmentRules.ts";
+import { parseCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckConfig.ts";
 
 function config(input: Record<string, unknown>) {
   return parseCalculatorDeckConfig({

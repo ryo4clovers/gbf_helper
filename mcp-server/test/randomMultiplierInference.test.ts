@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   inferRandomMultiplierCandidates,
   summarizeDamageDistribution,
-} from "../src/calculator/randomMultiplierInference.ts";
+} from "../../packages/calculator/randomMultiplierInference.ts";
 
 test("summarizes 101 equally weighted damage patterns", () => {
   const result = summarizeDamageDistribution(160.3485, {

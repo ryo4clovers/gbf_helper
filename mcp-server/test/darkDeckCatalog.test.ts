@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculateNormalAttackFromRequest } from "../src/calculator/normalAttackCalculationRequest.ts";
-import type { CalculatorDeckCharacterConfig } from "../src/calculator/types.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
+import type { CalculatorDeckCharacterConfig } from "../../packages/calculator/types.ts";
 
 function calculateGrid(characters: CalculatorDeckCharacterConfig[] = []) {
   // Synthetic stats; only the master IDs/slot structure come from the target grid.

@@ -4,7 +4,7 @@ import {
   calculateProtagonistRankBaseStats,
   rebaseProtagonistForCompletionBonusChange,
   rebaseProtagonistForRankChange,
-} from "../web/summon-stat-contribution.js";
+} from "../../packages/calculator/summon-stat-contribution.js";
 
 test("returns the provisional Rank base-stat breakpoints", () => {
   assert.deepEqual(calculateProtagonistRankBaseStats(1), {

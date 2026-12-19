@@ -1,21 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createSelectableJobCatalog } from "../src/calculator/jobCatalogView.ts";
-import { calculateJobCompletionBonuses, defaultCompletedJobIds } from "../web/job-completion-bonus-config.js";
-import { defaultMemorialItemSettings, calculateMemorialItemModifiers } from "../web/memorial-item-config.js";
-import { resolveRingOfDeathSettings } from "../web/ring-of-death.js";
-import { parseAccountBonusResponse } from "../src/calculator/accountBonusParser.ts";
-import { calculateBattleHp, calculateBattleStartHp } from "../src/calculator/battleHpCalculator.ts";
-import { calculateNormalAttackFromRequest, resolveDamageCalculationRequest } from "../src/calculator/normalAttackCalculationRequest.ts";
-import { calculateAutomaticAbilityDamage } from "../src/calculator/automaticAbilityDamage.ts";
-import { calculateWeaponChargeDamage } from "../src/calculator/weaponChargeAttack.ts";
-import { calculateIlsaDamage } from "../src/calculator/ilsaDamage.ts";
-import { calculateBattleTurn } from "../src/calculator/battleTurn.ts";
-import { parseCalculatorDeckConfig } from "../src/calculator/calculatorDeckConfig.ts";
+import { createSelectableJobCatalog } from "../../packages/calculator/jobCatalogView.ts";
+import { calculateJobCompletionBonuses, defaultCompletedJobIds } from "../../packages/calculator/job-completion-bonus-config.js";
+import { defaultMemorialItemSettings, calculateMemorialItemModifiers } from "../../packages/calculator/memorial-item-config.js";
+import { resolveRingOfDeathSettings } from "../../packages/calculator/ring-of-death.js";
+import { parseAccountBonusResponse } from "../../packages/calculator/accountBonusParser.ts";
+import { calculateBattleHp, calculateBattleStartHp } from "../../packages/calculator/battleHpCalculator.ts";
+import { calculateNormalAttackFromRequest, resolveDamageCalculationRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
+import { calculateAutomaticAbilityDamage } from "../../packages/calculator/automaticAbilityDamage.ts";
+import { calculateWeaponChargeDamage } from "../../packages/calculator/weaponChargeAttack.ts";
+import { calculateIlsaDamage } from "../../packages/calculator/ilsaDamage.ts";
+import { calculateBattleTurn } from "../../packages/battle/battleTurn.ts";
+import { parseCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckConfig.ts";
 import { createCalculatorEnvironment, serializeCalculatorEnvironment, parseCalculatorEnvironment,
-  createCalculatorFormation, serializeCalculatorFormation, parseCalculatorFormation, mergeCalculatorEnvironment } from "../web/calculator-state-storage.js";
-import type { NormalAttackCalculationRequest } from "../src/calculator/normalAttackCalculationRequest.ts";
+  createCalculatorFormation, serializeCalculatorFormation, parseCalculatorFormation, mergeCalculatorEnvironment } from "../../packages/storage/calculator-state-storage.js";
+import type { NormalAttackCalculationRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
 
 const observed = JSON.parse(readFileSync(new URL("./fixtures/ring-of-death-observations.json", import.meta.url), "utf8"));
 function request(hp = false, damage = false): NormalAttackCalculationRequest {

@@ -5,7 +5,7 @@ import {
   parseCalculatorFormation,
   nextPartyName,
   formationFileName,
-} from "./calculator-state-storage.js?v=15";
+} from "../../packages/storage/calculator-state-storage.js?v=15";
 
 export function nextSettingName(names) {
   let max = 0;

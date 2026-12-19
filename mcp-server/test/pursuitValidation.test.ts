@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validateDisplayedPursuitDamage } from "../src/calculator/pursuitValidation.ts";
-import type { BattleActionResult, DeckSnapshot, ObservedDamage } from "../src/calculator/types.ts";
+import { validateDisplayedPursuitDamage } from "../../packages/calculator/pursuitValidation.ts";
+import type { BattleActionResult, DeckSnapshot, ObservedDamage } from "../../packages/calculator/types.ts";
 
 const deck = {
   schemaVersion: 1,

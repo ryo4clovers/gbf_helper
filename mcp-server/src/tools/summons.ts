@@ -1,9 +1,9 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { loadSummons } from "../services/knowledgeStore.js";
-import { searchDocs } from "../services/search.js";
-import type { SummonDoc } from "../types.js";
+import { loadSummons } from "../../../packages/knowledge/knowledgeStore.js";
+import { searchDocs } from "../../../packages/knowledge/search.js";
+import type { SummonDoc } from "../../../packages/knowledge/types.js";
 
 const READ_ONLY_ANNOTATIONS = {
   readOnlyHint: true,

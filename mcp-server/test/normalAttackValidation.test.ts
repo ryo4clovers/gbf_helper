@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validateDisplayedNormalAttackDamage } from "../src/calculator/normalAttackValidation.ts";
-import type { BattleActionResult, DeckSnapshot, ObservedDamage } from "../src/calculator/types.ts";
+import { validateDisplayedNormalAttackDamage } from "../../packages/calculator/normalAttackValidation.ts";
+import type { BattleActionResult, DeckSnapshot, ObservedDamage } from "../../packages/calculator/types.ts";
 
 const bodyValues = [3824, 3931, 3982, 4073, 3867, 4006, 3757, 4057, 3777, 3820, 4014, 3856];
 

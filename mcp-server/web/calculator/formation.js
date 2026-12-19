@@ -4,13 +4,13 @@ import {
   createEquipmentUncapStages,
   maximumLevelForUncap,
   maximumSkillLevelForUncap,
-} from "../equipment-uncap.js";
-import { weaponAwakeningStatBonus } from "../weapon-awakening-stats.js";
+} from "../../../packages/calculator/equipment-uncap.js";
+import { weaponAwakeningStatBonus } from "../../../packages/calculator/weapon-awakening-stats.js";
 import {
   calculateEquipmentLevelStats,
   calculateEquipmentSelectionDefaultStats,
-} from "../equipment-level-stats.js";
-import { rebaseProtagonistForSummonChange } from "../summon-stat-contribution.js";
+} from "../../../packages/calculator/equipment-level-stats.js";
+import { rebaseProtagonistForSummonChange } from "../../../packages/calculator/summon-stat-contribution.js";
 export const elementMeta = {
   0: { name: "属性可変", className: "unknown" },
   1: { name: "火", className: "fire" },

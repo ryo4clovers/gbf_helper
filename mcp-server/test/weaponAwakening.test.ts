@@ -1,17 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createSelectableWeaponCatalog } from "../src/calculator/weaponCatalogView.ts";
-import { resolveWeaponAwakenings, weaponAwakeningOptions } from "../src/calculator/weaponAwakening.ts";
-import { resolveCalculatorDeckConfig } from "../src/calculator/calculatorDeckResolver.ts";
-import { calculateNormalAttackFromRequest } from "../src/calculator/normalAttackCalculationRequest.ts";
-import { calculateNormalAttackPower } from "../src/calculator/normalAttackPowerCalculator.ts";
-import { calculateProtagonistHp } from "../src/calculator/protagonistHpCalculator.ts";
-import { calculateOtherWeaponSkills } from "../src/calculator/otherWeaponSkillCalculator.ts";
-import { calculateProtagonistMultiattackRates } from "../src/calculator/multiattackRateCalculator.ts";
-import { calculateIlsaDamage } from "../src/calculator/ilsaDamage.ts";
-import { calculateWeaponChargeDamage } from "../src/calculator/weaponChargeAttack.ts";
-import { calculateBattleTurn } from "../src/calculator/battleTurn.ts";
-import type { CalculatorDeckConfig, DeckWeapon } from "../src/calculator/types.ts";
+import { createSelectableWeaponCatalog } from "../../packages/calculator/weaponCatalogView.ts";
+import { resolveWeaponAwakenings, weaponAwakeningOptions } from "../../packages/calculator/weaponAwakening.ts";
+import { resolveCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckResolver.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
+import { calculateNormalAttackPower } from "../../packages/calculator/normalAttackPowerCalculator.ts";
+import { calculateProtagonistHp } from "../../packages/calculator/protagonistHpCalculator.ts";
+import { calculateOtherWeaponSkills } from "../../packages/calculator/otherWeaponSkillCalculator.ts";
+import { calculateProtagonistMultiattackRates } from "../../packages/calculator/multiattackRateCalculator.ts";
+import { calculateIlsaDamage } from "../../packages/calculator/ilsaDamage.ts";
+import { calculateWeaponChargeDamage } from "../../packages/calculator/weaponChargeAttack.ts";
+import { calculateBattleTurn } from "../../packages/battle/battleTurn.ts";
+import type { CalculatorDeckConfig, DeckWeapon } from "../../packages/calculator/types.ts";
 
 function weapon(weaponId: string, form?: string, level = 4, slot = 1) {
   return { weaponId, slot, position: slot === 1 ? "main" as const : "grid" as const,

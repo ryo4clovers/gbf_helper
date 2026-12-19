@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { createSelectableCharacterCatalog } from "../src/calculator/characterCatalogView.js";
+import { createSelectableCharacterCatalog } from "../../packages/calculator/characterCatalogView.js";
 
 test("creates a selectable character catalog from knowledge frontmatter", () => {
   const root = mkdtempSync(path.join(tmpdir(), "gbf-character-catalog-"));

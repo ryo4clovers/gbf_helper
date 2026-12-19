@@ -1,38 +1,38 @@
-import { createLocalImageStore } from "./services/localImageStore.js";
-import { calculatorProfiles } from "./services/calculatorProfiles.js";
+import { createLocalImageStore } from "../../packages/storage/localImageStore.js";
+import { calculatorProfiles } from "../../packages/storage/calculatorProfiles.js";
 import { homedir } from "node:os";
-import { imageDirectory } from "../../tools/image-directory.mjs";
+import { imageDirectory } from "../../packages/storage/image-directory.mjs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { projectRoot } from "../../packages/shared/paths.mjs";
 import { ZodError } from "zod";
-import { generateBattleActions } from "./calculator/battleActionGenerator.js";
-import { calculateBattleTurn } from "./calculator/battleTurn.js";
-import { calculateAutomaticAbilityDamage } from "./calculator/automaticAbilityDamage.js";
-import { convertDeckResponseToCalculatorDeckConfig } from "./calculator/calculatorDeckConfig.js";
-import { calculateNormalAttackFromRequest } from "./calculator/normalAttackCalculationRequest.js";
-import { createSelectableCharacterCatalog } from "./calculator/characterCatalogView.js";
-import { createSelectableJobCatalog } from "./calculator/jobCatalogView.js";
-import { createJobFallbackWeaponCatalogView } from "./calculator/jobFallbackWeaponCatalog.js";
-import { createSelectableWeaponCatalog } from "./calculator/weaponCatalogView.js";
-import { createSelectableSummonCatalog } from "./calculator/summonCatalogView.js";
-import { createCalculatorCatalogProgressView } from "./services/calculatorCatalogProgress.js";
+import { generateBattleActions } from "../../packages/battle/battleActionGenerator.js";
+import { calculateBattleTurn } from "../../packages/battle/battleTurn.js";
+import { calculateAutomaticAbilityDamage } from "../../packages/calculator/automaticAbilityDamage.js";
+import { convertDeckResponseToCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckConfig.js";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.js";
+import { createSelectableCharacterCatalog } from "../../packages/calculator/characterCatalogView.js";
+import { createSelectableJobCatalog } from "../../packages/calculator/jobCatalogView.js";
+import { createJobFallbackWeaponCatalogView } from "../../packages/calculator/jobFallbackWeaponCatalog.js";
+import { createSelectableWeaponCatalog } from "../../packages/calculator/weaponCatalogView.js";
+import { createSelectableSummonCatalog } from "../../packages/calculator/summonCatalogView.js";
+import { createCalculatorCatalogProgressView } from "../../packages/calculator/calculatorCatalogProgress.js";
 
 const HOST = "127.0.0.1";
 const requestedPort = Number.parseInt(process.env.GBF_CALCULATOR_PORT ?? "4173", 10);
 const PORT = Number.isInteger(requestedPort) && requestedPort > 0 && requestedPort <= 65535 ? requestedPort : 4173;
-const WEB_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "web");
+const WEB_ROOT = path.join(projectRoot, "mcp-server/web");
 const MAX_BODY_BYTES = 1_048_576;
 
 const staticFiles: Record<string, { file: string; contentType: string }> = {
   "/artifacts.html": { file: "artifacts.html", contentType: "text/html; charset=utf-8" },
   "/artifacts.js": { file: "../dist/calculator-ui/artifacts.js", contentType: "text/javascript; charset=utf-8" },
   "/artifacts.css": { file: "artifacts.css", contentType: "text/css; charset=utf-8" },
-  "/ring-of-death.js": { file: "ring-of-death.js", contentType: "text/javascript; charset=utf-8" },
-  "/protagonist-abilities.js": { file: "protagonist-abilities.js", contentType: "text/javascript; charset=utf-8" },
-  "/fighter-origin-reactions.js": { file: "fighter-origin-reactions.js", contentType: "text/javascript; charset=utf-8" },
-  "/weapon-awakening-stats.js": { file: "weapon-awakening-stats.js", contentType: "text/javascript; charset=utf-8" },
+  "/ring-of-death.js": { file: "../../packages/calculator/ring-of-death.js", contentType: "text/javascript; charset=utf-8" },
+  "/protagonist-abilities.js": { file: "../../packages/calculator/protagonist-abilities.js", contentType: "text/javascript; charset=utf-8" },
+  "/fighter-origin-reactions.js": { file: "../../packages/calculator/fighter-origin-reactions.js", contentType: "text/javascript; charset=utf-8" },
+  "/weapon-awakening-stats.js": { file: "../../packages/calculator/weapon-awakening-stats.js", contentType: "text/javascript; charset=utf-8" },
   "/actions.html": { file: "actions.html", contentType: "text/html; charset=utf-8" },
   "/actions.js": { file: "../dist/calculator-ui/actions.js", contentType: "text/javascript; charset=utf-8" },
   "/actions.css": { file: "actions.css", contentType: "text/css; charset=utf-8" },
@@ -43,17 +43,17 @@ const staticFiles: Record<string, { file: string; contentType: string }> = {
   "/named-profiles.js": { file: "named-profiles.js", contentType: "text/javascript; charset=utf-8" },
   "/calculator-webmcp.js": { file: "calculator-webmcp.js", contentType: "text/javascript; charset=utf-8" },
   "/calculator-default-deck.js": { file: "calculator-default-deck.js", contentType: "text/javascript; charset=utf-8" },
-  "/calculator-state-storage.js": { file: "calculator-state-storage.js", contentType: "text/javascript; charset=utf-8" },
-  "/equipment-level-stats.js": { file: "equipment-level-stats.js", contentType: "text/javascript; charset=utf-8" },
-  "/equipment-level-options.js": { file: "equipment-level-options.js", contentType: "text/javascript; charset=utf-8" },
-  "/equipment-uncap.js": { file: "equipment-uncap.js", contentType: "text/javascript; charset=utf-8" },
-  "/summon-stat-contribution.js": { file: "summon-stat-contribution.js", contentType: "text/javascript; charset=utf-8" },
-  "/protagonist-displayed-stats.js": { file: "protagonist-displayed-stats.js", contentType: "text/javascript; charset=utf-8" },
-  "/protagonist-limit-bonus-catalog.js": { file: "protagonist-limit-bonus-catalog.js", contentType: "text/javascript; charset=utf-8" },
-  "/memorial-item-config.js": { file: "memorial-item-config.js", contentType: "text/javascript; charset=utf-8" },
-  "/crew-support-config.js": { file: "crew-support-config.js", contentType: "text/javascript; charset=utf-8" },
-  "/job-completion-bonus-config.js": { file: "job-completion-bonus-config.js", contentType: "text/javascript; charset=utf-8" },
-  "/job-growth-config.js": { file: "job-growth-config.js", contentType: "text/javascript; charset=utf-8" },
+  "/calculator-state-storage.js": { file: "../../packages/storage/calculator-state-storage.js", contentType: "text/javascript; charset=utf-8" },
+  "/equipment-level-stats.js": { file: "../../packages/calculator/equipment-level-stats.js", contentType: "text/javascript; charset=utf-8" },
+  "/equipment-level-options.js": { file: "../../packages/calculator/equipment-level-options.js", contentType: "text/javascript; charset=utf-8" },
+  "/equipment-uncap.js": { file: "../../packages/calculator/equipment-uncap.js", contentType: "text/javascript; charset=utf-8" },
+  "/summon-stat-contribution.js": { file: "../../packages/calculator/summon-stat-contribution.js", contentType: "text/javascript; charset=utf-8" },
+  "/protagonist-displayed-stats.js": { file: "../../packages/calculator/protagonist-displayed-stats.js", contentType: "text/javascript; charset=utf-8" },
+  "/protagonist-limit-bonus-catalog.js": { file: "../../packages/calculator/protagonist-limit-bonus-catalog.js", contentType: "text/javascript; charset=utf-8" },
+  "/memorial-item-config.js": { file: "../../packages/calculator/memorial-item-config.js", contentType: "text/javascript; charset=utf-8" },
+  "/crew-support-config.js": { file: "../../packages/calculator/crew-support-config.js", contentType: "text/javascript; charset=utf-8" },
+  "/job-completion-bonus-config.js": { file: "../../packages/calculator/job-completion-bonus-config.js", contentType: "text/javascript; charset=utf-8" },
+  "/job-growth-config.js": { file: "../../packages/calculator/job-growth-config.js", contentType: "text/javascript; charset=utf-8" },
   "/job-picker-filter.js": { file: "job-picker-filter.js", contentType: "text/javascript; charset=utf-8" },
   "/catalog-picker-filter.js": { file: "catalog-picker-filter.js", contentType: "text/javascript; charset=utf-8" },
   "/styles.css": { file: "styles.css", contentType: "text/css; charset=utf-8" },
@@ -65,9 +65,9 @@ const staticFiles: Record<string, { file: string; contentType: string }> = {
   "/af-thumbnail.js": { file: "../../tools/network-recorder/af-thumbnail.js", contentType: "text/javascript; charset=utf-8" },
   "/battle.html": { file: "battle.html", contentType: "text/html; charset=utf-8" },
   "/battle.js": { file: "../dist/calculator-ui/battle.js", contentType: "text/javascript; charset=utf-8" },
-  "/battle-state.js": { file: "battle-state.js", contentType: "text/javascript; charset=utf-8" },
+  "/battle-state.js": { file: "../../packages/battle/battle-state.js", contentType: "text/javascript; charset=utf-8" },
   "/battle-turn-client.js": { file: "battle-turn-client.js", contentType: "text/javascript; charset=utf-8" },
-  "/normal-attack-rounding.js": { file: "normal-attack-rounding.js", contentType: "text/javascript; charset=utf-8" },
+  "/normal-attack-rounding.js": { file: "../../packages/calculator/normal-attack-rounding.js", contentType: "text/javascript; charset=utf-8" },
   "/battle.css": { file: "battle.css", contentType: "text/css; charset=utf-8" },
   "/progress.html": { file: "progress.html", contentType: "text/html; charset=utf-8" },
   "/catalog-progress-filter.js": { file: "catalog-progress-filter.js", contentType: "text/javascript; charset=utf-8" },
@@ -155,7 +155,7 @@ const server = createServer(async (request, response) => {
       if (!action) { json(response, 404, { error: "未対応のAF操作です。" }); return; }
       const input = await readJsonBody(request);
       if (!input || typeof input !== "object" || Array.isArray(input)) throw Error("入力形式が不正です。");
-      const { runInventory } = await import("../../tools/af-inventory.mjs");
+      const { runInventory } = await import("../../packages/artifacts/af-inventory.mjs");
       json(response, 200, runInventory({ ...input, action }));
       return;
     }

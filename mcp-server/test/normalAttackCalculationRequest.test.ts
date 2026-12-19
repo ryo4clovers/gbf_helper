@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculateNormalAttackFromRequest } from "../src/calculator/normalAttackCalculationRequest.ts";
-import { inferRandomMultiplierCandidates } from "../src/calculator/randomMultiplierInference.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
+import { inferRandomMultiplierCandidates } from "../../packages/calculator/randomMultiplierInference.ts";
 import {
   calculateCriticalBodyDamageAtMultiplier,
   calculateWeaponSkillCriticalProfile,
-} from "../src/calculator/criticalBodyDamageCalculator.ts";
-import { calculateDamageAttenuation } from "../src/calculator/damageAttenuationCalculator.ts";
+} from "../../packages/calculator/criticalBodyDamageCalculator.ts";
+import { calculateDamageAttenuation } from "../../packages/calculator/damageAttenuationCalculator.ts";
 
 function request() {
   return {

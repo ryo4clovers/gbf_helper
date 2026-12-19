@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculateNormalAttackFromRequest } from "../src/calculator/normalAttackCalculationRequest.js";
-import { resolveProtagonistIncomingDamageBonuses } from "../src/calculator/protagonistIncomingDamageBonuses.js";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.js";
+import { resolveProtagonistIncomingDamageBonuses } from "../../packages/calculator/protagonistIncomingDamageBonuses.js";
 
 function request(levels?: Record<string, number>, modifiers?: Record<string, unknown>, elementCode = "1") {
   return {

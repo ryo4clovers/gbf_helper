@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createSelectableWeaponCatalog } from "../src/calculator/weaponCatalogView.ts";
+import { createSelectableWeaponCatalog } from "../../packages/calculator/weaponCatalogView.ts";
 
 test("creates a deterministic browser-safe weapon catalog", () => {
   const catalog = createSelectableWeaponCatalog();

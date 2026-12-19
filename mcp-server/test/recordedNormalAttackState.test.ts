@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseRecordedBattleExports } from "../src/calculator/recordedBattleParser.ts";
-import { reconstructRecordedNormalAttackStates } from "../src/calculator/recordedNormalAttackState.ts";
-import { compareRecordedNormalAttackStates } from "../src/calculator/recordedNormalAttackComparison.ts";
-import type { CalculatorDeckConfig } from "../src/calculator/types.ts";
+import { parseRecordedBattleExports } from "../../packages/calculator/recordedBattleParser.ts";
+import { reconstructRecordedNormalAttackStates } from "../../packages/calculator/recordedNormalAttackState.ts";
+import { compareRecordedNormalAttackStates } from "../../packages/calculator/recordedNormalAttackComparison.ts";
+import type { CalculatorDeckConfig } from "../../packages/calculator/types.ts";
 
 const CIDALA = "3040512000";
 const SARIEL = "3040611000";

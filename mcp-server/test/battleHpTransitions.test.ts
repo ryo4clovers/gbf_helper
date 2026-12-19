@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createInitialBattleState, applyGeneratedTurn, applyItem } from "../web/battle-state.js";
+import { createInitialBattleState, applyGeneratedTurn, applyItem } from "../../packages/battle/battle-state.js";
 import { buildBattleTurnRequest } from "../web/battle-turn-client.js";
-import { calculateBattleTurn } from "../src/calculator/battleTurn.ts";
-import { calculateNormalAttackFromRequest } from "../src/calculator/normalAttackCalculationRequest.ts";
+import { calculateBattleTurn } from "../../packages/battle/battleTurn.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
 
 function setup(): any {
   return { protagonistMaxHp: 10000, enemyMaxHp: 1e9, request: {

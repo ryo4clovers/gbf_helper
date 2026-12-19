@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createEquipmentLevelOptions } from "../web/equipment-level-options.js";
+import { createEquipmentLevelOptions } from "../../packages/calculator/equipment-level-options.js";
 
 const progression = {
   maximumLevel: 200,

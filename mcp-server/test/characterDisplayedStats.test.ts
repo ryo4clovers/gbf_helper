@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculateCharacterDisplayedStats, characterAwakeningBonuses } from "../src/calculator/characterDisplayedStats.ts";
-import { resolveCalculatorDeckConfig } from "../src/calculator/calculatorDeckResolver.ts";
-import type { CalculatorDeckCharacterConfig } from "../src/calculator/types.ts";
+import { calculateCharacterDisplayedStats, characterAwakeningBonuses } from "../../packages/calculator/characterDisplayedStats.ts";
+import { resolveCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckResolver.ts";
+import type { CalculatorDeckCharacterConfig } from "../../packages/calculator/types.ts";
 
 const character = (): CalculatorDeckCharacterConfig => ({ slot: 1, position: "front", characterId: "dark-ssr-ilsa-yukata", level: 80,
   displayedStatMode: "auto", plusMark: 10, awakening: { level: 10, formCode: "4" },

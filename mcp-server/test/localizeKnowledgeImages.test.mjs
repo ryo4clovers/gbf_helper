@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { localImagePath, inventoryImages, localizeImages, verifyLocalImages } from "../../scripts/localize-knowledge-images.mjs";
-import { imageDirectory } from "../../tools/image-directory.mjs";
+import { imageDirectory } from "../../packages/storage/image-directory.mjs";
 
 const host = "https://prd-game-a-granbluefantasy.akamaized.net";
 const job = `${host}/assets/img/sp/assets/leader/m/100501_01.jpg`;

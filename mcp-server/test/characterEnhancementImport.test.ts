@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { importCharacterEnhancementExports } from "../src/calculator/characterEnhancementImport.ts";
+import { importCharacterEnhancementExports } from "../../packages/calculator/characterEnhancementImport.ts";
 const call = (body: unknown, path = "/npc/npc/999", timestamp = 1) => ({ url: `https://offline.invalid${path}`, timestamp, body });
 const detail = { master: { id: "3040512000" }, id: "owned-private", user: { id: "account-private" },
   param: { attack: 999, hp: 888 }, npc_arousal_level: 9, npc_arousal_form: 4, has_npcaugment_constant: false,

@@ -1,5 +1,5 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { KNOWLEDGE_BASE_PATH } from "./constants.js";
+import { KNOWLEDGE_BASE_PATH } from "../../packages/knowledge/constants.js";
 import { createGbfMcpServer } from "./server.js";
 
 const server = createGbfMcpServer(KNOWLEDGE_BASE_PATH);

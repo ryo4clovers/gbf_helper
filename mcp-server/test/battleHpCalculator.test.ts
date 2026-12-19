@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { calculateBattleHp } from "../src/calculator/battleHpCalculator.ts";
-import { calculateCombatHp } from "../src/calculator/protagonistHpCalculator.ts";
-import { calculateNormalAttackFromRequest } from "../src/calculator/normalAttackCalculationRequest.ts";
-import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../src/calculator/types.ts";
+import { calculateBattleHp } from "../../packages/calculator/battleHpCalculator.ts";
+import { calculateCombatHp } from "../../packages/calculator/protagonistHpCalculator.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
+import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../../packages/calculator/types.ts";
 
 const hpEffect = (amount: number, elementCode = "6"): EffectiveWeaponSkillEffect => ({
   kind: "normal-hp-up", elementCode, baseAmountPercent: amount, effectiveAmountPercent: amount,

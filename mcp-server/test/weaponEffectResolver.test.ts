@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveEffectiveWeaponSkillEffects } from "../src/calculator/weaponEffectResolver.ts";
+import { resolveEffectiveWeaponSkillEffects } from "../../packages/calculator/weaponEffectResolver.ts";
 import type {
   DeckWeapon,
   ResolvedSupportSummon,
   WeaponSkillEffectDefinition,
-} from "../src/calculator/types.ts";
+} from "../../packages/calculator/types.ts";
 
 function weaponWithSkill(options: {
   slot: number;

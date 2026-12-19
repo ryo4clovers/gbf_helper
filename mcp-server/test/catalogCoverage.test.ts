@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aggregateConnection, parallelValues, weaponCoverage, summonCoverage, characterCoverage, type CatalogEffectCoverage } from "../src/services/catalogCoverage.ts";
-import { createCalculatorCatalogProgressView } from "../src/services/calculatorCatalogProgress.ts";
-import { loadIncrementalWeaponCatalog } from "../src/calculator/weaponCatalog.ts";
-import { loadIncrementalSummonCatalog } from "../src/calculator/summonCatalog.ts";
+import { aggregateConnection, parallelValues, weaponCoverage, summonCoverage, characterCoverage, type CatalogEffectCoverage } from "../../packages/calculator/catalogCoverage.ts";
+import { createCalculatorCatalogProgressView } from "../../packages/calculator/calculatorCatalogProgress.ts";
+import { loadIncrementalWeaponCatalog } from "../../packages/calculator/weaponCatalog.ts";
+import { loadIncrementalSummonCatalog } from "../../packages/calculator/summonCatalog.ts";
 const effect = (connection: CatalogEffectCoverage["connection"]): CatalogEffectCoverage => ({ name: "test", structured: connection === "connected", connection, scope: "fixture", verificationStatus: "下書き", evidence: [], observation: "未確認" });
 test("empty records and unknown effects cannot imply full calculator support", () => {
   assert.equal(aggregateConnection([]), "unknown");
@@ -81,12 +81,12 @@ test("category state counts partition registered entries, not the external refer
   }
 });
 import { readFileSync } from "node:fs";
-import { weaponEffectTypes, weaponRoutes, summonRoutes, weaponEffectClasses, summonUtilityPositions } from "../src/services/catalogCoverage.ts";
-import { resolveCatalogSummonAura } from "../src/calculator/summonCatalog.ts";
-import { resolveEffectiveWeaponSkillEffects } from "../src/calculator/weaponEffectResolver.ts";
-import { calculateNormalAttackPower } from "../src/calculator/normalAttackPowerCalculator.ts";
-import { resolveEffectiveCharacterHpAuras } from "../src/calculator/summonAuraEffectResolver.ts";
-import type { DeckSnapshot, DeckWeapon } from "../src/calculator/types.ts";
+import { weaponEffectTypes, weaponRoutes, summonRoutes, weaponEffectClasses, summonUtilityPositions } from "../../packages/calculator/catalogCoverage.ts";
+import { resolveCatalogSummonAura } from "../../packages/calculator/summonCatalog.ts";
+import { resolveEffectiveWeaponSkillEffects } from "../../packages/calculator/weaponEffectResolver.ts";
+import { calculateNormalAttackPower } from "../../packages/calculator/normalAttackPowerCalculator.ts";
+import { resolveEffectiveCharacterHpAuras } from "../../packages/calculator/summonAuraEffectResolver.ts";
+import type { DeckSnapshot, DeckWeapon } from "../../packages/calculator/types.ts";
 
 test("known unsupported Celeste sub aura is not mistaken for unknown placement", () => {
   const summon = loadIncrementalSummonCatalog().summons.get("2040046000")!;
@@ -133,7 +133,7 @@ test("HP effect classification includes registered Kamui without inferring from 
 test("all reviewed kind paths name actual consumers and current structured kinds stay classified", () => {
   for (const [catalog, routes] of [["weapon", weaponRoutes], ["summon", summonRoutes]] as const) {
     for (const [kind, route] of Object.entries(routes)) {
-      assert.ok(readFileSync(new URL(`../${route}`, import.meta.url), "utf8").includes(`"${kind}"`), `${catalog} ${kind} consumer moved or disappeared: ${route}`);
+      assert.ok(readFileSync(new URL(`../../${route}`, import.meta.url), "utf8").includes(`"${kind}"`), `${catalog} ${kind} consumer moved or disappeared: ${route}`);
     }
   }
   for (const skill of loadIncrementalWeaponCatalog().skills.values()) for (const effect of skill.effects) {

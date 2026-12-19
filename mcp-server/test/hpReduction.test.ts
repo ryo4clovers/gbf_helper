@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { calculateNormalAttackFromRequest } from "../src/calculator/normalAttackCalculationRequest.ts";
-import { calculateCombatHp } from "../src/calculator/protagonistHpCalculator.ts";
-import { createInitialBattleState, applyItem } from "../web/battle-state.js";
-import type { EffectiveCharacterHpAura, EffectiveWeaponSkillEffect } from "../src/calculator/types.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
+import { calculateCombatHp } from "../../packages/calculator/protagonistHpCalculator.ts";
+import { createInitialBattleState, applyItem } from "../../packages/battle/battle-state.js";
+import type { EffectiveCharacterHpAura, EffectiveWeaponSkillEffect } from "../../packages/calculator/types.ts";
 
 function request(): any {
   return { schemaVersion: 1, enemy: { elementCode: "5", defense: 10 }, deckConfig: {

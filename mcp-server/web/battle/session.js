@@ -8,12 +8,12 @@ import {
   selectPartyMember,
   serializeBattleSession,
   restoreBattleSession,
-} from "../battle-state.js";
+} from "../../../packages/battle/battle-state.js";
 import {
   FIGHTER_ACTION_IDS,
   fighterLoadoutFromDeck,
   validateAbilitySelection,
-} from "../protagonist-abilities.js";
+} from "../../../packages/calculator/protagonist-abilities.js";
 
 import { postCalculation, simulateTurn } from "./simulation.js";
 const itemDefinitions = {

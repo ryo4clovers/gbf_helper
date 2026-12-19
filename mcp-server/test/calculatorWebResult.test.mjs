@@ -9,7 +9,7 @@ import { Calculator } from "../web/calculator/Calculator.tsx";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { resolveCalculatorDeckConfig } from "../src/calculator/calculatorDeckResolver.js";
+import { resolveCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckResolver.js";
 import { DEFAULT_CALCULATOR_DECK } from "../web/calculator-default-deck.js";
 
 import { localMetrics } from "../web/calculator/local-metrics.js";
@@ -109,7 +109,7 @@ test("formation area contains support summon and reset control with the requeste
   const [html, app, storage] = await Promise.all([
     calculatorHtml,
     readFile(new URL("../web/app.js", import.meta.url), "utf8"),
-    readFile(new URL("../web/calculator-state-storage.js", import.meta.url), "utf8"),
+    readFile(new URL("../../packages/storage/calculator-state-storage.js", import.meta.url), "utf8"),
   ]);
 
   const supportSummon = html.indexOf('id="support-summon-slot"');

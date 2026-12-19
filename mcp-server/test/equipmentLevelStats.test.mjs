@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   calculateEquipmentLevelStats,
   calculateEquipmentSelectionDefaultStats,
-} from "../web/equipment-level-stats.js";
+} from "../../packages/calculator/equipment-level-stats.js";
 
 const forbiddenSpear = {
   maximumLevel: 150,

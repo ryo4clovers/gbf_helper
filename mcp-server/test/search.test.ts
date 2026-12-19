@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { searchDocs } from "../src/services/search.ts";
-import type { CharacterDoc } from "../src/types.ts";
+import { searchDocs } from "../../packages/knowledge/search.ts";
+import type { CharacterDoc } from "../../packages/knowledge/types.ts";
 
 function makeDoc(overrides: Partial<CharacterDoc> = {}): CharacterDoc {
   return {

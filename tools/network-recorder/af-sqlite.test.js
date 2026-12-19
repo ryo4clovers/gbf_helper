@@ -6,8 +6,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { runInventory } from "../af-inventory.mjs";
-import { applyScoreChanges, defaults, evaluateScore } from "../af-score.mjs";
+import { runInventory } from "../../packages/artifacts/af-inventory.mjs";
+import { applyScoreChanges, defaults, evaluateScore } from "../../packages/artifacts/af-score.mjs";
 
 test("AF scoring keeps the old ideal, skill and quirk routes and validates partial settings", () => {
   const raw = { attribute: "2", kind: "4",
@@ -38,7 +38,7 @@ test("SQLite merges legacy and live observations without overwriting newer data 
     else process.env.LOCALAPPDATA = original;
     rmSync(folder, { recursive: true, force: true });
   });
-  const cli = fileURLToPath(new URL("../af-inventory.mjs", import.meta.url));
+  const cli = fileURLToPath(new URL("../../packages/artifacts/af-inventory.mjs", import.meta.url));
   const invoke = (...args) => JSON.parse(execFileSync(process.execPath, [cli, ...args], { encoding: "utf8" }));
   const observe = (...rows) => runInventory({ action: "observe", rows });
   const row = (id, level, observedAt, sequence) => ({ artifact: { id, level }, observedAt, sequence });

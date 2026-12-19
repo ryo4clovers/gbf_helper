@@ -1,4 +1,4 @@
-import { calculateMemorialItemModifiers } from "../memorial-item-config.js";
+import { calculateMemorialItemModifiers } from "../../../packages/calculator/memorial-item-config.js";
 
 export const numberFormat = new Intl.NumberFormat("ja-JP", {
   maximumFractionDigits: 3,

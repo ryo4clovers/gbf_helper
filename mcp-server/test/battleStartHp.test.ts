@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { calculateBattleHp, calculateBattleStartHp } from "../src/calculator/battleHpCalculator.ts";
-import { calculateNormalAttackFromRequest } from "../src/calculator/normalAttackCalculationRequest.ts";
-import { calculateCombatHp } from "../src/calculator/protagonistHpCalculator.ts";
-import { calculateBattleTurn } from "../src/calculator/battleTurn.ts";
-import { createInitialBattleState, applyItem, applyGeneratedTurn } from "../web/battle-state.js";
+import { calculateBattleHp, calculateBattleStartHp } from "../../packages/calculator/battleHpCalculator.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
+import { calculateCombatHp } from "../../packages/calculator/protagonistHpCalculator.ts";
+import { calculateBattleTurn } from "../../packages/battle/battleTurn.ts";
+import { createInitialBattleState, applyItem, applyGeneratedTurn } from "../../packages/battle/battle-state.js";
 import { buildBattleTurnRequest } from "../web/battle-turn-client.js";
-import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../src/calculator/types.ts";
+import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../../packages/calculator/types.ts";
 
 const effect = (kind: EffectiveWeaponSkillEffect["kind"], amount = 20, elementCode = "6"): EffectiveWeaponSkillEffect => ({
   kind, elementCode, baseAmountPercent: amount, effectiveAmountPercent: amount,

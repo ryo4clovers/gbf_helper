@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import * as React from "react";
 import { Art, EditorDialog } from "./Controls";
 import { useFormation, openEditor, editDeck, closeEditor } from "./formation";
-import { abilityIssue, abilityCaps, validateAbilitySelection } from "../protagonist-abilities.js";
+import { abilityIssue, abilityCaps, validateAbilitySelection } from "../../../packages/calculator/protagonist-abilities.js";
 
 const filterLabels = {
   all: "すべて",

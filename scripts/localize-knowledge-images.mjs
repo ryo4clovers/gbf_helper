@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
-import { imageDirectory } from "../tools/image-directory.mjs";
+import { imageDirectory } from "../packages/storage/image-directory.mjs";
 
 const HOST = "prd-game-a-granbluefantasy.akamaized.net";
 const MAX_BYTES = 1_048_576;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateArmorBreakDamage } from "../src/calculator/abilityDamageCalculator.js";
+import { calculateArmorBreakDamage } from "../../packages/calculator/abilityDamageCalculator.js";
 
 test("adds both Armor Break LB stages as percentage points", () => {
   const result = calculateArmorBreakDamage({

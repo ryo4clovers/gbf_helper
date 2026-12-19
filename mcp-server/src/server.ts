@@ -1,5 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { KNOWLEDGE_BASE_PATH } from "./constants.js";
+import { KNOWLEDGE_BASE_PATH } from "../../packages/knowledge/constants.js";
 import { registerCalculatorTools } from "./tools/calculator.js";
 import { registerCharacterTools } from "./tools/characters.js";
 import { registerMechanicsTools } from "./tools/mechanics.js";

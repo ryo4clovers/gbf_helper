@@ -1,5 +1,5 @@
 import * as React from "react";
-import { weaponAwakeningStatBonus } from "../weapon-awakening-stats.js";
+import { weaponAwakeningStatBonus } from "../../../packages/calculator/weapon-awakening-stats.js";
 function matchesForm(type, code) {
   return type.formCode === code || (type.gameFormCodes ?? []).includes(code);
 }

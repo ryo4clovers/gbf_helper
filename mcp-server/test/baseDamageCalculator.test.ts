@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {
   calculateDefenseAdjustedBaseDamage,
   inferCompositeDefenseDivisor,
-} from "../src/calculator/baseDamageCalculator.ts";
-import type { NormalAttackPowerResult } from "../src/calculator/normalAttackPowerCalculator.ts";
-import type { DamageCalculationInput } from "../src/calculator/types.ts";
+} from "../../packages/calculator/baseDamageCalculator.ts";
+import type { NormalAttackPowerResult } from "../../packages/calculator/normalAttackPowerCalculator.ts";
+import type { DamageCalculationInput } from "../../packages/calculator/types.ts";
 
 const attackPower: NormalAttackPowerResult = {
   schemaVersion: 1,

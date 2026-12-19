@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { generateBattleActions, type BattleActionState } from "../src/calculator/battleActionGenerator.ts";
-import { calculateBattleTurn } from "../src/calculator/battleTurn.ts";
-import { calculateNormalAttackFromRequest } from "../src/calculator/normalAttackCalculationRequest.ts";
-import { consumeFighterOriginGauge } from "../src/calculator/fighterOriginState.ts";
-import { createInitialBattleState, applyGeneratedTurn } from "../web/battle-state.js";
+import { generateBattleActions, type BattleActionState } from "../../packages/battle/battleActionGenerator.ts";
+import { calculateBattleTurn } from "../../packages/battle/battleTurn.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
+import { consumeFighterOriginGauge } from "../../packages/calculator/fighterOriginState.ts";
+import { createInitialBattleState, applyGeneratedTurn } from "../../packages/battle/battle-state.js";
 import { buildBattleTurnRequest } from "../web/battle-turn-client.js";
-import { resolveFighterOriginIncoming } from "../web/fighter-origin-reactions.js";
+import { resolveFighterOriginIncoming } from "../../packages/calculator/fighter-origin-reactions.js";
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/fighter-origin-observations.json", import.meta.url), "utf8"));
 function deck(): any {

@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { calculatorProfiles } from "../src/services/calculatorProfiles.ts";
+import { calculatorProfiles } from "../../packages/storage/calculatorProfiles.ts";
 import { DEFAULT_CALCULATOR_DECK } from "../web/calculator-default-deck.js";
 import { migrateBrowserProfiles, nextSettingName } from "../web/named-profiles.js";
 import {
   CALCULATOR_PROFILES_STORAGE_KEY, createCalculatorFormation, serializeCalculatorFormation,
   serializeCalculatorProfiles, serializeCalculatorEnvironment, parseCalculatorEnvironment,
-} from "../web/calculator-state-storage.js";
+} from "../../packages/storage/calculator-state-storage.js";
 
 function store(t, kind) {
   const dir = mkdtempSync(path.join(tmpdir(), "gbf-profiles-"));

@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseAccountBonusResponse } from "../src/calculator/accountBonusParser.ts";
-import { resolveCalculatorDeckConfig } from "../src/calculator/calculatorDeckResolver.ts";
-import { calculateNormalAttackDamage } from "../src/calculator/normalAttackDamageCalculator.ts";
-import { calculateDamageAttenuation } from "../src/calculator/damageAttenuationCalculator.ts";
-import type { DamageCalculationInput } from "../src/calculator/types.ts";
+import { parseAccountBonusResponse } from "../../packages/calculator/accountBonusParser.ts";
+import { resolveCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckResolver.ts";
+import { calculateNormalAttackDamage } from "../../packages/calculator/normalAttackDamageCalculator.ts";
+import { calculateDamageAttenuation } from "../../packages/calculator/damageAttenuationCalculator.ts";
+import type { DamageCalculationInput } from "../../packages/calculator/types.ts";
 
 function makeCurrentInput(): DamageCalculationInput {
   const resolution = resolveCalculatorDeckConfig({

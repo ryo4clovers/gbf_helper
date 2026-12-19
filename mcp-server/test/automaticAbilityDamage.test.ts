@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { calculateAutomaticAbilityDamage as calculate } from "../src/calculator/automaticAbilityDamage.ts";
-import { generateBattleActions } from "../src/calculator/battleActionGenerator.ts";
-import { resolveDamageCalculationRequest } from "../src/calculator/normalAttackCalculationRequest.ts";
-import { createSelectableJobCatalog } from "../src/calculator/jobCatalogView.ts";
+import { calculateAutomaticAbilityDamage as calculate } from "../../packages/calculator/automaticAbilityDamage.ts";
+import { generateBattleActions } from "../../packages/battle/battleActionGenerator.ts";
+import { resolveDamageCalculationRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
+import { createSelectableJobCatalog } from "../../packages/calculator/jobCatalogView.ts";
 
 function setup() {
   return JSON.parse(readFileSync(new URL("../examples/battle-actions-request.v1.json", import.meta.url), "utf8"));

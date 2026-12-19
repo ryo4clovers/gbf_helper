@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculateNormalAttackDamage } from "../src/calculator/normalAttackDamageCalculator.ts";
-import type { DamageCalculationInput, EffectiveWeaponSkillEffect } from "../src/calculator/types.ts";
+import { calculateNormalAttackDamage } from "../../packages/calculator/normalAttackDamageCalculator.ts";
+import type { DamageCalculationInput, EffectiveWeaponSkillEffect } from "../../packages/calculator/types.ts";
 
 function input(targetElementCode: string): DamageCalculationInput {
   const effect = (kind: "destruction-pursuit" | "elemental-superiority-damage-up", amount: number): EffectiveWeaponSkillEffect => ({

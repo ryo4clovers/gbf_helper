@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createInitialBattleState, applyGeneratedTurn } from "../web/battle-state.js";
+import { createInitialBattleState, applyGeneratedTurn } from "../../packages/battle/battle-state.js";
 import { buildBattleTurnRequest, automaticAbilityPackets } from "../web/battle-turn-client.js";
 
 test("Fang reference packets distinguish conditional effects while retaining unresolved damage", () => {

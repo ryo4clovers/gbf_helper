@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveCharacterSkillBoosts } from "../src/calculator/characterSkillBoosts.ts";
-import { resolveEffectiveWeaponSkillEffects } from "../src/calculator/weaponEffectResolver.ts";
-import type { DeckWeapon } from "../src/calculator/types.ts";
+import { resolveCharacterSkillBoosts } from "../../packages/calculator/characterSkillBoosts.ts";
+import { resolveEffectiveWeaponSkillEffects } from "../../packages/calculator/weaponEffectResolver.ts";
+import type { DeckWeapon } from "../../packages/calculator/types.ts";
 
 test("Sariel boosts both dark groups once, excluding other elements and unboosted effects", () => {
   const character = { slot: 1, position: "front" as const, masterId: "3040611000" };

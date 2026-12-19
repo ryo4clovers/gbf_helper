@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { calculateBattleTurn } from "../src/calculator/battleTurn.ts";
+import { calculateBattleTurn } from "../../packages/battle/battleTurn.ts";
 
 function request() {
   const example = JSON.parse(readFileSync(new URL("../examples/battle-actions-request.v1.json", import.meta.url), "utf8"));

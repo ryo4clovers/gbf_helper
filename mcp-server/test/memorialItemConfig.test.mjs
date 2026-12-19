@@ -5,7 +5,7 @@ import {
   defaultMemorialItemSettings,
   describeMemorialItemEffect,
   MEMORIAL_ITEM_DEFINITIONS,
-} from "../web/memorial-item-config.js";
+} from "../../packages/calculator/memorial-item-config.js";
 
 test("applies the matching Four Saints item and fixed account items", () => {
   const settings = defaultMemorialItemSettings();

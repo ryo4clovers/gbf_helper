@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { resolveCalculatorDeckConfig } from "../src/calculator/calculatorDeckResolver.ts";
-import { calculateOtherWeaponSkills } from "../src/calculator/otherWeaponSkillCalculator.ts";
+import { resolveCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckResolver.ts";
+import { calculateOtherWeaponSkills } from "../../packages/calculator/otherWeaponSkillCalculator.ts";
 
 test("matches Colossus Buster Ira healing cap and debuff resistance at SLv15", () => {
   const resolution = resolveCalculatorDeckConfig({

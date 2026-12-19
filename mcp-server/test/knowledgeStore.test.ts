@@ -8,7 +8,7 @@ import {
   loadSummons,
   findCharacterById,
   findSummonById,
-} from "../src/services/knowledgeStore.ts";
+} from "../../packages/knowledge/knowledgeStore.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES_PATH = path.join(__dirname, "fixtures", "knowledge");

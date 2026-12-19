@@ -1,15 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveCalculatorDeckConfig } from "../src/calculator/calculatorDeckResolver.ts";
-import { calculateNormalAttackFromRequest } from "../src/calculator/normalAttackCalculationRequest.ts";
-import { calculateIlsaDamage } from "../src/calculator/ilsaDamage.ts";
-import { calculateBattleTurn } from "../src/calculator/battleTurn.ts";
-import { calculateWeaponOverskills, applyDamageCapPenetration } from "../src/calculator/weaponOverskills.ts";
-import { calculateDamageAttenuation } from "../src/calculator/damageAttenuationCalculator.ts";
-import { finalizeNormalAttackHit } from "../web/normal-attack-rounding.js";
-import { weaponAwakeningOptions } from "../src/calculator/weaponAwakening.ts";
-import { weaponAwakeningStatBonus } from "../web/weapon-awakening-stats.js";
-import type { CalculatorDeckConfig } from "../src/calculator/types.ts";
+import { resolveCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckResolver.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
+import { calculateIlsaDamage } from "../../packages/calculator/ilsaDamage.ts";
+import { calculateBattleTurn } from "../../packages/battle/battleTurn.ts";
+import { calculateWeaponOverskills, applyDamageCapPenetration } from "../../packages/calculator/weaponOverskills.ts";
+import { calculateDamageAttenuation } from "../../packages/calculator/damageAttenuationCalculator.ts";
+import { finalizeNormalAttackHit } from "../../packages/calculator/normal-attack-rounding.js";
+import { weaponAwakeningOptions } from "../../packages/calculator/weaponAwakening.ts";
+import { weaponAwakeningStatBonus } from "../../packages/calculator/weapon-awakening-stats.js";
+import type { CalculatorDeckConfig } from "../../packages/calculator/types.ts";
 
 // Synthetic stats; no recorded inventory IDs, account data or combat responses.
 function request(awakeningLevel = 4) {
