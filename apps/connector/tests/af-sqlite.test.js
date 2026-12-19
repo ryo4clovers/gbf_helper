@@ -38,7 +38,7 @@ test("SQLite merges legacy and live observations without overwriting newer data 
     else process.env.LOCALAPPDATA = original;
     rmSync(folder, { recursive: true, force: true });
   });
-  const cli = fileURLToPath(new URL("../../packages/artifacts/af-inventory.mjs", import.meta.url));
+  const cli = fileURLToPath(new URL("../../../packages/artifacts/af-inventory.mjs", import.meta.url));
   const invoke = (...args) => JSON.parse(execFileSync(process.execPath, [cli, ...args], { encoding: "utf8" }));
   const observe = (...rows) => runInventory({ action: "observe", rows });
   const row = (id, level, observedAt, sequence) => ({ artifact: { id, level }, observedAt, sequence });

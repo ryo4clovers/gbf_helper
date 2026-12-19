@@ -1,4 +1,4 @@
-import { getLegacyOwnedRows } from "./db.js";
+import { getLegacyOwnedRows } from "../storage/db.js";
 
 const pending = new Map();
 let port, idleTimer, requestId = 0;

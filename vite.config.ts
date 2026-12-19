@@ -10,9 +10,9 @@ export default defineConfig(({ mode }) => {
   const connector = mode === "connector";
   const input: Record<string, string> = connector
     ? {
-        popup: local("./apps/connector/src/popup.tsx"),
-        "af-panel": local("./apps/connector/src/af-panel.tsx"),
-        viewer: local("./apps/connector/src/viewer.tsx"),
+        popup: local("./apps/connector/src/popup/Popup.tsx"),
+        "af-panel": local("./apps/connector/src/artifacts/Panel.tsx"),
+        viewer: local("./apps/connector/src/viewer/Viewer.tsx"),
       }
     : {
         "calculator-default-deck": local("./apps/web/calculator/calculator-default-deck.ts"),

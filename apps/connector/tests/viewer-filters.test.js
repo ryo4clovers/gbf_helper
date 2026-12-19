@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { URL_FILTER_PRESETS, collectUrlFilters, filterRecordsByUrl } from "./viewer-filters.js";
-import { createRecorderState } from "./viewer-webmcp.js";
+import { URL_FILTER_PRESETS, collectUrlFilters, filterRecordsByUrl } from "../src/viewer/filters.js";
+import { createRecorderState } from "../src/viewer/webmcp.js";
 
 const record = (path) => ({ url: `https://example.test${path}` });
 

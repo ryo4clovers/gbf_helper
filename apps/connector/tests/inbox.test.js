@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inboxPath, jsonResponsePath, jsonBody, writeInboxFile } from "./inbox.js";
+import { inboxPath, jsonResponsePath, jsonBody, writeInboxFile } from "../src/storage/inbox.js";
 
 const origin = "https://game.granbluefantasy.jp";
 const response = { url: origin + "/party/deck/123?token=private", mimeType: "application/json" };

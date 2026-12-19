@@ -5,23 +5,23 @@ import {
   clearJsonHistory,
   getInbox,
   setInbox,
-} from "../db.js";
+} from "../storage/db.js";
 import { downloadBlob } from "@gbf/ui/download";
 import {
   URL_FILTER_PRESETS,
   collectUrlFilters,
   filterRecordsByUrl,
-} from "../viewer-filters.js";
+} from "./filters.js";
 import {
   createRecorderState,
   findRecordedWeaponSkills,
   registerRecorderWebMcpTools,
   searchRecordedApiCalls,
   serializeRecordedApiCall,
-} from "../viewer-webmcp.js";
+} from "./webmcp.js";
 
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
-import { Button, Input, mount } from "./ui";
+import { Button, Input, mount } from "../shared/ui";
 const groups = Array.from(new Set(URL_FILTER_PRESETS.map((p) => p.group)));
 let currentFilters: string[] = [];
 registerRecorderWebMcpTools({

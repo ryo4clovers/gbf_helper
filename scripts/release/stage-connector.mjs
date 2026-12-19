@@ -10,9 +10,9 @@ if (!process.argv[2]) throw Error("Specify an empty Connector staging path.");
 const target = path.resolve(process.argv[2]);
 const runtimeFiles = [
   "manifest.json", "favicon16.png", "favicon32.png", "README.md", "af-images.json",
-  "background.js", "db.js", "inbox.js", "popup.html", "helper-theme.css", "clover-A-refined.svg", "helper-theme.js", "connector.css",
-  "viewer.html", "viewer-filters.js",
-  "af-panel.html", "af-page.js", "af-scan.js", "af-thumbnail.js", "af-storage.js",
+  "background.js", "src/storage/db.js", "src/storage/inbox.js", "popup.html", "helper-theme.css", "clover-A-refined.svg", "helper-theme.js", "connector.css",
+  "viewer.html",
+  "af-panel.html", "src/artifacts/page.js", "src/artifacts/scan.js", "af-thumbnail.js", "src/artifacts/storage.js",
   "launcher/register.ps1", "launcher/host.ps1", "launcher/host.cmd",
   "launcher/af-host.ps1", "launcher/af-host.cmd", "launcher/player-root.ps1",
 ];

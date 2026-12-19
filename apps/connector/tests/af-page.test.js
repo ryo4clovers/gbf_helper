@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isAfListPath, readAfPage, readOwnedArtifacts } from "./af-page.js";
-import { AfScan } from "./af-scan.js";
+import { isAfListPath, readAfPage, readOwnedArtifacts } from "../src/artifacts/page.js";
+import { AfScan } from "../src/artifacts/scan.js";
 
 test("manual scan counts committed distinct pages and IDs in the current ordering only", async () => {
   const scan = new AfScan();

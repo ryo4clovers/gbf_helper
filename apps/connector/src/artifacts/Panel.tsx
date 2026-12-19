@@ -1,6 +1,6 @@
 import type { Payload } from "@gbf/ui/payload";
 import { useState, useEffect, useRef } from "react";
-import { Button, send, mount } from "./ui";
+import { Button, send, mount } from "../shared/ui";
 import { downloadBlob } from "@gbf/ui/download";
 import { managementLabels } from "@gbf/ui/af-thumbnail.js";
 import { Thumbnail } from "@gbf/ui/Thumbnail";

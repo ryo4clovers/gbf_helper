@@ -6,7 +6,7 @@ import {
   registerRecorderWebMcpTools,
   searchRecordedApiCalls,
   serializeRecordedApiCall,
-} from "../../../apps/connector/viewer-webmcp.js";
+} from "../../../apps/connector/src/viewer/webmcp.js";
 
 const records = [
   {

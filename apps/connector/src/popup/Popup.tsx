@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Button, mount, send } from "./ui";
+import { Button, mount, send } from "../shared/ui";
 function Popup() {
   const [status, setStatus] = useState<{recordingTabId?:number;counts:{apiCalls:number}} | null>(null),
     [inbox, setInbox] = useState(false),

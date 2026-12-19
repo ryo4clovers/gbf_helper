@@ -8,11 +8,11 @@
 // visible "is debugging this browser" banner in Chrome by design; that's
 // expected and confirms nothing is happening silently.
 
-import { putApiCall, getCounts, clearJsonHistory, getInbox } from "./db.js";
-import { jsonResponsePath, jsonBody, writeInboxFile } from "./inbox.js";
-import { afRequest } from "./af-storage.js";
-import { AfScan } from "./af-scan.js";
-import { isAfListPath, readAfPage, readOwnedArtifacts } from "./af-page.js";
+import { putApiCall, getCounts, clearJsonHistory, getInbox } from "./src/storage/db.js";
+import { jsonResponsePath, jsonBody, writeInboxFile } from "./src/storage/inbox.js";
+import { afRequest } from "./src/artifacts/storage.js";
+import { AfScan } from "./src/artifacts/scan.js";
+import { isAfListPath, readAfPage, readOwnedArtifacts } from "./src/artifacts/page.js";
 
 // One debugger connection per game tab, shared by its panel and the optional recorder.
 const sessions = new Map();
