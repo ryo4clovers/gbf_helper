@@ -74,7 +74,7 @@ export function resolveCharacterImages(characters, rows, resolutions = {}) {
 
 function main() {
   const inputs = process.argv.slice(2).filter((arg) => arg !== "--apply" && !arg.startsWith("--date="));
-  if (!inputs.length) throw new Error("usage: node scripts/import-character-images.mjs <Cargo JSON/Jina text files...> [--apply]");
+  if (!inputs.length) throw new Error("usage: node scripts/collection/import-character-images.mjs <Cargo JSON/Jina text files...> [--apply]");
   const rows = inputs.flatMap((file) => {
     const content = readFileSync(file, "utf8");
     const parsed = JSON.parse(content.slice(content.indexOf("{")));

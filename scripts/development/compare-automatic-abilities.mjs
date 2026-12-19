@@ -11,7 +11,7 @@ const schema = z.object({ schemaVersion: z.literal(1), cases: z.array(z.object({
 
 try {
   const [input, output, ...extra] = process.argv.slice(2);
-  if (!input || !output || extra.length) throw new Error("Usage: node scripts/compare-automatic-abilities.mjs <ローカル照合入力.json> <新規ローカル出力.json>");
+  if (!input || !output || extra.length) throw new Error("Usage: node scripts/development/compare-automatic-abilities.mjs <ローカル照合入力.json> <新規ローカル出力.json>");
   const manifest = schema.parse(JSON.parse(await readFile(input, "utf8")));
   const cases = manifest.cases.map((entry) => {
     const prediction = calculateAutomaticAbilityDamage(entry.request);

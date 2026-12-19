@@ -16,7 +16,7 @@ new は task/<task名> を新規作成。英小文字・数字・ハイフンの
 元worktreeに未コミット変更や進行中のGit操作がある場合は停止。
 status/review/dry-run は読み取りのみ。依存のインストールや統合は行いません。
 review はコミット済み差分の概要と未コミット差分の概要を分けて表示。
-詳細な手順: docs/multi-agent-workflow.md`;
+詳細な手順: docs/development/multi-agent-workflow.md`;
 
 function git(...args) {
   return execFileSync("git", ["-C", repo, ...args], {

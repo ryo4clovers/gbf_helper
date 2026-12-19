@@ -8,7 +8,7 @@
 
 ## チェックリスト
 
-- [ ] `mcp-server/` で `pnpm run check` と `pnpm run build` が通る
+- [ ] リポジトリ直下で `pnpm run check` と `pnpm run build` が通る
 - [ ] `knowledge/` を追加・削除・改名した場合、カテゴリ `README.md` の索引を更新した
 - [ ] ファイル名と frontmatter の `id` が一致している
 - [ ] `status`（未着手 / 下書き / 検証済み）と出典・確認日が正確

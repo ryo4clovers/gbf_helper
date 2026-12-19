@@ -1,9 +1,5 @@
 node_modules/
 /dist/
-mcp-server/dist/
-tools/network-recorder/ui-dist/
-tools/network-recorder/favicon*.png
-tools/network-recorder/clover-A-refined.svg
 apps/connector/captures/
 /artifacts/codex/
 /runtime/
@@ -51,9 +47,6 @@ tools/network-recorder/captures/*
 # Legacy local handoff files
 /handoff.txt
 /handoff*.txt
-
-# Downloaded thumbnails are local-only, not distributed with the repository.
-mcp-server/.cache/
 
 # Knowledge images: retain source manifest, keep downloaded binaries local.
 knowledge/_images/cdn/

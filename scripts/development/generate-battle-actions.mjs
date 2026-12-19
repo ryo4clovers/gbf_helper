@@ -3,7 +3,7 @@ import { generateBattleActions } from "../../dist/packages/battle/battleActionGe
 
 const [input, output, ...extra] = process.argv.slice(2);
 if (!input || !output || extra.length) {
-  console.error("Usage: node scripts/generate-battle-actions.mjs <request.json> <local-output.json>");
+  console.error("Usage: node scripts/development/generate-battle-actions.mjs <request.json> <local-output.json>");
   process.exitCode = 1;
 } else {
   try {
