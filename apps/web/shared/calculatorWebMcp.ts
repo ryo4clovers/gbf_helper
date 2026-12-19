@@ -162,7 +162,7 @@ export function artifactViewTools(getView: () => Payload, getArtifact: (id: stri
 export function battleTools(
   snapshot: () => Payload,
   simulate: (
-    before: import("@gbf/battle/battle-state.js").BattleState,
+    before: import("@gbf/battle/battleState.js").BattleState,
     mode: string,
     settings: Payload,
     action: Payload | undefined,

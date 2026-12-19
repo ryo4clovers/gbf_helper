@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { useState, useRef } from "react";
 import { Button } from "@gbf/ui/components/ui/button";
 import { Input } from "@gbf/ui/components/ui/input";
-import { readTool, registerPageTools } from "../shared/calculator-webmcp.js";
+import { readTool, registerPageTools } from "../shared/calculatorWebMcp.js";
 import * as React from "react";
 import { Turn } from "./Turn";
 import { actors, initialInput, readRates, fields, pretty } from "./input";

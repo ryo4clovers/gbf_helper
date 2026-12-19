@@ -1,6 +1,6 @@
 import type { Payload } from "@gbf/ui/payload";
-import { currentTargetRequest } from "../damage-view.js";
-import { profileTools, registerCalculatorWebMcpTools, registerPageTools } from "../../shared/calculator-webmcp.js";
+import { currentTargetRequest } from "../damageView.js";
+import { profileTools, registerCalculatorWebMcpTools, registerPageTools } from "../../shared/calculatorWebMcp.js";
 import { postJson, calculatePredictions } from "./http.js";
 
 let latestCalculatorRequest: Payload | null = null;

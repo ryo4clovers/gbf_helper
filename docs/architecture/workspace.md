@@ -25,7 +25,7 @@ Windows 版 Node.js 24 と pnpm 11 を使い、リポジトリ直下で操作し
 ## パッケージ間の参照
 
 - 別のパッケージを使う場合は、利用側の `dependencies` に `"@gbf/calculator": "workspace:*"` のように追加し、`pnpm install` でロックファイルを更新します。公開するモジュールは提供側の `exports` に含めます。
-- 計算処理は TypeScript、React コンポーネントは TSX で管理します。Node.js 用の import は `@gbf/calculator/deck/equipment-uncap.js` のように出力時の拡張子を使います。Vite はソースをバンドルし、サーバーと MCP は `tsc` の後に `tsc-alias` で相対パスに変換します。
+- 計算処理は TypeScript、React コンポーネントは TSX で管理します。Node.js 用の import は `@gbf/calculator/deck/equipmentUncap.js` のように出力時の拡張子を使います。Vite はソースをバンドルし、サーバーと MCP は `tsc` の後に `tsc-alias` で相対パスに変換します。
 - Windows 配布版はルートの本番依存だけをインストールするため、実行時に必要な外部ライブラリはルートの `dependencies` にも追加します。配布先で直接実行する AF の `.mjs` は相対パスで共通処理を参照します。
 
 ## テストの実行
@@ -42,17 +42,24 @@ Windows 版 Node.js 24 と pnpm 11 を使い、リポジトリ直下で操作し
 
 ## 依存関係と保存先
 
-サーバーと MCP は packages の計算処理を共有します。Web と拡張では Vite の @ エイリアスで packages/ui を参照します。ビルド出力は dist と apps/connector/ui-dist に生成されます。拡張直下のブランド素材はビルド時のコピーです。
+サーバーと MCP は packages の計算処理を共有します。Web と拡張は `@gbf/ui` を通じて共通部品を参照します。ビルド出力は dist と apps/connector/ui-dist に生成されます。拡張直下のブランド素材、テーマ、AF サムネイル用スクリプトはビルド時にコピーされます。
 
 個人データは [user の説明](../../user/README.md) の保存場所を維持します。旧レコーダーの非公開データは移動せず、配布対象に含めません。
+
+## ファイル名と公開 URL
+
+- 業務ロジックや画面の状態管理には camelCase の `.ts`、React コンポーネントには PascalCase の `.tsx` を使います。画面のエントリーは `index.tsx`、shadcn/ui の部品は生成元の規則を維持します。
+- ブラウザ向け URL とソース名は独立しています。例として `apps/web/calculator/namedProfiles.ts` は `vite.config.ts` で `named-profiles.js` にビルドし、`apps/server/staticFiles.ts` で配信します。
+- Chrome 拡張は `apps/connector/` を登録します。`src/` 配下を popup、viewer、artifacts、storage、shared に分けています。サービスワーカーは `background.js` から JavaScript を直接読み込むため、モジュールの移動時は `scripts/release/stage-connector.mjs` の配布対象も更新してください。
 
 ## 計算と戦闘の境界
 
 - `packages/calculator/` では編成入力を `deck/`、入力解析を `parsers/`、ダメージ計算を `damage/`、実測値との検算を `validation/` に置きます。武器・召喚石・キャラクター・主人公の固有処理は対象別に管理します。
+- `deck/calculatorDeckResolver.ts` は `deck/resolution/` のカタログ読み込み、ステータス解決、警告収集、編成構築、補正適用を順に呼び出します。計算機の型は `packages/calculator/types/index.ts` から参照します。
 - `packages/battle/` はターン進行と行動生成を担当し、戦闘記録の復元・比較は `recordings/` に置きます。戦闘側から計算処理を呼び出し、計算側は戦闘側に依存しません。
 
 ## Web画面
 
 `apps/web/` の各画面は `index.html` と `styles.css` を持ち、React の入口は `vite.config.ts` で指定します。画面間で共有する処理は `shared/` に置きます。公開URLは `apps/server/staticFiles.ts` の配信表で維持します。API は `apps/server/routes/`、リクエスト処理や共通ヘッダーは `apps/server/http.ts` に置きます。配布時に必要な静的ファイルを追加した場合は `scripts/release/build.ps1` も確認してください。
 
-計算機の `calculator/app.js` は初期化と画面操作の接続を行います。`state/` はカタログ・編成操作・計算入力・結果表示、`services/` はAPI通信・保存・WebMCP・戦闘連携を担当します。
+計算機の `calculator/app.ts` は初期化と画面操作の接続を行います。`state/` はカタログ・編成操作・計算入力・結果表示、`services/` はAPI通信・保存・WebMCP・戦闘連携を担当します。

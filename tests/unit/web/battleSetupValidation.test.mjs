@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { battleSetupStatIssues } from "../../../packages/battle/battle-state.js";
+import { battleSetupStatIssues } from "../../../packages/battle/battleState.js";
 
 test("battle entry explains missing front-row displayed stats without mutating the deck", () => {
   const deck = { characters: [

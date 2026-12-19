@@ -1,16 +1,16 @@
-import type { BattleState } from "@gbf/battle/battle-state.js";
+import type { BattleState } from "@gbf/battle/battleState.js";
 import type { Payload } from "@gbf/ui/payload";
 import {
   applyGeneratedTurn,
   resolveCritical,
   resolveDamageMultiplier,
   resolveEnemyAttackDamage,
-} from "@gbf/battle/battle-state.js";
-import { buildBattleTurnRequest, automaticAbilityPackets } from "./battle-turn-client.js";
+} from "@gbf/battle/battleState.js";
+import { buildBattleTurnRequest, automaticAbilityPackets } from "./battleTurnClient.js";
 import {
   scaleDamageCapThreshold,
   finalizeNormalAttackHit,
-} from "@gbf/calculator/damage/normal/normal-attack-rounding.js";
+} from "@gbf/calculator/damage/normal/normalAttackRounding.js";
 export const numberFormat = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 0 });
 export async function postCalculation(request: Payload) {
   const response = await fetch("/api/calculate", {

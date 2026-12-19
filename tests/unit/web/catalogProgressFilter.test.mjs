@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { filterCatalogItems, facetOptions, categoryFacetKeys } from "../../../apps/web/progress/catalog-progress-filter.js";
+import { filterCatalogItems, facetOptions, categoryFacetKeys } from "../../../apps/web/progress/catalogProgressFilter.js";
 const items = [
   { id: "one", name: "浴衣イルザ", nameEn: "Ilsa", elementCode: "6", rarity: "SSR", verificationStatus: "下書き", facets: { proficiency: ["銃", "弓"], gender: ["女性"], race: ["エルーン"], series: [], skills: ["奈落の攻刃"] }, coverage: { connection: "partial", missing: ["fixture"], unknown: ["fixture"], effects: [] } },
   { id: "two", name: "TEST", elementCode: "1", rarity: "SR", verificationStatus: "検証済み", facets: { proficiency: ["剣"], gender: ["不明"], race: ["ヒューマン", "エルーン"], series: ["なし"], skills: [] }, coverage: { connection: "unknown", missing: [], unknown: [], effects: [{ connection: "unknown" }] } },

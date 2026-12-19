@@ -4,7 +4,7 @@ import {
   calculateCrewSupportEffects,
   defaultCrewSupportSettings,
   normalizeCrewSupportSettings,
-} from "../../../../packages/calculator/environment/crew-support-config.js";
+} from "../../../../packages/calculator/environment/crewSupportConfig.js";
 
 test("crew support defaults every fixed support to enabled", () => {
   assert.deepEqual(defaultCrewSupportSettings(), {

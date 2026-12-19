@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import type { JobAbility, JobAbilityConfig } from "../protagonist/protagonist-abilities.js";
+import type { JobAbility, JobAbilityConfig } from "../protagonist/protagonistAbilities.js";
 
 interface CandidateData {
   abilities: Record<string, { name: string; comment: string; category: JobAbility["filterCategory"] }>;

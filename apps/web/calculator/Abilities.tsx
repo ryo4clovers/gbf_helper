@@ -3,7 +3,7 @@ import { Button } from "@gbf/ui/components/ui/button";
 import * as React from "react";
 import { Art, EditorDialog } from "./Controls";
 import { useFormation, openEditor, editDeck, closeEditor } from "./formation";
-import { abilityIssue, abilityCaps, validateAbilitySelection } from "@gbf/calculator/protagonist/protagonist-abilities.js";
+import { abilityIssue, abilityCaps, validateAbilitySelection } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 
 const filterLabels:Record<string,string> = {
   all: "すべて",

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rebaseProtagonistForSummonChange } from "../../../../packages/calculator/protagonist/summon-stat-contribution.js";
+import { rebaseProtagonistForSummonChange } from "../../../../packages/calculator/protagonist/summonStatContribution.js";
 
 function makeConfig(summons) {
   return {

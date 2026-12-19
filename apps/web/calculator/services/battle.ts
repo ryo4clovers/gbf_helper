@@ -1,7 +1,7 @@
 import type { Payload } from "@gbf/ui/payload";
 import { updateScreen } from "../screen";
-import { currentTargetRequest } from "../damage-view.js";
-import { BATTLE_SETUP_STORAGE_KEY, battleSetupStatIssues } from "@gbf/battle/battle-state.js";
+import { currentTargetRequest } from "../damageView.js";
+import { BATTLE_SETUP_STORAGE_KEY, battleSetupStatIssues } from "@gbf/battle/battleState.js";
 import { applyCharacterStats } from "../state/equipment.js";
 import { buildRequest } from "../state/request.js";
 import { persistRequest } from "./persistence.js";

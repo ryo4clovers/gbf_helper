@@ -1,5 +1,5 @@
 import type { Payload } from "@gbf/ui/payload";
-import { calculateMemorialItemModifiers } from "@gbf/calculator/environment/memorial-item-config.js";
+import { calculateMemorialItemModifiers } from "@gbf/calculator/environment/memorialItemConfig.js";
 
 export const numberFormat = new Intl.NumberFormat("ja-JP", {
   maximumFractionDigits: 3,

@@ -1,6 +1,6 @@
 # gbf-knowledge-mcp-server
 
-`../knowledge/` 配下のグランブルーファンタジー知識(キャラクターのスキル情報・ゲームシステム)を、Claude Desktop / Codex app などのMCPクライアントから検索・参照できるようにするMCPサーバー。
+`../../knowledge/` 配下のグランブルーファンタジー知識(キャラクターのスキル情報・ゲームシステム)を、Claude Desktop / Codex app などのMCPクライアントから検索・参照できるようにするMCPサーバー。
 
 MCPではスキル情報Q&A（RAG的な検索）に加え、通常攻撃ダメージ計算を提供します。ダメージ計算は
 ローカルWeb画面からも同じ計算コアを利用できます。最適編成機能は将来フェーズです。
@@ -21,7 +21,7 @@ Webの5画面とChrome拡張の3画面は React、Vite、shadcn/ui を使用し�
 - `pnpm run build:web` で両方のUIをビルドします。Web画面（計算機、AF管理、戦闘、カタログ、行動検証）は `dist/calculator-ui/` から配信します。
 - Chrome拡張のポップアップ、AFサイドパネル、記録一覧は `apps/connector/src/` で編集します。出力先は `apps/connector/ui-dist/` です。拡張機能のHTMLは相対パスでビルド済みファイルを読み込みます。変更後はChromeで拡張機能を再読み込みしてください。
 
-編成とダイアログの状態は `apps/web/calculator/formation.js`、計算条件と結果は `apps/web/calculator/screen.ts`、名前付き保存は `apps/web/calculator/named-profiles.js` で管理します。React は `useSyncExternalStore` 経由で変更を購読します。編集時は最新の編成を取得してから更新し、画面上の要素を直接書き換えないでください。
+編成とダイアログの状態は `apps/web/calculator/formation.ts`、計算条件と結果は `apps/web/calculator/screen.ts`、名前付き保存は `apps/web/calculator/namedProfiles.ts` で管理します。React は `useSyncExternalStore` 経由で変更を購読します。編集時は最新の編成を取得してから更新し、画面上の要素を直接書き換えないでください。
 
 `pnpm test` はビルド後、実際のカタログと計算ロジックを使ったオフラインの操作テストも実行します。テスト中の保存先はメモリ内です。
 

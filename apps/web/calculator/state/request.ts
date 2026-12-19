@@ -2,29 +2,29 @@ import type { Payload } from "@gbf/ui/payload";
 import type { CalculatorDeckConfig } from "@gbf/calculator/types/index.js";
 import { screenState, setFields } from "../screen";
 import { publish, currentFormation, readDeckConfig, writeDeckConfig } from "../formation";
-import { validateAbilitySelection } from "@gbf/calculator/protagonist/protagonist-abilities.js";
-import { createCalculatorEnvironment } from "@gbf/storage/calculator-state-storage.js";
-import { PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS } from "@gbf/calculator/protagonist/protagonist-limit-bonus-catalog.js";
+import { validateAbilitySelection } from "@gbf/calculator/protagonist/protagonistAbilities.js";
+import { createCalculatorEnvironment } from "@gbf/storage/calculatorStateStorage.js";
+import { PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS } from "@gbf/calculator/protagonist/protagonistLimitBonusCatalog.js";
 import {
   rebaseProtagonistForCompletionBonusChange,
   rebaseProtagonistForRankChange,
-} from "@gbf/calculator/protagonist/summon-stat-contribution.js";
+} from "@gbf/calculator/protagonist/summonStatContribution.js";
 import {
   calculateMemorialItemModifiers,
   defaultMemorialItemSettings,
-} from "@gbf/calculator/environment/memorial-item-config.js";
+} from "@gbf/calculator/environment/memorialItemConfig.js";
 import {
   calculateCrewSupportEffects,
   normalizeCrewSupportSettings,
-} from "@gbf/calculator/environment/crew-support-config.js";
+} from "@gbf/calculator/environment/crewSupportConfig.js";
 import {
   calculateJobCompletionBonuses,
   normalizeCompletedJobIds,
-} from "@gbf/calculator/protagonist/job-completion-bonus-config.js";
+} from "@gbf/calculator/protagonist/jobCompletionBonusConfig.js";
 import {
   calculateJobGrowthBonuses,
   normalizeJobGrowthLevels,
-} from "@gbf/calculator/protagonist/job-growth-config.js";
+} from "@gbf/calculator/protagonist/jobGrowthConfig.js";
 import { jobCatalog, weaponCatalog, fallbackWeaponCatalog, catalogJob } from "./catalogs.js";
 import { applyEquipmentRules, normalizeFormation } from "./equipment.js";
 

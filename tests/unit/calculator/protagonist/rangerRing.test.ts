@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createSelectableJobCatalog } from "../../../../packages/calculator/catalog/jobCatalogView.ts";
-import { calculateJobCompletionBonuses, defaultCompletedJobIds } from "../../../../packages/calculator/protagonist/job-completion-bonus-config.js";
-import { defaultMemorialItemSettings, calculateMemorialItemModifiers } from "../../../../packages/calculator/environment/memorial-item-config.js";
-import { resolveRingOfDeathSettings } from "../../../../packages/calculator/environment/ring-of-death.js";
+import { calculateJobCompletionBonuses, defaultCompletedJobIds } from "../../../../packages/calculator/protagonist/jobCompletionBonusConfig.js";
+import { defaultMemorialItemSettings, calculateMemorialItemModifiers } from "../../../../packages/calculator/environment/memorialItemConfig.js";
+import { resolveRingOfDeathSettings } from "../../../../packages/calculator/environment/ringOfDeath.js";
 import { parseAccountBonusResponse } from "../../../../packages/calculator/parsers/accountBonusParser.ts";
 import { calculateBattleHp, calculateBattleStartHp } from "../../../../packages/calculator/damage/common/battleHpCalculator.ts";
 import { calculateNormalAttackFromRequest, resolveDamageCalculationRequest } from "../../../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
@@ -14,7 +14,7 @@ import { calculateIlsaDamage } from "../../../../packages/calculator/character/i
 import { calculateBattleTurn } from "../../../../packages/battle/battleTurn.ts";
 import { parseCalculatorDeckConfig } from "../../../../packages/calculator/deck/calculatorDeckConfig.ts";
 import { createCalculatorEnvironment, serializeCalculatorEnvironment, parseCalculatorEnvironment,
-  createCalculatorFormation, serializeCalculatorFormation, parseCalculatorFormation, mergeCalculatorEnvironment } from "../../../../packages/storage/calculator-state-storage.js";
+  createCalculatorFormation, serializeCalculatorFormation, parseCalculatorFormation, mergeCalculatorEnvironment } from "../../../../packages/storage/calculatorStateStorage.js";
 import type { NormalAttackCalculationRequest } from "../../../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
 
 const observed = JSON.parse(readFileSync(new URL("../../../fixtures/observations/ring-of-death-observations.json", import.meta.url), "utf8"));

@@ -4,7 +4,7 @@ const finite = (value: number | undefined): value is number => Number.isFinite(v
 import {
   MAX_SUPPORTED_PLAYER_RANK,
   calculateProtagonistRankBaseStats,
-} from "./protagonist-displayed-stats.js";
+} from "./protagonistDisplayedStats.js";
 
 export { MAX_SUPPORTED_PLAYER_RANK, calculateProtagonistRankBaseStats };
 

@@ -9,7 +9,7 @@ import {
   PROTAGONIST_ELEMENT_ATTACK_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_LIMIT_BONUS_VALUES,
   PROTAGONIST_MULTIATTACK_LIMIT_BONUS_DEFINITIONS,
-} from "../../protagonist/protagonist-displayed-stats.js";
+} from "../../protagonist/protagonistDisplayedStats.js";
 import type { DeckContext } from "./catalog.js";
 
 function elementAttackLimitBonusModifiers(protagonist: CalculatorDeckProtagonistConfig): DamageModifier[] {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { calculateNormalAttackFromRequest } from "../../../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
 import { calculateCombatHp } from "../../../../packages/calculator/protagonist/protagonistHpCalculator.ts";
-import { createInitialBattleState, applyItem } from "../../../../packages/battle/battle-state.js";
+import { createInitialBattleState, applyItem } from "../../../../packages/battle/battleState.js";
 import type { EffectiveCharacterHpAura, EffectiveWeaponSkillEffect } from "../../../../packages/calculator/types/types.ts";
 
 function request(): any {

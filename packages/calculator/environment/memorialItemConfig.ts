@@ -2,7 +2,7 @@ type MemorialItem = typeof MEMORIAL_ITEM_DEFINITIONS[number];
 type SavedItem = { enabled?: boolean; level?: number; amountPercent?: number; hpEnabled?: boolean; damageEnabled?: boolean };
 type MemorialSettings = { items?: Record<string, SavedItem | undefined>; includeExtinctionCrestInLocalResults?: boolean };
 
-import { resolveRingOfDeathSettings } from "./ring-of-death.js";
+import { resolveRingOfDeathSettings } from "./ringOfDeath.js";
 export const MEMORIAL_ITEM_DEFINITIONS = [
   { id: "2003", name: "リング・オブ・デス", group: "運命の契環", kind: "ring-of-death", effect: "闇キャラHP+30%／対光与ダメージ+10%（効果別設定・暫定）" },
   { id: "1001", name: "祝融の玲瓏佩", group: "四聖の玲瓏佩・龍心", kind: "four-saints" as const, effect: "火属性キャラをLvに応じて強化", elementCode: "1", targetElementCode: "4", defaultLevel: 10, maxLevel: 10 },

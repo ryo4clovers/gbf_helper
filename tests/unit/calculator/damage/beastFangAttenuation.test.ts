@@ -6,7 +6,7 @@ import { calculateDamageAttenuation } from "../../../../packages/calculator/dama
 import { applyDamageCapPenetration } from "../../../../packages/calculator/weapon/weaponOverskills.ts";
 import { castFighterAbility } from "../../../../packages/calculator/protagonist/fighterOriginAbilities.ts";
 import { fighterAbilitiesSchema } from "../../../../packages/calculator/protagonist/fighterOriginState.ts";
-import { automaticAbilityPackets } from "../../../../apps/web/battle/battle-turn-client.js";
+import { automaticAbilityPackets } from "../../../../apps/web/battle/battleTurnClient.js";
 import { calculateWeaponSkillCriticalProfile } from "../../../../packages/calculator/damage/normal/criticalBodyDamageCalculator.ts";
 import { resolveWeaponAwakenings } from "../../../../packages/calculator/weapon/weaponAwakening.ts";
 

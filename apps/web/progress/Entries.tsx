@@ -1,6 +1,6 @@
 import type { Payload } from "@gbf/ui/payload";
 import { useRef } from "react";
-import { connectionLabels, facetLabels, categoryFacetKeys } from "./catalog-progress-filter.js";
+import { connectionLabels, facetLabels, categoryFacetKeys } from "./catalogProgressFilter.js";
 import * as React from "react";
 import { elementLabels, matrixLabels, matrixStatuses } from "./labels";
 

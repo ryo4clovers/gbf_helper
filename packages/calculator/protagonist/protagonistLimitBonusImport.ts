@@ -6,7 +6,7 @@ import {
   PROTAGONIST_MULTIATTACK_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_CRITICAL_LIMIT_BONUS_DEFINITIONS,
-} from "./protagonist-displayed-stats.js";
+} from "./protagonistDisplayedStats.js";
 
 const schema = z.object({ bonus_list: z.array(z.object({
   id: z.union([z.string(), z.number()]).transform(String).refine((id) => /^\d+$/.test(id)),

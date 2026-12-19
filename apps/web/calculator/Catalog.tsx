@@ -13,13 +13,13 @@ import {
   summonSlotLabel,
 } from "./formation";
 import { Art } from "./Controls";
-import { JOB_CLASS_FILTER_ORDER, filterAndSortJobs } from "./job-picker-filter.js";
+import { JOB_CLASS_FILTER_ORDER, filterAndSortJobs } from "./jobPickerFilter.js";
 import {
   CATALOG_ELEMENT_ORDER,
   WEAPON_KIND_FILTER_OPTIONS,
   catalogRarityFilterOptions,
   filterAndSortCatalog,
-} from "./catalog-picker-filter.js";
+} from "./catalogPickerFilter.js";
 
 const labels = { job: "ジョブ", weapon: "武器", summon: "召喚石", character: "キャラクター" };
 const placeholders = {

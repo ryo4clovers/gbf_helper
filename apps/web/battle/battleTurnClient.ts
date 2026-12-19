@@ -1,4 +1,4 @@
-import type { BattleState } from "@gbf/battle/battle-state.js";
+import type { BattleState } from "@gbf/battle/battleState.js";
 import type { Payload } from "@gbf/ui/payload";
 /** Build each turn from current HP, never from the calculator's selected single-hit actor. */
 export function buildBattleTurnRequest(

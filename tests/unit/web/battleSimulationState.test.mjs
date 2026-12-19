@@ -11,7 +11,7 @@ import {
   resolveDamageMultiplier,
   resolveEnemyAttackDamage,
   selectPartyMember,
-} from "../../../packages/battle/battle-state.js";
+} from "../../../packages/battle/battleState.js";
 
 function setup() {
   return {

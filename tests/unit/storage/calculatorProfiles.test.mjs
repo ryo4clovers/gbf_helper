@@ -4,12 +4,12 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { calculatorProfiles } from "../../../packages/storage/calculatorProfiles.ts";
-import { DEFAULT_CALCULATOR_DECK } from "../../../apps/web/calculator/calculator-default-deck.js";
-import { migrateBrowserProfiles, nextSettingName } from "../../../apps/web/calculator/named-profiles.js";
+import { DEFAULT_CALCULATOR_DECK } from "../../../apps/web/calculator/calculatorDefaultDeck.js";
+import { migrateBrowserProfiles, nextSettingName } from "../../../apps/web/calculator/namedProfiles.js";
 import {
   CALCULATOR_PROFILES_STORAGE_KEY, createCalculatorFormation, serializeCalculatorFormation,
   serializeCalculatorProfiles, serializeCalculatorEnvironment, parseCalculatorEnvironment,
-} from "../../../packages/storage/calculator-state-storage.js";
+} from "../../../packages/storage/calculatorStateStorage.js";
 
 function store(t, kind) {
   const dir = mkdtempSync(path.join(tmpdir(), "gbf-profiles-"));

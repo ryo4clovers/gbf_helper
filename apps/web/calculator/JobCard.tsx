@@ -9,11 +9,11 @@ import {
   PROTAGONIST_MULTIATTACK_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS,
-} from "@gbf/calculator/protagonist/protagonist-displayed-stats.js";
+} from "@gbf/calculator/protagonist/protagonistDisplayedStats.js";
 import {
   PROTAGONIST_OTHER_LIMIT_BONUS_CATEGORIES,
   PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS,
-} from "@gbf/calculator/protagonist/protagonist-limit-bonus-catalog.js";
+} from "@gbf/calculator/protagonist/protagonistLimitBonusCatalog.js";
 
 function configuredOtherLimitBonusCount(protagonist: Payload) {
   const visibleCategoryKeys = new Set<string>(PROTAGONIST_OTHER_LIMIT_BONUS_CATEGORIES.map(({ key }) => key));

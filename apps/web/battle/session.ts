@@ -1,6 +1,6 @@
-import type { BattleState } from "@gbf/battle/battle-state.js";
+import type { BattleState } from "@gbf/battle/battleState.js";
 import type { Payload } from "@gbf/ui/payload";
-import { battleTools, registerPageTools } from "../shared/calculator-webmcp.js";
+import { battleTools, registerPageTools } from "../shared/calculatorWebMcp.js";
 import {
   BATTLE_SETUP_STORAGE_KEY,
   battleSetupStatIssues,
@@ -10,12 +10,12 @@ import {
   selectPartyMember,
   serializeBattleSession,
   restoreBattleSession,
-} from "@gbf/battle/battle-state.js";
+} from "@gbf/battle/battleState.js";
 import {
   FIGHTER_ACTION_IDS,
   fighterLoadoutFromDeck,
   validateAbilitySelection,
-} from "@gbf/calculator/protagonist/protagonist-abilities.js";
+} from "@gbf/calculator/protagonist/protagonistAbilities.js";
 
 import { postCalculation, simulateTurn } from "./simulation.js";
 const itemDefinitions: Record<string, Payload> = {

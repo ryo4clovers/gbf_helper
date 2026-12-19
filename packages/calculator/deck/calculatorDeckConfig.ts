@@ -2,7 +2,7 @@ import { z } from "zod";
 import { parseDeckResponse } from "../parsers/deckParser.js";
 import type { CalculatorDeckConfig } from "../types/index.js";
 import { createSelectableJobCatalog } from "../catalog/jobCatalogView.js";
-import { validateAbilitySelection } from "../protagonist/protagonist-abilities.js";
+import { validateAbilitySelection } from "../protagonist/protagonistAbilities.js";
 
 const idSchema = z
   .union([z.string(), z.number().finite()])

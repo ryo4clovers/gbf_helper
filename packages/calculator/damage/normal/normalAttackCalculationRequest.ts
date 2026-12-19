@@ -1,4 +1,4 @@
-import { resolveRingOfDeathSettings, ringOfDeathDamageModifiers, RING_OF_DEATH_WARNING } from "../../environment/ring-of-death.js";
+import { resolveRingOfDeathSettings, ringOfDeathDamageModifiers, RING_OF_DEATH_WARNING } from "../../environment/ringOfDeath.js";
 import { z } from "zod";
 import { calculateBattleHp } from "../common/battleHpCalculator.js";
 import { resolveCalculatorDeckConfig } from "../../deck/calculatorDeckResolver.js";

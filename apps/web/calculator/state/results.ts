@@ -1,13 +1,13 @@
 import type { Payload } from "@gbf/ui/payload";
 import { screenState, updateScreen } from "../screen";
-import { localMetrics } from "../local-metrics.js";
+import { localMetrics } from "../computeLocalMetrics.js";
 import {
   numberFormat,
   formatDamage,
   calculationBreakdownRows,
   issueNames,
   calculationModelNames,
-} from "../damage-view.js";
+} from "../damageView.js";
 
 let latestDamageResult: Payload | null = null;
 

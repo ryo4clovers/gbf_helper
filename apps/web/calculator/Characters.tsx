@@ -2,7 +2,7 @@ import type { Payload } from "@gbf/ui/payload";
 import * as React from "react";
 import { useFormation, elementMeta, characterPlusBonus, editDeck, openEditor } from "./formation";
 import { Art, EditorDialog, NumberField, settingsEvents } from "./Controls";
-import { numberFormat } from "./damage-view";
+import { numberFormat } from "./damageView";
 
 function characterParameterSummary(character: Payload) {
   return `Lv${character.level ?? "—"}・+${character.plusMark ?? 0}・${character.displayedStatMode === "auto" ? "自動算出" : "直接入力"}\nHP ${character.hpOverride == null ? "—" : numberFormat.format(character.hpOverride)} / ATK ${character.attackOverride == null ? "—" : numberFormat.format(character.attackOverride)}`;

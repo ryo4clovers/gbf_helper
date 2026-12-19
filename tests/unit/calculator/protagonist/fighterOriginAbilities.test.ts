@@ -8,8 +8,8 @@ import { castFighterAbility } from "../../../../packages/calculator/protagonist/
 import { beastFangPreAttenuationDamage, applyBeastFangEffects, beastFangEnemyAttackMultiplier } from "../../../../packages/calculator/damage/ability/beastFangDamage.ts";
 import { calculateAutomaticAbilityDamage } from "../../../../packages/calculator/damage/ability/automaticAbilityDamage.ts";
 import { resolveBattleDamageEffects } from "../../../../packages/calculator/damage/common/battleDamageEffects.ts";
-import { createInitialBattleState, applyGeneratedTurn, serializeBattleSession, restoreBattleSession } from "../../../../packages/battle/battle-state.js";
-import { buildBattleTurnRequest, automaticAbilityPackets } from "../../../../apps/web/battle/battle-turn-client.js";
+import { createInitialBattleState, applyGeneratedTurn, serializeBattleSession, restoreBattleSession } from "../../../../packages/battle/battleState.js";
+import { buildBattleTurnRequest, automaticAbilityPackets } from "../../../../apps/web/battle/battleTurnClient.js";
 
 const fixture = JSON.parse(readFileSync(new URL("../../../fixtures/observations/fighter-origin-beast-observations.json", import.meta.url), "utf8"));
 const loadout = ["beast-fang", "ulfhedinn", "unlimited-boost"];

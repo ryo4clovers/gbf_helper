@@ -7,7 +7,7 @@ import {
   parseCalculatorFormation,
   nextPartyName,
   formationFileName,
-} from "@gbf/storage/calculator-state-storage.js";
+} from "@gbf/storage/calculatorStateStorage.js";
 
 export function nextSettingName(names: string[]) {
   let max = 0;

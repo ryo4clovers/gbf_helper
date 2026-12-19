@@ -6,9 +6,9 @@ import { calculateIlsaDamage } from "../../../../packages/calculator/character/i
 import { calculateBattleTurn } from "../../../../packages/battle/battleTurn.ts";
 import { calculateWeaponOverskills, applyDamageCapPenetration } from "../../../../packages/calculator/weapon/weaponOverskills.ts";
 import { calculateDamageAttenuation } from "../../../../packages/calculator/damage/common/damageAttenuationCalculator.ts";
-import { finalizeNormalAttackHit } from "../../../../packages/calculator/damage/normal/normal-attack-rounding.js";
+import { finalizeNormalAttackHit } from "../../../../packages/calculator/damage/normal/normalAttackRounding.js";
 import { weaponAwakeningOptions } from "../../../../packages/calculator/weapon/weaponAwakening.ts";
-import { weaponAwakeningStatBonus } from "../../../../packages/calculator/weapon/weapon-awakening-stats.js";
+import { weaponAwakeningStatBonus } from "../../../../packages/calculator/weapon/weaponAwakeningStats.js";
 import type { CalculatorDeckConfig } from "../../../../packages/calculator/types/types.ts";
 
 // Synthetic stats; no recorded inventory IDs, account data or combat responses.

@@ -1,7 +1,7 @@
 import type { Payload } from "@gbf/ui/payload";
 import { useMemo } from "react";
 import { Input } from "@gbf/ui/components/ui/input";
-import { connectionLabels, facetLabels, categoryFacetKeys, facetOptions } from "./catalog-progress-filter.js";
+import { connectionLabels, facetLabels, categoryFacetKeys, facetOptions } from "./catalogProgressFilter.js";
 import * as React from "react";
 import { elementLabels } from "./labels";
 

@@ -1,4 +1,4 @@
-import { ringOfDeathDamagePercent, RING_OF_DEATH_WARNING } from "../../environment/ring-of-death.js";
+import { ringOfDeathDamagePercent, RING_OF_DEATH_WARNING } from "../../environment/ringOfDeath.js";
 import { calculateWeaponOverskills, applyDamageCapPenetration } from "../../weapon/weaponOverskills.js";
 import { calculateWeaponSkillCriticalProfile } from "../normal/criticalBodyDamageCalculator.js";
 import { z } from "zod";

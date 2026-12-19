@@ -1,4 +1,4 @@
-import { ringOfDeathDamageModifiers, RING_OF_DEATH_WARNING } from "../environment/ring-of-death.js";
+import { ringOfDeathDamageModifiers, RING_OF_DEATH_WARNING } from "../environment/ringOfDeath.js";
 import { z } from "zod";
 import type { AccountBonusSnapshot, DamageModifier, DamageModifierStage } from "../types/index.js";
 

@@ -5,9 +5,9 @@ import { EditorDialog, NumberField } from "./Controls";
 import {
   calculateJobGrowthBonuses,
   normalizeJobGrowthLevels,
-} from "@gbf/calculator/protagonist/job-growth-config.js";
-import { reconcileAbilitySelection } from "@gbf/calculator/protagonist/protagonist-abilities.js";
-import { numberFormat } from "./damage-view";
+} from "@gbf/calculator/protagonist/jobGrowthConfig.js";
+import { reconcileAbilitySelection } from "@gbf/calculator/protagonist/protagonistAbilities.js";
+import { numberFormat } from "./damageView";
 import {
   PROTAGONIST_CRITICAL_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_ELEMENT_ATTACK_LIMIT_BONUS_DEFINITIONS,
@@ -15,11 +15,11 @@ import {
   PROTAGONIST_MULTIATTACK_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS,
-} from "@gbf/calculator/protagonist/protagonist-displayed-stats.js";
+} from "@gbf/calculator/protagonist/protagonistDisplayedStats.js";
 import {
   PROTAGONIST_OTHER_LIMIT_BONUS_CATEGORIES,
   PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS,
-} from "@gbf/calculator/protagonist/protagonist-limit-bonus-catalog.js";
+} from "@gbf/calculator/protagonist/protagonistLimitBonusCatalog.js";
 export { JobCard } from "./JobCard";
 
 function jobGrowthStageSummary(label: string, totals: Payload) {

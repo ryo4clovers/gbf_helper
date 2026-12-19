@@ -1,5 +1,5 @@
 import type { Payload } from "@gbf/ui/payload";
-import { predictionRequests, currentTargetRequest } from "../damage-view.js";
+import { predictionRequests, currentTargetRequest } from "../damageView.js";
 
 export async function postJson(url: string, body: unknown) {
   const response = await fetch(url, {

@@ -22,7 +22,7 @@ import {
   serializeCalculatorFormation,
   serializeCalculatorProfiles,
   upsertCalculatorProfile,
-} from "../../../packages/storage/calculator-state-storage.js";
+} from "../../../packages/storage/calculatorStateStorage.js";
 
 test("default party names use the next saved number and only exports add .json", () => {
   const profiles = [{ name: "party_10" }, { name: "party_2" }, { name: "party_11改" }];

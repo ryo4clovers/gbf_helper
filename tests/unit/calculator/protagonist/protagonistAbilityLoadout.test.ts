@@ -5,11 +5,11 @@ import { parseCalculatorDeckConfig } from "../../../../packages/calculator/deck/
 import { calculateBattleTurn } from "../../../../packages/battle/battleTurn.ts";
 import { generateBattleActions } from "../../../../packages/battle/battleActionGenerator.ts";
 import { fighterAbilitiesSchema } from "../../../../packages/calculator/protagonist/fighterOriginState.ts";
-import { reconcileAbilitySelection, validateAbilitySelection, fighterLoadoutFromDeck } from "../../../../packages/calculator/protagonist/protagonist-abilities.js";
+import { reconcileAbilitySelection, validateAbilitySelection, fighterLoadoutFromDeck } from "../../../../packages/calculator/protagonist/protagonistAbilities.js";
 import { createCalculatorFormation, serializeCalculatorFormation, parseCalculatorFormation, mergeCalculatorFormation,
-  serializeCalculatorProfiles, parseCalculatorProfiles, upsertCalculatorProfile } from "../../../../packages/storage/calculator-state-storage.js";
-import { createInitialBattleState, serializeBattleSession, restoreBattleSession } from "../../../../packages/battle/battle-state.js";
-import { buildBattleTurnRequest, automaticAbilityPackets } from "../../../../apps/web/battle/battle-turn-client.js";
+  serializeCalculatorProfiles, parseCalculatorProfiles, upsertCalculatorProfile } from "../../../../packages/storage/calculatorStateStorage.js";
+import { createInitialBattleState, serializeBattleSession, restoreBattleSession } from "../../../../packages/battle/battleState.js";
+import { buildBattleTurnRequest, automaticAbilityPackets } from "../../../../apps/web/battle/battleTurnClient.js";
 
 const jobs = createSelectableJobCatalog().jobs;
 const job = (id: string) => jobs.find(j => j.jobId === id)!;

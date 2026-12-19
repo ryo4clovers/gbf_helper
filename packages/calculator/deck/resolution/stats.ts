@@ -1,5 +1,5 @@
 import { weaponAwakeningOptions } from "../../weapon/weaponAwakening.js";
-import { weaponAwakeningStatBonus } from "../../weapon/weapon-awakening-stats.js";
+import { weaponAwakeningStatBonus } from "../../weapon/weaponAwakeningStats.js";
 import { createSelectableJobCatalog } from "../../catalog/jobCatalogView.js";
 import { calculateCharacterDisplayedStats } from "../../character/characterDisplayedStats.js";
 import type {
@@ -7,13 +7,13 @@ import type {
   SummonMasterCatalogEntry,
   WeaponMasterCatalogEntry,
 } from "../../types/index.js";
-import { calculateEquipmentLevelStats } from "../equipment-level-stats.js";
-import { createEquipmentUncapStages, maximumLevelForUncap } from "../equipment-uncap.js";
+import { calculateEquipmentLevelStats } from "../equipmentLevelStats.js";
+import { createEquipmentUncapStages, maximumLevelForUncap } from "../equipmentUncap.js";
 import {
   calculateProtagonistDisplayedStats,
   PROTAGONIST_LIMIT_BONUS_VALUES,
   PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS,
-} from "../../protagonist/protagonist-displayed-stats.js";
+} from "../../protagonist/protagonistDisplayedStats.js";
 import type { DeckContext } from "./catalog.js";
 
 function calculateCatalogSummonStats(

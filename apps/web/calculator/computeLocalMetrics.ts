@@ -1,5 +1,5 @@
 import type { Payload } from "@gbf/ui/payload";
-import { formatDamage, numberFormat } from "./damage-view.js";
+import { formatDamage, numberFormat } from "./damageView.js";
 
 export function localMetrics(result: Payload, weaponCritical: boolean, lbCritical: boolean) {
   const values: Record<string, string> = {};

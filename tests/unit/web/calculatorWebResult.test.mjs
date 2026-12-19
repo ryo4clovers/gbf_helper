@@ -10,10 +10,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { resolveCalculatorDeckConfig } from "../../../packages/calculator/deck/calculatorDeckResolver.js";
-import { DEFAULT_CALCULATOR_DECK } from "../../../apps/web/calculator/calculator-default-deck.js";
+import { DEFAULT_CALCULATOR_DECK } from "../../../apps/web/calculator/calculatorDefaultDeck.js";
 
-import { localMetrics } from "../../../apps/web/calculator/local-metrics.js";
-import { calculationBreakdownRows, currentTargetRequest } from "../../../apps/web/calculator/damage-view.js";
+import { localMetrics } from "../../../apps/web/calculator/computeLocalMetrics.js";
+import { calculationBreakdownRows, currentTargetRequest } from "../../../apps/web/calculator/damageView.js";
 
 const calculatorHtml = renderToStaticMarkup(createElement(Calculator));
 
@@ -60,7 +60,7 @@ test("local metrics switch between normal and critical damage without mutating i
 test("local result area exposes HP, critical rate, DA/TA, and the crest toggle", async () => {
   const [html, metrics] = await Promise.all([
     calculatorHtml,
-    readFile(new URL("../../../apps/web/calculator/local-metrics.ts", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/computeLocalMetrics.ts", import.meta.url), "utf8"),
   ]);
 
   for (const id of ["protagonist-hp", "critical-rate", "da-rate", "ta-rate", "limit-bonus-critical-toggle", "include-extinction-crest-local"]) {
@@ -108,7 +108,7 @@ test("formation area contains support summon and reset control with the requeste
   const [html, app, storage] = await Promise.all([
     calculatorHtml,
     readFile(new URL("../../../apps/web/calculator/services/profiles.ts", import.meta.url), "utf8"),
-    readFile(new URL("../../../packages/storage/calculator-state-storage.ts", import.meta.url), "utf8"),
+    readFile(new URL("../../../packages/storage/calculatorStateStorage.ts", import.meta.url), "utf8"),
   ]);
 
   const supportSummon = html.indexOf('id="support-summon-slot"');

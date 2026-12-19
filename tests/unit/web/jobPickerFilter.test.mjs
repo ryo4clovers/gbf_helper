@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   JOB_CLASS_FILTER_ORDER,
   filterAndSortJobs,
-} from "../../../apps/web/calculator/job-picker-filter.js";
+} from "../../../apps/web/calculator/jobPickerFilter.js";
 
 const jobs = [
   { jobId: "100301", name: "ベルセルク", nameEn: "Berserker", classTier: "ClassIV", weaponKinds: [{ name: "剣" }] },

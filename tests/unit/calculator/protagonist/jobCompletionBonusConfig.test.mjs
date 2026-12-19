@@ -4,7 +4,7 @@ import {
   JOB_COMPLETION_BONUS_DEFINITIONS,
   calculateJobCompletionBonuses,
   defaultCompletedJobIds,
-} from "../../../../packages/calculator/protagonist/job-completion-bonus-config.js";
+} from "../../../../packages/calculator/protagonist/jobCompletionBonusConfig.js";
 
 const classVNames = new Set(["ヴァイキング", "パラディン", "パナケイア", "マナダイバー", "キング", "陰陽師", "スマヒヒト", "ブギーマン", "マリアッチ"]);
 const catalog = JOB_COMPLETION_BONUS_DEFINITIONS.map((definition, index) => ({

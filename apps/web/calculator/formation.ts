@@ -1,18 +1,18 @@
 import type { Payload } from "@gbf/ui/payload";
 import type { CalculatorDeckConfig } from "@gbf/calculator/types/index.js";
 import { useSyncExternalStore } from "react";
-import { DEFAULT_CALCULATOR_DECK } from "./calculator-default-deck.js";
+import { DEFAULT_CALCULATOR_DECK } from "./calculatorDefaultDeck.js";
 import {
   createEquipmentUncapStages,
   maximumLevelForUncap,
   maximumSkillLevelForUncap,
-} from "@gbf/calculator/deck/equipment-uncap.js";
-import { weaponAwakeningStatBonus } from "@gbf/calculator/weapon/weapon-awakening-stats.js";
+} from "@gbf/calculator/deck/equipmentUncap.js";
+import { weaponAwakeningStatBonus } from "@gbf/calculator/weapon/weaponAwakeningStats.js";
 import {
   calculateEquipmentLevelStats,
   calculateEquipmentSelectionDefaultStats,
-} from "@gbf/calculator/deck/equipment-level-stats.js";
-import { rebaseProtagonistForSummonChange } from "@gbf/calculator/protagonist/summon-stat-contribution.js";
+} from "@gbf/calculator/deck/equipmentLevelStats.js";
+import { rebaseProtagonistForSummonChange } from "@gbf/calculator/protagonist/summonStatContribution.js";
 export const elementMeta: Record<string, { name: string; className: string }> = {
   0: { name: "属性可変", className: "unknown" },
   1: { name: "火", className: "fire" },

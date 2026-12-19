@@ -1,6 +1,6 @@
-import { calculateCrewSupportEffects } from "@gbf/calculator/environment/crew-support-config.js";
-import { resolveFighterOriginIncoming } from "@gbf/calculator/protagonist/fighter-origin-reactions.js";
-import { fighterLoadoutFromDeck } from "@gbf/calculator/protagonist/protagonist-abilities.js";
+import { calculateCrewSupportEffects } from "@gbf/calculator/environment/crewSupportConfig.js";
+import { resolveFighterOriginIncoming } from "@gbf/calculator/protagonist/fighterOriginReactions.js";
+import { fighterLoadoutFromDeck } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 
 // v2 separates shared ability modifiers from protagonist LB/completion totals.
 export const BATTLE_SETUP_STORAGE_KEY = "gbf-helper-battle-setup-v2";

@@ -1,5 +1,5 @@
 import { useScreen } from "./screen";
-import { profiles } from "./named-profiles.js";
+import { profiles } from "./namedProfiles.js";
 import * as React from "react";
 import { Download, FolderOpen, Save, SquarePlus, Trash2, Upload } from "lucide-react";
 import { createRef, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";

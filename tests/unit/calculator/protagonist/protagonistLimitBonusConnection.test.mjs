@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import { PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS as definitions } from "../../../../packages/calculator/protagonist/protagonist-limit-bonus-catalog.js";
+import { PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS as definitions } from "../../../../packages/calculator/protagonist/protagonistLimitBonusCatalog.js";
 import { calculateWeaponChargeDamage } from "../../../../packages/calculator/weapon/weaponChargeAttack.js";
 import { calculateNormalAttackFromRequest } from "../../../../packages/calculator/damage/normal/normalAttackCalculationRequest.js";
 

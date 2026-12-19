@@ -7,7 +7,7 @@ import {
   catalogRarity,
   catalogRarityFilterOptions,
   filterAndSortCatalog,
-} from "../../../apps/web/calculator/catalog-picker-filter.js";
+} from "../../../apps/web/calculator/catalogPickerFilter.js";
 
 const catalog = [
   { weaponId: "300", elementCode: "2", rarityCode: "4", weaponKindCode: "10" },

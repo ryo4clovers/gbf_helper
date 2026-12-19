@@ -1,4 +1,4 @@
-import type { BattleState } from "@gbf/battle/battle-state.js";
+import type { BattleState } from "@gbf/battle/battleState.js";
 import { consumeItem } from "./session.js";
 
 export function Commands({ state, blocked }: { state: BattleState; blocked: boolean }) {

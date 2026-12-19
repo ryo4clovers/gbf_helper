@@ -5,11 +5,11 @@ import {
   createEquipmentUncapStages,
   maximumLevelForUncap,
   maximumSkillLevelForUncap,
-} from "../equipment-uncap.js";
+} from "../equipmentUncap.js";
 import {
   PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS,
-} from "../../protagonist/protagonist-displayed-stats.js";
+} from "../../protagonist/protagonistDisplayedStats.js";
 import type { DeckContext } from "./catalog.js";
 import type { DeckStatsResult } from "./stats.js";
 

@@ -4,7 +4,7 @@ import matter from "gray-matter";
 import { z } from "zod";
 import { KNOWLEDGE_BASE_PATH } from "@gbf/knowledge/constants.js";
 import { createJobAbilityConfigs } from "./jobAbilityCatalog.js";
-import type { JobAbilityConfig } from "../protagonist/protagonist-abilities.js";
+import type { JobAbilityConfig } from "../protagonist/protagonistAbilities.js";
 
 const jobFrontmatterSchema = z
   .object({

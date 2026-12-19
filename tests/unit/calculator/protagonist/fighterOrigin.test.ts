@@ -5,9 +5,9 @@ import { generateBattleActions, type BattleActionState } from "../../../../packa
 import { calculateBattleTurn } from "../../../../packages/battle/battleTurn.ts";
 import { calculateNormalAttackFromRequest } from "../../../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
 import { consumeFighterOriginGauge } from "../../../../packages/calculator/protagonist/fighterOriginState.ts";
-import { createInitialBattleState, applyGeneratedTurn } from "../../../../packages/battle/battle-state.js";
-import { buildBattleTurnRequest } from "../../../../apps/web/battle/battle-turn-client.js";
-import { resolveFighterOriginIncoming } from "../../../../packages/calculator/protagonist/fighter-origin-reactions.js";
+import { createInitialBattleState, applyGeneratedTurn } from "../../../../packages/battle/battleState.js";
+import { buildBattleTurnRequest } from "../../../../apps/web/battle/battleTurnClient.js";
+import { resolveFighterOriginIncoming } from "../../../../packages/calculator/protagonist/fighterOriginReactions.js";
 
 const fixture = JSON.parse(readFileSync(new URL("../../../fixtures/observations/fighter-origin-observations.json", import.meta.url), "utf8"));
 function deck(): any {

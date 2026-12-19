@@ -1,7 +1,7 @@
 import { parseCalculatorDeckConfig } from "../calculatorDeckConfig.js";
 import { applyCalculatorDeckEquipmentRules } from "../calculatorDeckEquipmentRules.js";
 import { createSelectableJobCatalog } from "../../catalog/jobCatalogView.js";
-import { calculateJobCompletionBonuses } from "../../protagonist/job-completion-bonus-config.js";
+import { calculateJobCompletionBonuses } from "../../protagonist/jobCompletionBonusConfig.js";
 import { loadJobFallbackWeaponCatalog } from "../../catalog/jobFallbackWeaponCatalog.js";
 import { loadIncrementalSummonCatalog } from "../../summon/summonCatalog.js";
 import { loadIncrementalWeaponCatalog } from "../../weapon/weaponCatalog.js";

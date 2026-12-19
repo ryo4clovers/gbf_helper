@@ -95,7 +95,7 @@ worktree: C:\...\gbf_helper-worktrees\weapon-picker
 
 | 共通部分 | 分担の方針 |
 | --- | --- |
-| `packages/calculator/`、`packages/calculator/damage/normal/normal-attack-rounding.ts` | 計算コア担当を1人に決める。WebとMCPの両経路、丸め・警告・入力不変性を確認 |
+| `packages/calculator/`、`packages/calculator/damage/normal/normalAttackRounding.ts` | 計算コア担当を1人に決める。WebとMCPの両経路、丸め・警告・入力不変性を確認 |
 | `packages/knowledge/`、`apps/mcp/tools/`、`apps/server/`、型・入出力スキーマ | API契約の変更を先に共有。利用側と対応テストを同じタスクで調整 |
 | `data/catalog/`、`knowledge/`、カテゴリREADME、`docs/history/data-collection-notes.md` | カテゴリごとに所有者を決める。出典・確度・ID・索引・記録をまとめて更新 |
 | `package.json`、`package-lock.json` | 依存担当1人。追加理由を先に報告。並行更新をしない |

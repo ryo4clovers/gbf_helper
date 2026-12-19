@@ -1,5 +1,5 @@
 import type { Payload } from "@gbf/ui/payload";
-import { BATTLE_SETUP_STORAGE_KEY } from "@gbf/battle/battle-state.js";
+import { BATTLE_SETUP_STORAGE_KEY } from "@gbf/battle/battleState.js";
 
 export const actors = [
   ["protagonist", "主人公"],

@@ -1,4 +1,4 @@
-import { resolveRingOfDeathSettings, RING_OF_DEATH_WARNING } from "@gbf/calculator/environment/ring-of-death.js";
+import { resolveRingOfDeathSettings, RING_OF_DEATH_WARNING } from "@gbf/calculator/environment/ringOfDeath.js";
 import { z } from "zod";
 import { calculateWeaponChargeDamage } from "@gbf/calculator/weapon/weaponChargeAttack.js";
 import { battleActionStateSchema, generateBattleActions } from "./battleActionGenerator.js";
@@ -10,8 +10,8 @@ import { resolveProtagonistNormalAttackSupport } from "@gbf/calculator/protagoni
 import { calculateAutomaticAbilityDamage } from "@gbf/calculator/damage/ability/automaticAbilityDamage.js";
 import { FIGHTER_ORIGIN_ID, FIGHTER_ORIGIN_UNRESOLVED, fighterOriginStateSchema, fighterLoadoutSchema } from "@gbf/calculator/protagonist/fighterOriginState.js";
 import { configureFighterAbilities, castFighterAbility, FIGHTER_ABILITY_WARNING } from "@gbf/calculator/protagonist/fighterOriginAbilities.js";
-import { resolveFighterOriginIncoming } from "@gbf/calculator/protagonist/fighter-origin-reactions.js";
-import { fighterLoadoutFromDeck } from "@gbf/calculator/protagonist/protagonist-abilities.js";
+import { resolveFighterOriginIncoming } from "@gbf/calculator/protagonist/fighterOriginReactions.js";
+import { fighterLoadoutFromDeck } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 import { parseCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckConfig.js";
 import { applyBeastFangEffects, beastFangEnemyAttackMultiplier, BEAST_FANG_WARNING } from "@gbf/calculator/damage/ability/beastFangDamage.js";
 

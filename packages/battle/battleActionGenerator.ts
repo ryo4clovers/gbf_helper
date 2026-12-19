@@ -9,7 +9,7 @@ import { calculateAutomaticAbilityDamage, AUTOMATIC_ABILITY_PROFILES, type Autom
 import { applyIlsaBattleEffects, initialIlsaState, ilsaBattleStateSchema, resetIlsaOnCharge } from "@gbf/calculator/character/ilsaBattleState.js";
 import { consumeFighterOriginGauge, fighterOriginStateSchema, FIGHTER_ORIGIN_ID } from "@gbf/calculator/protagonist/fighterOriginState.js";
 import { configureFighterAbilities, castFighterAbility, fighterNormalTriggers, type FighterAbilityEvent } from "@gbf/calculator/protagonist/fighterOriginAbilities.js";
-import { fighterLoadoutFromDeck } from "@gbf/calculator/protagonist/protagonist-abilities.js";
+import { fighterLoadoutFromDeck } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 import { parseCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckConfig.js";
 import { applyBeastFangEffects, BEAST_FANG_WARNING } from "@gbf/calculator/damage/ability/beastFangDamage.js";
 

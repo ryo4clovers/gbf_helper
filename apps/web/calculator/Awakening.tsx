@@ -1,6 +1,6 @@
 import type { Payload } from "@gbf/ui/payload";
 import * as React from "react";
-import { weaponAwakeningStatBonus } from "@gbf/calculator/weapon/weapon-awakening-stats.js";
+import { weaponAwakeningStatBonus } from "@gbf/calculator/weapon/weaponAwakeningStats.js";
 function matchesForm(type: Payload, code: string) {
   return type.formCode === code || (type.gameFormCodes ?? []).includes(code);
 }

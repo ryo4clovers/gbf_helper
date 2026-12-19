@@ -1,7 +1,7 @@
 import { resolveCatalogSummonAura } from "../../summon/summonCatalog.js";
 import { resolveCharacterModelId } from "../../character/characterIdentity.js";
 import type { DeckSnapshot } from "../../types/index.js";
-import { maximumSkillLevelForUncap } from "../equipment-uncap.js";
+import { maximumSkillLevelForUncap } from "../equipmentUncap.js";
 import type { DeckContext } from "./catalog.js";
 import type { DeckStatsResult } from "./stats.js";
 import { resolveJobBonuses } from "./bonuses.js";

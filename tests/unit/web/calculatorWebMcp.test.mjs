@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { registerCalculatorWebMcpTools, profileTools, artifactViewTools, battleTools, registerPageTools } from "../../../apps/web/shared/calculator-webmcp.js";
+import { registerCalculatorWebMcpTools, profileTools, artifactViewTools, battleTools, registerPageTools } from "../../../apps/web/shared/calculatorWebMcp.js";
 
 test("registers two read-only calculator site tools without inputs", async () => {
   const tools = [];

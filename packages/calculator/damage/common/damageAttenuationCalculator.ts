@@ -1,4 +1,4 @@
-import { scaleDamageCapThreshold } from "../normal/normal-attack-rounding.js";
+import { scaleDamageCapThreshold } from "../normal/normalAttackRounding.js";
 
 export interface DamageAttenuationLine {
 	/** Pre-attenuation damage at which this line starts. */

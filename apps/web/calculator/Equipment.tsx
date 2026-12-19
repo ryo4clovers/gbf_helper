@@ -14,11 +14,11 @@ import {
   summonForSlot,
   summonSlotLabel,
 } from "./formation";
-import { uncapLabel } from "@gbf/calculator/deck/equipment-uncap.js";
-import { createEquipmentLevelOptions } from "@gbf/calculator/deck/equipment-level-options.js";
+import { uncapLabel } from "@gbf/calculator/deck/equipmentUncap.js";
+import { createEquipmentLevelOptions } from "@gbf/calculator/deck/equipmentLevelOptions.js";
 import { Awakening, weaponAwakeningSummary } from "./Awakening";
 import { Art, EditorDialog, NumberField, settingsEvents } from "./Controls";
-import { formatDamage } from "./damage-view";
+import { formatDamage } from "./damageView";
 
 const stats = (item: Payload) => "HP " + formatDamage(item.hpOverride) + " / ATK " + formatDamage(item.attackOverride);
 function equipment(state: Payload, slot: number, position: string) {

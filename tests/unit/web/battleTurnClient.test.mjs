@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createInitialBattleState, applyGeneratedTurn } from "../../../packages/battle/battle-state.js";
-import { buildBattleTurnRequest, automaticAbilityPackets } from "../../../apps/web/battle/battle-turn-client.js";
+import { createInitialBattleState, applyGeneratedTurn } from "../../../packages/battle/battleState.js";
+import { buildBattleTurnRequest, automaticAbilityPackets } from "../../../apps/web/battle/battleTurnClient.js";
 
 test("Fang reference packets distinguish conditional effects while retaining unresolved damage", () => {
   const event = { kind: "fighter-ability", ability: "beast-fang", name: "ビーストファング", actorPosition: 0,

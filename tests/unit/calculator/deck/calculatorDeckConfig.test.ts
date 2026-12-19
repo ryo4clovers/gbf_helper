@@ -10,7 +10,7 @@ import {
   PROTAGONIST_MULTIATTACK_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS,
-} from "../../../../packages/calculator/protagonist/protagonist-displayed-stats.js";
+} from "../../../../packages/calculator/protagonist/protagonistDisplayedStats.js";
 
 const protagonistLimitBonusDefinitions = [
   ...PROTAGONIST_CRITICAL_LIMIT_BONUS_DEFINITIONS,
