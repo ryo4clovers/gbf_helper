@@ -1,0 +1,59 @@
+import type { Payload } from "@gbf/ui/payload";
+import { elementMeta, percent } from "./Party.js";
+import { numberFormat } from "./simulation.js";
+
+function Effects({ items }: { items: Payload[] }) {
+  return items.length ? (
+    items.map((e, i) => (
+      <span key={i} className="effect-chip">
+        {e.name ?? String(e)}
+      </span>
+    ))
+  ) : (
+    <span className="effect-chip empty">なし</span>
+  );
+}
+export function Enemy({ enemy }: { enemy: Payload }) {
+  const hp = percent(enemy.hp, enemy.maxHp),
+    element = elementMeta[enemy.elementCode] ?? { name: "不明", color: "#777" };
+  return (
+    <article className="enemy-card">
+      <div id="enemy-emblem" className="enemy-emblem" aria-hidden="true">
+        ◆
+      </div>
+      <div className="enemy-main">
+        <div className="unit-heading">
+          <div>
+            <span id="enemy-element" className="element-chip" style={{ background: element.color }}>
+              {element.name}
+            </span>
+            <h2 id="enemy-name">{enemy.name}</h2>
+          </div>
+          <strong id="enemy-percent">{hp.toFixed(1)}%</strong>
+        </div>
+        <div className="hp-bar enemy-hp-bar" role="progressbar" aria-valuenow={Math.round(hp)} aria-label="敵HP">
+          <span id="enemy-hp-fill" style={{ width: hp + "%" }}></span>
+        </div>
+        <div className="hp-numbers">
+          <strong id="enemy-hp">{numberFormat.format(enemy.hp)}</strong>
+          <span>/</span>
+          <span id="enemy-max-hp">{numberFormat.format(enemy.maxHp)}</span>
+        </div>
+        <div className="effect-lines">
+          <div>
+            <span className="effect-label">BUFF</span>
+            <div id="enemy-buffs" className="effect-list">
+              <Effects items={enemy.buffs} />
+            </div>
+          </div>
+          <div>
+            <span className="effect-label debuff">DEBUFF</span>
+            <div id="enemy-debuffs" className="effect-list">
+              <Effects items={enemy.debuffs} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}

@@ -4,14 +4,11 @@ import { createRoot } from "react-dom/client";
 import { useState, useRef } from "react";
 import { Button } from "@gbf/ui/components/ui/button";
 import { Input } from "@gbf/ui/components/ui/input";
-import { BATTLE_SETUP_STORAGE_KEY } from "@gbf/battle/battle-state.js";
 import { readTool, registerPageTools } from "../shared/calculator-webmcp.js";
+import * as React from "react";
+import { Turn } from "./Turn";
+import { actors, initialInput, readRates, fields, pretty } from "./input";
 
-const actors = [
-  ["protagonist", "主人公"],
-  ["cidala", "シンダラ"],
-  ["sariel", "サリエル"],
-];
 let result: Payload | undefined;
 registerPageTools([
   readTool(
@@ -34,108 +31,6 @@ registerPageTools([
   ),
 ]);
 
-const fields = ["da", "ta", "opening-da", "opening-ta"];
-const pretty = (value:unknown) => JSON.stringify(value, null, 2);
-function initialInput() {
-  let deck = "",
-    error = "";
-  let damageConditions: Payload = {
-    enemy: { elementCode: "5", defense: 10, maxHp: 1000000000 },
-    modifiers: {},
-    protagonistCurrentHpPercent: 100,
-    characters: [1, 2, 3].map((characterSlot) => ({ characterSlot, currentHpPercent: 100 })),
-  };
-  try {
-    const setup = JSON.parse(sessionStorage.getItem(BATTLE_SETUP_STORAGE_KEY) ?? "null");
-    if (setup?.request?.deckConfig) deck = JSON.stringify(setup.request.deckConfig, null, 2);
-    if (setup?.request?.enemy)
-      damageConditions = {
-        ...damageConditions,
-        enemy: setup.request.enemy,
-        supportSummon: setup.request.supportSummon,
-        modifiers: setup.request.modifiers ?? {},
-      };
-  } catch {
-    error = "保存済みの編成を読み込めませんでした。編成JSONを指定してください。";
-  }
-
-  return { deck, error, conditions: pretty(damageConditions) };
-}
-function readRates(controls: Record<string,HTMLInputElement>) {
-  const anyInput = actors.some(([key]) => fields.some((field) => controls[`${key}-${field}`].value !== ""));
-  if (!anyInput && controls["mode"].value !== "sample") return undefined;
-  const rates: Record<string, Payload> = {};
-  for (const [key, name] of actors) {
-    const da = controls[`${key}-da`].value,
-      ta = controls[`${key}-ta`].value;
-    if (da === "" || ta === "") throw new Error(`${name}の実効DA率とTA率を両方入力してください。`);
-    rates[key] = { doubleAttackRatePercent: Number(da), tripleAttackRatePercent: Number(ta) };
-    const openingDa = controls[`${key}-opening-da`].value,
-      openingTa = controls[`${key}-opening-ta`].value;
-    if (openingDa !== "" || openingTa !== "") {
-      if (openingDa === "" || openingTa === "")
-        throw new Error(`${name}の開幕DA率とTA率を両方入力してください。`);
-      rates[key].openingFourTurns = {
-        doubleAttackRatePercent: Number(openingDa),
-        tripleAttackRatePercent: Number(openingTa),
-      };
-    }
-  }
-  return rates;
-}
-
-function ActionRow({ event }: {event:Payload}) {
-  let count = "—",
-    state = "";
-  if (event.kind === "normal") {
-    count = `${["", "SA", "DA", "TA"][event.attackCount]}：本体${event.bodyHitCount} + 追撃${event.pursuitHitCount} hit`;
-    const effects = event.calculationPatch.battleEffects;
-    state = `神伝Lv${event.calculationPatch.mythicalLancerLevel} / 防御DOWN ${effects.enemyDefenseDownPercent}% + 刑死${effects.enemyDefenseDownBeyondCapPercent}% / 敵被ダメ加算${effects.enemySupplementalDamage} / 他化自在${effects.enemyDamageTakenAmplificationPercent}%`;
-  } else if (event.kind === "automatic-ability") {
-    count = `${event.hitCount} hit`;
-    const range = (value: {minimum:number;maximum:number}) =>
-      `${value.minimum.toLocaleString("ja-JP")}〜${value.maximum.toLocaleString("ja-JP")}`;
-    state = event.damage
-      ? `下書き：1hit ${range(event.damage.perHit)} ／ 1発動 ${range(event.damage.total)}`
-      : "自動発動・ダメージ量未計算";
-  } else {
-    state = event.effect === "charge-ready" ? "奥義即時発動可能（奥義OFFを維持）" : `値 ${event.value}`;
-  }
-
-  return (
-    <tr>
-      <td>{event.name}</td>
-      <td>{count}</td>
-      <td>{state}</td>
-    </tr>
-  );
-}
-function Turn({ turn }: {turn:Payload}) {
-  return (
-    <details open={turn.turn <= 2}>
-      <summary>
-        ターン {turn.turn} ／ TA {turn.tripleAttackActions}回 ／ 終了時 神伝Lv
-        {turn.endState.mythicalLancerLevel}
-      </summary>
-      <div className="actions-table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>行動</th>
-              <th>回数</th>
-              <th>直前の状態 / ダメージ / 効果</th>
-            </tr>
-          </thead>
-          <tbody>
-            {turn.events.map((event: Payload, i: number) => (
-              <ActionRow key={i} event={event} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  );
-}
 function limitations(plan: Payload) {
   const damageIssues = plan.turns.flatMap((turn: Payload) =>
     turn.events.flatMap((event: Payload) => event.damage?.issues ?? []),
@@ -161,7 +56,7 @@ function Actions() {
     [plan, setPlan] = useState<Payload | null>(null),
     [message, setMessage] = useState({ text: initial.error, error: !!initial.error });
   const rates = useRef<HTMLDetailsElement>(null);
-  const status = (text:string, error = false) => setMessage({ text, error });
+  const status = (text: string, error = false) => setMessage({ text, error });
   async function importFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -175,12 +70,12 @@ function Actions() {
       if (value.automaticAbilityConditions) setConditions(pretty(value.automaticAbilityConditions));
       status("編成を読み込みました。条件を確認して生成してください。");
     } catch (error) {
-      status((error instanceof Error ? error.message : String(error)), true);
+      status(error instanceof Error ? error.message : String(error), true);
     }
   }
   async function generate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const controls = event.currentTarget.elements as unknown as Record<string,HTMLInputElement>;
+    const controls = event.currentTarget.elements as unknown as Record<string, HTMLInputElement>;
     setBusy(true);
     setPlan(null);
     result = undefined;
@@ -213,7 +108,7 @@ function Actions() {
       setPlan(body);
       status(`${body.turns.length}ターンを生成しました（下書き）。`);
     } catch (error) {
-      status((error instanceof Error ? error.message : String(error)), true);
+      status(error instanceof Error ? error.message : String(error), true);
     } finally {
       setBusy(false);
     }
@@ -230,9 +125,7 @@ function Actions() {
             編成JSONファイル{" "}
             <input id="deck-file" onChange={importFile} type="file" accept=".json,application/json" />
           </label>
-          <label htmlFor="deck-json">
-            編成JSON（編成・計算画面から戦闘画面へ渡した設定があれば読み込みます）
-          </label>
+          <label htmlFor="deck-json">編成JSON（編成・計算画面から戦闘画面へ渡した設定があれば読み込みます）</label>
           <textarea
             id="deck-json"
             value={deck}
@@ -333,14 +226,7 @@ function Actions() {
           <Button disabled={busy} id="generate" type="submit">
             行動を生成
           </Button>
-          <Button
-            variant="outline"
-            id="download"
-
-            type="button"
-            disabled={!plan}
-            onClick={download}
-          >
+          <Button variant="outline" id="download" type="button" disabled={!plan} onClick={download}>
             結果JSONを保存
           </Button>
         </form>

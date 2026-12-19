@@ -1,24 +1,18 @@
 import type { Payload } from "@gbf/ui/payload";
 import { createRoot } from "react-dom/client";
-import { useState, useRef, useMemo } from "react";
+import { useState } from "react";
 import { Button } from "@gbf/ui/components/ui/button";
 import { Input } from "@gbf/ui/components/ui/input";
-import {
-  connectionLabels,
-  facetLabels,
-  categoryFacetKeys,
-  filterCatalogItems,
-  facetOptions,
-} from "./catalog-progress-filter.js";
+import { connectionLabels, filterCatalogItems } from "./catalog-progress-filter.js";
 import { readTool, registerPageTools } from "../shared/calculator-webmcp.js";
-const number = new Intl.NumberFormat("ja-JP");
+import { number } from "./labels";
+import { Filters } from "./Filters";
+import { Entry, Summons } from "./Entries";
+
 const PAGE_SIZE = 50;
-const elementLabels: Record<string,string> = { 0: "属性可変", 1: "火", 2: "水", 3: "土", 4: "風", 5: "光", 6: "闇" };
-const matrixLabels: Record<string,string> = { stats: "ステータス", main: "メイン加護", sub: "サブ加護", call: "召喚ダメージ" };
-const matrixStatuses: Record<string,string> = { "○": "対応済み", "△": "一部対応", "×": "未対応", "？": "未確認", "―": "対象外" };
 
 let activeCategoryId = "weapons";
-function Summary({ c }: {c:Payload}) {
+function Summary({ c }: { c: Payload }) {
   return (
     <article className={"summary-card " + c.id}>
       <h2 className="summary-label">{c.label}</h2>
@@ -38,214 +32,10 @@ function Summary({ c }: {c:Payload}) {
     </article>
   );
 }
-function Filters({ category, filters, change }: {category:Payload;filters:Record<string,string|boolean>;change:(key:string,value:string | boolean)=>void}) {
-  type FilterOption = [string, string, {value:string; label:string}[] | null];
-  const options = useMemo<FilterOption[]>(() => {
-    const distinct = (key:string) => [...new Set<string>(category.items.map((item: Payload) => item[key]))].sort();
-    return [
-      ["rarity", "レアリティ", distinct("rarity").map((value) => ({ value, label: value }))],
-      [
-        "element",
-        "属性",
-        distinct("elementCode").map((value) => ({ value, label: elementLabels[value] ?? "属性不明" })),
-      ],
-      ...categoryFacetKeys(category.id).map((key):FilterOption => [
-        key,
-        facetLabels[key as keyof typeof facetLabels],
-        key === "skills" ? null : facetOptions(category.items, key),
-      ]),
-      [
-        "connection",
-        "登録効果の接続",
-        Object.entries(connectionLabels).map(([value, label]) => ({ value, label })),
-      ],
-      [
-        "verification",
-        "登録情報の検証",
-        ["検証済み", "下書き", "未着手"].map((value) => ({ value, label: value })),
-      ],
-    ];
-  }, [category]);
-  return (
-    <>
-      {options.map(([key, label, values]) => {
-        const props = {
-          id: "filter-" + key,
-          value: String(filters[key] ?? ""),
-          onChange: (e: React.ChangeEvent<HTMLSelectElement | HTMLInputElement>) => change(key, e.target.value),
-        };
-        return (
-          <label key={key} className="filter-field">
-            {label}
-            {values ? (
-              <select {...props}>
-                <option value="">すべて</option>
-                {values.map((o: Payload) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <>
-                （部分一致）
-                <Input type="search" placeholder="例: 神威 / 守護" {...props} />
-              </>
-            )}
-          </label>
-        );
-      })}
-      {[
-        ["missing", "欠損あり"],
-        ["unknown", "未確認事項あり"],
-      ].map(([key, label]) => (
-        <label key={key} className="filter-check">
-          <input
-            id={"filter-" + key}
-            type="checkbox"
-            checked={!!filters[key]}
-            onChange={(e) => change(key, e.target.checked)}
-          />
-          {label}
-        </label>
-      ))}
-    </>
-  );
-}
-function Details({ item, id, ref }: {item:Payload;id:string;ref?:React.Ref<HTMLDetailsElement>}) {
-  const c = item.coverage;
-  return (
-    <details className="coverage-details" ref={ref}>
-      <summary>詳細・不足理由・効果 ({c.effects.length})</summary>
-      {c.missing.length ? (
-        <p className="missing-reasons">欠損: {c.missing.join(" / ")}</p>
-      ) : (
-        <p>確認対象の欠損なし（全情報の完全性を保証するものではありません）</p>
-      )}
-      {categoryFacetKeys(id).map((key) => (
-        <p key={key}>
-          {facetLabels[key as keyof typeof facetLabels]}: {item.facets[key].join(" / ") || "未登録（なしとの区別は未確認）"}
-        </p>
-      ))}
-      <p>未確認: {c.unknown.join(" / ")}</p>
-      {Object.entries<Payload>(c.matrix ?? {}).map(([key, cell]) => (
-        <p key={key}>
-          {matrixLabels[key]} {cell.status} {matrixStatuses[cell.status]}: {cell.reason}
-        </p>
-      ))}
-      {c.source && (
-        <p className="evidence">
-          登録情報の出典: {c.source} / {c.confirmedAt || "確認日未登録"}
-        </p>
-      )}
-      <ul>
-        {c.effects.map((e: Payload, i: number) => (
-          <li className="effect-detail" key={i}>
-            <strong>{e.name}</strong>
-            <p>
-              {e.structured ? "数値効果あり" : "説明・未構造化"} / {connectionLabels[e.connection as keyof typeof connectionLabels]} /{" "}
-              {e.verificationStatus} / 実測: {e.observation}
-            </p>
-            <p>{e.scope}</p>
-            {!!e.evidence.length && <p className="evidence">接続根拠: {e.evidence.join(" → ")}</p>}
-            {e.source && (
-              <p className="evidence">
-                出典: {e.source} / {e.confirmedAt ? "確認日: " + e.confirmedAt : "確認日未登録"}
-              </p>
-            )}
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
-}
-function Entry({ item, id }: {item:Payload;id:string}) {
-  return (
-    <article className="catalog-entry">
-      <div className="catalog-row">
-        <div className="catalog-identity">
-          <strong className="catalog-name">{item.name}</strong>
-          <code className="catalog-id">{item.id}</code>
-        </div>
-        <span className="catalog-detail">{item.detail}</span>
-        <div className="catalog-badges">
-          <span className={"catalog-badge element-" + item.elementCode}>
-            {elementLabels[item.elementCode] ?? "属性不明"}
-          </span>
-          <span className="catalog-badge rarity">{item.rarity}</span>
-          <span className="catalog-badge">{item.verificationStatus}</span>
-          <span className="catalog-badge">{connectionLabels[item.coverage.connection as keyof typeof connectionLabels]}</span>
-        </div>
-      </div>
-      <Details {...{ item, id }} />
-    </article>
-  );
-}
-function Summon({ item }: {item:Payload}) {
-  const ref = useRef<HTMLDetailsElement>(null);
-  function reveal() {
-    ref.current!.open = true;
-    ref.current!.scrollIntoView({ block: "nearest" });
-  }
-  return (
-    <tr>
-      <th scope="row" className="matrix-identity">
-        <strong>{item.name}</strong>
-        <p>
-          {elementLabels[item.elementCode]} / {item.rarity}
-        </p>
-        <code className="catalog-id">{item.id}</code>
-      </th>
-      {Object.entries(matrixLabels).map(([key, label]) => {
-        const cell = item.coverage.matrix[key],
-          text = matrixStatuses[cell.status];
-        return (
-          <td key={key}>
-            <button
-              type="button"
-              className="matrix-cell"
-              title={cell.reason}
-              aria-label={[item.name, label, text, cell.reason].join(" ")}
-              onClick={reveal}
-            >
-              {cell.status} {text}
-            </button>
-          </td>
-        );
-      })}
-      <td className="matrix-details">
-        <p>{item.verificationStatus} / 実測範囲未確認</p>
-        <Details ref={ref} item={item} id="summons" />
-      </td>
-    </tr>
-  );
-}
-function Summons({ items }: {items:Payload[]}) {
-  return (
-    <div className="matrix-scroll">
-      <table className="coverage-matrix">
-        <caption>召喚石の対応表（現在の登録範囲。実測検証は別表示）</caption>
-        <thead>
-          <tr>
-            {["召喚石", ...Object.values(matrixLabels), "検証・詳細"].map((label) => (
-              <th scope="col" key={label}>
-                {label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => (
-            <Summon key={item.id} item={item} />
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-function Catalog({ progress }: {progress:Payload}) {
+
+function Catalog({ progress }: { progress: Payload }) {
   const [id, setId] = useState(activeCategoryId),
-    [saved, setSaved] = useState<Record<string,Record<string,string | boolean>>>({}),
+    [saved, setSaved] = useState<Record<string, Record<string, string | boolean>>>({}),
     [page, setPage] = useState(1);
   const category = progress.categories.find((c: Payload) => c.id === id),
     filters = saved[id] ?? {};
@@ -263,9 +53,7 @@ function Catalog({ progress }: {progress:Payload}) {
           <span className="step">DATA</span>
           <div>
             <h2>計算機で選択できるデータ</h2>
-            <p>
-              登録内容の不足・計算への接続・検証状態を分けて確認できます。件数の母数は現在の登録データです。
-            </p>
+            <p>登録内容の不足・計算への接続・検証状態を分けて確認できます。件数の母数は現在の登録データです。</p>
           </div>
         </div>
         <p id="target-note" className="scope-note">
@@ -412,7 +200,7 @@ try {
 } catch (error) {
   root.render(
     <p id="progress-state" className="error-text" role="alert">
-      {(error instanceof Error ? error.message : String(error))}
+      {error instanceof Error ? error.message : String(error)}
     </p>,
   );
 }

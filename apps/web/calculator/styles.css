@@ -52,7 +52,10 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .job-thumbnail { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .image-loaded .job-art-fallback { visibility: hidden; }
 .job-details { min-width: 0; }
-.job-name, .job-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-name, .job-meta,
+.character-slot-name, .character-slot-meta,
+.weapon-slot-name, .weapon-slot-meta,
+.catalog-weapon-name, .catalog-weapon-meta, .catalog-skill-list { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .job-name { font-size: 1rem; font-weight: 850; }
 .job-meta { margin-top: 4px; color: var(--ink-soft); font-size: .82rem; }
 .protagonist-element-chip {
@@ -77,7 +80,9 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 #protagonist-strengthening .job-growth-summary { grid-column: 1 / -1; }
 .job-growth-section { padding: 14px; border: 1px solid var(--outline-soft); border-radius: var(--radius-xl); background: var(--card-fill); }
 .job-growth-section h3 { margin: 0 0 11px; display: flex; align-items: center; gap: 9px; font-size: .95rem; }
-.job-growth-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.job-growth-fields,
+.character-grid,
+.weapon-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .job-growth-section .job-growth-summary { margin-top: 10px; }
 .limit-bonus-heading { margin: 8px 2px 1px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
 .limit-bonus-heading-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--radius-md); color: var(--on-primary); background: var(--primary); font-size: .9rem; }
@@ -114,24 +119,29 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .weapon-editor-heading .field-label { margin: 0; }
 .character-editor-heading { margin-top: 2px; }
 .character-layout { display: grid; gap: 14px; }
-.character-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .back-character-grid { max-width: 66%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .character-slot { min-width: 0; border: 1px solid var(--outline-soft); border-radius: var(--radius-xl); overflow: hidden; background: var(--surface); transition: border-color .15s; }
 .character-slot:hover { border-color: var(--tertiary); box-shadow: none; }
 .character-choice { width: 100%; min-width: 0; padding: 0; border: 0; display: flex; flex-direction: column; color: inherit; background: transparent; text-align: left; }
 .character-art { position: relative; width: 100%; min-height: 92px; aspect-ratio: 7 / 4; display: grid; place-items: center; overflow: hidden; color: white; background: linear-gradient(145deg, #87828f, #514d58); }
-.character-art.fire { background: linear-gradient(145deg, #e44e3a, #8d1824); }
-.character-art.water { background: linear-gradient(145deg, #238ad4, #2443a8); }
-.character-art.earth { background: linear-gradient(145deg, #b88437, #6a431f); }
-.character-art.wind { background: linear-gradient(145deg, #37a86a, #14644a); }
-.character-art.light { background: linear-gradient(145deg, #e6ba3e, #a16e0c); }
-.character-art.dark { background: linear-gradient(145deg, #7b4bc7, #372170); }
+.character-art.fire,
+.weapon-art.fire, .catalog-art.fire { background: linear-gradient(145deg, #e44e3a, #8d1824); }
+.character-art.water,
+.weapon-art.water, .catalog-art.water { background: linear-gradient(145deg, #238ad4, #2443a8); }
+.character-art.earth,
+.weapon-art.earth, .catalog-art.earth { background: linear-gradient(145deg, #b88437, #6a431f); }
+.character-art.wind,
+.weapon-art.wind, .catalog-art.wind { background: linear-gradient(145deg, #37a86a, #14644a); }
+.character-art.light,
+.weapon-art.light, .catalog-art.light { background: linear-gradient(145deg, #e6ba3e, #a16e0c); }
+.character-art.dark,
+.weapon-art.dark, .catalog-art.dark { background: linear-gradient(145deg, #7b4bc7, #372170); }
 .character-art.unknown { background: var(--surface-high); }
 .character-slot.empty .equipment-art-fallback { color: var(--tertiary); text-shadow: none; }
 .character-slot-info { width: 100%; min-width: 0; padding: 10px 11px; }
-.character-slot-name, .character-slot-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .character-slot-name { font-size: .84rem; font-weight: 800; }
-.character-slot-meta { margin-top: 2px; color: var(--ink-soft); font-size: .75rem; }
+.character-slot-meta,
+.weapon-slot-meta { margin-top: 2px; color: var(--ink-soft); font-size: .75rem; }
 .character-parameter-summary { margin: 0; padding: 8px 11px; border-top: 1px solid var(--outline-soft); color: var(--ink-soft); font-size: .75rem; white-space: pre-line; }
 .character-slot-controls { padding: 8px; border-top: 1px solid var(--outline-soft); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; background: var(--card-fill); }
 .character-slot-controls label { min-width: 0; color: var(--ink-soft); font-size: .68rem; font-weight: 800; }
@@ -155,7 +165,6 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .catalog-character-card .catalog-skill-list { color: var(--tertiary); }
 .weapon-layout { display: grid; grid-template-columns: minmax(150px, .8fr) minmax(300px, 2fr); gap: 12px; }
 .main-weapon-slot { display: flex; }
-.weapon-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .weapon-slot { min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--outline-soft); border-radius: var(--radius-xl); overflow: hidden; background: var(--surface); transition: border-color .15s; }
 .weapon-slot:hover { border-color: var(--primary); box-shadow: none; }
 .weapon-slot.main-slot { width: 100%; }
@@ -163,12 +172,6 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .weapon-art { position: relative; width: 100%; min-height: 84px; display: grid; place-items: center; overflow: hidden; color: white; background: linear-gradient(145deg, #87828f, #514d58); }
 .main-slot .weapon-art { min-height: 224px; }
 .weapon-art::after, .catalog-art::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 75% 20%, rgba(255,255,255,.4), transparent 32%), linear-gradient(125deg, transparent 45%, rgba(255,255,255,.12) 46%, transparent 60%); }
-.weapon-art.fire, .catalog-art.fire { background: linear-gradient(145deg, #e44e3a, #8d1824); }
-.weapon-art.water, .catalog-art.water { background: linear-gradient(145deg, #238ad4, #2443a8); }
-.weapon-art.earth, .catalog-art.earth { background: linear-gradient(145deg, #b88437, #6a431f); }
-.weapon-art.wind, .catalog-art.wind { background: linear-gradient(145deg, #37a86a, #14644a); }
-.weapon-art.light, .catalog-art.light { background: linear-gradient(145deg, #e6ba3e, #a16e0c); }
-.weapon-art.dark, .catalog-art.dark { background: linear-gradient(145deg, #7b4bc7, #372170); }
 .weapon-art.unknown, .catalog-art.unknown { background: linear-gradient(145deg, #8c8793, #55515b); }
 .slot-badge, .rarity-badge { position: absolute; z-index: 1; top: 8px; padding: 3px 7px; border-radius: var(--radius-full); color: white; background: rgba(18,15,28,.7); font-size: .75rem; font-weight: 900; letter-spacing: .04em; }
 .slot-badge { left: 8px; }
@@ -178,9 +181,7 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .image-loaded .equipment-art-fallback { visibility: hidden; }
 .main-slot .weapon-symbol { font-size: 4rem; }
 .weapon-slot-info { width: 100%; min-width: 0; padding: 10px 11px 8px; }
-.weapon-slot-name, .weapon-slot-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .weapon-slot-name { font-size: .82rem; font-weight: 800; }
-.weapon-slot-meta { margin-top: 2px; color: var(--ink-soft); font-size: .75rem; }
 .weapon-slot-parameters { display: block; margin-top: 4px; overflow: hidden; color: var(--primary); font-size: .69rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 .weapon-slot.occupied { cursor: context-menu; }
 .weapon-slot.empty .weapon-art { color: rgba(255,255,255,.88); background: var(--surface-high); }
@@ -267,7 +268,6 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .catalog-art { position: relative; align-self: stretch; min-height: 68px; border-radius: var(--radius-md); display: grid; place-items: center; color: white; overflow: hidden; }
 .catalog-equipment-card .catalog-art { align-self: center; width: 119px; height: 68px; min-height: 0; aspect-ratio: 7 / 4; }
 .catalog-weapon-details { min-width: 0; }
-.catalog-weapon-name, .catalog-weapon-meta, .catalog-skill-list { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .catalog-weapon-name { font-size: .96rem; font-weight: 800; }
 .catalog-weapon-meta { margin-top: 3px; color: var(--ink-soft); font-size: .75rem; }
 .catalog-skill-list { margin-top: 6px; color: var(--primary); font-size: .78rem; font-weight: 700; }
