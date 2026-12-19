@@ -24,6 +24,9 @@ importers:
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.4(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12))
+      '@types/chrome':
+        specifier: ^0.3.10
+        version: 0.3.10
       '@types/node':
         specifier: ^22.10.0
         version: 22.20.1
@@ -573,6 +576,12 @@ packages:
     resolution: {integrity: sha512-BCNiY0a1ZjdOHVqw7kyb7U72BwfMF3dfUuN+tQsLWky/J5JOI/r7abibglXfygrZhVO/3u3V+E25kkKTeMkXaQ==}
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
+
+  '@types/chrome@0.3.10':
+    resolution: {integrity: sha512-hDbSZEGS5M89m2NiUliZNYjaLE9f2cKuJnjlk3gVMwtvTNvPA3xm3K8t0Pa6V5X9xsrvqJz3A5lGqUdaccoslw==}
+
+  '@types/har-format@1.2.16':
+    resolution: {integrity: sha512-fluxdy7ryD3MV6h8pTfTYpy/xQzCFC7m89nOH9y94cNqJ1mDIDPut7MnRHI3F6qRmh/cT2fUjG1MLdCNb4hE9A==}
 
   '@types/node@22.20.1':
     resolution: {integrity: sha512-EANqOCF9QFyra+4pfxUcX9STKJpCLjMbObVzljIJomAWSnuSIEAvyzEU53GaajbXJEgdh0iEcPL+DGvpUd4k1Q==}
@@ -1678,6 +1687,12 @@ snapshots:
       '@tailwindcss/oxide': 4.3.5
       tailwindcss: 4.3.5
       vite: 8.4.4(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)
+
+  '@types/chrome@0.3.10':
+    dependencies:
+      '@types/har-format': 1.2.16
+
+  '@types/har-format@1.2.16': {}
 
   '@types/node@22.20.1':
     dependencies:

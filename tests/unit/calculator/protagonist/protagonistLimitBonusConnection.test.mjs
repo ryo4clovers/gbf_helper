@@ -1,4 +1,4 @@
-import {BonusField,updateOtherBonus} from "../../../../apps/web/calculator/Jobs.jsx";
+import {BonusField,updateOtherBonus} from "../../../../apps/web/calculator/Jobs.tsx";
 import {editDeck,publish,readDeckConfig} from "../../../../apps/web/calculator/formation.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -224,7 +224,7 @@ export function registerRecorderWebMcpTools({
   searchApiCalls,
   getApiCall,
   findWeaponSkills,
-  onRegistrationError = () => undefined,
+  onRegistrationError = (_error) => {},
 }) {
   if (typeof modelContext?.registerTool !== "function") return false;
 

@@ -10,7 +10,7 @@ export function EditorDialogs() {
   const kind = (dialog as { kind: string } | null)?.kind;
   return (
     <>
-      {["job", "weapon", "summon", "character"].map((kind) => (
+      {(["job", "weapon", "summon", "character"] as const).map((kind) => (
         <Catalog key={kind} kind={kind} />
       ))}
       {kind === "equipment" && <EquipmentDialog />}

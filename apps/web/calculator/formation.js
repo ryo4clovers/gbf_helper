@@ -11,6 +11,7 @@ import {
   calculateEquipmentSelectionDefaultStats,
 } from "../../../packages/calculator/deck/equipment-level-stats.js";
 import { rebaseProtagonistForSummonChange } from "../../../packages/calculator/protagonist/summon-stat-contribution.js";
+/** @type {Record<string, {name:string, className:string}>} */
 export const elementMeta = {
   0: { name: "属性可変", className: "unknown" },
   1: { name: "火", className: "fire" },
@@ -20,6 +21,7 @@ export const elementMeta = {
   5: { name: "光", className: "light" },
   6: { name: "闇", className: "dark" },
 };
+/** @type {Record<string, string>} */
 export const weaponKindSymbols = {
   1: "⚔",
   2: "⌁",
@@ -32,6 +34,7 @@ export const weaponKindSymbols = {
   9: "♩",
   10: "◒",
 };
+/** @type {Record<string, string>} */
 export const rarityLabels = { 1: "N", 2: "R", 3: "SR", 4: "SSR" };
 export const equipmentPlusBonus = { maximum: 99, attackPerMark: 5, hpPerMark: 1 };
 export const characterPlusBonus = { maximum: 99, attackPerMark: 3, hpPerMark: 1 };
@@ -39,6 +42,8 @@ export const characterPlusBonus = { maximum: 99, attackPerMark: 3, hpPerMark: 1 
 // React reads immutable snapshots. Each editor applies its change to a fresh copy,
 // including any stat updates received since the dialog opened.
 const listeners = new Set();
+/** @typedef {import('@/payload').Payload} Payload */
+/** @type {{deck: import('../../../packages/calculator/types/types.js').CalculatorDeckConfig, support: Payload|null, dialog: Payload|null, catalogs: (Record<string,Payload[]> & {job:import("../../../packages/calculator/catalog/jobCatalogView.js").SelectableJobCatalogEntry[]})|null, stats: Payload[], battleHp: Payload[], actions?: Payload, completed?: string[], completion?: {totals: Record<string, number>, inactiveConditionalEffects: Payload[]}, memorial?: Payload, crew?: Record<string,boolean>}} */
 let snapshot = {
   deck: DEFAULT_CALCULATOR_DECK,
   support: null,

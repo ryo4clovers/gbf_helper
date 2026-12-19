@@ -1,8 +1,8 @@
 import {normalizeWeapon,publish,currentFormation} from "../../../apps/web/calculator/formation.js";
-import {WeaponFields,EquipmentDialog} from "../../../apps/web/calculator/Equipment.jsx";
-import {CatalogCard} from "../../../apps/web/calculator/Catalog.jsx";
-import {Art} from "../../../apps/web/calculator/Controls.jsx";
-import {JobDialog} from "../../../apps/web/calculator/Jobs.jsx";
+import {WeaponFields,EquipmentDialog} from "../../../apps/web/calculator/Equipment.tsx";
+import {CatalogCard} from "../../../apps/web/calculator/Catalog.tsx";
+import {Art} from "../../../apps/web/calculator/Controls.tsx";
+import {JobDialog} from "../../../apps/web/calculator/Jobs.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Calculator } from "../../../apps/web/calculator/Calculator.tsx";
@@ -108,7 +108,7 @@ test("formation area contains support summon and reset control with the requeste
   const [html, app, storage] = await Promise.all([
     calculatorHtml,
     readFile(new URL("../../../apps/web/calculator/services/profiles.js", import.meta.url), "utf8"),
-    readFile(new URL("../../../packages/storage/calculator-state-storage.js", import.meta.url), "utf8"),
+    readFile(new URL("../../../packages/storage/calculator-state-storage.ts", import.meta.url), "utf8"),
   ]);
 
   const supportSummon = html.indexOf('id="support-summon-slot"');
@@ -262,7 +262,7 @@ test("job picker exposes class filter controls below search", async () => {
 
 test("protagonist LB editor groups inputs with icons and connection status", async () => {
   const [app, styles] = await Promise.all([
-    readFile(new URL("../../../apps/web/calculator/Jobs.jsx", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/Jobs.tsx", import.meta.url), "utf8"),
     readFile(new URL("../../../apps/web/calculator/styles.css", import.meta.url), "utf8"),
   ]);
   for (const label of ["基礎ステータス", "クリティカル", "得意武器攻撃", "連続攻撃", "属性攻撃"]) {

@@ -10,16 +10,16 @@ export default defineConfig(({ mode }) => {
   const connector = mode === "connector";
   const input: Record<string, string> = connector
     ? {
-        popup: local("./apps/connector/src/popup.jsx"),
-        "af-panel": local("./apps/connector/src/af-panel.jsx"),
-        viewer: local("./apps/connector/src/viewer.jsx"),
+        popup: local("./apps/connector/src/popup.tsx"),
+        "af-panel": local("./apps/connector/src/af-panel.tsx"),
+        viewer: local("./apps/connector/src/viewer.tsx"),
       }
     : {
-        actions: local("./apps/web/actions/index.jsx"),
-        progress: local("./apps/web/progress/index.jsx"),
+        actions: local("./apps/web/actions/index.tsx"),
+        progress: local("./apps/web/progress/index.tsx"),
         app: local("./apps/web/calculator/app.js"),
-        artifacts: local("./apps/web/artifacts/index.jsx"),
-        battle: local("./apps/web/battle/index.jsx"),
+        artifacts: local("./apps/web/artifacts/index.tsx"),
+        battle: local("./apps/web/battle/index.tsx"),
       };
   return {
     root: local("./apps/web"),
