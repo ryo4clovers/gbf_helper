@@ -17,7 +17,7 @@ import type {
   BattleSnapshot,
   DamageCalculationInput,
   DamageModifier,
-} from "../../types/types.js";
+} from "../../types/index.js";
 
 const optionalPercent = z.number().finite().min(0).max(1000).optional();
 

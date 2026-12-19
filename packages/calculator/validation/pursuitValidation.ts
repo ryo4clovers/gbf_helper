@@ -5,7 +5,7 @@ import {
   type DamageValidationOptions,
   type DamageValidationResult,
 } from "./damageValidation.js";
-import type { BattleActionResult, DeckSnapshot } from "../types/types.js";
+import type { BattleActionResult, DeckSnapshot } from "../types/index.js";
 
 export interface PursuitValidationOptions extends DamageValidationOptions {
   effectIconIncludes?: string;

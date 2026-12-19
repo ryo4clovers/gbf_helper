@@ -6,7 +6,7 @@ import {
   type NominalDamagePreparation,
   type RandomMultiplierInferenceResult,
 } from "../damage/common/randomMultiplierInference.js";
-import type { BattleActionResult, DeckSnapshot } from "../types/types.js";
+import type { BattleActionResult, DeckSnapshot } from "../types/index.js";
 
 export interface DamageValidationOptions {
   damageMode?: "normal" | "advantage";

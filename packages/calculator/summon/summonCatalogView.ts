@@ -1,5 +1,5 @@
 import { loadIncrementalSummonCatalog } from "./summonCatalog.js";
-import type { SummonAuraEffectDefinition } from "../types/types.js";
+import type { SummonAuraEffectDefinition } from "../types/index.js";
 
 export interface SelectableSummonCatalogEntry {
   summonId: string;

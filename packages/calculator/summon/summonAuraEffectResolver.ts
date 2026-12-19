@@ -3,7 +3,7 @@ import type {
   EffectiveCharacterHpAura,
   EffectiveCharacterHpFlatAura,
   ResolvedSupportSummon,
-} from "../types/types.js";
+} from "../types/index.js";
 
 type HpAuraSource = Omit<DeckSummon, "position"> & { position: DeckSummon["position"] | "support" };
 

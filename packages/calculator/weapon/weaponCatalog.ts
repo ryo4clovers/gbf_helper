@@ -5,7 +5,7 @@ import type {
   WeaponMasterCatalogEntry,
   WeaponSkillCatalogEntry,
   WeaponSkillEffectDefinition,
-} from "../types/types.js";
+} from "../types/index.js";
 
 const statusSchema = z.enum(["検証済み", "下書き"]);
 export const weaponSkillEffectSchema = z

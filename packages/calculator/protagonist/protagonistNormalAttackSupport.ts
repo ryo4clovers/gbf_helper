@@ -1,4 +1,4 @@
-import type { DeckSnapshot } from "../types/types.js";
+import type { DeckSnapshot } from "../types/index.js";
 
 /** Numeric support values are secondary-source data, not independently verified effects. */
 export function resolveProtagonistNormalAttackSupport(deck: DeckSnapshot, currentLevel?: number, fighterSpiritLevel = 0) {

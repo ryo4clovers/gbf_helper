@@ -4,7 +4,7 @@ import type {
   DeckSnapshot,
   EffectiveWeaponSkillEffect,
   ResolvedSupportSummon,
-} from "../../types/types.js";
+} from "../../types/index.js";
 
 export interface NormalAttackPowerOptions {
   /** Defaults to the protagonist element when available. */

@@ -1,4 +1,4 @@
-import type { CalculatorDeckCharacterConfig } from "../types/types.js";
+import type { CalculatorDeckCharacterConfig } from "../types/index.js";
 import { resolveCharacterModelId } from "./characterIdentity.js";
 
 // Lv80 only. Do not interpolate unverified growth curves or borrow another style.

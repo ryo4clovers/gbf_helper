@@ -43,7 +43,7 @@ export const characterPlusBonus = { maximum: 99, attackPerMark: 3, hpPerMark: 1 
 // including any stat updates received since the dialog opened.
 const listeners = new Set();
 /** @typedef {import('@gbf/ui/payload').Payload} Payload */
-/** @type {{deck: import('@gbf/calculator/types/types.js').CalculatorDeckConfig, support: Payload|null, dialog: Payload|null, catalogs: (Record<string,Payload[]> & {job:import("@gbf/calculator/catalog/jobCatalogView.js").SelectableJobCatalogEntry[]})|null, stats: Payload[], battleHp: Payload[], actions?: Payload, completed?: string[], completion?: {totals: Record<string, number>, inactiveConditionalEffects: Payload[]}, memorial?: Payload, crew?: Record<string,boolean>}} */
+/** @type {{deck: import('@gbf/calculator/types/index.js').CalculatorDeckConfig, support: Payload|null, dialog: Payload|null, catalogs: (Record<string,Payload[]> & {job:import("@gbf/calculator/catalog/jobCatalogView.js").SelectableJobCatalogEntry[]})|null, stats: Payload[], battleHp: Payload[], actions?: Payload, completed?: string[], completion?: {totals: Record<string, number>, inactiveConditionalEffects: Payload[]}, memorial?: Payload, crew?: Record<string,boolean>}} */
 let snapshot = {
   deck: DEFAULT_CALCULATOR_DECK,
   support: null,

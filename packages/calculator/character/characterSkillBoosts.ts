@@ -1,4 +1,4 @@
-import type { DeckCharacter } from "../types/types.js";
+import type { DeckCharacter } from "../types/index.js";
 
 export interface CharacterSkillBoost {
   characterSlot: number;

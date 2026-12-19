@@ -7,7 +7,7 @@ import {
   type JobFallbackWeapon,
   type JobFallbackWeaponCatalog,
 } from "../catalog/jobFallbackWeaponCatalog.js";
-import type { CalculatorDeckConfig, CalculatorDeckWeaponConfig } from "../types/types.js";
+import type { CalculatorDeckConfig, CalculatorDeckWeaponConfig } from "../types/index.js";
 import {
   loadIncrementalWeaponCatalog,
   type IncrementalWeaponCatalog,

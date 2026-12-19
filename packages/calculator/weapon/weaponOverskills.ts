@@ -1,4 +1,4 @@
-import type { DeckSnapshot } from "../types/types.js";
+import type { DeckSnapshot } from "../types/index.js";
 import type { DamageAttenuationProfile } from "../damage/common/damageAttenuationCalculator.js";
 
 /** Weapon frames only: actor buffs and account caps never generate overskills. */

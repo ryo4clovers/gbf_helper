@@ -1,4 +1,4 @@
-import type { DeckSnapshot, WeaponSkillEffectKind } from "../../types/types.js";
+import type { DeckSnapshot, WeaponSkillEffectKind } from "../../types/index.js";
 import { resolveBattleDamageEffects, type BattleDamageEffects } from "../common/battleDamageEffects.js";
 
 /** Keep normal-only effects out of ability/charge calculations. Numeric caps are provisional. */

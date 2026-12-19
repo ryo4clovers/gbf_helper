@@ -1,6 +1,6 @@
 import { ringOfDeathDamageModifiers, RING_OF_DEATH_WARNING } from "../environment/ring-of-death.js";
 import { z } from "zod";
-import type { AccountBonusSnapshot, DamageModifier, DamageModifierStage } from "../types/types.js";
+import type { AccountBonusSnapshot, DamageModifier, DamageModifierStage } from "../types/index.js";
 
 type JsonRecord = Record<string, unknown>;
 

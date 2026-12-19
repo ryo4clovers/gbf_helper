@@ -14,7 +14,7 @@ import type {
   DamageModifier,
   EffectiveWeaponSkillEffect,
   EnemyTarget,
-} from "../../types/types.js";
+} from "../../types/index.js";
 
 const ARTICLE_SOURCE =
   "https://gbf-dmg-calc.hatenablog.com/entry/2026/07/30/184000" as const;

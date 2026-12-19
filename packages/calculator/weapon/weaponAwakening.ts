@@ -2,7 +2,7 @@ import { catalogPath } from "@gbf/shared/paths.mjs";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { weaponSkillEffectSchema } from "./weaponCatalog.js";
-import type { DeckWeapon, EffectiveWeaponSkillEffect } from "../types/types.js";
+import type { DeckWeapon, EffectiveWeaponSkillEffect } from "../types/index.js";
 
 const catalogSchema = z.object({
   schemaVersion: z.literal(1), verificationStatus: z.literal("下書き"),

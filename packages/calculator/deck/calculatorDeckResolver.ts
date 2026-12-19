@@ -27,7 +27,7 @@ import type {
   ResolvedSupportSummon,
   SummonMasterCatalogEntry,
   WeaponMasterCatalogEntry,
-} from "../types/types.js";
+} from "../types/index.js";
 import { calculateEquipmentLevelStats } from "./equipment-level-stats.js";
 import {
   createEquipmentUncapStages,

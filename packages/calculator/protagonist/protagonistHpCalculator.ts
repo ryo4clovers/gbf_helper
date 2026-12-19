@@ -3,7 +3,7 @@ import type {
   EffectiveCharacterHpAura,
   EffectiveCharacterHpFlatAura,
   EffectiveWeaponSkillEffect,
-} from "../types/types.js";
+} from "../types/index.js";
 
 export interface ProtagonistHpResult {
   schemaVersion: 1;

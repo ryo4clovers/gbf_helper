@@ -1,4 +1,4 @@
-import type { DeckSnapshot } from "../types/types.js";
+import type { DeckSnapshot } from "../types/index.js";
 
 export function resolveSummonDamageEffects(deck: DeckSnapshot, targetElementCode?: string, enemyMaxHp?: number, currentHpPercent = 100) {
   const groups = new Map<string, { capPercent: number; amplificationPercent: number; supplementalDamage: number; sourceSummonId: string; source: string }>();

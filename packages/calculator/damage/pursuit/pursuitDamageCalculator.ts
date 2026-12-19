@@ -3,7 +3,7 @@ import {
   type DamageDistributionSummary,
   type RandomMultiplierInferenceOptions,
 } from "../common/randomMultiplierInference.js";
-import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../../types/types.js";
+import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../../types/index.js";
 import { calculateDamageAttenuation, type DamageAttenuationProfile } from "../common/damageAttenuationCalculator.js";
 import { finalizeNormalAttackHit, type NormalAttackHitRoundingStages } from "../normal/normal-attack-rounding.js";
 

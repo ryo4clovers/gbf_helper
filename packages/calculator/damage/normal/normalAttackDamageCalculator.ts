@@ -31,7 +31,7 @@ import {
   calculateIncomingDamagePrediction,
   type IncomingDamagePredictionResult,
 } from "../common/incomingDamageCalculator.js";
-import type { DamageCalculationInput } from "../../types/types.js";
+import type { DamageCalculationInput } from "../../types/index.js";
 import { calculateNormalAttackSkillFrames } from "./normalAttackSkillFrames.js";
 import { prepareNormalAttackActor, resolveNormalAttackSupport, selectedCharacter, resolveCharacterArtifact } from "../../character/characterNormalAttack.js";
 import { resolveCharacterMastery } from "../../character/characterMastery.js";
@@ -61,7 +61,7 @@ import type {
   DamageModifier,
   DeckJobCriticalRateBonus,
   EffectiveWeaponSkillEffect,
-} from "../../types/types.js";
+} from "../../types/index.js";
 import {
   calculateArmorBreakDamage,
   type AbilityDamagePredictionResult,

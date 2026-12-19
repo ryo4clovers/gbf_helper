@@ -1,6 +1,6 @@
 import { calculateCombatHp, calculateProtagonistHp } from "../../protagonist/protagonistHpCalculator.js";
 import { resolveEffectiveCharacterHpAuras, resolveEffectiveCharacterHpFlatAuras } from "../../summon/summonAuraEffectResolver.js";
-import type { DeckSnapshot, EffectiveWeaponSkillEffect, ResolvedSupportSummon } from "../../types/types.js";
+import type { DeckSnapshot, EffectiveWeaponSkillEffect, ResolvedSupportSummon } from "../../types/index.js";
 
 /** One-time Bloodshed damage after max HP is resolved. Never changes healing capacity. */
 export function calculateBattleStartHp(maxHp: number | undefined, elementCode: string | undefined,

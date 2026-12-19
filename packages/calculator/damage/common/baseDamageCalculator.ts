@@ -8,7 +8,7 @@ import type {
   DamageModifierStage,
   EffectiveWeaponSkillEffect,
   EnemyTarget,
-} from "../../types/types.js";
+} from "../../types/index.js";
 
 export type BaseDamageStage =
   | DamageModifierStage

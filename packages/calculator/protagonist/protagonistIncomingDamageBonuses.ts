@@ -1,4 +1,4 @@
-import type { CalculatorDeckProtagonistConfig } from "../types/types.js";
+import type { CalculatorDeckProtagonistConfig } from "../types/index.js";
 
 /** Existing inputs are total overrides; additive inputs exclude the deck LB. */
 export function resolveProtagonistIncomingDamageBonuses(

@@ -1,4 +1,4 @@
-import type { EffectiveWeaponSkillEffect } from "../../types/types.js";
+import type { EffectiveWeaponSkillEffect } from "../../types/index.js";
 
 export interface IncomingDamagePredictionResult {
   schemaVersion: 1;

@@ -1,4 +1,4 @@
-import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../types/types.js";
+import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../types/index.js";
 
 export interface OtherWeaponSkillRateSummary {
   contributions: EffectiveWeaponSkillEffect[];

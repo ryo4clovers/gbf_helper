@@ -10,7 +10,7 @@ import type {
   DeckSnapshot,
   DeckSummon,
   DeckWeapon,
-} from "../types/types.js";
+} from "../types/index.js";
 
 
 const objectOrNullSchema = z.record(z.unknown()).nullable().optional();

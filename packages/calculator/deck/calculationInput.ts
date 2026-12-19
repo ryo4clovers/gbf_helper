@@ -1,7 +1,7 @@
 import { parseAccountBonusResponse } from "../parsers/accountBonusParser.js";
 import { parseBattleStartResponse } from "../parsers/battleStartParser.js";
 import { parseDeckResponse } from "../parsers/deckParser.js";
-import type { CrewDamageModifierInput, DamageCalculationInput } from "../types/types.js";
+import type { CrewDamageModifierInput, DamageCalculationInput } from "../types/index.js";
 
 export interface DamageCalculationInputOptions {
   /** Used when start.json does not expose the selected enemy's defense. */

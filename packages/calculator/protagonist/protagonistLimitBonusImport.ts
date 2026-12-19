@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { CalculatorDeckProtagonistConfig } from "../types/types.js";
+import type { CalculatorDeckProtagonistConfig } from "../types/index.js";
 import {
   PROTAGONIST_ELEMENT_ATTACK_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS,

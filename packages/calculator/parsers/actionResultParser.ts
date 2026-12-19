@@ -11,7 +11,7 @@ import type {
   ObservedRecoveryEvent,
   ObservedResourceEvent,
   ObservedStatusEffect,
-} from "../types/types.js";
+} from "../types/index.js";
 
 
 const actionResultSchema = z

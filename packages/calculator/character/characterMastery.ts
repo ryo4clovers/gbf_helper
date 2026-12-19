@@ -1,4 +1,4 @@
-import type { DeckCharacter } from "../types/types.js";
+import type { DeckCharacter } from "../types/index.js";
 
 const STAMINA_SOURCE = "https://resoleil.hatenablog.com/entry/2021/03/30/010000";
 // Displayed ratings are not percentages. The published table has HP plateaus.

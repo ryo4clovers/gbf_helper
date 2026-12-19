@@ -1,5 +1,5 @@
 import { resolveProtagonistNormalAttackSupport } from "../protagonist/protagonistNormalAttackSupport.js";
-import type { CharacterLimitBonuses, DamageCalculationInput } from "../types/types.js";
+import type { CharacterLimitBonuses, DamageCalculationInput } from "../types/index.js";
 import { normalStaminaLimitBonusPercent, resolveCharacterMastery } from "./characterMastery.js";
 
 const SOURCES: Record<string, string> = {

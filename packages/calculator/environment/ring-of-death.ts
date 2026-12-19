@@ -1,4 +1,4 @@
-import type { DamageModifier } from "../types/types.js";
+import type { DamageModifier } from "../types/index.js";
 
 export interface RingOfDeathSettings { hpEnabled: boolean; damageEnabled: boolean; }
 

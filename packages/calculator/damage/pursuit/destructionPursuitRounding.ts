@@ -3,7 +3,7 @@ import type { DefenseAdjustedBaseDamageResult } from "../common/baseDamageCalcul
 import type { NormalAttackPowerResult } from "../normal/normalAttackPowerCalculator.js";
 import type { HpDependentAttackResult } from "../normal/hpDependentAttackCalculator.js";
 import { calculateEffectivePursuitDamage, type EffectivePursuitDamageResult } from "./pursuitDamageCalculator.js";
-import type { DamageCalculationInput } from "../../types/types.js";
+import type { DamageCalculationInput } from "../../types/index.js";
 
 export type DestructionPursuitRoundingModel = "legacy-pre-random-ceil" | "parent-ceil"
   | "normal-skill-ceil-and-parent-ceil" | "ex-skill-ceil-and-parent-ceil";

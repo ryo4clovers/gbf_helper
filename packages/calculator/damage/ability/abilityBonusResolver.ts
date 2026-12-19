@@ -1,4 +1,4 @@
-import type { CalculatorDeckProtagonistConfig } from "../../types/types.js";
+import type { CalculatorDeckProtagonistConfig } from "../../types/index.js";
 
 /** Shared account inputs exclude protagonist-only LB and completion bonuses. */
 export function resolveAbilityBonuses(

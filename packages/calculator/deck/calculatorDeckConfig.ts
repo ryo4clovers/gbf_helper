@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseDeckResponse } from "../parsers/deckParser.js";
-import type { CalculatorDeckConfig } from "../types/types.js";
+import type { CalculatorDeckConfig } from "../types/index.js";
 import { createSelectableJobCatalog } from "../catalog/jobCatalogView.js";
 import { validateAbilitySelection } from "../protagonist/protagonist-abilities.js";
 

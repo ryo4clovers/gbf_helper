@@ -1,6 +1,6 @@
 import type { DefenseAdjustedBaseDamageResult } from "../common/baseDamageCalculator.js";
 import { enumerateRandomMultipliers } from "../common/randomMultiplierInference.js";
-import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../../types/types.js";
+import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../../types/index.js";
 
 export interface CriticalBodyDamageOptions {
   multiplierMin?: number;

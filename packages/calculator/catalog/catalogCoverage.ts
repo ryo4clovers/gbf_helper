@@ -5,7 +5,7 @@ import { KNOWLEDGE_BASE_PATH } from "@gbf/knowledge/constants.js";
 import { resolveWeaponChargeAttack } from "../weapon/weaponChargeAttack.js";
 import { AUTOMATIC_ABILITY_PROFILES } from "../damage/ability/automaticAbilityDamage.js";
 import { hasCharacterNormalAttackModel } from "../character/characterNormalAttack.js";
-import type { WeaponMasterCatalogEntry, WeaponSkillCatalogEntry, SummonMasterCatalogEntry, WeaponSkillEffectKind, SummonAuraEffectDefinition } from "../types/types.js";
+import type { WeaponMasterCatalogEntry, WeaponSkillCatalogEntry, SummonMasterCatalogEntry, WeaponSkillEffectKind, SummonAuraEffectDefinition } from "../types/index.js";
 
 import { EFFECT_KIND_LABELS } from "@gbf/shared/weapon-effect-labels.mjs";
 

@@ -6,7 +6,7 @@ import type {
   SummonAuraEffectDefinition,
   ResolvedSupportSummon,
   WeaponSkillEffectDefinition,
-} from "../types/types.js";
+} from "../types/index.js";
 import type { CharacterSkillBoost } from "../character/characterSkillBoosts.js";
 import { resolveWeaponAwakenings, type WeaponAwakeningIssueCode } from "./weaponAwakening.js";
 

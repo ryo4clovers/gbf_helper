@@ -5,7 +5,7 @@ import type {
   BattleSnapshot,
   ResolvedSupportSummon,
   SummonMasterCatalogEntry,
-} from "../types/types.js";
+} from "../types/index.js";
 
 const auraEffectSchema = z.discriminatedUnion("kind", [
   z.object({

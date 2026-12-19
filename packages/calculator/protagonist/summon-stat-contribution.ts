@@ -1,4 +1,4 @@
-import type { CalculatorDeckConfig, CalculatorDeckSummonConfig } from "../types/types.js";
+import type { CalculatorDeckConfig, CalculatorDeckSummonConfig } from "../types/index.js";
 const finite = (value: number | undefined): value is number => Number.isFinite(value);
 
 import {

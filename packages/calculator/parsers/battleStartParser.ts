@@ -1,6 +1,6 @@
 import { type JsonRecord, asRecord, optionalString, optionalId, optionalNumber, optionalBoolean } from "./values.js";
 import { z } from "zod";
-import type { BattleSnapshot, EnemyTarget } from "../types/types.js";
+import type { BattleSnapshot, EnemyTarget } from "../types/index.js";
 
 
 const battleStartSchema = z
