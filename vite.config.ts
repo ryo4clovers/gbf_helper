@@ -15,11 +15,16 @@ export default defineConfig(({ mode }) => {
         viewer: local("./apps/connector/src/viewer.tsx"),
       }
     : {
-        "calculator-webmcp": local("./apps/web/shared/calculator-webmcp.js"),
-        "named-profiles": local("./apps/web/calculator/named-profiles.js"),
+        "calculator-default-deck": local("./apps/web/calculator/calculator-default-deck.ts"),
+        "job-picker-filter": local("./apps/web/calculator/job-picker-filter.ts"),
+        "catalog-picker-filter": local("./apps/web/calculator/catalog-picker-filter.ts"),
+        "battle-turn-client": local("./apps/web/battle/battle-turn-client.ts"),
+        "catalog-progress-filter": local("./apps/web/progress/catalog-progress-filter.ts"),
+        "calculator-webmcp": local("./apps/web/shared/calculator-webmcp.ts"),
+        "named-profiles": local("./apps/web/calculator/named-profiles.ts"),
         actions: local("./apps/web/actions/index.tsx"),
         progress: local("./apps/web/progress/index.tsx"),
-        app: local("./apps/web/calculator/app.js"),
+        app: local("./apps/web/calculator/app.ts"),
         artifacts: local("./apps/web/artifacts/index.tsx"),
         battle: local("./apps/web/battle/index.tsx"),
       };

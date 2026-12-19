@@ -1,14 +1,15 @@
+import type { Payload } from "@gbf/ui/payload";
 import { calculateMemorialItemModifiers } from "@gbf/calculator/environment/memorial-item-config.js";
 
 export const numberFormat = new Intl.NumberFormat("ja-JP", {
   maximumFractionDigits: 3,
 });
 
-export function formatDamage(value) {
+export function formatDamage(value: number) {
   return Number.isFinite(value) ? numberFormat.format(value) : "—";
 }
 
-const advantageTargetByAttacker = {
+const advantageTargetByAttacker: Record<string, string> = {
   1: "4",
   2: "1",
   3: "2",
@@ -17,7 +18,7 @@ const advantageTargetByAttacker = {
   6: "5",
 };
 
-export function currentTargetRequest(request) {
+export function currentTargetRequest<T extends Payload>(request: T) {
   const attackerElement = request.deckConfig.protagonist?.elementCode;
   const advantageTarget = advantageTargetByAttacker[attackerElement];
   const appliesTargetDamage = request.enemy.elementCode === advantageTarget;
@@ -30,7 +31,7 @@ export function currentTargetRequest(request) {
   };
 }
 
-export function predictionRequests(request) {
+export function predictionRequests(request: Payload) {
   const attackerElement = request.deckConfig.protagonist?.elementCode;
   const advantageTarget = advantageTargetByAttacker[attackerElement];
   if (advantageTarget === undefined) throw new Error("主人公属性から有利属性を解決できません");
@@ -63,7 +64,7 @@ export function predictionRequests(request) {
   };
 }
 
-const stageNames = {
+const stageNames: Record<string, string> = {
   "normal-weapon-skill": "通常攻刃",
   "magna-weapon-skill": "方陣攻刃",
   "ex-weapon-skill": "EX攻刃",
@@ -78,27 +79,26 @@ const stageNames = {
   "target-element-damage": "対属性与ダメ",
 };
 
-export const issueNames = {
+export const issueNames: Record<string, string> = {
   "damage-cap-unresolved": "ダメージ上限は未適用です",
   "rounding-order-unresolved": "厳密な途中丸めは未確定です",
   "independent-component-randomness-provisional": "本体と追撃は独立乱数として計算しています",
-  "critical-probability-unresolved":
-    "クリティカル発生率の抽選規則は未確定のため、合計期待値には含めていません",
+  "critical-probability-unresolved": "クリティカル発生率の抽選規則は未確定のため、合計期待値には含めていません",
   "flurry-base-rounding-provisional": "通常攻撃の2分割に使う基礎値の丸め順は要検証です",
   "flurry-pursuit-rounding-provisional": "通常本体・追撃の整数化と被ダメージUPの丸めは検証条件外で要検証です",
 };
 
-export const calculationModelNames = {
+export const calculationModelNames: Record<string, string> = {
   "article-2026-07": "記事モデル（2026-07）",
   "staged-normal-attack-base": "防御先行モデル（旧）",
 };
 
-const roundingNames = {
+const roundingNames: Record<string, string> = {
   ceil: "切り上げ",
   floor: "切り捨て",
 };
 
-function appliedStageRow(stage) {
+function appliedStageRow(stage: Payload) {
   const rounding = roundingNames[stage.rounding];
   return {
     name: `${stageNames[stage.stage] || stage.stage}${rounding ? `（${rounding}）` : ""}`,
@@ -107,7 +107,7 @@ function appliedStageRow(stage) {
   };
 }
 
-export function calculationBreakdownRows(baseDamage) {
+export function calculationBreakdownRows(baseDamage: Payload) {
   if (baseDamage.model !== "article-2026-07" || baseDamage.articleTrace === undefined) {
     return [
       {

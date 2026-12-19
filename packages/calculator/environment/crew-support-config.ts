@@ -21,8 +21,10 @@ export const CREW_SUPPORT_DEFINITIONS = Object.freeze([
   }),
 ]);
 
+type CrewSettings = Record<(typeof CREW_SUPPORT_DEFINITIONS)[number]["key"], boolean>;
+
 export function defaultCrewSupportSettings() {
-  return Object.fromEntries(CREW_SUPPORT_DEFINITIONS.map((definition) => [definition.key, true]));
+  return Object.fromEntries(CREW_SUPPORT_DEFINITIONS.map((definition) => [definition.key, true])) as CrewSettings;
 }
 
 export function normalizeCrewSupportSettings(settings: Record<string, boolean> | undefined) {
@@ -31,7 +33,7 @@ export function normalizeCrewSupportSettings(settings: Record<string, boolean> |
   return Object.fromEntries(CREW_SUPPORT_DEFINITIONS.map((definition) => [
     definition.key,
     typeof settings[definition.key] === "boolean" ? settings[definition.key] : defaults[definition.key],
-  ]));
+  ])) as CrewSettings;
 }
 
 export function calculateCrewSupportEffects(settings: Record<string, boolean> | undefined) {

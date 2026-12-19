@@ -60,7 +60,7 @@ test("local metrics switch between normal and critical damage without mutating i
 test("local result area exposes HP, critical rate, DA/TA, and the crest toggle", async () => {
   const [html, metrics] = await Promise.all([
     calculatorHtml,
-    readFile(new URL("../../../apps/web/calculator/local-metrics.js", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/local-metrics.ts", import.meta.url), "utf8"),
   ]);
 
   for (const id of ["protagonist-hp", "critical-rate", "da-rate", "ta-rate", "limit-bonus-critical-toggle", "include-extinction-crest-local"]) {
@@ -107,7 +107,7 @@ test("local result area exposes HP, critical rate, DA/TA, and the crest toggle",
 test("formation area contains support summon and reset control with the requested default", async () => {
   const [html, app, storage] = await Promise.all([
     calculatorHtml,
-    readFile(new URL("../../../apps/web/calculator/services/profiles.js", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/services/profiles.ts", import.meta.url), "utf8"),
     readFile(new URL("../../../packages/storage/calculator-state-storage.ts", import.meta.url), "utf8"),
   ]);
 
@@ -133,12 +133,12 @@ test("formation area contains support summon and reset control with the requeste
 });
 
 test("catalog initialization never overwrites persisted job completion state after a restart failure", async () => {
-  const app = await readFile(new URL("../../../apps/web/calculator/app.js", import.meta.url), "utf8");
+  const app = await readFile(new URL("../../../apps/web/calculator/app.ts", import.meta.url), "utf8");
   const loadPosition = app.indexOf("await loadCalculatorCatalogs();");
   const restorePosition = app.indexOf("restorePersistedState();", loadPosition);
   const persistencePosition = app.indexOf("enablePersistence();", loadPosition);
   assert.ok(loadPosition >= 0 && loadPosition < restorePosition && restorePosition < persistencePosition);
-  assert.match(await readFile(new URL("../../../apps/web/calculator/state/catalogs.js", import.meta.url), "utf8"), /const CATALOG_LOAD_RETRY_DELAYS_MS = \[0, 250, 750\];/u);
+  assert.match(await readFile(new URL("../../../apps/web/calculator/state/catalogs.ts", import.meta.url), "utf8"), /const CATALOG_LOAD_RETRY_DELAYS_MS = \[0, 250, 750\];/u);
   assert.match(app, /catch \(error\) \{[\s\S]*setPersistenceStatus\("カタログ未取得のため自動保存を停止しています", true\);[\s\S]*return;[\s\S]*\}\s+renderJobCompletionEditor/u);
 });
 
@@ -160,7 +160,7 @@ test("weapon slots link uncap to integer equipment and skill level controls", as
 test("occupied equipment opens settings on click or context menu and supports replacement", async () => {
   const [html, app, styles] = await Promise.all([
     calculatorHtml,
-    readFile(new URL("../../../apps/web/calculator/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/app.ts", import.meta.url), "utf8"),
     readFile(new URL("../../../apps/web/calculator/styles.css", import.meta.url), "utf8"),
   ]);
 
@@ -204,7 +204,7 @@ test("only weapon and summon picker thumbnails use the source image aspect ratio
 test("weapon and summon pickers expose remove actions while protecting the main summon", async () => {
   const [html, app, styles] = await Promise.all([
     calculatorHtml,
-    readFile(new URL("../../../apps/web/calculator/state/selection.js", import.meta.url), "utf8"),
+    readFile(new URL("../../../apps/web/calculator/state/selection.ts", import.meta.url), "utf8"),
     readFile(new URL("../../../apps/web/calculator/styles.css", import.meta.url), "utf8"),
   ]);
   assert.match(html, /id="remove-weapon"[^>]*>外す<\/button>/u);

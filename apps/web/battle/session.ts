@@ -1,3 +1,5 @@
+import type { BattleState } from "@gbf/battle/battle-state.js";
+import type { Payload } from "@gbf/ui/payload";
 import { battleTools, registerPageTools } from "../shared/calculator-webmcp.js";
 import {
   BATTLE_SETUP_STORAGE_KEY,
@@ -16,7 +18,7 @@ import {
 } from "@gbf/calculator/protagonist/protagonist-abilities.js";
 
 import { postCalculation, simulateTurn } from "./simulation.js";
-const itemDefinitions = {
+const itemDefinitions: Record<string, Payload> = {
   cure: {
     name: "キュアポーション",
     scope: "single",
@@ -69,27 +71,27 @@ try {
   if (!response.ok) throw new Error("ジョブのアビリティ情報を取得できませんでした");
   const catalog = await response.json();
   jobAbilityConfig = catalog.jobs.find(
-    (job) => job.jobId === setup.request.deckConfig.protagonist.jobId,
+    (job: Payload) => job.jobId === setup.request.deckConfig.protagonist.jobId,
   )?.abilities;
 } catch (error) {
-  errorMessage = error.message;
+  errorMessage = error instanceof Error ? error.message : String(error);
 }
 const setupStatIssues = battleSetupStatIssues(setup.request.deckConfig);
 try {
   validateAbilitySelection(setup.request.deckConfig.protagonist, jobAbilityConfig);
 } catch (error) {
-  setupStatIssues.push(error.message);
+  setupStatIssues.push(error instanceof Error ? error.message : String(error));
 }
 const formationFighterLoadout = fighterLoadoutFromDeck(setup.request.deckConfig.protagonist) ?? [];
 const protagonistAbilities = jobAbilityConfig
   ? [
-      ...jobAbilityConfig.fixed.map((a) => ({
+      ...jobAbilityConfig.fixed.map((a: Payload) => ({
         ...a,
         engineId: fighterEnabledForSetup() ? "weapon-burst" : undefined,
       })),
       ...Array.from({ length: jobAbilityConfig.freeSlots }, (_, slot) => {
         const id = setup.request.deckConfig.protagonist.abilityIds[slot];
-        const a = jobAbilityConfig.candidates.find((a) => a.id === id);
+        const a = jobAbilityConfig.candidates.find((a: Payload) => a.id === id);
         return a
           ? { ...a, engineId: fighterEnabledForSetup() ? FIGHTER_ACTION_IDS[id] : undefined }
           : { name: "未装備", battleStatus: "未装備" };
@@ -107,7 +109,7 @@ if (!setup.initialHpResolved) {
 }
 if (
   setup.request.deckConfig.characters.some(
-    (c) => c.position === "front" && !Number.isSafeInteger(setup.characterMaxHp?.[c.slot]),
+    (c: Payload) => c.position === "front" && !Number.isSafeInteger(setup.characterMaxHp?.[c.slot]),
   )
 ) {
   setupStatIssues.push("戦闘最大HPが未計算です。編成画面から「戦闘シミュレーション」を開き直してください。");
@@ -117,30 +119,31 @@ delete setup.request.attacker;
 delete setup.request.battleEffects;
 delete setup.request.mythicalLancerLevel;
 const initialState = createInitialBattleState(setup);
-let state = structuredClone(initialState);
-let history = [];
+let state: BattleState = structuredClone(initialState);
+let history: BattleState[] = [];
 let actionPending = false;
-let simulationMode = SIMULATION_MODES.downside;
+let simulationMode: string = SIMULATION_MODES.downside;
 
-let calculatedMultiattackRates = null,
+let calculatedMultiattackRates: Payload | null = null,
   rateError = "";
 const fighterEnabled = fighterEnabledForSetup();
 const battleSaveKey = "gbf-helper-battle-session-v1";
 
 const modeGuidance = {
   normal: "通常：連撃と通常攻撃のクリティカルを抽選。キャラの実効DA/TA率は追加設定が必要です。",
-  downside:
-    "比較シナリオ（下振れ）：最低攻撃乱数・既知の確定連撃を使用。総ダメージの厳密な下限ではありません。",
-  upside:
-    "比較シナリオ（上振れ）：最高攻撃乱数・可能な最大連撃を使用。総ダメージの厳密な上限ではありません。",
+  downside: "比較シナリオ（下振れ）：最低攻撃乱数・既知の確定連撃を使用。総ダメージの厳密な下限ではありません。",
+  upside: "比較シナリオ（上振れ）：最高攻撃乱数・可能な最大連撃を使用。総ダメージの厳密な上限ではありません。",
 };
 
-function isIlsa(member) {
+function isIlsa(member: Payload) {
   return ["3040456000", "dark-ssr-ilsa-yukata"].includes(member.id);
 }
 
-let fields = { "enemy-max-hp-setting": initialState.enemy.maxHp, "seconds-per-turn": 15 };
-const listeners = new Set();
+let fields: Record<string, string | number> = {
+  "enemy-max-hp-setting": initialState.enemy.maxHp,
+  "seconds-per-turn": 15,
+};
+const listeners = new Set<() => void>();
 function snapshot() {
   return {
     state,
@@ -159,7 +162,7 @@ function publish() {
   view = snapshot();
   for (const notify of listeners) notify();
 }
-export const subscribe = (notify) => {
+export const subscribe = (notify: () => void) => {
   listeners.add(notify);
   return () => listeners.delete(notify);
 };
@@ -174,29 +177,29 @@ export {
   isIlsa,
   itemDefinitions,
 };
-export function select(id) {
+export function select(id: string) {
   if (!actionPending) {
     state = selectPartyMember(state, id);
     publish();
   }
 }
-export function changeMode(mode) {
+export function changeMode(mode: string) {
   if (!actionPending) {
     simulationMode = mode;
     publish();
   }
 }
-export function consumeItem(key) {
+export function consumeItem(key: string) {
   if (!actionPending) commit(applyItem(state, itemDefinitions[key]));
 }
-function commit(nextState) {
+function commit(nextState: BattleState) {
   if (nextState === state) return;
   history.push(structuredClone(state));
   state = nextState;
   publish();
 }
 
-export async function attack(ougiEnabled, action) {
+export async function attack(ougiEnabled: boolean, action?: Payload) {
   if (setupStatIssues.length || actionPending || state.enemy.hp === 0) return;
   const selectedMode = simulationMode;
   actionPending = true;
@@ -214,7 +217,8 @@ export async function attack(ougiEnabled, action) {
     if (protagonistResult) calculatedMultiattackRates = protagonistResult.multiattackRates;
     commit(next);
   } catch (error) {
-    errorMessage = error instanceof Error ? error.message : "攻撃計算に失敗しました";
+    errorMessage =
+      error instanceof Error ? (error instanceof Error ? error.message : String(error)) : "攻撃計算に失敗しました";
   } finally {
     actionPending = false;
     publish();
@@ -223,9 +227,8 @@ export async function attack(ougiEnabled, action) {
 
 function readSettings() {
   const enemyMaxHp = Number(fields["enemy-max-hp-setting"]);
-  if (!Number.isSafeInteger(enemyMaxHp) || enemyMaxHp < 1)
-    throw new Error("敵最大HPは正の整数で入力してください");
-  const characters = {};
+  if (!Number.isSafeInteger(enemyMaxHp) || enemyMaxHp < 1) throw new Error("敵最大HPは正の整数で入力してください");
+  const characters: Record<string, Payload> = {};
   for (const member of state.party.slice(1)) {
     const da = fields[`da-${member.slot}`] ?? "",
       ta = fields[`ta-${member.slot}`] ?? "";
@@ -254,7 +257,7 @@ function readSettings() {
 
 export function undo() {
   if (!actionPending && history.length) {
-    state = history.pop();
+    state = history.pop()!;
     errorMessage = "";
     publish();
   }
@@ -267,7 +270,7 @@ export function reset() {
   errorMessage = "";
   publish();
 }
-export function changeField(id, value) {
+export function changeField(id: string, value: string) {
   if (actionPending || state.events.length) return;
   fields = { ...fields, [id]: value };
   if (id === "enemy-max-hp-setting") {
@@ -290,7 +293,7 @@ export function save() {
     );
     errorMessage = "";
   } catch (error) {
-    errorMessage = error.message;
+    errorMessage = error instanceof Error ? error.message : String(error);
   }
   publish();
 }
@@ -304,7 +307,7 @@ export function restore() {
     fields = {};
     fields["enemy-max-hp-setting"] = state.enemy.maxHp;
     fields["seconds-per-turn"] = restored.settings.secondsPerTurn;
-    for (const [slot, settings] of Object.entries(restored.settings.characters ?? {})) {
+    for (const [slot, settings] of Object.entries<Payload>(restored.settings.characters ?? {})) {
       fields[`da-${slot}`] = settings.rates?.doubleAttackRatePercent ?? "";
       fields[`ta-${slot}`] = settings.rates?.tripleAttackRatePercent ?? "";
       const b = settings.artifactStartBuffs;
@@ -321,7 +324,7 @@ export function restore() {
 
     errorMessage = "";
   } catch (error) {
-    errorMessage = error.message;
+    errorMessage = error instanceof Error ? error.message : String(error);
   }
   publish();
 }
@@ -330,7 +333,7 @@ void postCalculation(setup.request)
     calculatedMultiattackRates ??= result.multiattackRates;
   })
   .catch((error) => {
-    rateError = error.message;
+    rateError = error instanceof Error ? error.message : String(error);
   })
   .finally(publish);
 registerPageTools(
@@ -341,7 +344,7 @@ registerPageTools(
       try {
         settings = readSettings();
       } catch (error) {
-        issues.push(error.message);
+        issues.push(error instanceof Error ? error.message : String(error));
       }
       const status = actionPending
         ? "busy"
@@ -352,6 +355,6 @@ registerPageTools(
             : "ready";
       return { status, issues, mode: simulationMode, settings, state };
     },
-    (...args) => simulateTurn(setup, ...args),
+    (before, mode, settings, action, ougi) => simulateTurn(setup, before, mode, settings, action, ougi),
   ),
 );

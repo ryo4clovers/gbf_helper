@@ -1,16 +1,17 @@
+import type { Payload } from "@gbf/ui/payload";
 import { currentTargetRequest } from "../damage-view.js";
 import { profileTools, registerCalculatorWebMcpTools, registerPageTools } from "../../shared/calculator-webmcp.js";
 import { postJson, calculatePredictions } from "./http.js";
 
-let latestCalculatorRequest = null;
+let latestCalculatorRequest: Payload | null = null;
 
-let latestCalculationResponse = null;
+let latestCalculationResponse: Payload | null = null;
 
-let latestPredictionResponses = null;
+let latestPredictionResponses: Payload | null = null;
 
-let latestCalculatedAt = null;
+let latestCalculatedAt: string | null = null;
 
-function conciseResult(response) {
+function conciseResult(response: Payload) {
   const result = response.result;
   return {
     status: result.status,
@@ -23,7 +24,7 @@ function conciseResult(response) {
   };
 }
 
-export function rememberSuccessfulCalculation(request, response, predictions) {
+export function rememberSuccessfulCalculation(request: Payload, response: Payload, predictions: Payload) {
   latestCalculatorRequest = structuredClone(request);
   latestCalculationResponse = structuredClone(response);
   latestPredictionResponses = structuredClone(predictions);
@@ -68,7 +69,7 @@ async function calculateCurrentSetupForWebMcp() {
   };
 }
 
-export function registerWebMcpTools(reportUnexpectedUiError) {
+export function registerWebMcpTools(reportUnexpectedUiError: (error: unknown) => void) {
   registerCalculatorWebMcpTools({
     modelContext: document.modelContext ?? navigator.modelContext,
     getCalculatorState: getCalculatorStateForWebMcp,
@@ -76,7 +77,7 @@ export function registerWebMcpTools(reportUnexpectedUiError) {
     onRegistrationError: reportUnexpectedUiError,
   });
   registerPageTools(
-    profileTools(postJson, async (defense) => {
+    profileTools(postJson, async (defense: number) => {
       if (!latestCalculatorRequest || !latestCalculationResponse) return { status: "not-ready" };
       const request = structuredClone(latestCalculatorRequest);
       const original = {

@@ -197,7 +197,7 @@ export function Memorial() {
                     <input
                       type="checkbox"
                       id={"memorial-" + key + "-2003"}
-                      checked={!!state[key + "Enabled"]}
+                      checked={!!(key === "hp" ? state.hpEnabled : state.damageEnabled)}
                       onChange={(e) => change({ [key + "Enabled"]: e.target.checked })}
                     />
                     {label}

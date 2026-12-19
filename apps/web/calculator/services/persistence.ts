@@ -1,3 +1,4 @@
+import type { Payload } from "@gbf/ui/payload";
 import { updateScreen } from "../screen";
 import { applyCatalogSummonLevelStats } from "../formation";
 import {
@@ -18,13 +19,16 @@ import { buildRequest, applyRequestToForm } from "../state/request.js";
 
 let persistenceReady = false;
 
-let persistenceTimer = null;
+let persistenceTimer: number | null = null;
 
-export function setPersistenceStatus(message, isError = false) {
+export function setPersistenceStatus(message: string, isError = false) {
   updateScreen({ persistence: message, persistenceError: isError });
 }
 
-export function persistRequest(request, message = "編成・個別環境をこの端末に自動保存済み") {
+export function persistRequest(
+  request: ReturnType<typeof buildRequest>,
+  message = "編成・個別環境をこの端末に自動保存済み",
+) {
   if (!persistenceReady) return;
   const errors = [];
   try {
@@ -47,7 +51,7 @@ export function persistRequest(request, message = "編成・個別環境をこ�
   else setPersistenceStatus(errors[0] instanceof Error ? errors[0].message : "自動保存に失敗しました", true);
 }
 
-export function persistCurrentState(message) {
+export function persistCurrentState(message?: string) {
   try {
     persistRequest(buildRequest(), message);
   } catch (error) {
@@ -67,12 +71,12 @@ export function schedulePersistence() {
   }, 250);
 }
 
-export function applyFormationToForm(formation) {
+export function applyFormationToForm(formation: Payload) {
   const request = mergeCalculatorFormation(buildRequest(), formation);
   applyResolvedRequestToForm(request);
 }
 
-function applyResolvedRequestToForm(request) {
+function applyResolvedRequestToForm(request: ReturnType<typeof buildRequest>) {
   applyCatalogWeaponLevelStatsToConfig(request.deckConfig);
   for (const summon of request.deckConfig.summons) {
     applyCatalogSummonLevelStats(summon, catalogSummon(summon.summonId));

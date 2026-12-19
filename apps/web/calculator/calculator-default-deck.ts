@@ -1,5 +1,6 @@
+import type { CalculatorDeckConfig } from "@gbf/calculator/types/index.js";
 /** Anonymous calculator input converted from the user-provided default deck snapshot. */
-export const DEFAULT_CALCULATOR_DECK = {
+export const DEFAULT_CALCULATOR_DECK: CalculatorDeckConfig = {
   schemaVersion: 1,
   format: "gbf-helper-calculator-deck",
   name: "デフォルト編成",

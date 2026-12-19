@@ -7,6 +7,7 @@
     "noEmit": true
   },
   "include": [
+    "apps/web/shared",
     "apps/web/calculator",
     "apps/web/artifacts",
     "apps/web/battle",

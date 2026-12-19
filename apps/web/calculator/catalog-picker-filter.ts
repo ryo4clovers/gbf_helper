@@ -1,3 +1,4 @@
+import type { Payload } from "@gbf/ui/payload";
 export const CATALOG_ELEMENT_ORDER = ["1", "2", "3", "4", "5", "6", "0"];
 export const CATALOG_RARITY_ORDER = ["N", "R", "SR", "SSR"];
 export const WEAPON_KIND_FILTER_OPTIONS = [
@@ -14,19 +15,17 @@ export const WEAPON_KIND_FILTER_OPTIONS = [
 ];
 
 const elementOrder = new Map(CATALOG_ELEMENT_ORDER.map((elementCode, index) => [elementCode, index]));
-const rarityCodeLabels = { "1": "N", "2": "R", "3": "SR", "4": "SSR" };
+const rarityCodeLabels: Record<string, string> = { "1": "N", "2": "R", "3": "SR", "4": "SSR" };
 
-export function catalogRarity(entry) {
+export function catalogRarity(entry: Payload) {
   return entry.rarity ?? rarityCodeLabels[String(entry.rarityCode)] ?? "";
 }
 
-export function catalogRarityFilterOptions(catalogKind) {
-  return catalogKind === "character"
-    ? CATALOG_RARITY_ORDER.slice(1)
-    : [...CATALOG_RARITY_ORDER];
+export function catalogRarityFilterOptions(catalogKind: string) {
+  return catalogKind === "character" ? CATALOG_RARITY_ORDER.slice(1) : [...CATALOG_RARITY_ORDER];
 }
 
-function compareCatalogIds(left, right) {
+function compareCatalogIds(left: string, right: string) {
   const leftNumber = Number(left);
   const rightNumber = Number(right);
   if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber) && leftNumber !== rightNumber) {
@@ -37,16 +36,18 @@ function compareCatalogIds(left, right) {
 
 /** Applies optional catalog filters, then sorts by element order and catalog ID. */
 export function filterAndSortCatalog(
-  catalog,
-  selectedElementCode,
-  selectedRarity,
-  idKey,
+  catalog: Payload[],
+  selectedElementCode: string,
+  selectedRarity: string,
+  idKey: string,
   selectedWeaponKindCode = "",
 ) {
   return catalog
-    .filter((entry) => selectedElementCode === "" || String(entry.elementCode) === selectedElementCode)
-    .filter((entry) => selectedRarity === "" || catalogRarity(entry) === selectedRarity)
-    .filter((entry) => selectedWeaponKindCode === "" || String(entry.weaponKindCode) === selectedWeaponKindCode)
+    .filter((entry: Payload) => selectedElementCode === "" || String(entry.elementCode) === selectedElementCode)
+    .filter((entry: Payload) => selectedRarity === "" || catalogRarity(entry) === selectedRarity)
+    .filter(
+      (entry: Payload) => selectedWeaponKindCode === "" || String(entry.weaponKindCode) === selectedWeaponKindCode,
+    )
     .sort((left, right) => {
       const leftOrder = elementOrder.get(String(left.elementCode)) ?? CATALOG_ELEMENT_ORDER.length;
       const rightOrder = elementOrder.get(String(right.elementCode)) ?? CATALOG_ELEMENT_ORDER.length;

@@ -1,3 +1,4 @@
+import type { Payload } from "@gbf/ui/payload";
 import { confirmFormationAction } from "../Profiles";
 import { bindProfiles } from "../named-profiles.js";
 import {
@@ -10,15 +11,11 @@ import {
 } from "@gbf/storage/calculator-state-storage.js";
 import { DEFAULT_CALCULATOR_DECK } from "../calculator-default-deck.js";
 import { renderEnvironment, buildRequest } from "../state/request.js";
-import {
-  setPersistenceStatus,
-  persistCurrentState,
-  applyFormationToForm,
-} from "./persistence.js";
+import { setPersistenceStatus, persistCurrentState, applyFormationToForm } from "./persistence.js";
 import { postJson } from "./http.js";
 
-export function initializeProfiles(calculate) {
-  let resetProfileName;
+export function initializeProfiles(calculate: () => void) {
+  let resetProfileName: () => void;
 
   function resetFormation() {
     confirmFormationAction(
@@ -47,7 +44,7 @@ export function initializeProfiles(calculate) {
     }
   }
 
-  function applyEnvironment(environment) {
+  function applyEnvironment(environment: Payload) {
     renderEnvironment(environment);
     void calculate();
   }
@@ -59,7 +56,7 @@ export function initializeProfiles(calculate) {
     reset: resetFormation,
     serialize: () => serializeCalculatorFormation(createCalculatorFormation(buildRequest())),
     parse: parseCalculatorFormation,
-    apply(formation) {
+    apply(formation: Payload) {
       applyFormationToForm(formation);
       void calculate();
     },

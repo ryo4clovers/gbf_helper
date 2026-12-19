@@ -1,5 +1,6 @@
+import type { CalculatorDeckConfig } from "@gbf/calculator/types/index.js";
 type DataRecord = Record<string, unknown>;
-type DeckRequest = { schemaVersion: number; deckConfig: { protagonist: DataRecord; weapons: DataRecord[]; summons: DataRecord[]; characters: DataRecord[] }; supportSummon?: DataRecord; modifiers?: DataRecord; random?: DataRecord };
+type DeckRequest = { schemaVersion: number; deckConfig: CalculatorDeckConfig; supportSummon?: DataRecord; modifiers?: DataRecord; random?: DataRecord };
 
 import {
   PROTAGONIST_CRITICAL_LIMIT_BONUS_DEFINITIONS,
@@ -25,7 +26,8 @@ function isRecord(value: unknown): value is DataRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function pick(source: DataRecord | undefined, keys: string[]) {
+function pick(value: object | undefined, keys: string[]) {
+  const source = isRecord(value) ? value : undefined;
   return Object.fromEntries(keys.flatMap((key) => source?.[key] === undefined ? [] : [[key, source[key]]]));
 }
 
@@ -230,12 +232,12 @@ export function createCalculatorFormation(request: DeckRequest) {
 }
 
 /** Applies choices while retaining non-persisted personal/runtime values in memory. */
-export function mergeCalculatorFormation(currentRequest: DeckRequest, formation: unknown) {
+export function mergeCalculatorFormation<T extends DeckRequest>(currentRequest: T, formation: unknown) {
   const saved = assertFormation(formation);
   const currentDeck = currentRequest.deckConfig;
-  const retainStats = (entries: DataRecord[], savedEntries: DataRecord[], idKey: string) => savedEntries.map((entry) => {
+  const retainStats = (entries: object[], savedEntries: DataRecord[], idKey: string) => savedEntries.map((entry) => {
     const current = entries.find((candidate) =>
-      candidate[idKey] === entry[idKey] && candidate.slot === entry.slot && candidate.position === entry.position,
+      isRecord(candidate) && candidate[idKey] === entry[idKey] && candidate.slot === entry.slot && candidate.position === entry.position,
     );
     return { ...pick(current, ["attackOverride", "hpOverride"]), ...entry };
   });
@@ -274,7 +276,7 @@ export function createCalculatorEnvironment(request: DeckRequest) {
 }
 
 /** Applies personal environment values without replacing formation, enemy, or calculated runtime stats. */
-export function mergeCalculatorEnvironment(currentRequest: DeckRequest, environment: unknown) {
+export function mergeCalculatorEnvironment<T extends DeckRequest>(currentRequest: T, environment: unknown) {
   const saved = assertEnvironment(environment);
   return {
     ...currentRequest,

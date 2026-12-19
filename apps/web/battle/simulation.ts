@@ -1,3 +1,5 @@
+import type { BattleState } from "@gbf/battle/battle-state.js";
+import type { Payload } from "@gbf/ui/payload";
 import {
   applyGeneratedTurn,
   resolveCritical,
@@ -5,9 +7,12 @@ import {
   resolveEnemyAttackDamage,
 } from "@gbf/battle/battle-state.js";
 import { buildBattleTurnRequest, automaticAbilityPackets } from "./battle-turn-client.js";
-import { scaleDamageCapThreshold, finalizeNormalAttackHit } from "@gbf/calculator/damage/normal/normal-attack-rounding.js";
+import {
+  scaleDamageCapThreshold,
+  finalizeNormalAttackHit,
+} from "@gbf/calculator/damage/normal/normal-attack-rounding.js";
 export const numberFormat = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 0 });
-export async function postCalculation(request) {
+export async function postCalculation(request: Payload) {
   const response = await fetch("/api/calculate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -18,7 +23,7 @@ export async function postCalculation(request) {
   return payload.result;
 }
 
-function randomMultiplier(request, mode) {
+function randomMultiplier(request: Payload, mode: string) {
   const minimum = request.random?.minimum ?? 0.95;
   const maximum = request.random?.maximum ?? 1.05;
   const step = request.random?.step ?? 0.001;
@@ -26,20 +31,19 @@ function randomMultiplier(request, mode) {
 }
 
 function bodyDamageForMultiplier(
-  result,
-  multiplier,
-  criticalDamageBonusPercent,
+  result: Payload,
+  multiplier: number,
+  criticalDamageBonusPercent: number,
   {
     pursuitPercent = 100,
-    rawBaseDamage,
+    rawBaseDamage = undefined as number | undefined,
     finalRounding = result.bodyDamageDistribution.finalRounding,
     attenuation = result.bodyDamageAttenuation,
   } = {},
 ) {
   const inputDamage =
     (rawBaseDamage ??
-      (result.guaranteedCriticalBodyDamageDistribution ?? result.bodyDamageDistribution)
-        .preparedNominalDamage ??
+      (result.guaranteedCriticalBodyDamageDistribution ?? result.bodyDamageDistribution).preparedNominalDamage ??
       result.baseDamage.articleTrace?.prePostCapDamage ??
       result.baseDamage.unroundedDamageBeforeRandomAndCap) *
     multiplier *
@@ -50,18 +54,14 @@ function bodyDamageForMultiplier(
     const line = attenuation.profile.lines[index];
     const inputEnd = Math.min(
       inputDamage,
-      line === undefined
-        ? inputDamage
-        : scaleDamageCapThreshold(line.threshold, attenuation.damageCapUpPercent),
+      line === undefined ? inputDamage : scaleDamageCapThreshold(line.threshold, attenuation.damageCapUpPercent),
     );
     const passRate = index === 0 ? 1 : attenuation.profile.lines[index - 1].passRate;
     attenuatedDamage += (inputEnd - inputStart) * passRate;
     inputStart = inputEnd;
   }
   const supplementalDamage =
-    attenuation.supplementalDamagePerHit ??
-    result.otherWeaponSkills?.supplementalDamage?.effectiveAmount ??
-    0;
+    attenuation.supplementalDamagePerHit ?? result.otherWeaponSkills?.supplementalDamage?.effectiveAmount ?? 0;
   const finalDamage = finalizeNormalAttackHit(attenuatedDamage, pursuitPercent, {
     ...attenuation,
     randomTargetHitCount: attenuation.randomTargetHitCount ?? 1,
@@ -70,9 +70,16 @@ function bodyDamageForMultiplier(
   return finalRounding === "ceil" ? Math.ceil(finalDamage) : Math.floor(finalDamage);
 }
 
-function damagePacketsForHit(result, request, mode, note, criticalBuff, addedHit = false) {
+function damagePacketsForHit(
+  result: Payload,
+  request: Payload,
+  mode: string,
+  note: string,
+  criticalBuff: Payload,
+  addedHit = false,
+) {
   if (addedHit) {
-    const stages = (value) => ({ ...value, randomTargetHitCount: 1, addedHitMultiplier: 0.2 });
+    const stages = (value: Payload) => ({ ...value, randomTargetHitCount: 1, addedHitMultiplier: 0.2 });
     result = {
       ...result,
       bodyDamageAttenuation: stages(result.bodyDamageAttenuation),
@@ -88,7 +95,7 @@ function damagePacketsForHit(result, request, mode, note, criticalBuff, addedHit
   const weaponCriticalTriggered =
     critical !== undefined && resolveCritical(mode, critical.effectiveWeaponSkillCriticalRatePercent);
   const limitBonusCriticalSources = result.protagonistLimitBonusCritical?.sources ?? [];
-  const triggeredLimitBonusCriticals = limitBonusCriticalSources.filter((source) =>
+  const triggeredLimitBonusCriticals = limitBonusCriticalSources.filter((source: Payload) =>
     resolveCritical(mode, source.triggerRatePercent),
   );
   const weaponBuffCritical =
@@ -98,7 +105,7 @@ function damagePacketsForHit(result, request, mode, note, criticalBuff, addedHit
       ? result.protagonistNormalAttackSupport.criticalDamageBonusPercent
       : 0) +
     (weaponCriticalTriggered ? (critical.criticalDamageMultiplier - 1) * 100 : 0) +
-    triggeredLimitBonusCriticals.reduce((sum, source) => sum + source.damageBonusPercent, 0) +
+    triggeredLimitBonusCriticals.reduce((sum: number, source: Payload) => sum + source.damageBonusPercent, 0) +
     (request.enemy.elementCode === "5" ? weaponBuffCritical : 0);
   const criticalTriggered = criticalDamageBonusPercent > 0;
   const bodyDamage = bodyDamageForMultiplier(result, bodyMultiplier, criticalDamageBonusPercent);
@@ -163,15 +170,19 @@ function damagePacketsForHit(result, request, mode, note, criticalBuff, addedHit
   return packets;
 }
 
-function damagePackets(result, request, mode, attackCount, note, criticalBuff, addedHit = false) {
+function damagePackets(
+  result: Payload,
+  request: Payload,
+  mode: string,
+  attackCount: number,
+  note: string,
+  criticalBuff: Payload,
+  addedHit = false,
+) {
   const packets = [];
   for (let hit = 1; hit <= attackCount; hit += 1) {
     const hitNote = attackCount === 1 ? note : `${note} ${hit}/${attackCount}hit`;
-    for (
-      let randomHit = 0;
-      randomHit < (result.bodyDamageAttenuation.randomTargetHitCount ?? 1);
-      randomHit += 1
-    ) {
+    for (let randomHit = 0; randomHit < (result.bodyDamageAttenuation.randomTargetHitCount ?? 1); randomHit += 1) {
       packets.push(
         ...damagePacketsForHit(
           result,
@@ -192,7 +203,7 @@ function damagePackets(result, request, mode, attackCount, note, criticalBuff, a
   return packets;
 }
 
-function enemyAttackFromResult(result, mode) {
+function enemyAttackFromResult(result: Payload, mode: string) {
   const incoming = result.incomingDamage;
   if (!incoming || incoming.enemyAttack <= 0) return undefined;
   const damage = resolveEnemyAttackDamage(mode, incoming.minimumDamage, incoming.maximumDamage);
@@ -202,7 +213,14 @@ function enemyAttackFromResult(result, mode) {
   };
 }
 
-export async function simulateTurn(setup, snapshot, selectedMode, settings, action, ougiEnabled) {
+export async function simulateTurn(
+  setup: Payload,
+  snapshot: BattleState,
+  selectedMode: string,
+  settings: Payload,
+  action: Payload | undefined,
+  ougiEnabled: boolean,
+) {
   const request = buildBattleTurnRequest(setup, snapshot, selectedMode, settings, action, ougiEnabled);
   const response = await fetch("/api/simulate-turn", {
     method: "POST",
@@ -227,9 +245,7 @@ export async function simulateTurn(setup, snapshot, selectedMode, settings, acti
           event.addedHit,
         ).map((packet) => ({ ...packet, actorPosition: event.actorPosition })),
       );
-    } else if (
-      ["automatic-ability", "manual-ability", "charge-attack", "fighter-ability"].includes(event.kind)
-    )
+    } else if (["automatic-ability", "manual-ability", "charge-attack", "fighter-ability"].includes(event.kind))
       packets.push(...automaticAbilityPackets(event, selectedMode));
     else packets.push(event);
   }

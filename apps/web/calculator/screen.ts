@@ -86,8 +86,7 @@ export function useFields() {
       else state.actions?.schedulePersistence();
     },
     onBlur: () => {
-      if (id === "player-rank" || id === "enemy-defense" || id.startsWith("random-"))
-        state.actions?.calculate();
+      if (id === "player-rank" || id === "enemy-defense" || id.startsWith("random-")) state.actions?.calculate();
     },
   });
 }

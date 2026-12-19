@@ -31,7 +31,7 @@ import { openBattle } from "./services/battle.js";
 
 mountCalculator();
 
-function reportUnexpectedUiError(error) {
+function reportUnexpectedUiError(error: unknown) {
   updateScreen({
     error: true,
     message: "画面の初期化に失敗しました: " + (error instanceof Error ? error.message : String(error)),

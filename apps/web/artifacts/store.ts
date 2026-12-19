@@ -1,10 +1,11 @@
+import type { Payload } from "@gbf/ui/payload";
 import { useSyncExternalStore } from "react";
 import { artifactViewTools } from "../shared/calculator-webmcp.js";
 import { elements, weapons, managementLabels } from "@gbf/ui/af-thumbnail.js";
 const gameStates = { unclassified: "未分類", favorite: "お気に入り", unnecessary: "不要品" };
 const artifactTypes = { normal: "通常", quirk: "クァーキー" };
-const codes = (entries) => entries.map(([, label], i) => [String(i + 1), label]);
-async function request(action, input) {
+const codes = (entries: string[][]) => entries.map(([, label], i) => [String(i + 1), label]);
+async function request(action: string, input?: unknown) {
   const response = await fetch("/api/af/" + action, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -15,9 +16,9 @@ async function request(action, input) {
   return result;
 }
 
-const routeLabels = { ideal: "理想構成", priority: "スキル別", quirk: "クァーキー固定" };
-export function describeScore(score) {
-  const reasons = score.reasons.map((r) => r.label + " " + (r.delta >= 0 ? "+" : "") + r.delta);
+const routeLabels: Record<string, string> = { ideal: "理想構成", priority: "スキル別", quirk: "クァーキー固定" };
+export function describeScore(score: Payload) {
+  const reasons = score.reasons.map((r: Payload) => r.label + " " + (r.delta >= 0 ? "+" : "") + r.delta);
   return (
     score.total +
     "点（" +
@@ -32,12 +33,12 @@ export function describeScore(score) {
 }
 
 export const slots = { firstSecondSlot: "第1・第2枠", thirdSlot: "第3枠", fourthSlot: "第4枠" };
-const integerMap = (maximum) => ({
+const integerMap = (maximum: number) => ({
   type: "object",
   minProperties: 1,
   additionalProperties: { type: "integer", minimum: 0, maximum },
 });
-const keys = (max) => ({
+const keys = (max: number) => ({
   type: "array",
   minItems: 1,
   uniqueItems: true,
@@ -80,7 +81,30 @@ export const options = {
   artifactTypes: Object.entries(artifactTypes),
 };
 export const pageSize = 30;
-let view = {
+interface ArtifactView {
+  page: {
+    status: "loading" | "ready" | "error";
+    items?: Payload[];
+    total?: number;
+    message?: string;
+    page?: number;
+    filters?: Payload;
+  };
+  groups: Payload[][];
+  selected: string | null;
+  record: Payload | null;
+  profile: Payload | null;
+  dirty: boolean;
+  saving: boolean;
+  busy: boolean;
+  weightDirty: boolean;
+  weightVersion?: number;
+  editStatus: string;
+  toolStatus: string;
+  weightStatus: string;
+  preview: string;
+}
+let view: ArtifactView = {
   page: { status: "loading" },
   groups: [[], [], []],
   selected: null,
@@ -95,13 +119,13 @@ let view = {
   weightStatus: "",
   preview: "",
 };
-const listeners = new Set();
-const subscribe = (fn) => {
+const listeners = new Set<() => void>();
+const subscribe = (fn: () => void) => {
   listeners.add(fn);
   return () => listeners.delete(fn);
 };
 export const useView = () => useSyncExternalStore(subscribe, () => view);
-function patch(values) {
+function patch(values: Partial<ArtifactView>) {
   view = { ...view, ...values };
   listeners.forEach((fn) => fn());
 }
@@ -126,13 +150,14 @@ export async function loadList(number = pageNumber, applied = filters) {
     pageNumber = number;
     patch({ groups: skillGroups, page: { status: "ready", items, total, page: number, filters: applied } });
   } catch (error) {
-    if (token === listRequest) patch({ page: { status: "error", message: error.message } });
+    if (token === listRequest)
+      patch({ page: { status: "error", message: error instanceof Error ? error.message : String(error) } });
   }
 }
 export function markDirty() {
   patch({ dirty: true });
 }
-export async function select(id) {
+export async function select(id: string | null) {
   if (view.saving || (view.dirty && !confirm("未保存の変更を破棄しますか？"))) return;
   const token = ++selectionRequest;
   patch({ selected: id, dirty: false, record: null, editStatus: "" });
@@ -142,26 +167,25 @@ export async function select(id) {
     if (!record) throw Error("この個体は見つかりませんでした。");
     if (token === selectionRequest) patch({ record });
   } catch (error) {
-    if (token === selectionRequest) patch({ editStatus: error.message });
+    if (token === selectionRequest) patch({ editStatus: error instanceof Error ? error.message : String(error) });
   }
 }
-async function save(input, fromForm) {
+async function save(input: Payload, fromForm: boolean) {
   const result = await request("update", input);
-  if (view.record?.artifact.id === input.id && result.revision >= view.record.revision) {
+  if (view.record && view.record.artifact.id === input.id && result.revision >= view.record.revision) {
     if (fromForm || !view.dirty) patch({ record: result, dirty: false, editStatus: "保存しました。" });
-    else
-      patch({ editStatus: "他の編集が保存されました。入力を控えてから、保存済みの値を読み直してください。" });
+    else patch({ editStatus: "他の編集が保存されました。入力を控えてから、保存済みの値を読み直してください。" });
   }
   void loadList();
   return result;
 }
-export async function submitReview(changes) {
+export async function submitReview(changes: Payload) {
   if (view.saving || !view.record) return;
   patch({ saving: true });
   try {
     await save({ id: view.selected, expectedRevision: view.record.revision, changes }, true);
   } catch (error) {
-    patch({ editStatus: error.message });
+    patch({ editStatus: error instanceof Error ? error.message : String(error) });
   } finally {
     patch({ saving: false });
   }
@@ -174,14 +198,14 @@ export async function loadWeights() {
     if (token === generation)
       patch({ weightVersion: token, profile, weightDirty: false, preview: "", weightStatus: "" });
   } catch (error) {
-    if (token === generation) patch({ weightStatus: error.message });
+    if (token === generation) patch({ weightStatus: error instanceof Error ? error.message : String(error) });
   }
 }
 export function editWeights() {
   generation++;
   patch({ weightDirty: true, preview: "" });
 }
-async function saveWeights(input, fromForm = false) {
+async function saveWeights(input: Payload, fromForm = false) {
   const result = await request("save-settings", input);
   if (!view.profile || result.revision >= view.profile.revision) {
     generation++;
@@ -192,23 +216,22 @@ async function saveWeights(input, fromForm = false) {
         preview: "",
         weightStatus: "採点設定を保存しました。",
       });
-    else
-      patch({ weightStatus: "別の設定が保存されました。編集中の値を控えてから設定を読み直してください。" });
+    else patch({ weightStatus: "別の設定が保存されました。編集中の値を控えてから設定を読み直してください。" });
   }
   void loadList(1);
   const id = view.record?.artifact.id;
   if (id)
     request("get", { id })
       .then((record) => {
-        if (view.record?.artifact.id === id && record.scoreRevision >= view.record.scoreRevision)
+        if (view.record && view.record.artifact.id === id && record.scoreRevision >= view.record.scoreRevision)
           patch({ record: { ...view.record, score: record.score, scoreRevision: record.scoreRevision } });
       })
       .catch((error) => {
-        if (view.selected === id) patch({ editStatus: error.message });
+        if (view.selected === id) patch({ editStatus: error instanceof Error ? error.message : String(error) });
       });
   return result;
 }
-export async function submitWeights(getChanges, preview) {
+export async function submitWeights(getChanges: () => Payload, preview: boolean) {
   if (!view.profile || view.busy) return;
   const token = ++generation;
   try {
@@ -224,8 +247,7 @@ export async function submitWeights(getChanges, preview) {
       if (revision !== view.profile.revision)
         throw Error("採点設定が更新されています。設定を読み直してください。");
       patch({
-        preview:
-          "個体 " + id + "\n変更前 " + describeScore(item.before) + "\n変更後 " + describeScore(item.after),
+        preview: "個体 " + id + "\n変更前 " + describeScore(item.before) + "\n変更後 " + describeScore(item.after),
         weightStatus: "保存前の比較",
       });
     } else {
@@ -233,7 +255,7 @@ export async function submitWeights(getChanges, preview) {
       await saveWeights({ expectedRevision: view.profile.revision, changes }, true);
     }
   } catch (error) {
-    if (token === generation) patch({ weightStatus: error.message });
+    if (token === generation) patch({ weightStatus: error instanceof Error ? error.message : String(error) });
   } finally {
     if (!preview) patch({ busy: false });
   }
@@ -265,7 +287,7 @@ const scoreTools = [
       },
     },
     annotations: { readOnlyHint: true },
-    execute: (input) => request("preview", input),
+    execute: (input: Payload) => request("preview", input),
   },
   {
     name: "update_artifact_score_settings",
@@ -281,7 +303,7 @@ const scoreTools = [
       },
     },
     annotations: { readOnlyHint: false },
-    execute: (input) => saveWeights(input),
+    execute: (input: Payload) => saveWeights(input),
   },
 ];
 async function registerTools() {
@@ -291,7 +313,7 @@ async function registerTools() {
     return;
   }
   const id = { type: "string", pattern: "^[1-9][0-9]*$", description: "AFの個体ID（文字列）" };
-  const schema = (properties, required = []) => ({
+  const schema = (properties: Payload, required: string[] = []) => ({
     type: "object",
     properties,
     required,
@@ -315,7 +337,7 @@ async function registerTools() {
         selectedId: view.record?.artifact.id ?? null,
         dirty: view.dirty,
       }),
-      (id) => request("get", { id }),
+      (id: string) => request("get", { id }),
     ),
     {
       name: "list_owned_artifacts",
@@ -349,7 +371,7 @@ async function registerTools() {
         sort: { enum: ["id-asc", "id-desc", "score-asc", "score-desc"] },
       }),
       annotations: { readOnlyHint: true },
-      execute: (input) => request("list", input),
+      execute: (input: Payload) => request("list", input),
     },
     {
       name: "get_owned_artifact",
@@ -357,7 +379,7 @@ async function registerTools() {
         "個体IDからAFの観測データと保存済みの評価・メモ・分類候補・revisionを取得する。未登録ならnull。",
       inputSchema: schema({ id }, ["id"]),
       annotations: { readOnlyHint: true },
-      execute: (input) => request("get", input),
+      execute: (input: Payload) => request("get", input),
     },
     {
       name: "update_artifact_review",
@@ -368,17 +390,17 @@ async function registerTools() {
         ["id", "expectedRevision", "changes"],
       ),
       annotations: { readOnlyHint: false },
-      execute: (input) => save(input, false),
+      execute: (input: Payload) => save(input, false),
     },
   ];
   try {
     for (const tool of tools) {
-      tool.annotations.untrustedContentHint = true;
+      Object.assign(tool.annotations, { untrustedContentHint: true });
       await context.registerTool(tool);
     }
     patch({ toolStatus: "WebMCP 接続可能" });
   } catch (error) {
-    patch({ toolStatus: "WebMCP登録エラー · " + error.message });
+    patch({ toolStatus: "WebMCP登録エラー · " + (error instanceof Error ? error.message : String(error)) });
   }
 }
 

@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./battle-state.js": "./battle-state.js",
     "./*.js": "./*.ts"
   },
   "dependencies": {

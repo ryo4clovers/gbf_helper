@@ -154,7 +154,7 @@ export function Catalog({ kind }: {kind:CatalogKind}) {
       : isSupport
         ? support
         : summonForSlot(deck, position, slot);
-  const disabled = job ? !fighter : !item || item.isJobFallback || position === "main";
+  const disabled = job ? !fighter : !item || ("isJobFallback" in item && item.isJobFallback) || position === "main";
   const slotLabel = weapon
     ? slot === 1
       ? "メイン武器"

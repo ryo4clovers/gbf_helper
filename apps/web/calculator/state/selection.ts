@@ -1,9 +1,5 @@
-import {
-  publish,
-  readDeckConfig,
-  writeDeckConfig,
-  applyCatalogWeaponLevelStats,
-} from "../formation";
+import type { Payload } from "@gbf/ui/payload";
+import { publish, readDeckConfig, writeDeckConfig, applyCatalogWeaponLevelStats } from "../formation";
 import { reconcileAbilitySelection } from "@gbf/calculator/protagonist/protagonist-abilities.js";
 import {
   PROTAGONIST_CRITICAL_LIMIT_BONUS_DEFINITIONS,
@@ -18,8 +14,8 @@ import { normalizeJobGrowthLevels } from "@gbf/calculator/protagonist/job-growth
 import { normalizeFormation } from "./equipment.js";
 import { setPersistenceStatus } from "../services/persistence.js";
 
-export function createSelectionActions(calculate) {
-  function selectJob(job) {
+export function createSelectionActions(calculate: () => void) {
+  function selectJob(job: import("@gbf/calculator/catalog/jobCatalogView.js").SelectableJobCatalogEntry) {
     const config = readDeckConfig();
     if (config.protagonist.jobId !== job.jobId) {
       delete config.protagonist.attackLimitBonusLevel;
@@ -59,7 +55,7 @@ export function createSelectionActions(calculate) {
     void calculate();
   }
 
-  function selectCharacter(master, editingCharacterSlot) {
+  function selectCharacter(master: Payload, editingCharacterSlot: number) {
     if (editingCharacterSlot == null) return;
     const config = readDeckConfig();
     config.characters = config.characters.filter((character) => character.slot !== editingCharacterSlot);
@@ -81,7 +77,7 @@ export function createSelectionActions(calculate) {
     void calculate();
   }
 
-  function removeSelectedCharacter(editingCharacterSlot) {
+  function removeSelectedCharacter(editingCharacterSlot: number) {
     if (editingCharacterSlot == null) return;
     const config = readDeckConfig();
     config.characters = config.characters.filter((character) => character.slot !== editingCharacterSlot);
@@ -90,7 +86,7 @@ export function createSelectionActions(calculate) {
     void calculate();
   }
 
-  function selectWeapon(master, editingWeaponSlot) {
+  function selectWeapon(master: Payload, editingWeaponSlot: number) {
     if (editingWeaponSlot == null) return;
     const config = readDeckConfig();
     config.weapons = config.weapons.filter((weapon) =>
@@ -115,14 +111,14 @@ export function createSelectionActions(calculate) {
       attackOverride: master.selectionDefaults?.attack,
       hpOverride: master.selectionDefaults?.hp,
     });
-    applyCatalogWeaponLevelStats(config.weapons.at(-1), master);
+    applyCatalogWeaponLevelStats(config.weapons.at(-1)!, master);
     writeDeckConfig(config);
     normalizeFormation();
 
     void calculate();
   }
 
-  function removeSelectedWeapon(editingWeaponSlot) {
+  function removeSelectedWeapon(editingWeaponSlot: number) {
     if (editingWeaponSlot == null) return;
     const config = readDeckConfig();
     config.weapons = config.weapons.filter((weapon) =>
@@ -134,7 +130,10 @@ export function createSelectionActions(calculate) {
     void calculate();
   }
 
-  function selectSummon(master, editingSummonSlot) {
+  function selectSummon(
+    master: Payload,
+    editingSummonSlot: { slot: number; position: "support" | "grid" | "sub" | "main" },
+  ) {
     if (editingSummonSlot == null) return;
     if (editingSummonSlot.position === "support") {
       if (!master.supportSelectable) return;
@@ -166,7 +165,10 @@ export function createSelectionActions(calculate) {
     void calculate();
   }
 
-  function removeSelectedSummon(editingSummonSlot) {
+  function removeSelectedSummon(editingSummonSlot: {
+    slot: number;
+    position: "support" | "grid" | "sub" | "main";
+  }) {
     if (editingSummonSlot == null) return;
     if (editingSummonSlot.position === "support") {
       publish({ support: null });
@@ -187,9 +189,11 @@ export function createSelectionActions(calculate) {
 
   return {
     job: selectJob,
-    weapon: (item, { slot }) => (item ? selectWeapon(item, slot) : removeSelectedWeapon(slot)),
-    character: (item, { slot }) =>
+    weapon: (item: Payload, { slot }: { slot: number }) =>
+      item ? selectWeapon(item, slot) : removeSelectedWeapon(slot),
+    character: (item: Payload, { slot }: { slot: number }) =>
       item ? selectCharacter(item, slot) : removeSelectedCharacter(slot),
-    summon: (item, target) => (item ? selectSummon(item, target) : removeSelectedSummon(target)),
+    summon: (item: Payload, target: { slot: number; position: "support" | "grid" | "main" | "sub" }) =>
+      item ? selectSummon(item, target) : removeSelectedSummon(target),
   };
 }

@@ -1,3 +1,4 @@
+import { stripTypeScriptTypes } from "node:module";
 import {BonusField,updateOtherBonus} from "../../../../apps/web/calculator/Jobs.tsx";
 import {editDeck,publish,readDeckConfig} from "../../../../apps/web/calculator/formation.js";
 import { test } from "node:test";
@@ -8,11 +9,11 @@ import { PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS as definitions } from "../../
 import { calculateWeaponChargeDamage } from "../../../../packages/calculator/weapon/weaponChargeAttack.js";
 import { calculateNormalAttackFromRequest } from "../../../../packages/calculator/damage/normal/normalAttackCalculationRequest.js";
 
-const app = readFileSync(new URL("../../../../apps/web/calculator/state/request.js", import.meta.url), "utf8");
+const app = readFileSync(new URL("../../../../apps/web/calculator/state/request.ts", import.meta.url), "utf8");
 function functionSource(name) {
   const start = app.indexOf(`function ${name}(`);
   assert.ok(start >= 0);
-  return app.slice(start, app.indexOf("\n}", start) + 2);
+  return stripTypeScriptTypes(app.slice(start, app.indexOf("\n}", start) + 2));
 }
 
 function chargeRequest() {

@@ -1,3 +1,4 @@
+import type { Payload } from "@gbf/ui/payload";
 import { downloadBlob } from "@gbf/ui/download";
 import {
   CALCULATOR_PROFILES_STORAGE_KEY,
@@ -8,7 +9,7 @@ import {
   formationFileName,
 } from "@gbf/storage/calculator-state-storage.js";
 
-export function nextSettingName(names) {
+export function nextSettingName(names: string[]) {
   let max = 0;
   for (const name of names) {
     const match = /^setting_(\d+)$/i.exec(name);
@@ -19,7 +20,11 @@ export function nextSettingName(names) {
 
 // Keep the original browser collection intact. A marker prevents deleted files from
 // being recreated on the next visit, even after a partially completed migration.
-export async function migrateBrowserProfiles(storage, api, names) {
+export async function migrateBrowserProfiles(
+  storage: Storage,
+  api: (action: string, fields?: Payload) => Promise<Payload>,
+  names: string[],
+) {
   const original = storage.getItem(CALCULATOR_PROFILES_STORAGE_KEY);
   if (!original) return 0;
   let copied = 0;
@@ -34,7 +39,7 @@ export async function migrateBrowserProfiles(storage, api, names) {
     if (!base || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(base)) base = "_" + base;
     let name = base;
     for (let i = 2; ; i++) {
-      const match = names.find((n) => n.toLowerCase() === name.toLowerCase());
+      const match = names.find((n: string) => n.toLowerCase() === name.toLowerCase());
       if (!match) {
         await api("save", { name, data });
         names.push(name);
@@ -51,20 +56,28 @@ export async function migrateBrowserProfiles(storage, api, names) {
   return copied;
 }
 
-function download(data, name) {
+function download(data: string, name: string) {
   const content = JSON.stringify(JSON.parse(data), null, 2);
   downloadBlob(new Blob([content], { type: "application/json" }), formationFileName(name, []));
 }
 
 export function createProfileManager() {
-  const listeners = new Set();
-  let state = { name: "", names: [], selected: "", open: false, message: "", error: false, ready: false };
-  function set(patch) {
+  const listeners = new Set<() => void>();
+  let state = {
+    name: "",
+    names: [] as string[],
+    selected: "",
+    open: false,
+    message: "",
+    error: false,
+    ready: false,
+  };
+  function set(patch: Partial<typeof state> & Record<string, unknown>) {
     state = { ...state, ...patch };
     for (const listener of listeners) listener();
   }
   const get = () => state;
-  const subscribe = (listener) => {
+  const subscribe = (listener: () => void) => {
     listeners.add(listener);
     return () => listeners.delete(listener);
   };
@@ -72,19 +85,44 @@ export function createProfileManager() {
 }
 export const profiles = { profile: createProfileManager(), setting: createProfileManager() };
 
-export function bindProfiles({ kind, postJson, serialize, parse, apply, confirmAction, reset }) {
+interface ProfileBindings<T> {
+  kind: "formations" | "settings";
+  postJson: typeof import("./services/http.js").postJson;
+  serialize: () => string;
+  parse: (data: string) => T;
+  apply: (data: T) => void;
+  confirmAction: typeof import("./Profiles").confirmFormationAction;
+  reset: () => void;
+}
+
+export function bindProfiles<T>({
+  kind,
+  postJson,
+  serialize,
+  parse,
+  apply,
+  confirmAction,
+  reset,
+}: ProfileBindings<T>) {
   const formation = kind === "formations";
   const label = formation ? "編成" : "環境設定";
   const { set, get } = profiles[formation ? "profile" : "setting"];
-  const api = (action, fields = {}) => postJson("/api/calculator-profiles", { kind, action, ...fields });
+  const api = (action: string, fields = {}) => postJson("/api/calculator-profiles", { kind, action, ...fields });
   const nextName = (names = get().names) =>
     formation ? nextPartyName(names.map((name) => ({ name }))) : nextSettingName(names);
-  const status = (message, error = false) => set({ message, error });
-  async function run(action) {
+  const status = (message: string, error = false) => set({ message, error });
+  async function run(action: () => Promise<void> | void) {
     try {
       await action();
     } catch (error) {
-      status(error instanceof SyntaxError ? "JSONの形式が正しくありません" : error.message, true);
+      status(
+        error instanceof SyntaxError
+          ? "JSONの形式が正しくありません"
+          : error instanceof Error
+            ? error.message
+            : String(error),
+        true,
+      );
     }
   }
   async function refresh(migrate = false) {
@@ -103,7 +141,7 @@ export function bindProfiles({ kind, postJson, serialize, parse, apply, confirmA
         .replace(/\.json$/i, "")
         .trim() || nextName();
     const existing = get().names.find((entry) => entry.toLowerCase() === name.toLowerCase());
-    async function write(revision) {
+    async function write(revision?: string) {
       const target = existing ?? name;
       await api("save", { name: target, data, revision });
       set({ name: target });
@@ -119,7 +157,7 @@ export function bindProfiles({ kind, postJson, serialize, parse, apply, confirmA
       () => run(() => write(revision)),
     );
   }
-  async function selectedAction(remove) {
+  async function selectedAction(remove: boolean) {
     const name = get().selected;
     const { data, revision } = await api("load", { name });
     if (!get().open || get().selected !== name) return;
@@ -153,7 +191,7 @@ export function bindProfiles({ kind, postJson, serialize, parse, apply, confirmA
     load: () => run(() => selectedAction(false)),
     remove: () => run(() => selectedAction(true)),
     exportJson: () => run(() => download(serialize(), get().name.trim() || nextName())),
-    importJson: (file) =>
+    importJson: (file: File) =>
       run(async () => {
         if (!file) return;
         if (!/\.json$/i.test(file.name) || file.size > 1048576)

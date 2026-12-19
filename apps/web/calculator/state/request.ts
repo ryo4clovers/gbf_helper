@@ -1,3 +1,5 @@
+import type { Payload } from "@gbf/ui/payload";
+import type { CalculatorDeckConfig } from "@gbf/calculator/types/index.js";
 import { screenState, setFields } from "../screen";
 import { publish, currentFormation, readDeckConfig, writeDeckConfig } from "../formation";
 import { validateAbilitySelection } from "@gbf/calculator/protagonist/protagonist-abilities.js";
@@ -7,10 +9,22 @@ import {
   rebaseProtagonistForCompletionBonusChange,
   rebaseProtagonistForRankChange,
 } from "@gbf/calculator/protagonist/summon-stat-contribution.js";
-import { calculateMemorialItemModifiers, defaultMemorialItemSettings } from "@gbf/calculator/environment/memorial-item-config.js";
-import { calculateCrewSupportEffects, normalizeCrewSupportSettings } from "@gbf/calculator/environment/crew-support-config.js";
-import { calculateJobCompletionBonuses, normalizeCompletedJobIds } from "@gbf/calculator/protagonist/job-completion-bonus-config.js";
-import { calculateJobGrowthBonuses, normalizeJobGrowthLevels } from "@gbf/calculator/protagonist/job-growth-config.js";
+import {
+  calculateMemorialItemModifiers,
+  defaultMemorialItemSettings,
+} from "@gbf/calculator/environment/memorial-item-config.js";
+import {
+  calculateCrewSupportEffects,
+  normalizeCrewSupportSettings,
+} from "@gbf/calculator/environment/crew-support-config.js";
+import {
+  calculateJobCompletionBonuses,
+  normalizeCompletedJobIds,
+} from "@gbf/calculator/protagonist/job-completion-bonus-config.js";
+import {
+  calculateJobGrowthBonuses,
+  normalizeJobGrowthLevels,
+} from "@gbf/calculator/protagonist/job-growth-config.js";
 import { jobCatalog, weaponCatalog, fallbackWeaponCatalog, catalogJob } from "./catalogs.js";
 import { applyEquipmentRules, normalizeFormation } from "./equipment.js";
 
@@ -19,14 +33,14 @@ function readCrewSupportSettings() {
 }
 
 function readCompletedJobIds() {
-  return currentFormation().completed;
+  return currentFormation().completed ?? [];
 }
 
-export function renderJobCompletionEditor(value) {
+export function renderJobCompletionEditor(value: unknown) {
   publish({ completed: normalizeCompletedJobIds(value, jobCatalog) });
 }
 
-export function loadPersonalBonuses(crew, memorial) {
+export function loadPersonalBonuses(crew?: Payload, memorial?: Payload) {
   const defaults = defaultMemorialItemSettings();
   publish({
     crew: normalizeCrewSupportSettings(crew),
@@ -34,19 +48,28 @@ export function loadPersonalBonuses(crew, memorial) {
   });
 }
 
-function currentMainWeaponKindCode(config) {
-  const main = config.weapons.find((weapon) => weapon.position === "main");
+function currentMainWeaponKindCode(config: CalculatorDeckConfig) {
+  const main = config.weapons.find((weapon: Payload) => weapon.position === "main");
   const catalog = main?.isJobFallback ? fallbackWeaponCatalog : weaponCatalog;
   return catalog.find((weapon) => weapon.weaponId === main?.weaponId)?.weaponKindCode;
 }
 
-function mainWeaponCompletionAttackContribution(config, amountPercent) {
-  const main = config.weapons.find((weapon) => weapon.position === "main");
-  if (!Number.isFinite(main?.attackOverride) || !Number.isFinite(amountPercent)) return 0;
+function mainWeaponCompletionAttackContribution(config: CalculatorDeckConfig, amountPercent: number) {
+  const main = config.weapons.find((weapon: Payload) => weapon.position === "main");
+  if (
+    main?.attackOverride === undefined ||
+    !Number.isFinite(main.attackOverride) ||
+    !Number.isFinite(amountPercent)
+  )
+    return 0;
   return Math.round((main.attackOverride * amountPercent) / 100);
 }
 
-function renderJobCompletionSummary(completedJobIds, config, currentHpPercent = 100) {
+function renderJobCompletionSummary(
+  completedJobIds: string[],
+  config: CalculatorDeckConfig,
+  currentHpPercent = 100,
+) {
   const selectedJob = catalogJob(config.protagonist.jobId);
   const result = calculateJobCompletionBonuses(
     completedJobIds,
@@ -59,7 +82,7 @@ function renderJobCompletionSummary(completedJobIds, config, currentHpPercent = 
   return result;
 }
 
-export function renderEnvironment(environment) {
+export function renderEnvironment(environment: Payload) {
   // Let buildRequest recalculate bonuses against the current party and enemy.
   setFields({ "player-rank": String(environment.protagonist?.rank ?? 1) });
   renderJobCompletionEditor(environment.protagonist?.completedJobIds);
@@ -69,7 +92,7 @@ export function renderEnvironment(environment) {
   setFields({ "random-step": String(environment.random?.step ?? 0.001) });
 }
 
-function numberValue(id) {
+function numberValue(id: keyof ReturnType<typeof screenState>["fields"]) {
   const value = Number(screenState().fields[id]);
   return Number.isFinite(value) ? value : 0;
 }
@@ -108,7 +131,7 @@ export function buildRequest() {
   writeDeckConfig(deckConfig);
   const memorialModifiers = calculateMemorialItemModifiers(
     deckConfig.protagonist.memorialItems,
-    deckConfig.protagonist.elementCode,
+    deckConfig.protagonist.elementCode ?? "",
     screenState().fields["enemy-element"],
   );
   const {
@@ -118,15 +141,12 @@ export function buildRequest() {
   } = memorialModifiers;
   const crewSupportEffects = calculateCrewSupportEffects(deckConfig.protagonist.crewSupport);
   const otherLevels = deckConfig.protagonist.otherLimitBonusLevels ?? {};
-  const otherLimitBonusAmount = (id) => {
+  const otherLimitBonusAmount = (id: string) => {
     const definition = PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS.find((entry) => entry.id === id);
     return definition?.values[otherLevels[id] ?? 0] ?? 0;
   };
   const abilityDamageLimitBonusPercent = ["5", "32"].reduce((sum, id) => sum + otherLimitBonusAmount(id), 0);
-  const abilityDamageCapLimitBonusPercent = ["84", "89"].reduce(
-    (sum, id) => sum + otherLimitBonusAmount(id),
-    0,
-  );
+  const abilityDamageCapLimitBonusPercent = ["84", "89"].reduce((sum, id) => sum + otherLimitBonusAmount(id), 0);
   return {
     schemaVersion: 1,
     deckConfig,
@@ -148,9 +168,7 @@ export function buildRequest() {
       shipAttackPercent: crewSupportEffects.shipAttackPercent,
       furnaceAttackPercent: crewSupportEffects.furnaceAttackPercent,
       jobNormalAttackDamagePercent:
-        deckConfig.protagonist.nonClassVNormalAttackDamagePercent ??
-        completion.totals.normalAttackDamage ??
-        0,
+        deckConfig.protagonist.nonClassVNormalAttackDamagePercent ?? completion.totals.normalAttackDamage ?? 0,
       abilityDamagePercent: outgoingMemorialModifiers.abilityDamagePercent ?? 0,
       abilityDamageLimitBonusPercent,
       abilityDamageCapPercent: outgoingMemorialModifiers.abilityDamageCapPercent ?? 0,
@@ -168,7 +186,7 @@ export function buildRequest() {
   };
 }
 
-export function applyRequestToForm(request) {
+export function applyRequestToForm(request: ReturnType<typeof buildRequest>) {
   validateAbilitySelection(
     request.deckConfig.protagonist,
     catalogJob(request.deckConfig.protagonist.jobId)?.abilities,

@@ -1,6 +1,7 @@
+import type { Payload } from "@gbf/ui/payload";
 import { predictionRequests, currentTargetRequest } from "../damage-view.js";
 
-export async function postJson(url, body) {
+export async function postJson(url: string, body: unknown) {
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -11,7 +12,7 @@ export async function postJson(url, body) {
   return payload;
 }
 
-export async function calculatePredictions(request) {
+export async function calculatePredictions(request: Payload) {
   const comparisonRequests = predictionRequests(request);
   const [response, normalPrediction, advantagePrediction] = await Promise.all([
     postJson("/api/calculate", currentTargetRequest(request)),

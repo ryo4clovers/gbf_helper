@@ -1,7 +1,8 @@
+import type { Payload } from "@gbf/ui/payload";
 import { formatDamage, numberFormat } from "./damage-view.js";
 
-export function localMetrics(result, weaponCritical, lbCritical) {
-  const values = {};
+export function localMetrics(result: Payload, weaponCritical: boolean, lbCritical: boolean) {
+  const values: Record<string, string> = {};
   const body = result.guaranteedCriticalBodyDamageDistribution ?? result.bodyDamageDistribution;
   const critical = result.criticalBodyDamage;
   const limitBonusCritical = result.protagonistLimitBonusCritical;
@@ -60,8 +61,7 @@ export function localMetrics(result, weaponCritical, lbCritical) {
     if ((hp.summonAuraFlatHp ?? 0) > 0) {
       notes.push(`召喚石固定HP +${formatDamage(hp.summonAuraFlatHp)}`);
     }
-    if (hp.otherHpPercent)
-      notes.push(`リング・オブ・デス +${numberFormat.format(hp.otherHpPercent)}%（暫定）`);
+    if (hp.otherHpPercent) notes.push(`リング・オブ・デス +${numberFormat.format(hp.otherHpPercent)}%（暫定）`);
     if (
       hp.weaponSkillHpPercent === 0 &&
       hp.summonAuraPercent === 0 &&
@@ -78,13 +78,13 @@ export function localMetrics(result, weaponCritical, lbCritical) {
   }
 
   const criticalRate = critical?.weaponSkillCriticalRatePercent ?? 0;
-  const limitBonusRates = limitBonusCritical?.sources.map((source) => source.triggerRatePercent) ?? [];
+  const limitBonusRates = limitBonusCritical?.sources.map((source: Payload) => source.triggerRatePercent) ?? [];
   values["critical-rate"] =
     [
       ...(criticalRate === 0 ? [] : [`武器 ${numberFormat.format(criticalRate)}%`]),
       ...(limitBonusRates.length === 0
         ? []
-        : [`LB ${limitBonusRates.map((rate) => numberFormat.format(rate)).join("/")}%`]),
+        : [`LB ${limitBonusRates.map((rate: number) => numberFormat.format(rate)).join("/")}%`]),
     ].join(" / ") || "0%";
   values["critical-rate-note"] =
     critical === undefined && limitBonusCritical === undefined
@@ -132,8 +132,7 @@ export function localMetrics(result, weaponCritical, lbCritical) {
     otherSkills.healingCap.uncappedPercent > otherSkills.healingCap.effectivePercent
       ? `合計 ${numberFormat.format(otherSkills.healingCap.uncappedPercent)}%・上限100%適用`
       : "スキルによるHP回復の上限・合算上限100%";
-  values["debuff-resistance-rate"] =
-    `+${numberFormat.format(otherSkills.debuffResistance.effectivePercent)}%`;
+  values["debuff-resistance-rate"] = `+${numberFormat.format(otherSkills.debuffResistance.effectivePercent)}%`;
   values["debuff-resistance-note"] =
     `成功率100%の弱体を受ける確率 ${numberFormat.format(otherSkills.incomingDebuffSuccessRateAt100Percent)}%（暫定）`;
   return { values, criticalMode: selectedCritical !== undefined };

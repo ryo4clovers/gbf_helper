@@ -1,3 +1,4 @@
+import type { Payload } from "@gbf/ui/payload";
 import { screenState, updateScreen } from "../screen";
 import { localMetrics } from "../local-metrics.js";
 import {
@@ -8,13 +9,13 @@ import {
   calculationModelNames,
 } from "../damage-view.js";
 
-let latestDamageResult = null;
+let latestDamageResult: Payload | null = null;
 
 let weaponCriticalManuallySelected = false;
 
 let limitBonusCriticalManuallySelected = false;
 
-export function toggle(key, value) {
+export function toggle(key: string, value: boolean) {
   if (!latestDamageResult) return;
   if (key === "weapon") weaponCriticalManuallySelected = true;
   else limitBonusCriticalManuallySelected = true;
@@ -22,7 +23,7 @@ export function toggle(key, value) {
   updateScreen({ ...switches, metrics: localMetrics(latestDamageResult, switches.weapon, switches.lb) });
 }
 
-export function render(response, predictions) {
+export function render(response: Payload, predictions: Payload) {
   const result = response.result;
   const critical = result.criticalBodyDamage;
   const limitBonusCritical = result.protagonistLimitBonusCritical;
@@ -55,7 +56,7 @@ export function render(response, predictions) {
     : "有利属性かつ対象スキルがある場合に利用できます";
   const lbNote = limitBonusCritical
     ? "独立抽選 " +
-      limitBonusCritical.sources.map((s) => numberFormat.format(s.triggerRatePercent) + "%").join(" / ") +
+      limitBonusCritical.sources.map((s: Payload) => numberFormat.format(s.triggerRatePercent) + "%").join(" / ") +
       "・ONで全項目発動時"
     : "有利属性かつ対象LBがある場合に利用できます";
   updateScreen({
@@ -71,8 +72,8 @@ export function render(response, predictions) {
 
   const notices = [
     ...(response.warnings ?? []),
-    ...result.issues.map((issue) => issueNames[issue] || issue),
-    ...response.deckResolutionIssues.map((issue) => `${issue.path}: ${issue.message}`),
+    ...result.issues.map((issue: string) => issueNames[issue] || issue),
+    ...response.deckResolutionIssues.map((issue: Payload) => `${issue.path}: ${issue.message}`),
   ];
   updateScreen({
     details: {

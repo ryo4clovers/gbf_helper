@@ -1,3 +1,5 @@
+import type { Payload } from "@gbf/ui/payload";
+import type { CalculatorDeckConfig } from "@gbf/calculator/types/index.js";
 import { updateScreen } from "../screen";
 import {
   publish,
@@ -16,16 +18,16 @@ import {
   catalogFallbackWeapon,
 } from "./catalogs.js";
 
-function characterForSlot(config, slot) {
-  return config.characters.find((character) => character.slot === slot);
+function characterForSlot(config: CalculatorDeckConfig, slot: number) {
+  return config.characters.find((character: Payload) => character.slot === slot);
 }
 
-export function applyCharacterStats(response) {
+export function applyCharacterStats(response: Payload) {
   const config = readDeckConfig();
   for (const stats of response.characterStats ?? []) {
     const character = characterForSlot(config, stats.slot);
     if (!character || character.displayedStatMode !== "auto") continue;
-    for (const key of ["hp", "attack"]) {
+    for (const key of ["hp", "attack"] as const) {
       if (stats[key] === undefined) delete character[`${key}Override`];
       else character[`${key}Override`] = stats[key];
     }
@@ -34,15 +36,13 @@ export function applyCharacterStats(response) {
   publish({ stats: response.characterStats ?? [], battleHp: response.battleHp?.characters ?? [] });
 }
 
-export function applyEquipmentRules(config) {
+export function applyEquipmentRules(config: CalculatorDeckConfig) {
   const job = config.protagonist.jobId ? catalogJob(config.protagonist.jobId) : undefined;
-  let mainWeapon = config.weapons.find((weapon) => weapon.position === "main");
+  let mainWeapon = config.weapons.find((weapon: Payload) => weapon.position === "main");
   if (job && (!mainWeapon || mainWeapon.isJobFallback === true)) {
-    const fallback = fallbackWeaponCatalog.find(
-      (weapon) => weapon.weaponKindCode === job.weaponKinds[0]?.code,
-    );
+    const fallback = fallbackWeaponCatalog.find((weapon) => weapon.weaponKindCode === job.weaponKinds[0]?.code);
     if (fallback) {
-      config.weapons = config.weapons.filter((weapon) => weapon.position !== "main" && weapon.slot !== 1);
+      config.weapons = config.weapons.filter((weapon: Payload) => weapon.position !== "main" && weapon.slot !== 1);
       config.weapons.push({
         slot: 1,
         position: "main",
@@ -55,10 +55,10 @@ export function applyEquipmentRules(config) {
         attackOverride: fallback.attack,
         hpOverride: fallback.hp,
       });
-      mainWeapon = config.weapons.find((weapon) => weapon.position === "main");
+      mainWeapon = config.weapons.find((weapon: Payload) => weapon.position === "main");
     }
   } else if (!config.protagonist.jobId && mainWeapon?.isJobFallback === true) {
-    config.weapons = config.weapons.filter((weapon) => weapon !== mainWeapon);
+    config.weapons = config.weapons.filter((weapon: Payload) => weapon !== mainWeapon);
     delete config.protagonist.elementCode;
     mainWeapon = undefined;
   }
@@ -71,9 +71,9 @@ export function applyEquipmentRules(config) {
   if (master?.elementCode) config.protagonist.elementCode = master.elementCode;
 }
 
-function renderMainWeaponCompatibility(config) {
+function renderMainWeaponCompatibility(config: CalculatorDeckConfig) {
   const job = config.protagonist.jobId ? catalogJob(config.protagonist.jobId) : undefined;
-  const mainWeapon = config.weapons.find((weapon) => weapon.position === "main");
+  const mainWeapon = config.weapons.find((weapon: Payload) => weapon.position === "main");
   const master = mainWeapon
     ? mainWeapon.isJobFallback === true
       ? catalogFallbackWeapon(mainWeapon.weaponId)
@@ -85,14 +85,14 @@ function renderMainWeaponCompatibility(config) {
   }
   const allowedNames = job.weaponKinds.map((kind) => kind.name).join(" / ");
   const selectedKindName =
-    jobCatalog.flatMap((entry) => entry.weaponKinds).find((kind) => kind.code === master.weaponKindCode)
-      ?.name ?? `武器種${master.weaponKindCode}`;
+    jobCatalog.flatMap((entry) => entry.weaponKinds).find((kind) => kind.code === master.weaponKindCode)?.name ??
+    `武器種${master.weaponKindCode}`;
   updateScreen({
     warning: `⚠ ${job.name}の得意武器は${allowedNames}です。メイン武器「${master.name}」（${selectedKindName}）は装備できません。計算用設定は保持しています。`,
   });
 }
 
-export function applyCatalogWeaponLevelStatsToConfig(config) {
+export function applyCatalogWeaponLevelStatsToConfig(config: CalculatorDeckConfig) {
   for (const weapon of config.weapons) {
     if (weapon.isJobFallback === true) continue;
     const master = catalogWeapon(weapon.weaponId);
