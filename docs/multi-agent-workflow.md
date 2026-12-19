@@ -4,7 +4,7 @@
 
 本書のworktree分離・専用レビュー・統合確認手順は、dot（dots）が同時並行作業を指揮する場合に必須です。
 worktreeを使った同時並行運用はdotからの利用に限り、直接指示の単独タスクを独断で並行化しません。
-ユーザー直接指示の基本単独作業は既存チェックアウトで進めてよく、別ブランチ・worktreeは不要です。
+単独作業は既存チェックアウトの作業ブランチで進められます。ブランチとReleaseの基準は [開発とリリースの手順](../CONTRIBUTING.md#ブランチとリリース) を参照してください。
 dot/cloverを経由した単独タスクも経由だけでは分離必須になりません。同じworktreeの同時編集、他人の変更の上書きは禁止です。
 単独作業でも状態・範囲・検証結果を確認し、必要なら任意に分離します。
 
@@ -79,7 +79,7 @@ dot/cloverを経由した単独タスクも経由だけでは分離必須にな�
 ```text
 タスク: 武器選択画面の表示改善
 指揮: clover / 実装担当: Codex / レビュー担当: Claude / 統合担当: cloverが調整
-基点: master のコミットSHA（git rev-parse masterで取得）
+基点: develop のコミットSHA（git rev-parse origin/developで取得）
 ブランチ: task/weapon-picker
 worktree: C:\...\gbf_helper-worktrees\weapon-picker
 編集範囲: mcp-server/web/...（具体的なファイル名）
@@ -113,12 +113,12 @@ worktree: C:\...\gbf_helper-worktrees\weapon-picker
 
 Windows PowerShellで、運用ファイルが導入された元のリポジトリへ移動します。
 以下のパスは例です。`BASE_SHA`は合意した基点の実際のSHAに置き換えます。
-現在の既存チェックアウトは `C:\Users\iriwa\Desktop\00_workspace\gbf_helper`、統合先は `master` です。
+現在の既存チェックアウトは `C:\Users\iriwa\Desktop\00_workspace\gbf_helper`、統合先は `develop` です。
 
 ```powershell
 Set-Location 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper'
 node scripts/worktree.mjs status
-git rev-parse master
+git rev-parse origin/develop
 node scripts/worktree.mjs new weapon-picker --base BASE_SHA --directory 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\weapon-picker' --dry-run
 # 表示された基点・ブランチ・パスを確認後、同じコマンドから--dry-runを外す
 node scripts/worktree.mjs new weapon-picker --base BASE_SHA --directory 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\weapon-picker'
@@ -140,7 +140,7 @@ dry-runはディスク容量・権限・同時変更等による本実行の成�
 スクリプトは失敗時も自動削除や強制復旧を行いません。
 
 作成先をエージェントの作業フォルダーとして開いてください。最初に絶対パスと
-`git branch --show-current`を報告してもらい、元の`master`を開いたまま実装させないようにします。
+`git branch --show-current`を報告してもらい、元の`develop`を開いたまま実装させないようにします。
 worktreeの作成・削除は統合担当だけが行い、同時に実行しません。
 
 ## 2. 依存関係・生成物・ポートを分ける
@@ -229,14 +229,14 @@ git diff BASE_SHA...HEAD
 ## 4. 統合担当が1件ずつ試してから取り込む
 
 実装単体のテスト成功だけでは、他タスクと合わせた成功を保証しません。
-dot指揮の並行作業では、統合が最新依頼と有効な承認の範囲にあることを確認し、現在の`master`から**統合確認専用**worktreeを作り、そこでmergeします。
-単独作業で任意に分離したブランチは、差分レビューと対象に応じた検証後、元のmasterがクリーンで基点から変わっていなければfast-forwardで反映できます。
+dot指揮の並行作業では、統合が最新依頼と有効な承認の範囲にあることを確認し、現在の`develop`から**統合確認専用**worktreeを作り、そこでmergeします。
+単独作業は作業ブランチから、複数タスクを統合確認した場合は統合ブランチから、検証済みの変更を `develop` に取り込みます。
 以下は並行作業の統合例で、実装・レビュー担当への無条件の権限付与ではありません。
 
 ```powershell
-# 元フォルダーでmasterの現在のSHAを取得し、合意した基点との差を確認
-git rev-parse master
-git worktree add -b integration/weapon-picker 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\integration-weapon-picker' MASTER_SHA
+# 元フォルダーでdevelopの現在のSHAを取得し、合意した基点との差を確認
+git rev-parse origin/develop
+git worktree add -b integration/weapon-picker 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\integration-weapon-picker' DEVELOP_SHA
 Set-Location 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\integration-weapon-picker'
 git status --short --branch   # 未コミット変更なしを確認
 git merge --no-ff --no-commit TASK_SHA
@@ -254,20 +254,7 @@ TASK_SHAはレビュー済みの正確なSHAです。`--no-ff --no-commit`で統
 競合やテスト失敗時は後述の手順で中止します。成功したら統合内容と検証結果を報告し、
 ユーザーの許可範囲に従って統合コミットを作ります。統合担当は他タスクを混ぜません。
 
-最終反映時には元の`master`の作業が停止済みで、未コミット変更・進行中のGit操作がないことを確認し、
-取り込みが現在の許可範囲にあることを確認します。既に許可済みなら再承認は不要です。既存サーバーが生成物を使っている場合は所有者と更新時点も調整します。
-
-```powershell
-# 統合確認用worktreeで、現在の許可範囲を確認して
-git commit -m 'integration: 武器選択画面の変更を統合'
-# 元フォルダーへ戻り、master・作業停止・クリーンを確認した後に
-Set-Location 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper'
-git branch --show-current
-git status --short --branch
-git merge --ff-only integration/weapon-picker
-```
-
-`--ff-only`が失敗したらmasterが先へ進んでいます。強制処理せず、最新masterから新しい統合確認を行います。
+取り込み前に最終差分と検証結果を確認します。レビュー後に `develop` が進み、統合結果に影響する場合は、最新の基点で該当する検証を再実行します。既存サーバーが生成物を使っている場合は所有者と更新時点を調整します。
 コード・ナレッジ変更の最終反映後はcheck/buildを実行し、生成物とコードが一致することを確認します。文書のみなら文書検証を行います。
 push・PR作成・公開はローカル統合から権限を推定せず、最新依頼と実行環境の有効な承認の範囲で判断します。
 

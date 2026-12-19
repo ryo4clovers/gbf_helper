@@ -1,6 +1,6 @@
 ---
 name: gbf-helper
-description: グラブルの人物・物語・開催履歴・ゲーム仕様の質問、攻略メモや手持ちを引き継ぐ相談、編成の保存・解析、通常攻撃の比較、計算機の起動や画像データの導入に使う。
+description: グラブルの人物・物語・開催履歴・ゲーム仕様の質問、攻略メモや手持ちを引き継ぐ相談、編成の保存・解析、通常攻撃の比較、計算機の起動や画像データの導入、ナレッジの訂正報告に使う。
 ---
 
 # GBF Helper
@@ -18,3 +18,9 @@ description: グラブルの人物・物語・開催履歴・ゲーム仕様の�
 - ユーザーが指定したローカルのゲーム編成JSONは `runtime/node.exe tools/convert-deck.mjs "ファイルの絶対パス"` で計算用の編成に変換する。アカウント情報・所持個体ID・受信本文を回答に載せない。ゲームAPIにはアクセスしない。
 - 通常攻撃の比較は `calculate_normal_attack_damage` を使う。入力例は `mcp-server/examples/normal-attack-request.v1.json`。同じ敵・強化・乱数条件で元の編成と変更候補を計算し、差とモデルの対応範囲を説明する。
 - 画面で検証する依頼なら、同梱の `runtime/node.exe mcp-server/dist/webServer.js` を起動し、表示されたループバックURLを案内する。WebとMCPは同じ計算処理を使う。
+
+## ナレッジの訂正報告
+
+利用者から公開報告を依頼されたら、対象記事のIDまたは配布版でのパス、現行の記述、訂正案、確認日と根拠を短くまとめる。実測なら再現に必要な条件だけを記し、推測には未確認と明記する。公開本文には会話履歴、所持一覧、プレイヤーID、所持個体ID、生の受信JSONやローカル絶対パスを含めない。
+
+報告先は [GBF Helper の GitHub Issues](https://github.com/ryo4clovers/gbf_helper/issues)。既報を検索し、同内容ならそのURLを案内する。新規なら利用者が許可した公開範囲で、利用できるGitHub連携からIssueを作成してURLを返す。投稿手段が使えない場合は、貼り付け用の件名・本文と [新規Issue画面](https://github.com/ryo4clovers/gbf_helper/issues/new) を渡す。

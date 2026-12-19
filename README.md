@@ -66,6 +66,10 @@ pnpm run start:web
 起動後に `http://127.0.0.1:4173` を開く。詳しい入力形式とAI向けMCP設定は
 `mcp-server/README.md`を参照する。
 
+## ナレッジの訂正を報告する
+
+記事の誤りや仕様変更に気づいたら、お使いのAIに「この記事の訂正をGBF HelperのGitHubに報告して」と頼めます。記事名、現在の記述、訂正案、根拠や確認日が分かると調査しやすくなります。公開されるため、プレイヤーIDや生の通信記録は含めずに報告してください。本人からも送れます。[GitHub Issues](https://github.com/ryo4clovers/gbf_helper/issues)
+
 ## 関連ドキュメント
 
 - [.codex/README.md](.codex/README.md) — Codexのプロジェクト権限設定と安全上の注意
