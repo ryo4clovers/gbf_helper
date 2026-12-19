@@ -11,6 +11,7 @@
 import { putApiCall, getCounts, clearJsonHistory, getInbox } from "./db.js";
 import { jsonResponsePath, jsonBody, writeInboxFile } from "./inbox.js";
 import { afRequest } from "./af-storage.js";
+import { AfScan } from "./af-scan.js";
 import { isAfListPath, readAfPage, readOwnedArtifacts } from "./af-page.js";
 
 // One debugger connection per game tab, shared by its panel and the optional recorder.
@@ -45,7 +46,7 @@ async function getSession(tabId) {
 
 async function releaseIfUnused(tabId) {
   const session = sessions.get(tabId);
-  if (!session || session.recorder || session.panels.size) return;
+  if (!session || session.recorder || session.panels.size || session.scan?.active) return;
   sessions.delete(tabId);
   await chrome.debugger.detach({ tabId }).catch(() => {});
 }
@@ -53,6 +54,10 @@ async function releaseIfUnused(tabId) {
 function publishAf(session, sequence, state) {
   if (sequence !== session.afSequence) return;
   session.afState = state;
+  notifyPanels(session, state);
+}
+
+function notifyPanels(session, state) {
   for (const port of session.panels) {
     try { port.postMessage(state); } catch { /* onDisconnect releases the panel. */ }
   }
@@ -70,9 +75,12 @@ chrome.debugger.onEvent.addListener(({ tabId }, method, params) => {
     const af = isAfListPath(path);
     if (!af && !session.recorder) return;
     const sequence = ++receiveSequence;
-    if (af) session.afSequence = sequence;
+    if (af) {
+      session.afSequence = sequence;
+      session.latestObservation = null;
+    }
     session.pending.set(requestId, {
-      af, sequence, recorder: session.recorder,
+      af, sequence, scan: session.scan, recorder: session.recorder,
       metadata: { url: "https://game.granbluefantasy.jp" + path, status: response.status,
         mimeType: response.mimeType, resourceType: type, timestamp: Date.now() },
     });
@@ -91,16 +99,16 @@ chrome.debugger.onEvent.addListener(({ tabId }, method, params) => {
   }
 });
 
-async function handleBody(tabId, session, requestId, { af, sequence, recorder, metadata }, shouldRecord) {
+async function handleBody(tabId, session, requestId, { af, sequence, scan, recorder, metadata }, shouldRecord) {
   const result = await chrome.debugger.sendCommand({ tabId }, "Network.getResponseBody", { requestId }).catch(() => null);
   const body = result ? jsonBody(result) : null;
   await Promise.all([
-    af && observeAfPage(session, body, metadata, sequence, shouldRecord),
+    af && observeAfPage(session, body, metadata, sequence, scan),
     shouldRecord && body !== null && recordResponse(recorder, metadata, body, sequence),
   ]);
 }
 
-async function observeAfPage(session, body, metadata, sequence, recording) {
+async function observeAfPage(session, body, metadata, sequence, receivedScan) {
   let page;
   try {
     if (!body || metadata.status < 200 || metadata.status >= 300) throw new Error("AF一覧を読み取れませんでした。");
@@ -113,17 +121,25 @@ async function observeAfPage(session, body, metadata, sequence, recording) {
   try {
     const artifacts = readOwnedArtifacts(body);
     page.items.forEach((item, index) => { item.id = artifacts[index].id; });
-    const candidates = page.unfiltered
-      ? await afRequest({ action: "observe", rows: artifacts.map(artifact => ({ artifact, observedAt: metadata.timestamp, sequence })) })
-      : await afRequest({ action: "reviews", ids: artifacts.map(artifact => artifact.id) });
+    const observation = { page, sequence, rows: artifacts.map(artifact => ({ artifact, observedAt: metadata.timestamp, sequence })) };
+    const latest = sequence === session.afSequence;
+    if (latest) session.latestObservation = observation;
+    const scan = session.scan;
+    const saved = scan?.active && (latest || receivedScan === scan) && page.unfiltered
+      ? await saveScanPage(session, scan, observation) : null;
+    const candidates = saved ?? await afRequest({ action: "reviews", ids: artifacts.map(artifact => artifact.id) });
     publishAf(session, sequence, { page, candidates });
   } catch (error) {
     const inventoryError = "AF個体DBと連携できませんでした。" + error.message;
     publishAf(session, sequence, { page, inventoryError });
-    if (recording) {
-      saveError = inventoryError;
-      await chrome.storage.session.set({ saveError });
-    }
+  }
+}
+
+async function saveScanPage(session, scan, observation) {
+  try {
+    return await scan.save(observation, afRequest);
+  } finally {
+    if (scan === session.scan) notifyPanels(session, { scan: scan.progress() });
   }
 }
 
@@ -143,6 +159,7 @@ async function recordResponse(recorder, metadata, body, sequence) {
 
 chrome.debugger.onDetach.addListener(({ tabId }) => {
   const session = sessions.get(tabId);
+  if (session?.scan) session.scan.active = false;
   if (recordingTabId === tabId) recordingTabId = null;
   sessions.delete(tabId);
   for (const port of session?.panels ?? []) port.disconnect();
@@ -166,7 +183,21 @@ chrome.runtime.onConnect.addListener((port) => {
       const session = await getSession(tabId);
       if (closed) return await releaseIfUnused(tabId);
       session.panels.add(port);
-      port.postMessage(session.afState);
+      port.postMessage({ ...session.afState, scan: session.scan?.progress() ?? null });
+      port.onMessage.addListener(message => {
+        if (message.type !== "SET_AF_SCAN" || typeof message.active !== "boolean") return;
+        if (message.active === Boolean(session.scan?.active)) return;
+        if (message.active) session.scan = new AfScan();
+        else session.scan.active = false;
+        const scan = session.scan;
+        notifyPanels(session, { scan: scan.progress() });
+        const observation = session.latestObservation;
+        if (scan.active && observation?.page.unfiltered) {
+          void saveScanPage(session, scan, observation).catch(error => {
+            if (session.scan === scan) notifyPanels(session, { scanError: error.message });
+          });
+        }
+      });
       const { page, candidates } = session.afState;
       if (page && candidates) {
         const sequence = session.afSequence;
@@ -219,17 +250,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "OPEN_AF_EDITOR":
       case "OPEN_CALCULATOR": {
         try {
-          const result = await chrome.runtime.sendNativeMessage("jp.gbfhelper.calculator", { action: "open" });
+          const editor = msg.type === "OPEN_AF_EDITOR";
+          const result = await chrome.runtime.sendNativeMessage("jp.gbfhelper.calculator", { action: editor ? "openAfEditor" : "open" });
           if (!result.ok) throw new Error(result.error);
           if (!Number.isInteger(result.port) || result.port < 1 || result.port > 65535) {
             throw new Error("ランチャーから返されたポート番号が無効です。");
           }
-          const path = msg.type === "OPEN_AF_EDITOR" ? "/artifacts.html" : "/";
+          const path = editor ? "/artifacts.html" : "/";
           await chrome.tabs.create({ url: `http://127.0.0.1:${result.port}${path}` });
           sendResponse({ ok: true });
         } catch (error) {
-            const target = msg.type === "OPEN_AF_EDITOR" ? "AFデータ一覧" : "計算機";
-            sendResponse({ ok: false, error: `${target}を開けませんでした。\n${error.message}\n初回または拡張の移動後は README のランチャー登録手順を確認してください。\n拡張ID: ${chrome.runtime.id}` });
+          const target = msg.type === "OPEN_AF_EDITOR" ? "AFデータ一覧" : "計算機";
+          const hint = msg.type === "OPEN_AF_EDITOR" ? "AF管理対応版のGBF HelperとConnectorを用意し、Connectorの launcher/register.ps1 で再登録してください。開発版は -Checkout で作業先を指定します。" : "README のランチャー登録手順を確認してください。";
+          sendResponse({ ok: false, error: `${target}を開けませんでした。\n${error.message}\n${hint}\n拡張ID: ${chrome.runtime.id}` });
         }
         break;
       }

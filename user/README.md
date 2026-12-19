@@ -8,8 +8,13 @@
 ├─ inventory.json   ユーザーが確認した手持ちと確認日
 ├─ artifacts.sqlite AFの観測結果と個体別の分類候補
 ├─ images\          本家の画像を明示的に取得したときの共通保存先
-└─ formations\      保存した編成を1件につき1つのJSONで管理
+├─ formations\      保存した編成を1件につき1つのJSONで管理
+└─ settings\        計算機の環境設定を1件につき1つのJSONで管理（例 setting_1.json）
 ```
+
+計算機の「保存」は編成と環境設定を別々のJSONに保存します。「export」は同じ形式でダウンロードし、「import」は該当パネルの内容だけを読み込みます。取り込んだ内容を名前付きで残すには「保存」を押します。編集中の自動復元には引き続きブラウザを使います。
+
+従来の名前付き編成は計算機を開くとブラウザから一度だけコピーします。元のデータは残り、同名で内容が違う場合はコピー側に連番を付けます。
 
 ## Googleドライブから画像を導入する
 
@@ -57,6 +62,7 @@ ConnectorとGBFHelperは、同じWindowsユーザーの `artifacts.sqlite` を�
 .\runtime\node.exe tools/af-inventory.mjs list <前の結果の末尾の個体ID>
 .\runtime\node.exe tools/af-inventory.mjs get <個体ID>
 .\runtime\node.exe tools/af-inventory.mjs candidate <個体ID> favorite "候補にした理由"
+.\runtime\node.exe tools/af-inventory.mjs candidate <個体ID> keep "今は残しておく理由"
 .\runtime\node.exe tools/af-inventory.mjs candidate <個体ID> unnecessary "候補にした理由"
 .\runtime\node.exe tools/af-inventory.mjs candidate <個体ID> clear
 ```
@@ -67,13 +73,15 @@ ConnectorとGBFHelperは、同じWindowsユーザーの `artifacts.sqlite` を�
 
 ### AFの評価とメモを編集する
 
-Connectorの「AF管理」→「AFデータ一覧を開く」で、計算機と同じローカルサーバーの別タブが開きます。計算機トップの「AFデータ一覧」からも開けます。名前や個体IDで検索し、同名のAFは個体IDやスキルで見分けてください。評価（0は未評価、1〜5）、メモ、お気に入り・不要の候補と理由を個体ごとに保存できます。ゲーム内での分類はユーザーが行います。
+Connectorの「AF管理」→「AFデータ一覧を開く」で、計算機と同じローカルサーバーの別タブが開きます。計算機トップの「AFデータ一覧」からも開けます。個体ごとに評価（0は未評価、1〜5）、メモ、管理内の分類（未分類・お気に入り・キープ・不要品）と理由を保存できます。キープは、今は手元に残しておきたい個体に使います。ゲーム内での分類はユーザーが行います。
+
+一覧では管理内の分類、ゲーム内の分類、AF種類（通常・クァーキー）を組み合わせて検索できます。スキルは「条件セット1〜3」から選びます。選択画面には通常AFで記録済みのスキルが並びます。グループ1（第1・第2枠）、グループ2（第3枠）、グループ3（第4枠）のタブを切り替えて選び、「適用」で確定します。各セットから少なくとも1つに一致する個体が対象です。空のセットは無視します。
 
 WebMCP対応ブラウザーでは、このタブを開いた状態でAIが次のツールを使えます。
 
-- `list_owned_artifacts` で名前または個体IDを検索します。続きは応答の `next` を `after` に渡します。
+- `list_owned_artifacts` で名前または個体IDを検索します。`managementStates` は管理内の分類、`artifactTypes` は `normal` / `quirk` を指定します。`skillSets` は最大3つの配列で、各候補を `{"group":1,"name":"攻撃力"}` の形式で渡します。選択できる名前は応答の `skillGroups` にグループ順で入ります。続きは同じ検索条件で応答の `next` を `after` に渡します。
 - `get_owned_artifact` に文字列の個体IDを渡して、スキル、現在の評価、編集用の `revision` を取得します。
-- `update_artifact_review` に `id`、取得した `expectedRevision`、変更項目 `changes` を渡します。例として `{"rating":4,"memo":"高難度用に保留"}` は評価とメモを更新します。候補を付けるときは `candidate`（`favorite` または `unnecessary`）と `reason`、解除するときは `candidate: null` を指定します。同じ個体の編集が先に保存されていたら、最新の値を読み直して変更内容を確認します。
+- `update_artifact_review` に `id`、取得した `expectedRevision`、変更項目 `changes` を渡します。例として `{"rating":4,"memo":"高難度用に保留"}` は評価とメモを更新します。分類するときは `candidate`（`favorite` / `keep` / `unnecessary`）と `reason`、解除するときは `candidate: null` を指定します。同じ個体の編集が先に保存されていたら、最新の値を読み直して変更内容を確認します。
 
 ### カスタムスコアの調整
 

@@ -1,3 +1,5 @@
+import {BonusField,updateOtherBonus} from "../web/calculator/Jobs.jsx";
+import {editDeck,publish,readDeckConfig} from "../web/calculator/formation.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -33,35 +35,26 @@ test("each charge LB change saves and immediately recalculates the new level, in
     assert.match(definition.connectionScope, /メイン武器.*主人公奥義.*下書き/u);
     const request = chargeRequest();
     let config = request.deckConfig, calculationCount = 0, latestCharge;
-    const elements = [];
-    const document = { createElement(tag) {
-      const element = { tag, children: [], attributes: {}, events: {},
-        append(...children) { this.children.push(...children); },
-        setAttribute(key, value) { this.attributes[key] = value; },
-        addEventListener(type, handler) { this.events[type] = handler; },
-      };
-      elements.push(element); return element;
-    } };
-    const createField = runInNewContext(`${functionSource("createOtherLimitBonusField")}\ncreateOtherLimitBonusField`, {
-      document, numberFormat: new Intl.NumberFormat("ja-JP"),
-      readDeckConfig: () => structuredClone(config), writeDeckConfig: value => { config = value; },
-      persistCurrentState() {}, renderJobEditor() {}, $: () => ({ querySelector: () => null }),
-      calculate() { calculationCount++; latestCharge = calculateWeaponChargeDamage({ ...request, deckConfig: config }); },
-    });
-    createField(config, definition);
-    const select = elements.find(element => element.tag === "select");
-    assert.equal(select.attributes["aria-label"], `${definition.label}（計算接続済み）`);
+    publish({deck:config,actions:{calculate(){
+      calculationCount++;
+      config=readDeckConfig();
+      latestCharge=calculateWeaponChargeDamage({...request,deckConfig:config});
+    }}});
+    const field=BonusField({definition,value:0,update:level=>editDeck(deck=>updateOtherBonus(deck.protagonist,id,level))});
+    const select=field.props.children.find(child=>child.type==="select");
+    assert.equal(select.props["aria-label"],definition.label+"（計算接続済み）");
+    const change=level=>select.props.onChange({target:{value:String(level)}});
     const base = calculateWeaponChargeDamage(request);
     const normal = calculateNormalAttackFromRequest(request).result.bodyDamageDistribution;
     for (let level = 1; level <= 3; level++) {
-      select.value = String(level); select.events.change();
+      change(level);
       assert.equal(calculationCount, level);
       assert.equal(config.protagonist.otherLimitBonusLevels[id], level);
       assert.equal(latestCharge.trace.damageContributions.limitBonus, definition.values[level]);
       assert.ok(latestCharge.perHit.mean > base.perHit.mean);
       assert.deepEqual(calculateNormalAttackFromRequest({ ...request, deckConfig: config }).result.bodyDamageDistribution, normal);
     }
-    select.value = "0"; select.events.change();
+    change(0);
     assert.equal(calculationCount, 4);
     assert.equal(config.protagonist.otherLimitBonusLevels, undefined);
     assert.equal(latestCharge.perHit.mean, base.perHit.mean);
@@ -70,7 +63,6 @@ test("each charge LB change saves and immediately recalculates the new level, in
 });
 
 test("Web sends only non-LB corrections in additional mode; API equals the former composed total", () => {
-  assert.match(app, /\$\("enemy-element"\)\.addEventListener\("change", \(\) => void calculate\(\)\)/u);
   const request = chargeRequest();
   request.deckConfig.protagonist.otherLimitBonusLevels = { "2": 3, "29": 3, "20": 3, "80": 2, "117": 1 };
   const elements = {
@@ -86,7 +78,7 @@ test("Web sends only non-LB corrections in additional mode; API equals the forme
     rebaseProtagonistForCompletionBonusChange() {}, mainWeaponCompletionAttackContribution: () => 0, writeDeckConfig() {},
     calculateMemorialItemModifiers: () => ({ defensePercent: 13, incomingElementalDamageReductionPercents: [10] }),
     calculateCrewSupportEffects: () => ({}), PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS: definitions,
-    selectedSupportSummon: undefined, $: id => elements[id],
+    currentFormation:()=>({}), screenState:()=>({fields:Object.fromEntries(Object.entries(elements).map(([id,entry])=>[id,entry.value]))}),
   });
   const webRequest = buildRequest();
   assert.equal(webRequest.modifiers.incomingDamageModifierMode, "additional");

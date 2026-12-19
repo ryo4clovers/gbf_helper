@@ -1,0 +1,179 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { JSDOM } from "jsdom";
+import { createSelectableJobCatalog } from "../src/calculator/jobCatalogView.js";
+import { createSelectableCharacterCatalog } from "../src/calculator/characterCatalogView.js";
+import { createSelectableWeaponCatalog } from "../src/calculator/weaponCatalogView.js";
+import { createJobFallbackWeaponCatalogView } from "../src/calculator/jobFallbackWeaponCatalog.js";
+import { createSelectableSummonCatalog } from "../src/calculator/summonCatalogView.js";
+import { calculateNormalAttackFromRequest } from "../src/calculator/normalAttackCalculationRequest.js";
+
+// Exercise the shipped React bundle with in-memory storage and local fixtures only.
+test("calculator bundle edits a party, recalculates and preserves independent slot changes", async (t) => {
+  const dom = new JSDOM('<div id="calculator"></div>', { url: "https://calculator.invalid/" });
+  const { window } = dom;
+  const { document } = window;
+  const errors = [];
+  const proto = window.HTMLDialogElement.prototype;
+  proto.showModal = function () {
+    this.open = true;
+  };
+  proto.close = function (value = "") {
+    this.open = false;
+    this.returnValue = value;
+    this.dispatchEvent(new window.Event("close"));
+  };
+  // jsdom does not implement method="dialog"; emulate only its native submit behavior.
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (form.getAttribute("method") !== "dialog") return;
+    event.preventDefault();
+    form.closest("dialog").close(event.submitter?.value ?? "");
+  });
+  const profiles = new Map();
+  const catalogs = {
+    jobs: createSelectableJobCatalog,
+    characters: createSelectableCharacterCatalog,
+    weapons: createSelectableWeaponCatalog,
+    summons: createSelectableSummonCatalog,
+    "job-fallback-weapons": createJobFallbackWeaponCatalogView,
+  };
+  let request;
+  async function fetch(url, opts) {
+    const body = opts && JSON.parse(opts.body);
+    let data;
+    if (url.startsWith("/api/catalog/")) data = catalogs[url.split("/").pop()]();
+    else if (url === "/api/calculator-profiles") {
+      const key = body.kind + "-" + body.name;
+      if (body.action === "list")
+        data = {
+          names: [...profiles.keys()]
+            .filter((k) => k.startsWith(body.kind + "-"))
+            .map((k) => k.slice(body.kind.length + 1)),
+        };
+      if (body.action === "save") {
+        profiles.set(key, body.data);
+        data = {};
+      }
+      if (body.action === "load") data = { data: profiles.get(key), revision: "1" };
+      if (body.action === "delete") {
+        profiles.delete(key);
+        data = {};
+      }
+    } else if (url === "/api/calculate") {
+      request = body;
+      data = calculateNormalAttackFromRequest(body);
+    } else throw new Error(url);
+    return { ok: true, json: async () => data };
+  }
+  Object.assign(globalThis, {
+    window,
+    document,
+    localStorage: window.localStorage,
+    Option: window.Option,
+    fetch,
+  });
+  window.addEventListener("error", (e) => errors.push(e.error));
+  t.after(() => dom.window.close());
+  const find = (selector) => document.querySelector(selector);
+  async function wait(check) {
+    for (let i = 0; i < 100; i++) {
+      if (errors.length) throw errors[0];
+      if (check()) return;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.fail(String(check) + " " + find("#deck-state")?.textContent);
+  }
+  async function click(selector, right = false) {
+    const node = find(selector);
+    assert.ok(node, selector);
+    if (right) node.dispatchEvent(new window.MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    else node.click();
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    if (errors.length) throw errors[0];
+  }
+  await import("../dist/calculator-ui/app.js");
+  await wait(() => find("#stage-rows tr td:nth-child(2)"));
+  assert.equal(document.querySelectorAll(".weapon-slot:not(.summon-slot)").length, 10);
+  await click(".job-choice");
+  await click("#reset-job");
+  assert.equal(request.deckConfig.protagonist.jobId, "100001");
+  await click(".ability-slot");
+  assert.equal(find("dialog[open]"), null);
+  await click("button.ability-slot");
+  await click('[data-filter="ex-buff"]');
+  await click(".ability-choice:enabled");
+  assert.ok(request.deckConfig.protagonist.abilityIds.some(Boolean));
+  await click(".job-choice", true);
+  const lb = find(".limit-bonus-field select");
+  lb.value = "1";
+  lb.dispatchEvent(new window.Event("change", { bubbles: true }));
+  await click("dialog[open] .icon-button");
+  assert.equal(request.deckConfig.protagonist.attackLimitBonusLevel, 1);
+  await click("#weapon-grid button");
+  await click("#weapon-results button");
+  await click("#weapon-grid button");
+  assert.ok(find("#equipment-strengthening[open]"));
+  const plus = find('#equipment-strengthening input[max="99"]');
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(plus, "7");
+  plus.dispatchEvent(new window.Event("input", { bubbles: true }));
+  plus.dispatchEvent(new window.FocusEvent("focusout", { bubbles: true }));
+  await click("#equipment-replace");
+  assert.ok(find("#weapon-picker[open]"));
+  await click("#close-picker");
+  await click("#main-summon-slot button", true);
+  await click("#equipment-replace");
+  assert.equal(find("#remove-summon").disabled, true);
+  await click("#close-summon-picker");
+  await click("#front-character-grid button");
+  await click("#character-results button");
+  await click("#front-character-grid button", true);
+  assert.ok(find("#character-strengthening[open]"));
+  await click("dialog[open] .icon-button");
+  assert.equal(request.deckConfig.weapons.find((w) => w.slot === 2).plusMark, 7);
+  await click("#reset-formation");
+  await click("#formation-confirm button[value=cancel]");
+  assert.equal(request.deckConfig.characters.length, 1);
+  assert.equal(find("dialog[open]"), null);
+  await click("#save-profile");
+  assert.ok(
+    profiles.has("formations-party_1"),
+    JSON.stringify([[...profiles.keys()], find("#profile-name").value, find("#profile-status").textContent]),
+  );
+  await click("#save-profile");
+  assert.equal(find("#formation-confirm-action").textContent, "上書き");
+  await click("#formation-confirm button[value=cancel]");
+  await click("#save-setting");
+  assert.ok(profiles.has("settings-setting_1"));
+  await click("#reset-formation");
+  await click("#formation-confirm-action");
+  assert.equal(request.deckConfig.characters.length, 0);
+  await click("#open-profiles");
+  await click("#load-profile");
+  assert.equal(request.deckConfig.characters.length, 1);
+  await click("#complete-all-jobs");
+  assert.ok(request.deckConfig.protagonist.completedJobIds.length > 0);
+  await click("#clear-completed-jobs");
+  assert.equal(request.deckConfig.protagonist.completedJobIds.length, 0);
+  const crest = find("#include-extinction-crest-local");
+  const before = crest.checked;
+  await click("#include-extinction-crest-local");
+  assert.equal(request.deckConfig.protagonist.memorialItems.includeExtinctionCrestInLocalResults, !before);
+  await click("#open-settings");
+  await click("#load-setting");
+  assert.equal(find("#include-extinction-crest-local").checked, before);
+  await click("#open-settings");
+  await click("#delete-setting");
+  await click("#formation-confirm-action");
+  assert.equal(profiles.has("settings-setting_1"), false);
+  assert.equal(profiles.has("formations-party_1"), true);
+  await click("#setting-picker .icon-button");
+  await click("#sub-summon-grid button");
+  await click("#summon-results button");
+  assert.ok(request.deckConfig.summons.some((s) => s.position === "sub"));
+  await click("#support-summon-slot button");
+  await click("#summon-results button");
+  assert.ok(request.supportSummon.summonId);
+  assert.equal(find("#deck-state").classList.contains("error-text"), false, find("#deck-state").textContent);
+  assert.deepEqual(errors, []);
+});

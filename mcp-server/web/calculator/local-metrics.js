@@ -1,0 +1,140 @@
+import { formatDamage, numberFormat } from "./damage-view.js";
+
+export function localMetrics(result, weaponCritical, lbCritical) {
+  const values = {};
+  const body = result.guaranteedCriticalBodyDamageDistribution ?? result.bodyDamageDistribution;
+  const critical = result.criticalBodyDamage;
+  const limitBonusCritical = result.protagonistLimitBonusCritical;
+  const useWeaponCritical = weaponCritical && critical !== undefined;
+  const useLimitBonusCritical = lbCritical && limitBonusCritical !== undefined;
+  const selectedCritical = useLimitBonusCritical
+    ? useWeaponCritical
+      ? limitBonusCritical.combinedWithWeaponSkill
+      : limitBonusCritical
+    : useWeaponCritical
+      ? critical
+      : undefined;
+  const distribution = selectedCritical?.damageDistribution ?? body;
+
+  values["body-icon"] =
+    selectedCritical === undefined
+      ? "◇"
+      : `×${numberFormat.format(selectedCritical.damageMultiplier ?? selectedCritical.criticalDamageMultiplier)}`;
+  values["body-expected"] = formatDamage(selectedCritical?.nominalDamage ?? body.nominalDamage);
+  values["body-range"] =
+    `${formatDamage(distribution.minimumDamage)} — ${formatDamage(distribution.maximumDamage)}`;
+  const bodyNotes = [];
+  if (selectedCritical !== undefined) {
+    if (useWeaponCritical) {
+      bodyNotes.push(`武器 ${numberFormat.format(critical.effectiveWeaponSkillCriticalRatePercent)}%`);
+      if (critical.overcriticalDamageDisplayPercent > 0) {
+        bodyNotes.push(
+          `オーバースキル・クリティカル ${numberFormat.format(critical.overcriticalDamageDisplayPercent)}%`,
+        );
+      }
+    }
+    if (useLimitBonusCritical) bodyNotes.push("主人公LBは選択項目がすべて発動した場合");
+  }
+  const supplementalDamage = result.otherWeaponSkills?.supplementalDamage?.effectiveAmount ?? 0;
+  if (supplementalDamage > 0) bodyNotes.push(`約定等の固定与ダメ +${formatDamage(supplementalDamage)}`);
+  values["body-note"] = bodyNotes.join("・");
+
+  const hp = result.protagonistHp;
+  values["protagonist-hp"] = hp === undefined ? "—" : formatDamage(hp.hp);
+  if (hp === undefined) {
+    values["protagonist-hp-note"] = "主人公HPが未設定です";
+  } else {
+    const notes = [`基礎HP ${formatDamage(hp.baseHp)}`];
+    if (hp.weaponSkillHpPercent > 0) {
+      notes.push(`武器スキル +${numberFormat.format(hp.weaponSkillHpPercent)}%`);
+    }
+    if (hp.hpOverskillPercent !== undefined)
+      notes.push(`武器400%上限・HPオーバースキル ${numberFormat.format(hp.hpOverskillPercent)}%`);
+    if (hp.weaponHpReductionPercent)
+      notes.push(
+        `武器HP減少 ${hp.effectiveWeaponHpReductionPercent}%（合計 ${hp.weaponHpReductionPercent}%・別乗算）`,
+      );
+    if (hp.summonAuraPercent !== 0) {
+      notes.push(`召喚石加護 ${numberFormat.format(hp.summonAuraPercent)}%`);
+    }
+    if ((hp.summonAuraFlatHp ?? 0) > 0) {
+      notes.push(`召喚石固定HP +${formatDamage(hp.summonAuraFlatHp)}`);
+    }
+    if (hp.otherHpPercent)
+      notes.push(`リング・オブ・デス +${numberFormat.format(hp.otherHpPercent)}%（暫定）`);
+    if (
+      hp.weaponSkillHpPercent === 0 &&
+      hp.summonAuraPercent === 0 &&
+      !hp.weaponHpReductionPercent &&
+      !hp.otherHpPercent &&
+      (hp.summonAuraFlatHp ?? 0) === 0
+    ) {
+      notes.push("補正なし");
+    }
+    if (hp.issues.includes("fractional-rounding-unresolved")) notes.push("端数処理は暫定");
+    if (hp.issues.includes("hp-reduction-unverified")) notes.push("HP減少の計算枠・丸めは要検証");
+    if (hp.issues.includes("weapon-skill-hp-baseline-unresolved")) notes.push("基礎HPの基準は要検証");
+    values["protagonist-hp-note"] = notes.join("・");
+  }
+
+  const criticalRate = critical?.weaponSkillCriticalRatePercent ?? 0;
+  const limitBonusRates = limitBonusCritical?.sources.map((source) => source.triggerRatePercent) ?? [];
+  values["critical-rate"] =
+    [
+      ...(criticalRate === 0 ? [] : [`武器 ${numberFormat.format(criticalRate)}%`]),
+      ...(limitBonusRates.length === 0
+        ? []
+        : [`LB ${limitBonusRates.map((rate) => numberFormat.format(rate)).join("/")}%`]),
+    ].join(" / ") || "0%";
+  values["critical-rate-note"] =
+    critical === undefined && limitBonusCritical === undefined
+      ? "現在の敵属性では発動なし"
+      : "武器枠と主人公LBは独立抽選・有利属性時";
+
+  const multiattack = result.multiattackRates;
+  values["da-rate"] = `${numberFormat.format(multiattack.doubleAttackRatePercent)}%`;
+  values["ta-rate"] = `${numberFormat.format(multiattack.tripleAttackRatePercent)}%`;
+  const multiattackNotes = [];
+  if (multiattack.issues.includes("job-base-rate-unresolved")) multiattackNotes.push("ジョブ基礎率未解決");
+  if (multiattack.issues.includes("character-effects-unresolved")) multiattackNotes.push("キャラ効果未反映");
+  if (multiattack.issues.includes("battle-buffs-unresolved")) multiattackNotes.push("バトル中バフ未反映");
+  values["multiattack-rate-note"] =
+    multiattackNotes.length === 0 ? "ジョブ・武器スキル" : multiattackNotes.join("・");
+
+  const otherSkills = result.otherWeaponSkills;
+  const incoming = result.incomingDamage;
+  values["protagonist-defense-rate"] =
+    incoming === undefined ? "—" : `+${numberFormat.format(incoming.defensePercent)}%`;
+  values["protagonist-defense-note"] =
+    incoming === undefined
+      ? "ジョブ・コンプリート・LB・大事なもの"
+      : incoming.weaponDefensePercent > 0
+        ? `基礎 +${numberFormat.format(incoming.baseDefensePercent)}%・武器スキル +${numberFormat.format(incoming.weaponDefensePercent)}%`
+        : "ジョブ・コンプリート・LB・大事なもの";
+  values["incoming-damage"] = incoming === undefined ? "—" : formatDamage(incoming.nominalDamage);
+  values["incoming-damage-note"] =
+    incoming === undefined
+      ? "敵攻撃10,000・乱数範囲 —"
+      : `敵攻撃 ${numberFormat.format(incoming.enemyAttack)}・${formatDamage(incoming.minimumDamage)} — ${formatDamage(incoming.maximumDamage)}・属性軽減 ${numberFormat.format(incoming.effectiveElementalDamageReductionPercent)}%`;
+  const abilityDamage = result.abilityDamage;
+  values["ability-damage-prediction"] =
+    abilityDamage === undefined
+      ? "—"
+      : `${formatDamage(abilityDamage.damageDistribution.minimumDamage)} — ${formatDamage(abilityDamage.damageDistribution.maximumDamage)}`;
+  values["ability-damage-note"] =
+    abilityDamage === undefined
+      ? "アーマーブレイク・計算対象外"
+      : `減衰適用（暫定）・アビダメ +${numberFormat.format(abilityDamage.abilityDamageUpPercent)}%（LB +${numberFormat.format(abilityDamage.limitBonusPercent)}%）・アビ上限 +${numberFormat.format(abilityDamage.damageCapUpPercent)}%（LB +${numberFormat.format(abilityDamage.limitBonusDamageCapUpPercent)}%）・固定 +${formatDamage(abilityDamage.supplementalDamagePerHit)}`;
+  values["damage-dealt-rate"] = `+${numberFormat.format(otherSkills.damageDealt.effectivePercent)}%`;
+  values["damage-dealt-note"] = "武器スキル・加護後／減衰後段（ダメージ上限は未解決）";
+  values["healing-cap-rate"] = `+${numberFormat.format(otherSkills.healingCap.effectivePercent)}%`;
+  values["healing-cap-note"] =
+    otherSkills.healingCap.uncappedPercent > otherSkills.healingCap.effectivePercent
+      ? `合計 ${numberFormat.format(otherSkills.healingCap.uncappedPercent)}%・上限100%適用`
+      : "スキルによるHP回復の上限・合算上限100%";
+  values["debuff-resistance-rate"] =
+    `+${numberFormat.format(otherSkills.debuffResistance.effectivePercent)}%`;
+  values["debuff-resistance-note"] =
+    `成功率100%の弱体を受ける確率 ${numberFormat.format(otherSkills.incomingDebuffSuccessRateAt100Percent)}%（暫定）`;
+  return { values, criticalMode: selectedCritical !== undefined };
+}

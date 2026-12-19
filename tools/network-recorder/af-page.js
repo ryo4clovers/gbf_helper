@@ -36,7 +36,7 @@ export function readAfPage(body) {
       unnecessary: item.is_unnecessary === true,
     };
   });
-  return { current, last: Number.isInteger(last) && last >= current ? last : null, items, unfiltered: isUnfiltered(options?.filter) };
+  return { current, last: Number.isInteger(last) && last >= current ? last : null, items, sort: options?.sort, unfiltered: isUnfiltered(options?.filter) };
 }
 
 // Keep IDs lossless. Chrome versions without JSON.parse source context can

@@ -47,7 +47,9 @@ async function importLegacy() {
 }
 
 export async function afRequest(request) {
-  migration ??= importLegacy().catch(error => { migration = null; throw error; });
-  await migration;
+  if (request.action !== "reviews") {
+    migration ??= importLegacy().catch(error => { migration = null; throw error; });
+    await migration;
+  }
   return native(request);
 }

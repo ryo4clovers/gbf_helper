@@ -44,8 +44,11 @@ jobs:
         with:
           node-version: 24.15.0
           package-manager-cache: false
-      - run: npm ci --prefix mcp-server --no-audit --no-fund
-      - run: npm run check --prefix mcp-server
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+        working-directory: mcp-server
+      - run: pnpm run check
+        working-directory: mcp-server
       - run: npm test --prefix tools/network-recorder
       - name: Build distribution
         run: ./scripts/codex-plugin/build.ps1

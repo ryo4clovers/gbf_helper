@@ -1,0 +1,74 @@
+/* https://design-system-draft.ir-iwahashi.chatgpt.site/foundations/color.html
+   2026-12-14. Light neutrals and link color are provisional. */
+:root {
+  color-scheme: light;
+  --surface: light-dark(#f7f5ee, #000);
+  --card-fill: light-dark(#fdfcf8, #000);
+  --ink: light-dark(#2b2b2b, #fff);
+  --ink-soft: light-dark(#525252, #fff);
+  --outline: light-dark(#737373, #fff);
+  --outline-soft: light-dark(#d4d4d4, #fff);
+  --link: light-dark(#436300, #fff);
+  --focus: light-dark(#436300, #ccff00);
+  --selection: light-dark(#98d98e, #ccff00);
+  --on-selection: light-dark(#2b2b2b, #000);
+  --primary: var(--ink);
+  --on-primary: light-dark(#fff, #000);
+  --primary-container: var(--surface);
+  --on-primary-container: var(--ink);
+  --secondary: var(--link);
+  --secondary-container: var(--surface);
+  --on-secondary-container: var(--ink);
+  --tertiary: var(--ink);
+  --tertiary-container: var(--surface);
+  --surface-container: var(--surface);
+  --surface-high: light-dark(#eae8e0, #000);
+  --error: light-dark(#ba1a1a, #ffb4ab);
+  --canvas: var(--surface);
+  accent-color: var(--focus);
+  color: var(--ink);
+  background: var(--surface);
+  font-family: "Segoe UI Variable", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+}
+
+:root[data-scheme="dark"] { color-scheme: dark; }
+
+/* https://design-system-draft.ir-iwahashi.chatgpt.site/logo.html (2026-12-14)
+   The transparent SVG supplies the same silhouette for both themes. */
+.brand-mark { display: grid; flex: none; width: 54px; height: 54px; }
+.brand-mark::before {
+  content: "";
+  background: light-dark(#000, #ccff00);
+  mask: url("./clover-A-refined.svg") center / contain no-repeat;
+}
+a[href]:not(.nav-action, .nav-button) { color: var(--link); text-decoration: underline; text-underline-offset: .16em; }
+:root button.theme-picker {
+  display: inline-grid; place-items: center; flex: none; box-sizing: border-box;
+  width: 40px; height: 40px; padding: 0; border-radius: var(--radius-md);
+  border: 1px solid var(--outline); background: var(--card-fill); color: var(--ink); cursor: pointer;
+}
+:root button.theme-picker:hover { background: var(--selection); color: var(--on-selection); }
+.theme-picker svg {
+  width: 20px; height: 20px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+:root :focus-visible:not([data-slot]) { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+
+.helper-ui { box-sizing: border-box; margin: 0; color: var(--ink); background: var(--canvas); line-height: 1.5; }
+.helper-ui *, .helper-ui *::before { box-sizing: border-box; }
+.helper-ui [hidden] { display: none !important; }
+.helper-ui .app-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.helper-ui .brand-mark { flex: none; }
+.helper-ui h1, .helper-ui h2, .helper-ui h3 { margin: 0; line-height: 1.25; letter-spacing: -.025em; }
+.helper-ui h1 { font-size: clamp(1.5rem, 3vw, 2rem); }
+.helper-ui h1 small { display: block; margin-bottom: 3px; color: var(--primary); font-size: .75rem; letter-spacing: .08em; }
+.helper-ui h2 { font-size: 1.2rem; }
+.af-thumbnail { position: relative; display: grid; place-items: center; aspect-ratio: 1; margin-bottom: 3px; border-radius: var(--radius-md); background: var(--primary-container); }
+.af-placeholder { color: var(--on-primary-container); font-weight: 700; }
+.af-art { width: 100%; height: 100%; object-fit: contain; }
+.af-badges { position: absolute; inset: auto 1px 1px; display: flex; justify-content: space-between; }
+.af-badge { display: grid; place-items: center; width: min(43%,22px); aspect-ratio: 1; border-radius: var(--radius-sm); background: #000; color: white; font-size: 9px; line-height: 1; text-align: center; }
+.af-badge img { width: 100%; height: 100%; object-fit: contain; }
+.af-mark { position: absolute; inset: 1px 1px auto auto; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-full); background: var(--secondary-container); color: var(--on-secondary-container); font: 14px/1 "Segoe UI Emoji", sans-serif; box-shadow: 0 0 0 1px white; }
+.af-mark.unnecessary { color: var(--tertiary); background: var(--tertiary-container); }

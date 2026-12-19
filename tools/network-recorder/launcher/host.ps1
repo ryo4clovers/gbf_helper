@@ -8,7 +8,9 @@ function Read-OpenRequest {
     $bytes = $reader.ReadBytes($size)
     if ($bytes.Length -ne $size) { throw '要求を読み取れませんでした。' }
     $request = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
-    if ($request.action -cne 'open') { throw '未対応の操作です。' }
+    if ($request.action -ceq 'open') { return '/' }
+    if ($request.action -ceq 'openAfEditor') { return '/artifacts.html' }
+    throw '未対応の操作です。'
 }
 
 . (Join-Path $PSScriptRoot 'player-root.ps1')
@@ -18,7 +20,7 @@ function Get-Listener($port) {
         Where-Object { $_.LocalAddress -in '127.0.0.1','0.0.0.0','::' } | Select-Object -First 1
 }
 
-function Open-Calculator($config) {
+function Open-Calculator($config, $pagePath) {
     $root = if ($config.checkout) { $config.checkout } else { Get-PlayerRoot $config }
     $entry = Join-Path $root 'mcp-server\dist\webServer.js'
     $node = Join-Path $root 'runtime\node.exe'
@@ -55,19 +57,19 @@ function Open-Calculator($config) {
         } until ($listener -or [DateTime]::UtcNow -ge $until)
         if (!$listener -or $listener.OwningProcess -ne $created.ProcessId) { throw "計算機がポート $port で起動しませんでした。" }
     }
-    $page = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:$port/" -TimeoutSec 5 -MaximumRedirection 0
+    $page = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:$port$pagePath" -TimeoutSec 5 -MaximumRedirection 0
     if ($page.StatusCode -ne 200) { throw '計算画面を読み込めませんでした。' }
     return @{ ok = $true; port = $port }
 }
 
 try {
-    Read-OpenRequest
+    $pagePath = Read-OpenRequest
     $config = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'config.json') -Encoding UTF8 -Raw | ConvertFrom-Json
     $mutex = New-Object Threading.Mutex($false, "Local\GBFHelper.Calculator.$($config.port)")
     try {
         try { $locked = $mutex.WaitOne(20000) } catch [Threading.AbandonedMutexException] { $locked = $true }
         if (!$locked) { throw '起動処理が進行中です。少し待ってから再試行してください。' }
-        $result = Open-Calculator $config
+        $result = Open-Calculator $config $pagePath
     } finally {
         if ($locked) { $mutex.ReleaseMutex() }
         $mutex.Dispose()

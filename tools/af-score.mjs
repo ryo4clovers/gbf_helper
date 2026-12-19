@@ -65,13 +65,17 @@ function matches(option, skill) {
   return option.ids?.includes(skill.id) || option.names.includes(skill.name);
 }
 
+export function skillQuality(raw) {
+  return raw.is_max_quality === true ? "a" : [null, "e", "d", "c", "b", "a"][raw.skill_quality] ?? null;
+}
+
 export function evaluateScore(artifact, settings) {
   if (artifact.is_quirk === true) return { total: 100, route: "quirk", ideal: 0, priority: 0,
     reasons: [{ label: "クァーキー固定点", delta: 100 }] };
   const skills = groups.flatMap((group, index) => {
     const raw = artifact["skill" + (index + 1) + "_info"];
     if (!raw) return [];
-    const quality = raw.is_max_quality ? "a" : [null, "e", "d", "c", "b", "a"][raw.skill_quality];
+    const quality = skillQuality(raw);
     const skill = { index, id: Number(raw.skill_id), name: normalize(raw.name) };
     const option = options.find(o => o.group === group && matches(o, skill));
     return [{ ...skill, key: option?.key, label: raw.name || option?.label || "不明",

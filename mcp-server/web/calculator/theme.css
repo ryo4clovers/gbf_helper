@@ -1,0 +1,165 @@
+/* Shared shadcn tokens for the web app and the browser extension. */
+@layer theme, base, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./";
+@source "../artifacts";
+@source "../battle";
+@source "../actions.jsx";
+@source "../progress.jsx";
+@source "../connector";
+@custom-variant dark (&:where([data-scheme="dark"], [data-scheme="dark"] *));
+
+/* Also emit the tokens used by the unbundled layout stylesheets. */
+@theme static {
+  --radius: 0.625rem;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 2px);
+  --radius-2xl: calc(var(--radius) + 6px);
+  --radius-full: 999px;
+}
+
+@theme inline {
+  --color-border: var(--outline-soft);
+  --color-background: var(--surface);
+  --color-foreground: var(--ink);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--on-primary);
+  --color-secondary: var(--surface);
+  --color-secondary-foreground: var(--ink);
+  --color-muted-foreground: var(--ink-soft);
+  --color-card: var(--card-fill);
+  --color-card-foreground: var(--ink);
+  --color-accent: var(--surface-high);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--error);
+  --color-ring: var(--focus);
+  --color-input: var(--outline);
+}
+
+/* Minimal base for shadcn without resetting tables, artwork or the browser's annotation UI. */
+@layer base {
+  :where(button:not([data-slot])) {
+    font: inherit;
+  }
+
+  [data-slot="button"],
+  [data-slot="input"],
+  [data-slot="card"] {
+    box-sizing: border-box;
+    border: 0 solid var(--outline-soft);
+    font-family: inherit;
+  }
+  [data-slot="button"] {
+    background-color: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  [data-slot="button"]:disabled {
+    cursor: default;
+  }
+  [data-slot="button"] svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* Match the Input component for native selects, file inputs and multiline editors. */
+  :where(input:not([type="radio"], [type="checkbox"], [type="range"], [data-slot]), select, textarea) {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 2.25rem;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--outline);
+    border-radius: var(--radius-md);
+    background: var(--card-fill);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.875rem;
+  }
+  :where(input, select, textarea):disabled {
+    opacity: 0.5;
+  }
+}
+
+.surface,
+.helper-ui .card {
+  min-width: 0;
+  border: 1px solid var(--outline-soft);
+  border-radius: var(--radius-2xl);
+  background: var(--card-fill);
+}
+
+.weapon-picker,
+#skillPicker,
+#drawer {
+  border: 1px solid var(--outline-soft);
+  border-radius: var(--radius-2xl);
+  color: var(--ink);
+  background: var(--surface);
+  @apply shadow-lg;
+}
+
+:where(
+  .tonal-button,
+  .nav-action,
+  .helper-ui button:not([data-slot], .icon-button, .theme-picker, .artifact-button)
+) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 2.25rem;
+  padding: 0.375rem 1rem;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+:where(
+    .tonal-button,
+    .nav-action,
+    .icon-button,
+    .helper-ui button:not([data-slot], .artifact-button, [aria-selected="true"], [aria-current="page"])
+  ):not(:disabled):hover {
+  background: var(--surface-high);
+}
+.helper-ui button:not([data-slot]):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.icon-button {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  background: transparent;
+  font-size: 1.375rem;
+  cursor: pointer;
+}
+.danger-action {
+  color: var(--error);
+}
+
+.helper-ui button:is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"]) {
+  color: var(--on-selection);
+  background: var(--selection);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="button"],
+  [data-slot="input"],
+  .tonal-button,
+  .helper-ui button {
+    transition: none;
+  }
+}

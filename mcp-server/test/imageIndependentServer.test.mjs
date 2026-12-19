@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, mkdir, writeFile, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createServer } from "node:net";
 import path from "node:path";
@@ -18,7 +18,7 @@ async function startServer(t, mode, assets = {}) {
   await new Promise(resolve => reservation.listen(0, "127.0.0.1", resolve));
   const port = reservation.address().port;
   await new Promise(resolve => reservation.close(resolve));
-  const child = spawn(process.execPath, ["--import", "tsx", "--import", "./test/fixtures/imageUnavailablePreload.mjs", "src/webServer.ts"], {
+  const child = spawn(process.execPath, ["--import", "./test/fixtures/imageUnavailablePreload.mjs", "dist/webServer.js"], {
     cwd: directory, windowsHide: true, env: { ...process.env, GBF_CALCULATOR_PORT: String(port),
       GBF_IMAGE_DIR: cache, GBF_TEST_IMAGE_MODE: mode }, stdio: ["ignore", "ignore", "pipe"],
   });
@@ -43,6 +43,23 @@ async function post(base, endpoint, body) {
   assert.equal(response.status, 200, JSON.stringify(result));
   return endpoint === "/api/calculate" ? result.result : result;
 }
+
+test("only HTML permits the reviewed Codex annotation stylesheet", async t => {
+  const base = await startServer(t, "offline");
+  const chunks = await readdir(path.join(directory, "dist/calculator-ui/ui"));
+  assert.ok(chunks.length);
+  for (const route of [...chunks.map(name => "/ui/" + name), "/", "/artifacts.html", "/actions.html", "/battle.html", "/progress.html", "/app.js", "/actions.js", "/progress.js", "/artifacts.js", "/battle.js", "/calculator.css"]) {
+    const response = await fetch(base + route);
+    assert.equal(response.status, 200);
+    const policy = response.headers.get("content-security-policy");
+    assert.match(policy, /script-src 'self'; style-src 'self';/);
+    assert.doesNotMatch(policy, /unsafe-inline/);
+    const elements = policy.split("; ").find(rule => rule.startsWith("style-src-elem "));
+    assert.equal(elements, route.endsWith(".js") || route === "/calculator.css" ? undefined :
+      "style-src-elem 'self' 'sha256-ZzewhgBFITQeUHvM5w6+OEK1cxiNvPd1ERZK8Kga1C8='");
+    await response.body.cancel();
+  }
+});
 
 let expectedFangDistribution;
 for (const mode of ["no-images", "failed", "offline", "pending"]) {

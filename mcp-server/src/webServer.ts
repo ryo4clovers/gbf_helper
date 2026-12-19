@@ -1,4 +1,6 @@
 import { createLocalImageStore } from "./services/localImageStore.js";
+import { calculatorProfiles } from "./services/calculatorProfiles.js";
+import { homedir } from "node:os";
 import { imageDirectory } from "../../tools/image-directory.mjs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -25,27 +27,26 @@ const MAX_BODY_BYTES = 1_048_576;
 
 const staticFiles: Record<string, { file: string; contentType: string }> = {
   "/artifacts.html": { file: "artifacts.html", contentType: "text/html; charset=utf-8" },
-  "/artifacts.js": { file: "artifacts.js", contentType: "text/javascript; charset=utf-8" },
-  "/artifact-weights.js": { file: "artifact-weights.js", contentType: "text/javascript; charset=utf-8" },
+  "/artifacts.js": { file: "../dist/calculator-ui/artifacts.js", contentType: "text/javascript; charset=utf-8" },
   "/artifacts.css": { file: "artifacts.css", contentType: "text/css; charset=utf-8" },
   "/ring-of-death.js": { file: "ring-of-death.js", contentType: "text/javascript; charset=utf-8" },
   "/protagonist-abilities.js": { file: "protagonist-abilities.js", contentType: "text/javascript; charset=utf-8" },
-  "/protagonist-ability-editor.js": { file: "protagonist-ability-editor.js", contentType: "text/javascript; charset=utf-8" },
   "/fighter-origin-reactions.js": { file: "fighter-origin-reactions.js", contentType: "text/javascript; charset=utf-8" },
   "/weapon-awakening-stats.js": { file: "weapon-awakening-stats.js", contentType: "text/javascript; charset=utf-8" },
   "/actions.html": { file: "actions.html", contentType: "text/html; charset=utf-8" },
-  "/actions.js": { file: "actions.js", contentType: "text/javascript; charset=utf-8" },
+  "/actions.js": { file: "../dist/calculator-ui/actions.js", contentType: "text/javascript; charset=utf-8" },
   "/actions.css": { file: "actions.css", contentType: "text/css; charset=utf-8" },
   "/": { file: "index.html", contentType: "text/html; charset=utf-8" },
   "/index.html": { file: "index.html", contentType: "text/html; charset=utf-8" },
-  "/app.js": { file: "app.js", contentType: "text/javascript; charset=utf-8" },
+  "/calculator.css": { file: "../dist/calculator-ui/calculator.css", contentType: "text/css; charset=utf-8" },
+  "/app.js": { file: "../dist/calculator-ui/app.js", contentType: "text/javascript; charset=utf-8" },
+  "/named-profiles.js": { file: "named-profiles.js", contentType: "text/javascript; charset=utf-8" },
   "/calculator-webmcp.js": { file: "calculator-webmcp.js", contentType: "text/javascript; charset=utf-8" },
   "/calculator-default-deck.js": { file: "calculator-default-deck.js", contentType: "text/javascript; charset=utf-8" },
   "/calculator-state-storage.js": { file: "calculator-state-storage.js", contentType: "text/javascript; charset=utf-8" },
   "/equipment-level-stats.js": { file: "equipment-level-stats.js", contentType: "text/javascript; charset=utf-8" },
   "/equipment-level-options.js": { file: "equipment-level-options.js", contentType: "text/javascript; charset=utf-8" },
   "/equipment-uncap.js": { file: "equipment-uncap.js", contentType: "text/javascript; charset=utf-8" },
-  "/weapon-awakening-controls.js": { file: "weapon-awakening-controls.js", contentType: "text/javascript; charset=utf-8" },
   "/summon-stat-contribution.js": { file: "summon-stat-contribution.js", contentType: "text/javascript; charset=utf-8" },
   "/protagonist-displayed-stats.js": { file: "protagonist-displayed-stats.js", contentType: "text/javascript; charset=utf-8" },
   "/protagonist-limit-bonus-catalog.js": { file: "protagonist-limit-bonus-catalog.js", contentType: "text/javascript; charset=utf-8" },
@@ -56,24 +57,35 @@ const staticFiles: Record<string, { file: string; contentType: string }> = {
   "/job-picker-filter.js": { file: "job-picker-filter.js", contentType: "text/javascript; charset=utf-8" },
   "/catalog-picker-filter.js": { file: "catalog-picker-filter.js", contentType: "text/javascript; charset=utf-8" },
   "/styles.css": { file: "styles.css", contentType: "text/css; charset=utf-8" },
+  "/helper-theme.css": { file: "../../tools/network-recorder/helper-theme.css", contentType: "text/css; charset=utf-8" },
+  "/clover-A-refined.svg": { file: "../../tools/network-recorder/clover-A-refined.svg", contentType: "image/svg+xml" },
+  "/favicon16.png": { file: "../../tools/network-recorder/favicon16.png", contentType: "image/png" },
+  "/favicon32.png": { file: "../../tools/network-recorder/favicon32.png", contentType: "image/png" },
+  "/helper-theme.js": { file: "../../tools/network-recorder/helper-theme.js", contentType: "text/javascript; charset=utf-8" },
+  "/af-thumbnail.js": { file: "../../tools/network-recorder/af-thumbnail.js", contentType: "text/javascript; charset=utf-8" },
   "/battle.html": { file: "battle.html", contentType: "text/html; charset=utf-8" },
-  "/battle.js": { file: "battle.js", contentType: "text/javascript; charset=utf-8" },
+  "/battle.js": { file: "../dist/calculator-ui/battle.js", contentType: "text/javascript; charset=utf-8" },
   "/battle-state.js": { file: "battle-state.js", contentType: "text/javascript; charset=utf-8" },
   "/battle-turn-client.js": { file: "battle-turn-client.js", contentType: "text/javascript; charset=utf-8" },
   "/normal-attack-rounding.js": { file: "normal-attack-rounding.js", contentType: "text/javascript; charset=utf-8" },
   "/battle.css": { file: "battle.css", contentType: "text/css; charset=utf-8" },
   "/progress.html": { file: "progress.html", contentType: "text/html; charset=utf-8" },
   "/catalog-progress-filter.js": { file: "catalog-progress-filter.js", contentType: "text/javascript; charset=utf-8" },
-  "/progress.js": { file: "progress.js", contentType: "text/javascript; charset=utf-8" },
+  "/progress.js": { file: "../dist/calculator-ui/progress.js", contentType: "text/javascript; charset=utf-8" },
   "/progress.css": { file: "progress.css", contentType: "text/css; charset=utf-8" },
 };
 
-function securityHeaders(response: ServerResponse): void {
+// SHA-256 of the Codex in-app browser's annotation shadow DOM stylesheet (2026-12-15).
+// Review the stylesheet again if Codex changes it. Keep other inline styles blocked.
+const codexAnnotationStyle = "'sha256-ZzewhgBFITQeUHvM5w6+OEK1cxiNvPd1ERZK8Kga1C8='";
+
+function securityHeaders(response: ServerResponse, contentType = ""): void {
+  const styleElements = contentType.startsWith("text/html") ? `; style-src-elem 'self' ${codexAnnotationStyle}` : "";
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Referrer-Policy", "no-referrer");
   response.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'",
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'" + styleElements,
   );
 }
 
@@ -107,10 +119,26 @@ function errorMessage(error: unknown): string {
 }
 
 const localImages = createLocalImageStore(imageDirectory(path.resolve(WEB_ROOT, "..", "..")));
+const afAssets = "../../tools/network-recorder/af-assets/";
+let approvedAfImages: Set<string> | undefined;
 
 const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url ?? "/", `http://${HOST}:${PORT}`);
+    if (url.pathname === "/api/calculator-profiles") {
+      if (request.headers.host !== `${HOST}:${PORT}` || request.headers.origin !== `http://${HOST}:${PORT}` ||
+          request.method !== "POST" || request.headers["content-type"]?.split(";")[0] !== "application/json") {
+        json(response, 403, { error: "ローカル計算機から操作してください" });
+        return;
+      }
+      const root = path.join(process.env.LOCALAPPDATA || path.join(homedir(), ".local", "share"), "GBFHelper", "user");
+      try {
+        json(response, 200, calculatorProfiles(root, await readJsonBody(request)));
+      } catch (error) {
+        json(response, 400, { error: error instanceof Error && "syscall" in error ? "保存先の読み書きに失敗しました" : errorMessage(error) });
+      }
+      return;
+    }
     if (url.pathname.startsWith("/api/af/")) {
       const origin = `http://${HOST}:${PORT}`;
       if (request.headers.host !== `${HOST}:${PORT}` || request.headers.origin !== origin) {
@@ -193,14 +221,29 @@ const server = createServer(async (request, response) => {
       json(response, 405, { error: "許可されていないメソッドです" });
       return;
     }
-    const target = staticFiles[url.pathname];
+    if (url.pathname.startsWith("/af-assets/")) {
+      const file = url.pathname.slice("/af-assets/".length);
+      if (!approvedAfImages) {
+        const manifest = await readFile(path.resolve(WEB_ROOT, afAssets, "../af-images.json"), "utf8");
+        approvedAfImages = new Set(Object.keys(JSON.parse(manifest).files));
+      }
+      if (!approvedAfImages.has(file)) { json(response, 404, { error: "未登録のAF画像です。" }); return; }
+      const image = await readFile(path.join(WEB_ROOT, afAssets, file));
+      securityHeaders(response);
+      response.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "private, max-age=86400" });
+      response.end(image);
+      return;
+    }
+    const target = /^\/ui\/[\w-]+\.js$/.test(url.pathname)
+      ? { file: "../dist/calculator-ui" + url.pathname, contentType: "text/javascript; charset=utf-8" }
+      : staticFiles[url.pathname];
     if (target === undefined) {
       json(response, 404, { error: "ページが見つかりません" });
       return;
     }
     const content = await readFile(path.join(WEB_ROOT, target.file));
     if (url.pathname === "/artifacts.html") response.setHeader("X-Frame-Options", "DENY");
-    securityHeaders(response);
+    securityHeaders(response, target.contentType);
     response.writeHead(200, {
       "Content-Type": target.contentType,
       "Cache-Control": "no-cache",

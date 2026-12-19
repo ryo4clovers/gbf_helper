@@ -144,13 +144,16 @@ function assertEnvironment(environment) {
   if (protagonist.rank !== undefined && (!Number.isInteger(protagonist.rank) || protagonist.rank < 1 || protagonist.rank > 425)) {
     throw new Error("protagonist.rank は1〜425の整数である必要があります");
   }
+  const random = pickFiniteNumbers(environment.random, randomKeys, "random");
+  const { minimum = 0.95, maximum = 1.05, step = 0.001 } = random;
+  if (minimum <= 0 || maximum < minimum || step <= 0) throw new Error("乱数の範囲または刻みが正しくありません");
   return {
     schemaVersion: 1,
     protagonist,
     ...(environment.memorialItems === undefined ? {} : { memorialItems: sanitizeMemorialItems(environment.memorialItems) }),
     ...(environment.crewSupport === undefined ? {} : { crewSupport: sanitizeCrewSupport(environment.crewSupport) }),
     modifiers: pickFiniteNumbers(environment.modifiers, modifierKeys, "modifiers"),
-    random: pickFiniteNumbers(environment.random, randomKeys, "random"),
+    random,
   };
 }
 
@@ -294,6 +297,20 @@ function assertCalculatorProfile(profile) {
   }
   const formation = assertFormation(profile.formation);
   return { ...profile, name: profile.name.trim(), formation };
+}
+
+export function nextPartyName(profiles) {
+  let max = 0;
+  for (const { name } of profiles) {
+    const match = /^party_(\d+)$/.exec(name);
+    if (match && Number.isSafeInteger(Number(match[1]))) max = Math.max(max, Number(match[1]));
+  }
+  return "party_" + (max + 1);
+}
+
+export function formationFileName(name, profiles) {
+  const base = name.trim().replace(/\.json$/i, "").replace(/[\\/:*?"<>|]/g, "_").trim();
+  return (base || nextPartyName(profiles)) + ".json";
 }
 
 export function serializeCalculatorFormation(formation) {

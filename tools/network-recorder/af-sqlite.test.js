@@ -102,3 +102,34 @@ test("existing version 1 reviews survive migration, observations and partial edi
   assert.equal(cleared.memo, "長期保管");
   assert.equal(cleared.rating, 3);
 });
+
+test("version 3 migration preserves observations, reviews and scoring when saving keep", t => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "gbf-af-keep-"));
+  const original = process.env.LOCALAPPDATA;
+  process.env.LOCALAPPDATA = folder;
+  t.after(() => {
+    if (original === undefined) delete process.env.LOCALAPPDATA;
+    else process.env.LOCALAPPDATA = original;
+    rmSync(folder, { recursive: true, force: true });
+  });
+  const user = path.join(folder, "GBFHelper", "user");
+  mkdirSync(user, { recursive: true });
+  const db = new DatabaseSync(path.join(user, "artifacts.sqlite"));
+  db.exec(`CREATE TABLE artifacts (id TEXT PRIMARY KEY, data TEXT NOT NULL, observed_at INTEGER NOT NULL,
+    sequence INTEGER NOT NULL, candidate TEXT CHECK(candidate IN ('favorite','unnecessary')), reason TEXT,
+    rating INTEGER NOT NULL DEFAULT 0, memo TEXT NOT NULL DEFAULT '', revision INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE af_score_settings(id INTEGER PRIMARY KEY, revision INTEGER NOT NULL, settings TEXT NOT NULL);
+    PRAGMA user_version=3`);
+  const weights = applyScoreChanges(defaults, { skillScores: { attack_power: 21 } });
+  db.prepare("INSERT INTO af_score_settings VALUES(1,5,?)").run(JSON.stringify(weights));
+  const id = "9876543210987654321";
+  db.prepare("INSERT INTO artifacts VALUES(?,?,12,3,'favorite','候補',4,'保管メモ',7)").run(id, JSON.stringify({ id, level: 4 }));
+  db.close();
+  const result = runInventory({ action: "updateReview", id, expectedRevision: 7, changes: { candidate: "keep", reason: "保留" } });
+  assert.deepEqual([result.candidate, result.rating, result.memo, result.observedAt, result.revision], ["keep", 4, "保管メモ", 12, 8]);
+  runInventory({ action: "observe", rows: [{ artifact: { id, level: 1 }, observedAt: 12, sequence: 2 }] });
+  assert.equal(runInventory({ action: "get", id }).artifact.level, 4);
+  const profile = runInventory({ action: "scoreSettings" });
+  assert.equal(profile.revision, 5);
+  assert.deepEqual(profile.settings, weights);
+});

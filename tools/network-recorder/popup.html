@@ -1,33 +1,22 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta charset="utf-8" />
-<title>GBF Helper Connector</title>
-<style>
-  body { font-family: system-ui, sans-serif; width: 280px; padding: 12px; }
-  h1 { font-size: 14px; margin: 0 0 8px; }
-  #status { font-size: 13px; margin-bottom: 10px; padding: 6px 8px; border-radius: 4px; }
-  #status.on { background: #e6f4ea; color: #1e7e34; }
-  #status.off { background: #f1f1f1; color: #555; }
-  #counts { font-size: 12px; color: #444; margin-bottom: 10px; }
-  button { width: 100%; padding: 8px; font-size: 13px; margin-bottom: 6px; cursor: pointer; }
-  #error { color: #c00; font-size: 12px; margin-top: 6px; white-space: pre-wrap; }
-  #note { font-size: 11px; color: #777; margin-top: 10px; line-height: 1.4; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon32.png">
+  <script src="helper-theme.js"></script>
+  <title>GBF Helper Connector</title>
+  <link rel="stylesheet" href="ui-dist/connector.css">
+  <link rel="stylesheet" href="helper-theme.css">
+  <link rel="stylesheet" href="connector.css">
 </head>
-<body>
-  <h1>GBF Helper Connector</h1>
-  <div id="status" class="off">未記録</div>
-  <div id="counts"></div>
-  <label><input type="checkbox" id="saveToInbox" /> お任せ収集（一時フォルダーにも自動保存）</label>
-  <button id="toggle">記録開始</button>
-  <button id="openViewer">保存先設定・記録一覧</button>
-  <button id="openCalculator">計算機を開く</button>
-  <button id="openAfPanel" disabled>AF管理</button>
-  <div id="error"></div>
-  <div id="note">
-    通常はブラウザー内に記録し、必要なJSONを手動で書き出せます。お任せ収集では、記録中のJSONを選択したフォルダーに保存し、AIが参照できるようにします。
-  </div>
-  <script src="popup.js"></script>
+<body class="helper-ui popup">
+  <header class="app-heading"><span class="brand-mark" aria-hidden="true"></span>
+    <h1><small>GBF Helper</small>Connector</h1>
+      <button type="button" class="theme-picker" aria-label="表示テーマを切り替え"></button>
+  </header>
+  <div id="root"></div>
+  <script type="module" src="ui-dist/popup.js"></script>
 </body>
 </html>

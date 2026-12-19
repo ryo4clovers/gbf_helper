@@ -10,8 +10,10 @@ import {
   LEGACY_CALCULATOR_STORAGE_KEYS,
   createCalculatorEnvironment,
   createCalculatorFormation,
+  formationFileName,
   mergeCalculatorEnvironment,
   mergeCalculatorFormation,
+  nextPartyName,
   parseCalculatorEnvironment,
   parseCalculatorFormation,
   parseCalculatorProfiles,
@@ -21,6 +23,21 @@ import {
   serializeCalculatorProfiles,
   upsertCalculatorProfile,
 } from "../web/calculator-state-storage.js";
+
+test("default party names use the next saved number and only exports add .json", () => {
+  const profiles = [{ name: "party_10" }, { name: "party_2" }, { name: "party_11改" }];
+  assert.equal(nextPartyName([]), "party_1");
+  assert.equal(nextPartyName(profiles), "party_11");
+  assert.equal(formationFileName("", profiles), "party_11.json");
+  assert.equal(formationFileName("party_1", []), "party_1.json");
+  assert.equal(formationFileName("水/短期.json", []), "水_短期.json");
+});
+
+test("formation imports reject raw decks and environment JSON", () => {
+  assert.throws(() => parseCalculatorFormation(JSON.stringify(request().deckConfig)), /編成保存データではありません/);
+  const environment = serializeCalculatorEnvironment(createCalculatorEnvironment(request()));
+  assert.throws(() => parseCalculatorFormation(environment), /編成保存データではありません/);
+});
 
 function request() {
   return {

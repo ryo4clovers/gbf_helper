@@ -3,7 +3,7 @@ import path from "node:path";
 import type { JobAbility, JobAbilityConfig } from "../../web/protagonist-abilities.js";
 
 interface CandidateData {
-  abilities: Record<string, { name: string; comment: string }>;
+  abilities: Record<string, { name: string; comment: string; category: JobAbility["filterCategory"] }>;
   jobs: Record<string, { slot_caps: { ex: number; base: number; zenith_limit: number }; ex_ability_ids: string[]; limit_ability_ids: string[]; base_ability_ids: string[] }>;
 }
 const cleanName = (name: string) => name.replace(/[（(].*$/, "").trim();
@@ -62,6 +62,7 @@ export function createJobAbilityConfigs(knowledgeBasePath: string, documents: { 
         const a = data.abilities[id];
         if (!a) throw new Error(`unknown candidate: ${id}`);
         const row: JobAbility = { id, name: a.name, imageUrl: iconFor(doc, a.name), description: a.comment, category,
+          filterCategory: a.category,
           battleStatus: doc.jobId === "100501" && ["202071", "200721", "203961"].includes(id)
             ? "Lv50で状態・発動のみ対応・数値効果未計算" : "戦闘効果未実装" };
         // Own explicit unlock levels only. Inherited source-job training is not represented in deck settings.

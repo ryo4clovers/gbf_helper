@@ -6,6 +6,17 @@ import path from "node:path";
 import { createSelectableJobCatalog } from "../src/calculator/jobCatalogView.ts";
 import { createJobAbilityConfigs } from "../src/calculator/jobAbilityCatalog.ts";
 
+test("ability filters cover all job candidates without changing equipment limits", () => {
+  const categories = new Set<string>();
+  for (const job of createSelectableJobCatalog().jobs) {
+    for (const ability of job.abilities!.candidates) {
+      categories.add(ability.filterCategory);
+      assert.equal(ability.filterCategory.split("-")[0], ability.category);
+    }
+  }
+  assert.deepEqual(categories, new Set(["ex-damage", "ex-debuff", "ex-buff", "ex-heal", "limit", "base"]));
+});
+
 test("job loadout icons come from local Markdown assets and preserve inherited Origin abilities", () => {
   const jobs = createSelectableJobCatalog().jobs;
   assert.equal(jobs.length, 81);
@@ -27,7 +38,7 @@ test("same-name icons prefer the current job; ambiguous inherited or remote-only
     markdown: `## アビリティ構成\n### アビリティ1: 同名\n![同名](${index < 2 ? `../_image/ability/${index}.png` : "https://example.com/icon.png"})\n`,
   }));
   await writeFile(path.join(root, "abilities/free-slot-candidates.json"), JSON.stringify({
-    abilities: { "1": { name: "同名", comment: "合成テスト" } },
+    abilities: { "1": { name: "同名", comment: "合成テスト", category: "ex-damage" } },
     jobs: Object.fromEntries(documents.map(doc => [doc.slug, { slot_caps: { ex: 2, base: 2, zenith_limit: 2 }, ex_ability_ids: ["1"], limit_ability_ids: [], base_ability_ids: [] }])),
   }));
   const configs = createJobAbilityConfigs(root, documents);

@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { applyScoreChanges, catalog, defaults, evaluateScore } from "./af-score.mjs";
+import { applyScoreChanges, catalog, defaults, evaluateScore, skillQuality } from "./af-score.mjs";
 
 function ownedId(value) {
   if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) throw Error("個体IDが不正です。");
@@ -17,30 +17,39 @@ function openInventory(write) {
   const db = new DatabaseSync(file, { readOnly: !write, timeout: 5000 });
   try {
     const version = db.prepare("PRAGMA user_version").get().user_version;
-    if (version > 3) throw Error("このAFデータベースには新しいGBFHelperが必要です。");
-    if (version < 3 && write) {
-      db.exec(`PRAGMA journal_mode=WAL;
-        BEGIN IMMEDIATE;
-        CREATE TABLE IF NOT EXISTS artifacts (
-          id TEXT PRIMARY KEY, data TEXT NOT NULL, observed_at INTEGER NOT NULL, sequence INTEGER NOT NULL,
-          candidate TEXT CHECK(candidate IN ('favorite','unnecessary')), reason TEXT
-        );`);
-      if (db.prepare("PRAGMA user_version").get().user_version < 2) {
-        db.exec(`ALTER TABLE artifacts ADD COLUMN rating INTEGER NOT NULL DEFAULT 0 CHECK(rating BETWEEN 0 AND 5);
-          ALTER TABLE artifacts ADD COLUMN memo TEXT NOT NULL DEFAULT '';
-          ALTER TABLE artifacts ADD COLUMN revision INTEGER NOT NULL DEFAULT 0;
-          PRAGMA user_version=2;`);
-      }
-      db.exec(`CREATE TABLE IF NOT EXISTS af_score_settings (
-        id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, settings TEXT NOT NULL
-      ); PRAGMA user_version=3;`);
-      db.exec("COMMIT");
-    }
+    if (version > 4) throw Error("このAFデータベースには新しいGBFHelperが必要です。");
+    if (write && version < 4) migrateInventory(db);
     return db;
   } catch (error) {
     db.close();
     throw error;
   }
+}
+
+function migrateInventory(db) {
+  db.exec("PRAGMA journal_mode=WAL; BEGIN IMMEDIATE");
+  try {
+    const version = db.prepare("PRAGMA user_version").get().user_version;
+    if (version > 4) throw Error("このAFデータベースには新しいGBFHelperが必要です。");
+    if (version < 4) {
+      db.exec(`CREATE TABLE artifacts_v4 (
+        id TEXT PRIMARY KEY, data TEXT NOT NULL, observed_at INTEGER NOT NULL, sequence INTEGER NOT NULL,
+        candidate TEXT CHECK(candidate IN ('favorite','keep','unnecessary')), reason TEXT,
+        rating INTEGER NOT NULL DEFAULT 0 CHECK(rating BETWEEN 0 AND 5),
+        memo TEXT NOT NULL DEFAULT '', revision INTEGER NOT NULL DEFAULT 0
+      )`);
+      if (db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='artifacts'").get()) {
+        db.exec(`INSERT INTO artifacts_v4 (id,data,observed_at,sequence,candidate,reason,rating,memo,revision)
+          SELECT id,data,observed_at,sequence,candidate,reason,${reviewColumns(db)} FROM artifacts;
+          DROP TABLE artifacts`);
+      }
+      db.exec(`ALTER TABLE artifacts_v4 RENAME TO artifacts;
+        CREATE TABLE IF NOT EXISTS af_score_settings (
+          id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, settings TEXT NOT NULL
+        ); PRAGMA user_version=4`);
+    }
+    db.exec("COMMIT");
+  } catch (error) { db.exec("ROLLBACK"); throw error; }
 }
 
 function reviewColumns(db) {
@@ -80,26 +89,88 @@ function getArtifact(db, id, profile = scoreSettings(db)) {
   if (!row) return null;
   const { data, ...review } = row;
   const artifact = JSON.parse(data);
-  return { artifact, ...review, score: evaluateScore(artifact, profile.settings), scoreRevision: profile.revision };
+  return { artifact, skills: describeSkills(artifact), ...review, score: evaluateScore(artifact, profile.settings), scoreRevision: profile.revision };
 }
 
-function searchArtifacts(db, { query = "", after = "", limit = 30 }) {
+function describeSkills(artifact) {
+  return [1, 2, 3, 4].flatMap(slot => {
+    const raw = artifact["skill" + slot + "_info"];
+    return raw ? [{ slot, group: Math.max(1, slot - 1), name: raw.name || "名称不明", effect: raw.effect_value ?? null, tier: skillQuality(raw)?.toUpperCase() ?? null }] : [];
+  });
+}
+
+function compareIds(a, b) {
+  return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
+}
+
+function searchArtifacts(db, { query = "", after = "", page = 1, limit = 30, sort = "id-asc",
+  attributes = [], kinds = [], gameStates = [], managementStates = [], artifactTypes = [],
+  skills = [], skillMode = "and", skillSets = [] }) {
+  const valid = (values, pattern) => Array.isArray(values) && values.every(v => typeof v === "string" && pattern.test(v));
+  const validSkill = skill => [1, 2, 3].includes(skill?.group) && typeof skill.name === "string" && /^.{1,500}$/su.test(skill.name);
   if (typeof query !== "string" || query.length > 200 ||
+      !Number.isSafeInteger(page) || page < 1 || (after !== "" && page !== 1) ||
+      !["id-asc", "id-desc", "score-asc", "score-desc"].includes(sort) ||
+      !valid(attributes, /^[1-6]$/) || !valid(kinds, /^(?:[1-9]|10)$/) ||
+      !valid(gameStates, /^(unclassified|favorite|unnecessary)$/) || !valid(skills, /^.{1,500}$/su) ||
+      !valid(managementStates, /^(unclassified|favorite|keep|unnecessary)$/) || !valid(artifactTypes, /^(normal|quirk)$/) ||
+      !Array.isArray(skillSets) || skillSets.length > 3 || !skillSets.every(set => Array.isArray(set) && set.every(validSkill)) ||
+      !["and", "or"].includes(skillMode) ||
       !Number.isInteger(limit) || limit < 1 || limit > 100) throw Error("検索条件が不正です。");
   if (after !== "") ownedId(after);
-  if (!db) return { items: [], next: null };
-  const rows = db.prepare(`SELECT id, data,
-      candidate, ${reviewColumns(db)} FROM artifacts
-      WHERE id > ? AND (?='' OR id=? OR instr(json_extract(data,'$.name'),?) > 0)
-      ORDER BY id LIMIT ?`).all(after, query, query, query, limit + 1);
-  const more = rows.length > limit;
-  if (more) rows.pop();
+  if (!db) return { items: [], next: null, total: 0, skillOptions: [], skillGroups: [[], [], []] };
+  const skillGroups = [new Set(), new Set(), new Set()];
+  const activeSets = skillSets.filter(set => set.length);
+  const matches = [];
   const { settings, revision } = scoreSettings(db);
-  const items = rows.map(({ data, ...row }) => {
+  const byScore = sort.startsWith("score");
+  const direction = sort.endsWith("desc") ? -1 : 1;
+  const rows = db.prepare(`SELECT id, data, candidate, ${reviewColumns(db)} FROM artifacts`);
+  for (const { data, ...row } of rows.iterate()) {
     const artifact = JSON.parse(data);
-    return { ...row, name: artifact.name, level: artifact.level, score: evaluateScore(artifact, settings).total, scoreRevision: revision };
+    const descriptions = describeSkills(artifact);
+    const names = descriptions.map(s => s.name);
+    const artifactType = artifact.is_quirk === true ? "quirk" : "normal";
+    if (artifactType === "normal") {
+      for (const { group, name } of descriptions) skillGroups[group - 1].add(name);
+    }
+    if (query && row.id !== query && !artifact.name?.includes(query)) continue;
+    if (attributes.length && !attributes.includes(String(artifact.attribute))) continue;
+    if (kinds.length && !kinds.includes(String(artifact.kind))) continue;
+    if (managementStates.length && !managementStates.includes(row.candidate ?? "unclassified")) continue;
+    if (artifactTypes.length && !artifactTypes.includes(artifactType)) continue;
+    if (!activeSets.every(set => set.some(choice => descriptions.some(skill =>
+      skill.group === choice.group && skill.name === choice.name)))) continue;
+    const favorite = artifact.is_locked === true;
+    const unnecessary = artifact.is_unnecessary === true;
+    if (gameStates.length && !(favorite && gameStates.includes("favorite") ||
+        unnecessary && gameStates.includes("unnecessary") || !favorite && !unnecessary && gameStates.includes("unclassified"))) continue;
+    if (skills.length) {
+      const hasSkill = name => names.includes(name);
+      if (!(skillMode === "and" ? skills.every(hasSkill) : skills.some(hasSkill))) continue;
+    }
+    matches.push({ row, artifact, skills: descriptions, score: byScore ? evaluateScore(artifact, settings).total : null });
+  }
+  matches.sort((a, b) => byScore
+    ? direction * (a.score - b.score) || compareIds(a.row.id, b.row.id)
+    : direction * compareIds(a.row.id, b.row.id));
+  const lastPage = Math.max(1, Math.ceil(matches.length / limit));
+  let start = (Math.min(page, lastPage) - 1) * limit;
+  if (after) {
+    start = byScore ? matches.findIndex(item => item.row.id === after) + 1
+      : matches.findIndex(item => direction * compareIds(item.row.id, after) > 0);
+    if (byScore && !start) throw Error("一覧が更新されました。先頭ページから読み直してください。");
+    if (start < 0) start = matches.length;
+  }
+  const items = matches.slice(start, start + limit).map(({ row, artifact, skills, score }) => {
+    return { ...row, name: artifact.name, level: artifact.level, artifactTypeId: artifact.artifact_id,
+      attribute: artifact.attribute, kind: artifact.kind, skills,
+      score: score ?? evaluateScore(artifact, settings).total, scoreRevision: revision };
   });
-  return { items, next: more ? items.at(-1).id : null };
+  const sortNames = names => [...names].sort((a, b) => a.localeCompare(b, "ja"));
+  const groups = skillGroups.map(sortNames);
+  return { items, next: start + items.length < matches.length ? items.at(-1).id : null,
+    total: matches.length, skillGroups: groups, skillOptions: sortNames(new Set(groups.flat())) };
 }
 
 function updateReview(db, { id, expectedRevision, changes }) {
@@ -120,7 +191,7 @@ function updateReview(db, { id, expectedRevision, changes }) {
     const next = { ...previous, ...changes };
     if (!Number.isInteger(next.rating) || next.rating < 0 || next.rating > 5) throw Error("評価は0〜5の整数です。");
     if (typeof next.memo !== "string" || next.memo.length > 2000) throw Error("メモは2000文字以内で指定してください。");
-    if (![null, "favorite", "unnecessary"].includes(next.candidate)) throw Error("候補の種別が不正です。");
+    if (![null, "favorite", "keep", "unnecessary"].includes(next.candidate)) throw Error("候補の種別が不正です。");
     if (next.candidate === null) {
       if (changes.reason != null && changes.reason !== "") throw Error("理由を保存するには候補を選択してください。");
       next.reason = null;
@@ -218,7 +289,7 @@ export function runInventory(request) {
 
 function setCandidate(id, candidate, reason) {
   ownedId(id);
-  if (!["favorite", "unnecessary", "clear"].includes(candidate)) throw Error("候補の種別が不正です。");
+  if (!["favorite", "keep", "unnecessary", "clear"].includes(candidate)) throw Error("候補の種別が不正です。");
   if (candidate !== "clear" && (!reason?.trim() || reason.length > 1000)) throw Error("理由を1〜1000文字で指定してください。");
   const db = openInventory(true);
   try {
@@ -249,7 +320,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     else if (command === "get") result = runInventory({ action: "get", id });
     else if (command === "candidate") result = setCandidate(id, candidate, reason);
     else if (command === "import-json") result = importSnapshot(id);
-    else throw Error("Usage: af-inventory.mjs list [afterId] | get <id> | candidate <id> favorite|unnecessary|clear [reason] | import-json <file>");
+    else throw Error("Usage: af-inventory.mjs list [afterId] | get <id> | candidate <id> favorite|keep|unnecessary|clear [reason] | import-json <file>");
     console.log(JSON.stringify(result));
   } catch (error) {
     console.error(error.message);

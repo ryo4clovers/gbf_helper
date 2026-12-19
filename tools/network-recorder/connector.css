@@ -1,0 +1,32 @@
+.popup, .panel { padding: 16px; font-size: 14px; }
+.popup { width: 336px; }
+.panel { min-height: 100vh; padding: clamp(10px, 3vw, 18px); }
+.app-heading { margin-bottom: 18px; }
+.brand-mark { width: 44px; height: 44px; }
+main { display: grid; gap: 12px; }
+.card { padding: 16px; }
+.tool-actions, .section-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tool-actions > button { flex: 1; }
+.section-row { justify-content: space-between; }
+.popup #status { border-radius: var(--radius-full); padding: 4px 10px; font-weight: 700; font-size: 12px; }
+.popup .off { color: var(--ink-soft); background: var(--surface-container); }
+.popup .on { color: var(--on-secondary-container); background: var(--secondary-container); }
+#counts, #note, #scanProgress, .panel #status, #exportStatus { color: var(--ink-soft); font-size: 13px; overflow-wrap: anywhere; }
+.recorder { display: grid; gap: 10px; }
+.inbox-option { display: flex; gap: 8px; align-items: center; font-weight: 650; cursor: pointer; }
+.inbox-option input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+#note, #exportStatus { margin: 0; }
+#error { color: var(--error); white-space: pre-wrap; overflow-wrap: anywhere; }
+#error:empty, #exportStatus:empty, #scanProgress:empty, #items:empty { display: none; }
+.panel .scan-card { background: var(--surface-container); }
+#scanProgress { margin-top: 8px; }
+#scanToggle { transition: none; }
+#scanMeter { display: block; width: 100%; height: 8px; margin-top: 12px; border: 0; border-radius: var(--radius-full); overflow: hidden; accent-color: var(--primary); }
+#scanMeter::-webkit-progress-bar { background: var(--outline-soft); }
+#scanMeter::-webkit-progress-value { background: var(--primary); border-radius: var(--radius-full); }
+.inventory { padding: clamp(9px, 2vw, 16px); }
+.panel #status { margin: 8px 0; white-space: pre-line; }
+#items { margin: 10px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; }
+#items li { min-width: 0; padding: 3px; border-radius: var(--radius-xl); background: var(--surface-container); overflow-wrap: anywhere; font-size: 12px; }
+#items small { display: block; color: var(--ink-soft); }
+.inventory-actions button { width: 100%; }

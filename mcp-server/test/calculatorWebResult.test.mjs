@@ -1,18 +1,72 @@
+import {normalizeWeapon,publish,currentFormation} from "../web/calculator/formation.js";
+import {WeaponFields,EquipmentDialog} from "../web/calculator/Equipment.jsx";
+import {CatalogCard} from "../web/calculator/Catalog.jsx";
+import {Art} from "../web/calculator/Controls.jsx";
+import {JobDialog} from "../web/calculator/Jobs.jsx";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Calculator } from "../web/calculator/Calculator.tsx";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { resolveCalculatorDeckConfig } from "../src/calculator/calculatorDeckResolver.js";
 import { DEFAULT_CALCULATOR_DECK } from "../web/calculator-default-deck.js";
 
+import { localMetrics } from "../web/calculator/local-metrics.js";
+import { calculationBreakdownRows, currentTargetRequest } from "../web/calculator/damage-view.js";
+
+const calculatorHtml = renderToStaticMarkup(createElement(Calculator));
+
+test("calculator has unique editor targets and shared shadcn controls", () => {
+  const ids = Array.from(calculatorHtml.matchAll(/ id="([^"]+)"/g), match => match[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ["profile-name", "setting-name", "stage-rows", "job-editor"]) assert.ok(ids.includes(id));
+  for (const slot of ["input", "button", "card"]) assert.ok(calculatorHtml.includes('data-slot="' + slot + '"'));
+});
+
+test("target adjustments leave the original modifiers intact and preserve legacy breakdown", () => {
+  const request = { deckConfig: { protagonist: { elementCode: "1" } }, enemy: { elementCode: "2" }, modifiers: { targetElementDamagePercent: 7 } };
+  assert.equal(currentTargetRequest(request).modifiers.targetElementDamagePercent, 0);
+  assert.equal(request.modifiers.targetElementDamagePercent, 7);
+  assert.equal(currentTargetRequest({ ...request, enemy: { elementCode: "4" } }).modifiers.targetElementDamagePercent, 7);
+  assert.deepEqual(calculationBreakdownRows({ enemyDefense: 10, defenseAdjustedBaseAttack: 101, stages: [] }),
+    [{ name: "敵防御 ÷ 10（切り上げ）", multiplier: 0.1, output: 101 }]);
+});
+
+test("local metrics switch between normal and critical damage without mutating inputs", () => {
+  const result = {
+    bodyDamageDistribution: { nominalDamage: 100, minimumDamage: 95, maximumDamage: 105 },
+    criticalBodyDamage: {
+      nominalDamage: 150, damageMultiplier: 1.5, effectiveWeaponSkillCriticalRatePercent: 50, weaponSkillCriticalRatePercent: 50,
+      damageDistribution: { minimumDamage: 142, maximumDamage: 158 },
+    },
+    multiattackRates: { issues: [], doubleAttackRatePercent: 20, tripleAttackRatePercent: 5 },
+    otherWeaponSkills: {
+      damageDealt: { effectivePercent: 0 }, healingCap: { effectivePercent: 100, uncappedPercent: 120 },
+      debuffResistance: { effectivePercent: 0 }, incomingDebuffSuccessRateAt100Percent: 100,
+    },
+  };
+  const original = structuredClone(result);
+  const normal = localMetrics(result, false, false);
+  const critical = localMetrics(result, true, false);
+  assert.equal(normal.values["body-expected"], "100");
+  assert.equal(critical.values["body-expected"], "150");
+  assert.equal(critical.values["body-range"], "142 — 158");
+  assert.equal(critical.values["da-rate"], "20%");
+  assert.equal(critical.criticalMode, true);
+  assert.deepEqual(result, original);
+});
+
 test("local result area exposes HP, critical rate, DA/TA, and the crest toggle", async () => {
-  const [html, app] = await Promise.all([
-    readFile(new URL("../web/index.html", import.meta.url), "utf8"),
+  const [html, metrics, app] = await Promise.all([
+    calculatorHtml,
+    readFile(new URL("../web/calculator/local-metrics.js", import.meta.url), "utf8"),
     readFile(new URL("../web/app.js", import.meta.url), "utf8"),
   ]);
 
   for (const id of ["protagonist-hp", "critical-rate", "da-rate", "ta-rate", "limit-bonus-critical-toggle", "include-extinction-crest-local"]) {
     assert.match(html, new RegExp(`id=["']${id}["']`));
-    assert.match(app, new RegExp(`\\$\\(["']${id}["']\\)`));
+    if(!id.endsWith("toggle") && id!=="include-extinction-crest-local") assert.ok(metrics.includes('values["' + id + '"]'));
   }
   for (const id of [
     "ability-damage-prediction",
@@ -23,29 +77,28 @@ test("local result area exposes HP, critical rate, DA/TA, and the crest toggle",
     "incoming-damage",
   ]) {
     assert.match(html, new RegExp(`id=["']${id}["']`));
-    assert.match(app, new RegExp(`\\$\\(["']${id}["']\\)`));
+    if(!id.endsWith("toggle") && id!=="include-extinction-crest-local") assert.ok(metrics.includes('values["' + id + '"]'));
   }
   assert.match(html, /<h3 id="other-skill-results-title">その他スキル<\/h3>/u);
-  assert.match(app, /incomingDebuffSuccessRateAt100Percent/u);
+  assert.match(metrics, /incomingDebuffSuccessRateAt100Percent/u);
   assert.match(html, /<p>連撃率<\/p>/u);
   assert.match(html, /<p>アーマーブレイクダメージ<\/p>/u);
-  assert.match(app, /減衰適用（暫定）/u);
+  assert.match(metrics, /減衰適用（暫定）/u);
   assert.match(html, /Rank基礎値から主人公の表示ATK・HPを自動計算します/u);
-  assert.match(app, /武器スキル \+\$\{numberFormat\.format\(hp\.weaponSkillHpPercent\)\}%/u);
-  assert.match(app, /otherSkills\.damageDealt\.effectivePercent/u);
-  assert.match(app, /abilityDamage\.supplementalDamagePerHit/u);
-  assert.match(app, /abilityDamage\.damageCapUpPercent/u);
+  assert.match(metrics, /武器スキル \+\$\{numberFormat\.format\(hp\.weaponSkillHpPercent\)\}%/u);
+  assert.match(metrics, /otherSkills\.damageDealt\.effectivePercent/u);
+  assert.match(metrics, /abilityDamage\.supplementalDamagePerHit/u);
+  assert.match(metrics, /abilityDamage\.damageCapUpPercent/u);
   assert.match(html, /id="damage-dealt-rate"/u);
   assert.match(html, /id="enemy-preset"/u);
   assert.match(html, /ユーズド・木人/u);
-  assert.match(app, /召喚石固定HP \+\$\{formatDamage\(hp\.summonAuraFlatHp\)\}/u);
-  assert.match(app, /基礎HPの基準は要検証/u);
+  assert.match(metrics, /召喚石固定HP \+\$\{formatDamage\(hp\.summonAuraFlatHp\)\}/u);
+  assert.match(metrics, /基礎HPの基準は要検証/u);
   const hpSliderPosition = html.indexOf('id="protagonist-hp-percent"');
   assert.ok(html.indexOf('class="surface result-group local-result-group"') < hpSliderPosition);
   assert.ok(hpSliderPosition < html.indexOf('id="weapon-critical-toggle"'));
-  assert.match(html, /id="protagonist-hp-percent" type="range" value="100" min="1" max="100" step="1"/u);
+  assert.match(html, /id="protagonist-hp-percent" type="range"(?=[^>]*value="100")(?=[^>]*min="1")(?=[^>]*max="100")(?=[^>]*step="1")/u);
   assert.match(html, /id="protagonist-hp-percent-value" for="protagonist-hp-percent">100%<\/output>/u);
-  assert.match(app, /\$\("protagonist-hp-percent"\)\.addEventListener\("change", \(\) => void calculate\(\)\)/u);
   assert.ok(html.indexOf('id="weapon-critical-toggle"') < html.indexOf('id="limit-bonus-critical-toggle"'));
   assert.ok(html.indexOf('id="limit-bonus-critical-toggle"') < html.indexOf('id="include-extinction-crest-local"'));
   assert.ok(html.indexOf('id="include-extinction-crest-local"') < html.indexOf('class="metric-grid local-result-grid"'));
@@ -54,7 +107,7 @@ test("local result area exposes HP, critical rate, DA/TA, and the crest toggle",
 
 test("formation area contains support summon and reset control with the requested default", async () => {
   const [html, app, storage] = await Promise.all([
-    readFile(new URL("../web/index.html", import.meta.url), "utf8"),
+    calculatorHtml,
     readFile(new URL("../web/app.js", import.meta.url), "utf8"),
     readFile(new URL("../web/calculator-state-storage.js", import.meta.url), "utf8"),
   ]);
@@ -63,7 +116,6 @@ test("formation area contains support summon and reset control with the requeste
   const battleConditions = html.indexOf("<h2>戦闘条件</h2>");
   assert.ok(supportSummon >= 0 && supportSummon < battleConditions);
   assert.match(html, /id="reset-formation"/u);
-  assert.match(app, /\$\("reset-formation"\)\.addEventListener\("click", resetFormation\)/u);
   assert.equal(DEFAULT_CALCULATOR_DECK.protagonist.jobId, "110001");
   assert.equal(DEFAULT_CALCULATOR_DECK.protagonist.attackOverride, 10885);
   assert.equal(DEFAULT_CALCULATOR_DECK.protagonist.hpOverride, 2885);
@@ -106,37 +158,37 @@ test("web server exposes every root-relative module imported by the calculator",
 });
 
 test("weapon slots link uncap to integer equipment and skill level controls", async () => {
-  const app = await readFile(new URL("../web/app.js", import.meta.url), "utf8");
-  assert.match(app, /uncapLabelElement\.textContent = "解放"/u);
-  assert.match(app, /levelInput\.type = "number"/u);
-  assert.match(app, /levelInput\.step = "1"/u);
-  assert.match(app, /weapon\.level = Math\.min\(weapon\.level \?\? maximumLevel, maximumLevel\)/u);
-  assert.match(app, /maximumSkillLevelForUncap\(value, master\?\.skillLevelCap\?\.maximum\)/u);
-  assert.match(app, /skillInput\.max = String\(maximumSkillLevel\)/u);
-  assert.match(app, /skillInput\.disabled = maximumSkillLevel === 1/u);
-  assert.match(app, /applyCatalogWeaponLevelStats\(weapon, master\)/u);
+
+ const master={uncaps:{minimum:0,maximum:4},rarityCode:"4",skills:[{}],levelStats:{maximumLevel:150,points:[{level:1},{level:150}]}};
+ const item={level:150,uncapLevel:3,skillLevel:15};
+ normalizeWeapon(item,master);
+ assert.equal(item.level,100);
+ assert.equal(item.skillLevel,10);
+ master.skillLevelCap={maximum:1};
+ normalizeWeapon(item,master);
+ const html=renderToStaticMarkup(createElement(WeaponFields,{item,master,name:"剣"}));
+ assert.match(html,/解放/u);
+ assert.match(html,/type="number"[^>]*step="1"[^>]*max="100"/);
+ assert.match(html,/<input[^>]*max="1"[^>]*disabled/);
 });
 
-test("weapon and summon parameter editors open from occupied slots with right click", async () => {
+test("occupied equipment opens settings on click or context menu and supports replacement", async () => {
   const [html, app, styles] = await Promise.all([
-    readFile(new URL("../web/index.html", import.meta.url), "utf8"),
+    calculatorHtml,
     readFile(new URL("../web/app.js", import.meta.url), "utf8"),
     readFile(new URL("../web/styles.css", import.meta.url), "utf8"),
   ]);
 
-  assert.match(html, /id="equipment-strengthening"/u);
-  assert.match(html, /id="equipment-strengthening-fields"/u);
-  assert.match(html, /右クリックでLv・解放・SLv・＋・覚醒を入力/u);
-  assert.match(html, /右クリックでLv・＋を入力/u);
-  assert.match(app, /function openEquipmentStrengthening\(\{ kind, name, slotLabel, controls \}\)/u);
-  for (const name of ["createWeaponSlot", "createSummonSlot"]) {
-    const start = app.indexOf(`function ${name}(`);
-    assert.ok(start >= 0);
-    const slotImplementation = app.slice(start, app.indexOf("\nfunction ", start + 1));
-    assert.match(slotImplementation, /article\.addEventListener\("contextmenu"/u);
-  }
-  assert.match(app, /kind: "weapon"/u);
-  assert.match(app, /kind: "summon"/u);
+  const previous=currentFormation();
+  publish({deck:DEFAULT_CALCULATOR_DECK,actions:{catalogSummon:()=>null},dialog:{kind:"equipment",slot:1,position:"main"}});
+  const dialog=renderToStaticMarkup(createElement(EquipmentDialog));
+  publish(previous);
+  assert.match(dialog,/id="equipment-strengthening"/u);
+  assert.match(dialog, /id="equipment-strengthening-fields"/u);
+  assert.equal(html.match(/左クリックでLv・強化設定/gu)?.length, 2);
+  assert.doesNotMatch(html + app, /weapon-count|summon-count|クエスト開始前の選択枠|編成保存の対象・加護のみ反映/u);
+  assert.match(dialog, /id="equipment-replace"/u);
+  assert.match(dialog,/召喚石を変更/u);
   assert.match(styles, /\.equipment-strengthening-fields \.weapon-slot-controls \{/u);
 });
 
@@ -161,8 +213,8 @@ test("weapon and summon thumbnails retain the existing calculator art size", asy
     readFile(new URL("../web/app.js", import.meta.url), "utf8"),
     readFile(new URL("../web/styles.css", import.meta.url), "utf8"),
   ]);
-  assert.match(app, /function createEquipmentArt\(/u);
-  assert.match(app, /image\.className = "equipment-thumbnail";/u);
+  const art=renderToStaticMarkup(createElement(Art,{src:"/images/example.png",alt:"剣",className:"weapon-art"}));
+  assert.match(art,/class="equipment-thumbnail"/);
   assert.match(styles, /\.equipment-thumbnail \{[^}]*position: absolute;[^}]*width: 100%;[^}]*height: 100%;[^}]*object-fit: contain;/u);
   assert.match(styles, /\.image-loaded \.equipment-art-fallback \{[^}]*visibility: hidden;/u);
 });
@@ -172,39 +224,51 @@ test("only weapon and summon picker thumbnails use the source image aspect ratio
     readFile(new URL("../web/app.js", import.meta.url), "utf8"),
     readFile(new URL("../web/styles.css", import.meta.url), "utf8"),
   ]);
-  assert.match(app, /button\.className = "catalog-weapon-card catalog-equipment-card";/u);
-  assert.match(app, /button\.className = "catalog-weapon-card catalog-equipment-card catalog-summon-card";/u);
+  const card=kind=>renderToStaticMarkup(createElement(CatalogCard,{kind,item:{skills:[]}}));
+  assert.match(card("weapon"),/catalog-weapon-card catalog-equipment-card"/);
+  assert.match(card("summon"),/catalog-weapon-card catalog-equipment-card catalog-summon-card/);
   assert.match(styles, /\.catalog-equipment-card \.catalog-art \{[^}]*width: 119px;[^}]*height: 68px;[^}]*aspect-ratio: 7 \/ 4;/u);
   assert.doesNotMatch(styles, /\.weapon-art \{[^}]*aspect-ratio: 7 \/ 4;/u);
 });
 
 test("weapon and summon pickers expose remove actions while protecting the main summon", async () => {
   const [html, app, styles] = await Promise.all([
-    readFile(new URL("../web/index.html", import.meta.url), "utf8"),
+    calculatorHtml,
     readFile(new URL("../web/app.js", import.meta.url), "utf8"),
     readFile(new URL("../web/styles.css", import.meta.url), "utf8"),
   ]);
   assert.match(html, /id="remove-weapon"[^>]*>外す<\/button>/u);
   assert.match(html, /id="remove-summon"[^>]*>外す<\/button>/u);
-  assert.match(app, /removeButton\.disabled = position === "main" \|\| !summonForSlot/u);
   assert.match(app, /if \(position === "main"\) return;/u);
   assert.match(styles, /\.weapon-picker\[open\] \{[^}]*display: flex;[^}]*flex-direction: column;/u);
   assert.match(styles, /\.weapon-results \{[^}]*min-height: 0;[^}]*flex: 1 1 430px;[^}]*overflow-y: auto;/u);
   assert.match(styles, /\.picker-footer \{[^}]*flex: 0 0 auto;/u);
 });
 
+test("calculator dialogs each have one accessible close icon", () => {
+  const html = calculatorHtml;
+  const dialogs = html.match(/<dialog\b[\s\S]*?<\/dialog>/gu) ?? [];
+  assert.ok(dialogs.length);
+  for (const dialog of dialogs) {
+    assert.equal(dialog.match(/<button\b[^>]*aria-label="閉じる"[^>]*>×<\/button>/gu)?.length, 1, dialog.split("\n")[0]);
+  }
+});
+
 test("job picker exposes class filter controls below search", async () => {
-  const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
+  const html = calculatorHtml;
   const searchPosition = html.indexOf('id="job-search"');
   const filterPosition = html.indexOf('id="job-class-filters"');
   const resultPosition = html.indexOf('id="job-results"');
   assert.ok(searchPosition >= 0 && searchPosition < filterPosition && filterPosition < resultPosition);
-  assert.match(html, /id="job-class-filter-status"/u);
+  assert.match(html, /id="job-picker-title">主人公ジョブ<\/h2>/u);
+  assert.doesNotMatch(html, /job-class-filter-status|JOB CATALOG|名前・クラス・得意武器から検索できます/u);
+  assert.match(html, /id="reset-job"[^>]*>リセット<\/button>/u);
+  const app = await readFile(new URL("../web/app.js", import.meta.url), "utf8");
 });
 
 test("protagonist LB editor groups inputs with icons and connection status", async () => {
   const [app, styles] = await Promise.all([
-    readFile(new URL("../web/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../web/calculator/Jobs.jsx", import.meta.url), "utf8"),
     readFile(new URL("../web/styles.css", import.meta.url), "utf8"),
   ]);
   for (const label of ["基礎ステータス", "クリティカル", "得意武器攻撃", "連続攻撃", "属性攻撃"]) {
@@ -212,7 +276,7 @@ test("protagonist LB editor groups inputs with icons and connection status", asy
   }
   assert.match(app, /PROTAGONIST_ELEMENT_ATTACK_LIMIT_BONUS_DEFINITIONS\s*\.map/u);
   assert.match(app, /\["hp2LimitBonusLevel", "hp", "HP II", ""\]/u);
-  assert.match(app, /createText\("limit-bonus-group-icon", icon\)/u);
+  assert.match(app,/className="limit-bonus-group-icon"/u);
   assert.match(styles, /\.limit-bonus-group > summary/u);
   assert.match(styles, /\.limit-bonus-status\.connected/u);
   assert.match(styles, /\.limit-bonus-status\.unconnected/u);
@@ -229,7 +293,7 @@ test("protagonist LB editor groups inputs with icons and connection status", asy
 });
 
 test("catalog pickers expose element and rarity filters below search", async () => {
-  const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
+  const html = calculatorHtml;
   for (const catalog of ["weapon", "summon", "character"]) {
     const searchPosition = html.indexOf(`id="${catalog}-search"`);
     const elementPosition = html.indexOf(`id="${catalog}-element-filters"`);
@@ -246,7 +310,7 @@ test("catalog pickers expose element and rarity filters below search", async () 
 });
 
 test("weapon picker exposes weapon kind filters after rarity", async () => {
-  const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
+  const html = calculatorHtml;
   const rarityPosition = html.indexOf('id="weapon-rarity-filters"');
   const weaponKindPosition = html.indexOf('id="weapon-kind-filters"');
   const resultPosition = html.indexOf('id="weapon-results"');
@@ -254,7 +318,7 @@ test("weapon picker exposes weapon kind filters after rarity", async () => {
 });
 
 test("separates personal environment inputs from enemy battle conditions", async () => {
-  const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
+  const html = calculatorHtml;
   const section = (id) => {
     const start = html.indexOf(`id="${id}"`);
     const end = html.indexOf("</section>", start);
@@ -264,8 +328,9 @@ test("separates personal environment inputs from enemy battle conditions", async
   const environment = section("personal-environment-panel");
   const battle = section("battle-conditions-panel");
 
-  assert.match(environment, /<h2>個別環境ステータス<\/h2>/u);
+  assert.match(environment, /<h2>環境設定<\/h2>/u);
   for (const id of [
+    "setting-name", "save-setting", "reset-setting", "open-settings", "import-setting", "export-setting",
     "player-rank",
     "job-completion-editor",
     "job-completion-summary",

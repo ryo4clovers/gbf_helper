@@ -30,8 +30,11 @@ function badge(group, entry, unknown) {
   return node;
 }
 
-export function artifactThumbnail(item) {
-  const node = document.createElement("div");
+export const managementLabels = { unclassified: "未分類", favorite: "お気に入り", keep: "キープ", unnecessary: "不要品" };
+const marks = { favorite: "🔒", keep: "🔖", unnecessary: "🗑" };
+
+export function artifactThumbnail(item, candidate) {
+  const node = document.createElement("span");
   node.className = "af-thumbnail";
   const placeholder = document.createElement("span");
   placeholder.className = "af-placeholder";
@@ -44,10 +47,19 @@ export function artifactThumbnail(item) {
     image.className = "af-art";
     node.append(image);
   }
-  const badges = document.createElement("div");
+  const badges = document.createElement("span");
   badges.className = "af-badges";
   badges.append(badge("elements", elements[Number(item.attribute) - 1], "属性?"),
     badge("weapons", weapons[Number(item.kind) - 1], "武器?"));
   node.append(badges);
+  if (Object.hasOwn(marks, candidate)) {
+    const mark = document.createElement("span");
+    mark.className = "af-mark " + candidate;
+    mark.title = "管理内の" + managementLabels[candidate];
+    mark.setAttribute("role", "img");
+    mark.setAttribute("aria-label", mark.title);
+    mark.textContent = marks[candidate];
+    node.append(mark);
+  }
   return node;
 }

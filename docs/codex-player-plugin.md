@@ -12,7 +12,13 @@ codex plugin list --marketplace gbf-helper-players
 
 新しいチャットで「GBF Helperで、第2章までの情報からラカムが協力した理由を教えて。出典も示して」と質問する。告知は「正式サービス開始の告知日と出典は？」、計算は「同梱の通常攻撃入力例を基準に、2枠目の武器を外した場合と比較して」で試せる。「GBF Helperの計算画面を開いて」と頼めば同梱のローカルWebサーバーを使える。編成解析は利用者が明示したJSONを対象にする。
 
-この試作はローカルマーケットプレイスとして導入する。展開先は登録後も保持する。GitHubリリースへの自動更新は今後の配布工程で扱う。
+この配布版はローカルマーケットプレイスとして導入する。登録した展開先はそのまま保持する。
+
+## 配布版の更新
+
+「GBF Helperの更新ある？」で導入版とGitHubの最新正式版を確認できる。「GBF Helperを更新して」と頼むと、新版がある場合にWindows x64用ZIPのSHA-256と収録バージョンを確認し、登録済みの場所でプラグインを更新する。新しいチャットから新版を使える。通常の起動や攻略相談で更新チェックは発生しない。
+
+更新スキルを収録する前の版から移行する場合は、初回だけ公式Releaseの新版ZIPを別フォルダーに展開し、そこから `./plugins/gbf-helper/skills/gbf-helper-update/scripts/update.ps1 -Apply` を実行する。以後はチャットから更新できる。個人データはWindowsのユーザーフォルダーに保持される。Chromeが読み込むConnectorは別管理で、プラグイン更新の対象はナレッジ・計算機・AI用ツール・スキル。
 
 Chrome拡張も使う場合は、同じZIPの展開先にある `connector` フォルダーを、Chromeの拡張機能画面で読み込む。Connectorだけを取得する場合は同じReleaseの `gbf-helper-connector-<version>.zip` を使う。どちらにも自作のAF表示画像が含まれる。[Connectorの初回設定](../tools/network-recorder/README.md)・[手持ちや編成への取り込み](../user/README.md#レコーダーの一時フォルダーから整理する)
 

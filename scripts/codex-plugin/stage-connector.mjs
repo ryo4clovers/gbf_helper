@@ -9,13 +9,23 @@ const source = fileURLToPath(new URL("../../tools/network-recorder/", import.met
 if (!process.argv[2]) throw Error("Specify an empty Connector staging path.");
 const target = path.resolve(process.argv[2]);
 const runtimeFiles = [
-  "manifest.json", "README.md", "af-images.json",
-  "background.js", "db.js", "inbox.js", "download.js", "popup.html", "popup.js",
-  "viewer.html", "viewer.js", "viewer-filters.js", "viewer-webmcp.js",
-  "af-panel.html", "af-panel.js", "af-page.js", "af-thumbnail.js", "af-storage.js",
+  "manifest.json", "favicon16.png", "favicon32.png", "README.md", "af-images.json",
+  "background.js", "db.js", "inbox.js", "download.js", "popup.html", "helper-theme.css", "clover-A-refined.svg", "helper-theme.js", "connector.css",
+  "viewer.html", "viewer-filters.js", "viewer-webmcp.js",
+  "af-panel.html", "af-page.js", "af-scan.js", "af-thumbnail.js", "af-storage.js",
   "launcher/register.ps1", "launcher/host.ps1", "launcher/host.cmd",
   "launcher/af-host.ps1", "launcher/af-host.cmd", "launcher/player-root.ps1",
 ];
+// Copy only the connector build graph, never arbitrary files from the extension.
+const manifest = JSON.parse(await readFile(path.join(source, "ui-dist/.vite/manifest.json"), "utf8"));
+const outputs = new Set(Object.values(manifest).flatMap(entry => [entry.file, ...(entry.css ?? [])]));
+for (const file of ["popup.js","viewer.js","af-panel.js","connector.css"]) {
+  if (!outputs.has(file)) throw Error("Missing connector build output: " + file);
+}
+for (const file of outputs) {
+  if (!/^(?:(?:popup|viewer|af-panel|ui\/[\w-]+)\.js|connector\.css)$/.test(file)) throw Error("Unexpected connector asset: " + file);
+  runtimeFiles.push("ui-dist/" + file);
+}
 await mkdir(target); // Never mix a new release with older or unreviewed files.
 for (const name of runtimeFiles) {
   const destination = path.join(target, name);

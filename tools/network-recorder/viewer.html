@@ -2,58 +2,41 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8" />
+<link rel="icon" type="image/png" sizes="16x16" href="favicon16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon32.png">
+<script src="helper-theme.js"></script>
 <title>GBF Helper Connector — 記録データ</title>
+<link rel="stylesheet" href="ui-dist/connector.css">
+  <link rel="stylesheet" href="helper-theme.css">
 <style>
-  body { font-family: system-ui, sans-serif; margin: 16px; color: #222; }
-  h1 { font-size: 18px; }
+  body { font-family: system-ui, sans-serif; margin: 16px; color: var(--ink); background: var(--surface); }
+  h1 { display: flex; align-items: center; gap: 12px; font-size: 18px; }
   .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
   .filters { display: grid; gap: 6px; flex: 1 1 100%; min-width: 0; }
-  .filters input { padding: 6px 8px; font-size: 13px; min-width: 0; }
-  .filter-help { margin: 0; font-size: 12px; color: #555; }
+  .filter-help { margin: 0; font-size: 12px; color: var(--ink-soft); }
   #filterPresets { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-  #filterPresets fieldset { flex: 1 1 220px; min-width: 0; border: 1px solid #ddd; border-radius: 4px; }
+  #filterPresets fieldset { flex: 1 1 220px; min-width: 0; border: 1px solid var(--outline-soft); border-radius: var(--radius-xl); }
   #filterPresets legend { font-size: 13px; }
   .preset { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0; cursor: pointer; font-size: 13px; }
   .preset input { flex: none; }
-  .preset code { display: block; overflow-wrap: anywhere; color: #666; font-size: 11px; }
-  .toolbar button { padding: 6px 12px; font-size: 13px; cursor: pointer; }
+  .preset code { display: block; overflow-wrap: anywhere; color: var(--ink-soft); font-size: 11px; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #eee; vertical-align: top; }
-  th { position: sticky; top: 0; background: #fafafa; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--outline-soft); vertical-align: top; }
+  th { position: sticky; top: 0; background: var(--card-fill); }
   tr.row { cursor: pointer; }
-  tr.row:hover { background: #f5f5f5; }
+  tr.row:hover { background: var(--selection); color: var(--on-selection); }
   .url { word-break: break-all; max-width: 480px; }
-  .detail { display: none; background: #fafafa; }
+  .detail { background: var(--card-fill); }
   .detail pre { white-space: pre-wrap; word-break: break-all; max-height: 400px; overflow: auto; font-size: 11px; }
   .actions { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-  .actions button { padding: 4px 10px; font-size: 12px; cursor: pointer; }
-  .action-status { font-size: 11px; color: #1e7e34; }
-  #summary { font-size: 12px; color: #555; margin-bottom: 10px; }
+  .action-status { font-size: 11px; color: var(--secondary); }
+  #summary { font-size: 12px; color: var(--ink-soft); margin-bottom: 10px; }
 </style>
 </head>
 <body>
-  <h1>GBF Helper Connector — 記録データ</h1>
-  <div class="toolbar">
-    <button id="chooseInbox">一時フォルダーを選択</button>
-    <span id="inboxStatus" role="status"></span>
-  </div>
-  <div class="toolbar">
-    <div class="filters" role="search" aria-label="URLのOR検索">
-      <label for="urlFilter">URL検索（カンマ区切りでOR検索）</label>
-      <input id="urlFilter" type="search" placeholder="例: /party/deck, start.json, result.json" aria-describedby="filterHelp" />
-      <p id="filterHelp" class="filter-help">入力した語とチェックした項目の、いずれかに一致するURLを表示します。未入力・未選択なら全件表示します。</p>
-    </div>
-    <button id="export">全件をJSONでエクスポート</button>
-    <button id="exportFiltered">絞り込み結果をエクスポート</button>
-    <button id="clear">ビューアーのJSON履歴を削除</button>
-    <button id="reload">再読込</button>
-  </div>
-  <div id="filterPresets" role="group" aria-label="よく使うURL（OR検索）"></div>
-  <div id="summary"></div>
-  <table>
-    <thead><tr id="theadRow"></tr></thead>
-    <tbody id="tbody"></tbody>
-  </table>
-  <script type="module" src="viewer.js"></script>
+  <h1><span class="brand-mark" aria-hidden="true"></span>GBF Helper Connector — 記録データ</h1>
+  <button type="button" class="theme-picker" aria-label="表示テーマを切り替え"></button>
+  <div id="root"></div>
+  <script type="module" src="ui-dist/viewer.js"></script>
 </body>
 </html>

@@ -1,0 +1,184 @@
+import {
+  setup,
+  setupStatIssues,
+  formationFighterLoadout,
+  protagonistAbilities,
+  fighterEnabled,
+  isIlsa,
+  select,
+  attack,
+} from "./session.js";
+import { abilityIssue } from "../protagonist-abilities.js";
+import { numberFormat } from "./simulation.js";
+export const elementMeta = {
+  1: { name: "火", color: "#d84b3e" },
+  2: { name: "水", color: "#267dcc" },
+  3: { name: "土", color: "#9b6a28" },
+  4: { name: "風", color: "#278b5c" },
+  5: { name: "光", color: "#b98b10" },
+  6: { name: "闇", color: "#6b43a9" },
+};
+export function percent(current, maximum) {
+  return maximum <= 0 ? 0 : Math.max(0, Math.min(100, (current / maximum) * 100));
+}
+
+function Ability({ member, state, actionPending, index }) {
+  const number = index + 1;
+  const fighter = state.actionState?.fighterOrigin,
+    fa = fighter?.abilities;
+  const blocked = setupStatIssues.length > 0 || actionPending || member.hp <= 0 || state.enemy.hp <= 0;
+  let label = "ABILITY " + number,
+    title = "手動アビリティは未対応です。対応済みの自動アビリティは攻撃後に実行します",
+    action;
+  if (isIlsa(member)) {
+    const remaining = Math.max(0, (state.actionState?.ilsa?.readyOnTurn[number - 1] ?? 1) - state.turn);
+    const names = ["ウォー・エターナル", "ウェイジズ・オブ・シン", "ディヴァ・サタニカ"];
+    label = `${number}アビ${remaining ? `（あと${remaining}T）` : ""}`;
+    title = names[number - 1];
+
+    if (!blocked && !remaining)
+      action = { kind: "ilsa-ability", characterSlot: member.slot, ability: number };
+  } else if (member.slot === 0) {
+    const a = protagonistAbilities[index],
+      id = a.engineId;
+    if (fighterEnabled && id) {
+      const loadout = formationFighterLoadout;
+      const readyIndex = id === "weapon-burst" ? 0 : id === "beast-fang" ? 1 : 2;
+      const remaining = Math.max(0, (fa?.readyOnTurn[readyIndex] ?? 1) - state.turn);
+      const reason = setupStatIssues.length
+        ? "編成設定を確認"
+        : actionPending
+          ? "処理中"
+          : member.hp <= 0
+            ? "戦闘不能"
+            : state.enemy.hp === 0
+              ? "敵撃破済み"
+              : state.turn < (fa?.woolExpiresOnTurn ?? 0)
+                ? "ウールヴ中は手動使用不可"
+                : id !== "weapon-burst" && !loadout.includes(id)
+                  ? "未装備"
+                  : id !== "unlimited-boost" && remaining > 0
+                    ? `再使用まで${remaining}T`
+                    : id === "ulfhedinn" && member.charge !== 100
+                      ? "奥義ゲージ100%が必要"
+                      : id === "unlimited-boost" && fa?.unlimitedUsed
+                        ? "使用済み"
+                        : id === "unlimited-boost" && fighter?.level !== 5
+                          ? "闘心Lv5が必要"
+                          : "";
+      title = `${reason ? `${reason}。` : ""}状態と発動のみ対応・数値効果未計算`;
+      label = reason ? `${a.name}（${reason}）` : a.name;
+
+      if (!reason) action = { kind: "fighter-ability", ability: id };
+    } else {
+      const issue = abilityIssue(a, setup.request.deckConfig.protagonist);
+      label = a.name + (issue ? `（${issue}）` : !a.engineId && a.name !== "未装備" ? "（未実装）" : "");
+      title = issue || a.battleStatus;
+    }
+  }
+  return (
+    <button
+      type="button"
+      className="ability-button"
+      disabled={!action}
+      title={title}
+      onClick={() => attack(false, action)}
+    >
+      {label}
+    </button>
+  );
+}
+function memberBuffs(state, member) {
+  const buffs = [];
+  const weaponState = state.actionState?.weaponCharge;
+  if (member.slot === 0 && state.actionState?.fighterOrigin)
+    buffs.push("闘心Lv " + state.actionState.fighterOrigin.level);
+  const fighter = state.actionState?.fighterOrigin;
+  const fa = fighter?.abilities;
+  if (member.slot === 0 && fa) {
+    if (state.turn < fa.woolExpiresOnTurn)
+      buffs.push(`ウールヴ・TA確定 あと${fa.woolExpiresOnTurn - state.turn}T（数値強化未計算）`);
+    if (fa.unlimitedPrepared) buffs.push("アンリミ準備：次の行動は無窮の蒼剣");
+    if (fa.endless) buffs.push("無窮強化・2行動（数値未計算）");
+  }
+  if (member.slot === 0 && weaponState) {
+    if (weaponState.darkAttackStacks) buffs.push("闇攻撃+" + weaponState.darkAttackStacks * 10 + "%");
+    if (state.turn < weaponState.criticalExpiresOnTurn) buffs.push("クリティカル（確率30%・倍率50%）");
+    if (state.turn < weaponState.tripleAttackExpiresOnTurn) buffs.push("TA確定");
+  }
+  if (member.shield?.amount > 0 && state.turn < member.shield.expiresOnTurn)
+    buffs.push("バリア " + numberFormat.format(member.shield.amount));
+
+  return buffs.join(" / ");
+}
+export function PartyMember({ member, state, actionPending }) {
+  const selected = state.selectedPartyId === member.id;
+  const element = elementMeta[member.elementCode] ?? { name: "不明", color: "#777" };
+  const known =
+    member.slot === 0 || setup.request.deckConfig.characters.find((c) => c.slot === member.slot)?.hpOverride;
+  const hp = known ? percent(member.hp, member.maxHp) : 0;
+  const buffs = memberBuffs(state, member);
+  const ilsa = state.actionState?.ilsa;
+  const effects = [
+    ...(isIlsa(member)
+      ? [
+          `不散花 ${ilsa?.flowers ?? 1} / 確定TA・3分割`,
+          ...(ilsa?.multistrikeTurn === state.turn ? [`攻撃行動${ilsa.multistrikeActions}回`] : []),
+        ]
+      : []),
+    ...(member.elementCode === "6" && state.turn < (ilsa?.warEternalExpiresOnTurn ?? 0)
+      ? [`1アビ強化 あと${ilsa.warEternalExpiresOnTurn - state.turn}T`]
+      : []),
+  ].join(" ／ ");
+
+  return (
+    <article className={"party-member " + (selected ? "selected" : "")}>
+      <button
+        type="button"
+        className="member-select"
+        disabled={actionPending}
+        aria-pressed={selected}
+        aria-label={member.name + "を回復対象に選択"}
+        onClick={() => select(member.id)}
+      >
+        <span className="party-member-header">
+          <span>
+            <span className="element-chip" style={{ background: element.color, color: "white" }}>
+              {element.name}
+            </span>
+            <span className="party-member-name">{member.name}</span>
+          </span>
+          <strong>{known ? hp.toFixed(1) + "%" : "—"}</strong>
+        </span>
+        <span className="hp-bar party-hp">
+          <span style={{ width: hp + "%" }} />
+        </span>
+        <span className="party-values">
+          <span>
+            {known
+              ? "HP " + numberFormat.format(member.hp) + " / " + numberFormat.format(member.maxHp)
+              : "表示HP 未入力"}
+          </span>
+          <span>{selected ? "回復対象" : "選択"}</span>
+        </span>
+        <span className="charge-row">
+          <span>奥義</span>
+          <span className="charge-bar">
+            <span style={{ width: member.charge + "%" }} />
+          </span>
+          <strong>{member.charge}%</strong>
+        </span>
+      </button>
+      <div className={"ability-row " + (member.slot === 0 && fighterEnabled ? "fighter-ability-row" : "")}>
+        {Array.from(
+          { length: member.slot === 0 ? protagonistAbilities.length : isIlsa(member) ? 3 : 4 },
+          (_, index) => (
+            <Ability key={index} {...{ state, member, index, actionPending }} />
+          ),
+        )}
+      </div>
+      {buffs && <p className="section-note">{buffs}</p>}
+      <div className="supporting-text">{effects}</div>
+    </article>
+  );
+}

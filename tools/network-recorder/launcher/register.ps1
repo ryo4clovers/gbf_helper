@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $checkoutRoot = ''
 if ($Checkout) { $checkoutRoot = (Resolve-Path -LiteralPath $Checkout).Path }
 if ($checkoutRoot -and !(Test-Path -LiteralPath (Join-Path $checkoutRoot 'mcp-server/dist/webServer.js') -PathType Leaf)) {
-    throw '指定したチェックアウトで npm.cmd run build --prefix mcp-server を実行してください。'
+    throw '指定したチェックアウトで pnpm.cmd --dir mcp-server run build を実行してください。'
 }
 if ($CodexExe) { $CodexExe = (Resolve-Path -LiteralPath $CodexExe).Path }
 if (!$Port) { $Port = if ($checkoutRoot) { 4174 } else { 4173 } }
