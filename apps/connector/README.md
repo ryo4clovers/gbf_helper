@@ -4,7 +4,7 @@ GBF HelperのChrome拡張です。ポップアップから計算機を開いた�
 
 ## 開発時のビルド
 
-リポジトリから読み込む場合は、先に `mcp-server` で `pnpm install --frozen-lockfile` と `pnpm run build:web` を実行します。Chromeで読み込むディレクトリは `tools/network-recorder` です。配布版にはビルド済みの画面が含まれます。
+リポジトリから読み込む場合は、先に リポジトリ直下 で `pnpm install --frozen-lockfile` と `pnpm run build:web` を実行します。Chromeで読み込むディレクトリは `apps/connector` です。配布版にはビルド済みの画面が含まれます。
 
 ## 設計方針(重要)
 
@@ -16,7 +16,7 @@ GBF HelperのChrome拡張です。ポップアップから計算機を開いた�
 
 1. 配布ZIPを常設フォルダーに展開し、Chromeで `chrome://extensions` を開く
 2. 右上の「デベロッパーモード」をONにする
-3. 「パッケージ化されていない拡張機能を読み込む」をクリックし、展開先の `connector`（開発時は `tools/network-recorder`）を選択。更新時も同じフォルダーを使います。
+3. 「パッケージ化されていない拡張機能を読み込む」をクリックし、展開先の `connector`（開発時は `apps/connector`）を選択。更新時も同じフォルダーを使います。
 
 ## AF管理を開く
 
@@ -43,9 +43,9 @@ GBF HelperのChrome拡張です。ポップアップから計算機を開いた�
 
 ポップアップの「計算機を開く」でローカルの計算画面を新しいタブに開きます。記録の開始やゲームへのログインは不要です。初回のみ、Chromeと計算機をつなぐランチャーをWindowsの現在のユーザーに登録します。
 
-1. 配布版のGBF HelperをCodexにインストールして有効にします。[配布版の導入手順](https://github.com/ryo4clovers/gbf_helper/blob/master/docs/codex-player-plugin.md)
+1. 配布版のGBF HelperをCodexにインストールして有効にします。[配布版の導入手順](https://github.com/ryo4clovers/gbf_helper/blob/master/docs/development/codex-player-plugin.md)
 2. `chrome://extensions` で「GBF Helper Connector」の32文字のIDをコピーします。拡張を更新した場合は、同じ画面で再読み込みします。
-3. 拡張のフォルダー（`tools/network-recorder`）でPowerShellを開き、次を実行します。IDは手順2の値に置き換えます。
+3. 拡張のフォルダー（`apps/connector`）でPowerShellを開き、次を実行します。IDは手順2の値に置き換えます。
 
 ```powershell
 .\launcher\register.ps1 -ExtensionId '<拡張ID>'
@@ -57,8 +57,8 @@ GBF HelperのChrome拡張です。ポップアップから計算機を開いた�
 
 ```powershell
 $checkout = 'C:\work\gbf_helper'
-& "$checkout\scripts\codex-plugin\prepare-runtime.ps1"
-npm.cmd run build --prefix "$checkout\mcp-server"
+& "$checkout\scripts\release\prepare-runtime.ps1"
+pnpm.cmd --dir "$checkout" run build
 .\launcher\register.ps1 -ExtensionId '<拡張ID>' -Checkout $checkout
 ```
 
@@ -100,7 +100,7 @@ v0.4.1で「編成・主人公」に`/rest/quest/decks_info`を追加しまし�
 
 この2項目はチェックボックスには追加せず、カンマ入力で併用できます。`/npc/npc/`には装備アーティファクトのスキル情報・覚醒情報も含まれる例を確認しています。URLの照合は保存済みデータだけで行い、収集のためのゲーム操作はユーザーが行います。
 
-検索ロジックの検証はこのフォルダで`npm test`、既存WebMCPの検証は`mcp-server/`で`node --test test/networkRecorderWebMcp.test.mjs`を実行します。テストには合成URLだけを使います。
+検索ロジックの検証はこのフォルダで`pnpm test`、既存WebMCPの検証はリポジトリ直下で`node --test tests/unit/networkRecorderWebMcp.test.mjs`を実行します。テストには合成URLだけを使います。
 
 ### 個別コピー / 個別エクスポート(v0.2.0〜)
 

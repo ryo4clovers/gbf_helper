@@ -19,7 +19,7 @@ pnpm run start:web
 Webの5画面とChrome拡張の3画面は React、Vite、shadcn/ui を使用します。色とロゴは共通テーマを参照します。
 
 - `pnpm run build:web` で両方のUIをビルドします。Web画面（計算機、AF管理、戦闘、カタログ、行動検証）は `dist/calculator-ui/` から配信します。
-- Chrome拡張のポップアップ、AFサイドパネル、記録一覧は `web/connector/` で編集します。出力先は `../apps/connector/ui-dist/` です。拡張機能のHTMLは相対パスでビルド済みファイルを読み込みます。変更後はChromeで拡張機能を再読み込みしてください。
+- Chrome拡張のポップアップ、AFサイドパネル、記録一覧は `apps/connector/src/` で編集します。出力先は `apps/connector/ui-dist/` です。拡張機能のHTMLは相対パスでビルド済みファイルを読み込みます。変更後はChromeで拡張機能を再読み込みしてください。
 
 編成とダイアログの状態は `web/calculator/formation.js`、計算条件と結果は `web/calculator/screen.ts`、名前付き保存は `web/named-profiles.js` で管理します。React は `useSyncExternalStore` 経由で変更を購読します。編集時は最新の編成を取得してから更新し、画面上の要素を直接書き換えないでください。
 
@@ -361,7 +361,6 @@ createDamageCalculationInput(deckJson, startJson, 1, {
 ## セットアップ
 
 ```bash
-cd mcp-server
 pnpm install --frozen-lockfile
 pnpm run build
 ```
@@ -369,8 +368,8 @@ pnpm run build
 動作確認(Claude Desktop等をインストールしていなくても、[MCP Inspector](https://github.com/modelcontextprotocol/inspector)のCLIモードでツール呼び出しを検証できる):
 
 ```bash
-npx @modelcontextprotocol/inspector --cli node dist/index.js --method tools/list
-npx @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call --tool-name get_character --tool-arg id_or_name=water-sr-katalina-normal
+pnpm dlx @modelcontextprotocol/inspector --cli node dist/apps/mcp/index.js --method tools/list
+pnpm dlx @modelcontextprotocol/inspector --cli node dist/apps/mcp/index.js --method tools/call --tool-name get_character --tool-arg id_or_name=water-sr-katalina-normal
 ```
 
 ## Claude Desktop への登録
@@ -382,7 +381,7 @@ npx @modelcontextprotocol/inspector --cli node dist/index.js --method tools/call
   "mcpServers": {
     "gbf-knowledge": {
       "command": "node",
-      "args": ["C:\\path\\to\\gbf_helper\\mcp-server\\dist\\index.js"]
+      "args": ["C:\\path\\to\\gbf_helper\\dist\\apps\\mcp\\index.js"]
     }
   }
 }
@@ -395,22 +394,22 @@ Codex のMCP設定(通常 `%USERPROFILE%\.codex\config.toml`)に以下を追記�
 ```toml
 [mcp_servers.gbf-knowledge]
 command = "node"
-args = ["dist/index.js"]
-cwd = "C:\\path\\to\\gbf_helper\\mcp-server"
+args = ["dist/apps/mcp/index.js"]
+cwd = "C:\\path\\to\\gbf_helper"
 enabled = true
 required = false
 ```
 
 ## 知識ベースの場所を変える場合
 
-既定では `mcp-server` の1つ上の階層にある `knowledge/` を読む。別の場所にあるコピーを参照させたい場合は環境変数で上書きできる:
+既定では リポジトリ直下にある `knowledge/` を読む。別の場所にあるコピーを参照させたい場合は環境変数で上書きできる:
 
 ```json
 {
   "mcpServers": {
     "gbf-knowledge": {
       "command": "node",
-      "args": ["C:\\path\\to\\gbf_helper\\mcp-server\\dist\\index.js"],
+      "args": ["C:\\path\\to\\gbf_helper\\dist\\apps\\mcp\\index.js"],
       "env": { "GBF_KNOWLEDGE_PATH": "C:\\path\\to\\another\\knowledge" }
     }
   }
@@ -420,7 +419,7 @@ required = false
 ## 開発
 
 ```bash
-pnpm run dev         # tsx watchでホットリロード起動(stdioなので単体では動作確認しづらい。Inspectorのweb UIと併用推奨)
+pnpm run dev:mcp         # tsx watchでホットリロード起動(stdioなので単体では動作確認しづらい。Inspectorのweb UIと併用推奨)
 pnpm run check       # 実ナレッジ検証 + 型チェック + ユニットテスト
 pnpm run typecheck   # 型チェックのみ
 pnpm test            # ユニットテスト(test/fixtures配下のダミーデータを使用、knowledge/の実データには依存しない)

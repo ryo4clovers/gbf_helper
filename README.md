@@ -23,10 +23,13 @@ GBF Helperの中心は、AIがグラブルについての質問に答えるた�
 利用者がインストールする単位は、GBF Helperプラグインひとつです。開発リポジトリのルートが、そのままプラグインのルートに対応します。たとえば、開発者が編集する `knowledge/mechanics/new-player-tutorial.md` は、インストール後も同じパスでAIが参照します。
 
 ```text
-./                               開発リポジトリ／インストール済みプラグインのルート
+./                               開発リポジトリのルート
 ├─ knowledge/                    AIが参照するグラブルの知識集
 ├─ docs/history/notice-archive/  年別のゲーム内告知
-├─ mcp-server/                   検索MCP・計算コア・ローカルWeb画面
+├─ apps/                         Web・API・MCP・Chrome拡張
+├─ packages/                     計算・戦闘・AF・保存・UIなどの共通処理
+├─ data/                         計算用マスター・入力例
+├─ dist/                         ビルド済みコード
 ├─ tools/                        notices.mjs（告知検索）、convert-deck.mjs（編成解析）
 ├─ skills/gbf-helper/SKILL.md    AI向けの利用手順
 ├─ user/README.md                Windowsでの個人データの保存先と形式
@@ -41,22 +44,21 @@ GBF Helperの中心は、AIがグラブルについての質問に答えるた�
 
 ナレッジ・計算機・ツールを一緒に動作確認し、一つのバージョンとしてGitHubから配布します。「GBF Helperの更新ある？」で正式版を確認し、「GBF Helperを更新して」でプラグインを更新できます。確認は依頼時だけ実行します。利用者の保存編成やプレイ記録は更新対象の外に置きます。開発者が実機の受信データを収集・照合するためのスキルは、非公開の開発者用プラグインで管理します。
 
-Windows x64向けの一式ZIPには、ナレッジ、年別告知、検索・編成解析ツール、計算機、実行用Node.jsとChrome拡張「GBF Helper Connector」が含まれます。Chrome拡張を使う場合は、展開先の `connector` フォルダーを読み込みます。AF表示用の自作画像も同梱しています。[初回導入と動作確認](docs/codex-player-plugin.md)
+Windows x64向けの一式ZIPには、ナレッジ、年別告知、検索・編成解析ツール、計算機、実行用Node.jsとChrome拡張「GBF Helper Connector」が含まれます。Chrome拡張を使う場合は、展開先の `connector` フォルダーを読み込みます。AF表示用の自作画像も同梱しています。[初回導入と動作確認](docs/development/codex-player-plugin.md)
 
 ナレッジは人物（`characters/`）、召喚石（`summons/`）、武器（`weapons/`）、ジョブ（`jobs/`）、アビリティ（`abilities/`）、ゲーム仕様（`mechanics/`）、イベント（`events/`）、その他（`misc/`）などに分け、各カテゴリの記事をMarkdownで管理します。
 
-開発リポジトリには、配布物を作る `scripts/codex-plugin/`、Chrome拡張「GBF Helper Connector」の `tools/network-recorder/` もあります。ビルド時に利用者向けファイルだけを選び、上記の配置を保ってZIPに収めます。
+開発リポジトリには、配布物を作る `scripts/release/`、Chrome拡張「GBF Helper Connector」の `apps/connector/` もあります。ビルド時に利用者向けファイルだけを選び、実行に必要な配置でZIPに収めます。
 
 ## プレイヤーの個人データ
 
 チャットの引き継ぎメモ、所持状況、保存編成の実体は `%LOCALAPPDATA%\GBFHelper\user\` に置きます。開発時も配布版も同じWindowsユーザーの保存先を使い、最初の保存時に必要なフォルダーを作ります。リポジトリ直下の `user/` から配布するのは保存方法の説明書だけです。[個人データの構成](user/README.md)
 
-GBF Helper Connectorのレコーダーは、初期設定では受信したJSONをブラウザー内に記録し、ユーザーが選んだときにファイルへ書き出します。「お任せ収集」を有効にすると、記録中のJSONを専用の一時フォルダーへ自動保存します。チャットで「今開いた編成を保存して」と頼むと、AIは該当する記録を読み、計算機用に変換して個人フォルダーに整理します。[レコーダーの初回設定](tools/network-recorder/README.md#使い方)
+GBF Helper Connectorのレコーダーは、初期設定では受信したJSONをブラウザー内に記録し、ユーザーが選んだときにファイルへ書き出します。「お任せ収集」を有効にすると、記録中のJSONを専用の一時フォルダーへ自動保存します。チャットで「今開いた編成を保存して」と頼むと、AIは該当する記録を読み、計算機用に変換して個人フォルダーに整理します。[レコーダーの初回設定](apps/connector/README.md#使い方)
 
 ## ローカル計算画面
 
 ```powershell
-cd mcp-server
 # Node.js 24 + pnpm 11
 pnpm install --frozen-lockfile
 pnpm run build
@@ -64,7 +66,9 @@ pnpm run start:web
 ```
 
 起動後に `http://127.0.0.1:4173` を開く。詳しい入力形式とAI向けMCP設定は
-`mcp-server/README.md`を参照する。
+`apps/mcp/README.md`を参照する。
+
+開発時の構成とコマンドは[ワークスペース構成](docs/architecture/workspace.md)にまとめています。
 
 ## ナレッジの訂正を報告する
 
@@ -74,10 +78,10 @@ pnpm run start:web
 
 - [.codex/README.md](.codex/README.md) — Codexのプロジェクト権限設定と安全上の注意
 - [CONTRIBUTING.md](CONTRIBUTING.md) — 開発環境、検証コマンド、ナレッジ更新ルール
-- [docs/development-docs.md](docs/development-docs.md) — 恒久ルール・暫定仕様・実装状況・履歴・将来案の案内
-- [docs/data-policy.md](docs/data-policy.md) — 現行の情報源・取得制約・ローカルデータ保護
-- [docs/calculator-current-spec.md](docs/calculator-current-spec.md) — 計算機の現行仕様・対応範囲・未検証事項
-- [docs/future-ideas.md](docs/future-ideas.md) — 過去の将来案・優先順位（未採用の実装許可ではない）
-- [docs/data-collection-notes.md](docs/data-collection-notes.md) — 日付付きの取得・観測・検証履歴
-- [mcp-server/README.md](mcp-server/README.md) — ナレッジベースをMCPサーバーとして公開する仕組みのセットアップ手順
-- [tools/network-recorder/README.md](tools/network-recorder/README.md) — GBF Helper Connectorの使い方（レコーダー・計算機の起動）
+- [docs/development/development-docs.md](docs/development/development-docs.md) — 恒久ルール・暫定仕様・実装状況・履歴・将来案の案内
+- [docs/development/data-policy.md](docs/development/data-policy.md) — 現行の情報源・取得制約・ローカルデータ保護
+- [docs/specifications/calculator-current-spec.md](docs/specifications/calculator-current-spec.md) — 計算機の現行仕様・対応範囲・未検証事項
+- [docs/ideas/future-ideas.md](docs/ideas/future-ideas.md) — 過去の将来案・優先順位（未採用の実装許可ではない）
+- [docs/history/data-collection-notes.md](docs/history/data-collection-notes.md) — 日付付きの取得・観測・検証履歴
+- [apps/mcp/README.md](apps/mcp/README.md) — ナレッジベースをMCPサーバーとして公開する仕組みのセットアップ手順
+- [apps/connector/README.md](apps/connector/README.md) — GBF Helper Connectorの使い方（レコーダー・計算機の起動）

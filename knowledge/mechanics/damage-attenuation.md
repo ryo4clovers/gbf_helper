@@ -55,7 +55,7 @@
 
 ### 計算機での処理境界
 
-`mcp-server/src/calculator/damageAttenuationCalculator.ts`は、減衰前ダメージと任意個数のラインを受け取る純粋関数として実装した。各区間の入力、通過率、出力を診断情報として返す。固定与ダメージ上昇・割合与ダメージUP・追撃・特殊上限はこの関数へ含めず、後続の独立ステージで扱う。
+`packages/calculator/damageAttenuationCalculator.ts`は、減衰前ダメージと任意個数のラインを受け取る純粋関数として実装した。各区間の入力、通過率、出力を診断情報として返す。固定与ダメージ上昇・割合与ダメージUP・追撃・特殊上限はこの関数へ含めず、後続の独立ステージで扱う。
 
 通常攻撃本体は`乱数 → 多段階減衰 → 与ダメージUP等の後段割合 → 最終整数丸め`の順で計算する。`damage-cap`と`normal-attack-damage-cap`の有効な補正は合算して全減衰ラインを伸長する。通常攻撃の暫定標準表は通常攻撃本体へ接続済み。各経路の途中丸めや上限処理の適用範囲は下書きとして保持する。
 
@@ -65,7 +65,7 @@
 
 ### アビリティ用プロファイル形式
 
-`mcp-server/src/calculator/abilityDamageProfile.ts`に、JSON化できる`schemaVersion: 1`形式を定義した。倍率はアカウント補正前の固有値を`multiplier.min/max`で表し、アビリティダメージUPは割合ポイントを固有倍率へ加算する。多段アビリティは`hitCount`を保持する。減衰表が未確認のときは推測値を埋めず`attenuation.status: unresolved`、途中のラインまで確認できた場合は`partial`、全ライン確認後は`resolved`として個別の多段階プロファイルを設定する。
+`packages/calculator/abilityDamageProfile.ts`に、JSON化できる`schemaVersion: 1`形式を定義した。倍率はアカウント補正前の固有値を`multiplier.min/max`で表し、アビリティダメージUPは割合ポイントを固有倍率へ加算する。多段アビリティは`hitCount`を保持する。減衰表が未確認のときは推測値を埋めず`attenuation.status: unresolved`、途中のラインまで確認できた場合は`partial`、全ライン確認後は`resolved`として個別の多段階プロファイルを設定する。
 
 アビリティ間の比較・収集進捗は、[ダメージアビリティ基礎プロファイル](../abilities/damage-profiles.md)の表へ集約する。
 

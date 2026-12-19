@@ -65,7 +65,7 @@
 
 - [新規プレイ観察](./new-player-tutorial.md)
 - [主人公・キャラのLB](./limit-bonus.md)
-- [攻略の進捗](../../docs/playthrough-progress.md)
+- [攻略の進捗](../../docs/research/playthrough-progress.md)
 
 ## 未確認・要検証事項
 

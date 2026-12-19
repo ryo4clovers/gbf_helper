@@ -44,6 +44,6 @@ Fang数値計算は並行する別タスクで、今回の差分には含まれ�
 
 ## 検証
 
-`mcp-server/test/protagonistAbilityLoadout.test.ts`: 全80ジョブの全候補巡回、枠/重複/ジョブ/育成条件、旧編成・JSON・名前付き保存、API/Web/batchの一致、未装備自動発動防止、戦闘保存/履歴の不一致拒否。
+`tests/unit/protagonistAbilityLoadout.test.ts`: 全80ジョブの全候補巡回、枠/重複/ジョブ/育成条件、旧編成・JSON・名前付き保存、API/Web/batchの一致、未装備自動発動防止、戦闘保存/履歴の不一致拒否。
 
 専用ポート4186のブラウザで合成テスト編成を使用: 3アビ選択→保存→再読込復元→戦闘、手動Fang、WB→Ulf、闘心5→Unlimited、戦闘保存/復元・巻き戻し。1920/1440/960pxで選択欄とジョブ見出しの重なり・横はみ出しを確認する。4173と他のworktreeは操作しない。

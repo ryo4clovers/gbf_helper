@@ -1044,4 +1044,4 @@
 - 各ファイルは `_template.md` の形式(YAML frontmatter + スキル構成セクション)に沿う。
 - 数値やスキル効果は、公式発表や検証済みの一次情報を元に記載し、`source` に出典URLと取得日を明記する。Wiki等の二次情報のみの場合は `status: 下書き` とし、未確認事項は「未確認・要検証事項」に明記する。
 - この一覧表は手動更新(MCPサーバーは `*.md` を直接スキャンするため、一覧の鮮度には依存しない)。
-- 収集の優先順位: R・SRは後回しにし、SSRをリリースが新しい順に集める(GameWithのSSRキャラ評価一覧を基準)。コラボキャラも対象に含める。情報源や取得方法の詳細は [docs/data-collection-notes.md](../../docs/data-collection-notes.md) を参照。
+- 収集の優先順位: R・SRは後回しにし、SSRをリリースが新しい順に集める(GameWithのSSRキャラ評価一覧を基準)。コラボキャラも対象に含める。情報源や取得方法の詳細は [docs/history/data-collection-notes.md](../../docs/history/data-collection-notes.md) を参照。

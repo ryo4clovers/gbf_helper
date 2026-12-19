@@ -93,4 +93,4 @@ source: "GameWith (https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/1
 - 旧1アビCTの6→5ターンを7→6ターンへ訂正。2アビの旧「行動遅延」を撤回し、敵チャージ増加成功を味方強化の条件として記載した。
 - ギアの回避率はWikiの段階別欄が空欄。GameWithの「最大60%」を回避率にも適用できるか未確認のため、60%は奥義ゲージ上昇量だけに記載。
 - 1アビ倍率・上限、2アビ失敗時のギア上昇、恐怖追撃の共存枠・各丸めは実機未検証。
-- 最終上限解放実装後には再照合が必要。旧URLが別キャラだった経緯は[名称・出典の訂正一覧](../../docs/character-name-source-corrections-2026-10-04.md)を参照。
+- 最終上限解放実装後には再照合が必要。旧URLが別キャラだった経緯は[名称・出典の訂正一覧](../../docs/research/character-name-source-corrections-2026-10-04.md)を参照。

@@ -282,7 +282,7 @@
 
 - [戦闘の流れ](./battle-flow.md)
 - [パーティ編成の基本](./team-building-basics.md)
-- [攻略・検証の進捗](../../docs/playthrough-progress.md)
+- [攻略・検証の進捗](../../docs/research/playthrough-progress.md)
 
 ## 未確認・要検証事項
 

@@ -20,27 +20,27 @@ codex plugin list --marketplace gbf-helper-players
 
 更新スキルを収録する前の版から移行する場合は、初回だけ公式Releaseの新版ZIPを別フォルダーに展開し、そこから `./plugins/gbf-helper/skills/gbf-helper-update/scripts/update.ps1 -Apply` を実行する。以後はチャットから更新できる。個人データはWindowsのユーザーフォルダーに保持される。Chromeが読み込むConnectorは別管理で、プラグイン更新の対象はナレッジ・計算機・AI用ツール・スキル。
 
-Chrome拡張も使う場合は、同じZIPの展開先にある `connector` フォルダーを、Chromeの拡張機能画面で読み込む。Connectorだけを取得する場合は同じReleaseの `gbf-helper-connector-<version>.zip` を使う。どちらにも自作のAF表示画像が含まれる。[Connectorの初回設定](../tools/network-recorder/README.md)・[手持ちや編成への取り込み](../user/README.md#レコーダーの一時フォルダーから整理する)
+Chrome拡張も使う場合は、同じZIPの展開先にある `connector` フォルダーを、Chromeの拡張機能画面で読み込む。Connectorだけを取得する場合は同じReleaseの `gbf-helper-connector-<version>.zip` を使う。どちらにも自作のAF表示画像が含まれる。[Connectorの初回設定](../../apps/connector/README.md)・[手持ちや編成への取り込み](../../user/README.md#レコーダーの一時フォルダーから整理する)
 
 ## 開発リポジトリで使う（Windows x64）
 
-リポジトリ直下がプラグインのルート。Windows版Node.js/npmとPowerShellで、次のコマンドをルートから実行する。初回準備で配布版と同じ `runtime/node.exe` と `mcp-server/dist/` がそろう。
+リポジトリ直下がプラグインのルート。Windows版Node.js 24・pnpm 11とPowerShellで、次のコマンドをルートから実行する。初回準備で配布版と同じ `runtime/node.exe` と `dist/` がそろう。
 
 ```powershell
-npm.cmd ci --prefix mcp-server
-./scripts/codex-plugin/prepare-runtime.ps1
-npm.cmd run build --prefix mcp-server
+pnpm.cmd install --frozen-lockfile
+./scripts/release/prepare-runtime.ps1
+pnpm.cmd run build
 ./runtime/node.exe tools/notices.mjs "正式サービス開始"
 ```
 
-利用者向けスキルに載せるパスやコマンドは、この状態のリポジトリでそのまま試せる。ナレッジや告知の編集は次回起動時に参照できる。計算機のTypeScriptを編集したときは `npm.cmd run build --prefix mcp-server` で再コンパイルする。
+利用者向けスキルに載せるパスやコマンドは、この状態のリポジトリでそのまま試せる。ナレッジや告知の編集は次回起動時に参照できる。計算機のTypeScriptを編集したときは `pnpm.cmd run build` で再コンパイルする。
 
 ## 配布ZIPの作成と新規インストールの検証
 
 開発リポジトリのルートで実行する。パッケージ作成にはGitとtar.exeも使う。
 
 ```powershell
-./scripts/codex-plugin/build.ps1
+./scripts/release/build.ps1
 ```
 
 成果物は `artifacts/codex/<version>/` 内の一式ZIPとConnector単体ZIP。再ビルド時は `-OutputDirectory` に新しいディレクトリを指定できる。ビルドは固定した公式Node.jsのZIPとSHA-256を照合し、ライセンスを同梱する。事前取得済みのZIPは `-NodeArchive` で指定できる。プレイヤーに配るデータはGit管理下のナレッジ・告知・カタログ等から選ぶ。Connectorの画像は管理者が配布可能と確認したファイルをリストで指定し、内容のハッシュが一致したものを収録する。
@@ -48,7 +48,7 @@ npm.cmd run build --prefix mcp-server
 検証スクリプトはZIPを一時フォルダーに展開し、専用の空のCodex設定にプラグインをインストールする。実際のCodexネイティブ実行ファイルを `-CodexExe` に渡す。npm版Codexでは、Codexのプラットフォーム別パッケージにある `codex.exe` を指定する。
 
 ```powershell
-./scripts/codex-plugin/verify.ps1 -Archive <配布ZIP> -CodexExe <codex.exeのパス>
+./scripts/release/verify.ps1 -Archive <配布ZIP> -CodexExe <codex.exeのパス>
 ```
 
 検証では、CodexのアプリサーバーからMCPを呼び出し、ラカム加入の出典・確度、告知検索、合成編成の変換、武器差し替え前後の通常攻撃、WebとMCPの結果一致を調べる。ランタイムは配布物内のものを使う。テスト用の市場・設定は最後に表示する一時フォルダーに残る。

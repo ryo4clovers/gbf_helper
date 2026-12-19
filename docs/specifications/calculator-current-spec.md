@@ -3,8 +3,8 @@
 2026-10-20に `CONTRIBUTING.md` から分離しました。移動元の内容は基点コミット `24df94e` の記載です。
 この移動は再実測や機能追加ではなく、記載された確認範囲・暫定値・警告・保留をそのまま引き継ぎます。
 数値や対応件数は記載時点の実装状況であり、恒久ルールや将来の実装許可ではありません。
-恒久ルールは [AGENTS.md](../AGENTS.md) と [CONTRIBUTING.md](../CONTRIBUTING.md)、
-出典と観測履歴は [収集メモ](data-collection-notes.md)、未採用案は [将来案](future-ideas.md) を参照します。
+恒久ルールは [AGENTS.md](../../AGENTS.md) と [CONTRIBUTING.md](../../CONTRIBUTING.md)、
+出典と観測履歴は [収集メモ](../history/data-collection-notes.md)、未採用案は [将来案](../ideas/future-ideas.md) を参照します。
 
 ## 読み分け
 
@@ -18,7 +18,7 @@
 - ジョブ一覧は81件。レンジャー・オリジン（170501）はコンプ用の最小登録で、Lv50のアビリティダメージ+2ポイント・弱体成功率+1ポイントを取得済み選択から加算します。旧保存・既定の80件には自動追加しません。使用中ジョブの成長値や既存集約値へ重複加算しません。新ジョブの自由アビ候補・戦闘アビリティは未実装です。
 - 個人環境の「大事なもの」にリングHP・対光与ダメージの個別スイッチを追加。両方とも既定OFF。旧集約フラグからは復元せず、明示的な個別値だけ復元します。編成データと個人環境の既存の分離を維持します。
 - HPは闇属性の戦闘HP補正枠へ30ポイント。対光与ダメージは闇→光の場合だけ既存枠へ10ポイントを加え、通常攻撃・既存アビリティ計算・武器奥義の共通入力から接続します。通常攻撃限定の既存補正は奥義へ流用しません。全最終値を一律1.1倍する方式や実測への係数合わせは行いません。
-- 観測は闇主人公単独のHP・対光通常攻撃・初回フォールン奥義に限定。味方、アビリティ、追撃、固定加算、減衰境界、別条件は未検証として計算結果に警告を残します。既存の固定加算・丸め・減衰モデルの正確性を新たに保証しません。根拠は [大事なもの](../knowledge/misc/memorial-items.md) と [収集メモ](data-collection-notes.md)。
+- 観測は闇主人公単独のHP・対光通常攻撃・初回フォールン奥義に限定。味方、アビリティ、追撃、固定加算、減衰境界、別条件は未検証として計算結果に警告を残します。既存の固定加算・丸め・減衰モデルの正確性を新たに保証しません。根拠は [大事なもの](../../knowledge/misc/memorial-items.md) と [収集メモ](../history/data-collection-notes.md)。
 - 同日提供分と今後このユーザーから提供されるデータではシンボルム・アミキティアエ3.7%を条件とします。過去実測や全ユーザーの既定値は変更せず、個人環境の効果量として扱います。
 
 ### 計算機カタログ画面
@@ -29,13 +29,13 @@
 
 - 暴君は戦闘最大HP、修羅は最大HP確定後の開始時HPへ別々に適用します。`battleHp.protagonistStart` / `characters[].start` が開始HPとダメージ内訳を返し、戦闘設定の `protagonistInitialHp` / `characterInitialHp` へ渡します。戦闘中の再計算・回復では再適用しません。旧保存設定は編成画面から戦闘を開き直してください。効果量・実測範囲は `knowledge/mechanics/battle-start-hp.md` を参照。
 
-- リミテッド武器30本の覚醒は `mcp-server/catalog/weapon-awakenings.v1.json` で、対象ID・選択可能な2タイプ・Lvごとの増分・出典を管理します。武器を右クリックして「覚醒タイプ」「覚醒Lv1〜4」を選択すると、加護対象外の効果を共通計算へ接続します。4凸Lv150未満は効果を停止して設定を保持。武器の表示HP/ATK自体へ割合効果を足しません。`awakening.formCode` の `limited-attack` / `limited-defense` / `limited-charge` / `limited-ability` / `limited-healing` / `limited-multiattack` は計算機用のIDです。実機番号はカタログの武器別 observedGameForms で確認済みの組合せのみ接続します（パラゾニウム1＝攻撃、フォールン7＝連撃）。元の番号は保持し、計算・選択画面の両方で解決します。他武器へ推測拡張せず、未知の設定は警告・選び直しへ誘導します。キャラ覚醒・他シリーズの武器覚醒とは別です。
+- リミテッド武器30本の覚醒は `data/catalog/weapon-awakenings.v1.json` で、対象ID・選択可能な2タイプ・Lvごとの増分・出典を管理します。武器を右クリックして「覚醒タイプ」「覚醒Lv1〜4」を選択すると、加護対象外の効果を共通計算へ接続します。4凸Lv150未満は効果を停止して設定を保持。武器の表示HP/ATK自体へ割合効果を足しません。`awakening.formCode` の `limited-attack` / `limited-defense` / `limited-charge` / `limited-ability` / `limited-healing` / `limited-multiattack` は計算機用のIDです。実機番号はカタログの武器別 observedGameForms で確認済みの組合せのみ接続します（パラゾニウム1＝攻撃、フォールン7＝連撃）。元の番号は保持し、計算・選択画面の両方で解決します。他武器へ推測拡張せず、未知の設定は警告・選び直しへ誘導します。キャラ覚醒・他シリーズの武器覚醒とは別です。
 - 編成済みキャラは左クリックで選択、右クリック（またはフォーカス後Shift+F10）でキャラクター情報ダイアログを開きます。Lv・＋・表示HP/ATK・自動算出設定・LB/指輪/覚醒の既存入力をダイアログ内で編集し、変更は即時計算・保存します。カードにはステータス要約だけを表示し、自動計算後にカードと開いているダイアログの値を同じ編成枠へ更新します。
-- キャラの画像は`mcp-server/catalog/character-images.v1.json`のナレッジIDと公開マスターIDの対応表から、ローカルの`/images/character/{masterId}_01.jpg`を組み立てます。スタイル2は`styleId: 2`と`_01_st2.jpg`を使用し、同一マスターでも画像を分けます。選択ダイアログと編成枠で遅延読み込みし、未対応・読み込み失敗時はアイコンを残します。編成の既存IDは変更せず、数値IDの編成も画像・名称の表示に限って通常スタイルへ照合します。数値IDだけからスタイル2を推定しません。
+- キャラの画像は`data/catalog/character-images.v1.json`のナレッジIDと公開マスターIDの対応表から、ローカルの`/images/character/{masterId}_01.jpg`を組み立てます。スタイル2は`styleId: 2`と`_01_st2.jpg`を使用し、同一マスターでも画像を分けます。選択ダイアログと編成枠で遅延読み込みし、未対応・読み込み失敗時はアイコンを残します。編成の既存IDは変更せず、数値IDの編成も画像・名称の表示に限って通常スタイルへ照合します。数値IDだけからスタイル2を推定しません。
 - 画像対応表の再生成は`mcp-server/`から`node scripts/import-character-images.mjs <Cargo JSONまたはJinaテキスト...> --date=YYYY-MM-DD --apply`を実行します。入力は公開Wikiの`characters`テーブルの`id,_pageName=name,element,rarity,jpname,link_gamewith,style_id`（Cargo出力の項目名は`link gamewith`/`style id`）を含む全ページで、スクリプトは通信しません。英名/既存出典URL・属性・レアリティによる照合に加え、`character-image-resolutions.v1.json`の個別照合結果を優先します。個別結果はページ名・ID・スタイル・日本語名・属性・レアリティ・指定したGameWith記事番号の整合を検査し、入力不足や不一致時は書き込み前にエラーにします。属性`Any`の例外も個別指定が必要です。同一マスター＋スタイルの重複は採用しません。画像表示のための二次情報であり、キャラの検証ステータスは更新しません。
 - 編成画面のキャラ・武器・召喚石選択ダイアログは、属性・レアリティ・武器種（武器のみ）と検索語を、選択後・キャンセル後とも同じページ内で保持します。条件は種類別に独立し、召喚石は通常枠とサポート枠で共有します。別枠を開く際はその枠の候補を保持中の条件で再検索します。ページ再読み込み時は初期化します。
 - ローカル計算機の `/progress.html` は、武器・召喚石・キャラクターの計算機カタログを実行時に集計し、登録進捗と登録済み一覧を表示します。
-- 現時点の総数（進捗率の分母）は `mcp-server/catalog/calculator-catalog-targets.v1.json` で管理し、確認日と根拠を必ず併記します。
+- 現時点の総数（進捗率の分母）は `data/catalog/calculator-catalog-targets.v1.json` で管理し、確認日と根拠を必ず併記します。
 - 登録数が基準件数を超えた場合は、どちらかの対象範囲が異なる可能性があるため、画面上で要確認として表示します。
 - 画面とAPIにはコミット済みのマスタデータだけを載せ、生レスポンス、個体ID、アカウント情報、ローカル保存先は含めません。
 
@@ -81,8 +81,7 @@
 一括生成の検証には戦闘画面の「行動ルールの詳細検証」から`/actions.html`を開きます。同じ行動ルールをHTTPの`POST /api/generate-actions`、読み取り専用MCPの`generate_battle_actions`、CLIでも使用できます。
 
 ```powershell
-cd mcp-server
-npm run build
+pnpm run build
 node scripts/generate-battle-actions.mjs examples/battle-actions-request.v1.json <新規ローカル出力.json>
 ```
 
@@ -128,13 +127,13 @@ GBF Helper Connectorのレコーダーによる書き出しはオフラインで
 出力には個人の装備設定や表示ステータスが含まれるため、`captures/`などGit管理外へ保存します。
 
 ```powershell
-node scripts/data-collection/analyze-recorded-battle.mjs --deck-capture <編成export.json> --battle-capture <戦闘export.json> --output <ローカルreport.json> --defense 10
+node scripts/collection/analyze-recorded-battle.mjs --deck-capture <編成export.json> --battle-capture <戦闘export.json> --output <ローカルreport.json> --defense 10
 ```
 
 船・炉や大事なものを明示し、特定ターンの主人公通常攻撃を比較する例:
 
 ```powershell
-node scripts/data-collection/analyze-recorded-battle.mjs --deck-capture <編成export.json> --battle-capture <戦闘export.json> --output <ローカルreport.json> --defense 10 --ship 10 --furnace 10 --account-bonuses <ローカル大事なもの.json> --mythical-lancer-level 5 --compare-turn 29
+node scripts/collection/analyze-recorded-battle.mjs --deck-capture <編成export.json> --battle-capture <戦闘export.json> --output <ローカルreport.json> --defense 10 --ship 10 --furnace 10 --account-bonuses <ローカル大事なもの.json> --mythical-lancer-level 5 --compare-turn 29
 ```
 
 `--mythical-lancer-level`はその時点の神伝の槍手Lvの明示入力です。通常モードの省略時は開始時の槍/斧本数から算出します。`normalAttackComparison`は本体・自属性追撃・破壊追撃ごとに、予測範囲、乱数候補との完全一致数、最寄り候補との差を記録します。未知の追撃は未対応のまま保持します。一致しても数値や丸め順を検証済みに変更しません。
@@ -142,7 +141,7 @@ node scripts/data-collection/analyze-recorded-battle.mjs --deck-capture <編成e
 序盤を含め、記録された各通常攻撃の直前状態で照合する例:
 
 ```powershell
-node scripts/data-collection/analyze-recorded-battle.mjs --deck-capture <編成export.json> --battle-capture <戦闘export.json> --output <ローカルreport.json> --defense 10 --ship 10 --furnace 10 --account-bonuses <ローカル大事なもの.json> --recorded-state
+node scripts/collection/analyze-recorded-battle.mjs --deck-capture <編成export.json> --battle-capture <戦闘export.json> --output <ローカルreport.json> --defense 10 --ship 10 --furnace 10 --account-bonuses <ローカル大事なもの.json> --recorded-state
 ```
 
 - `--recorded-state`は主人公の通常攻撃ごとに、直前の神伝の槍手Lv・HPと、既知アビリティの発動/状態更新から累積した敵弱体を使います。`--compare-turn`を併用すると1ターンだけ照合できます。明示した`--mythical-lancer-level`は記録Lvより優先します。

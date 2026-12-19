@@ -90,4 +90,4 @@ source: "GameWith (https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/5
 
 - 1アビのLv55前後の倍率・上限差と命中率DOWNの実効確率、2アビのLv75前CT・性能差は実機で要確認。4倍/約63万はWiki内の神ゲー攻略引用値で、GameWithの性能表には倍率・上限の記載なし。
 - 灼熱2000と奥義追加ダメージの分類はWiki由来。奥義追加分の丸め・固定与ダメージとの適用順、追撃の共存枠は未検証。
-- 旧GameWith出典が闇カタリナだった経緯は[名称・出典の訂正一覧](../../docs/character-name-source-corrections-2026-10-04.md)を参照。2026-10-04に正しい版の全文性能を再照合したが、実機確認は未実施。
+- 旧GameWith出典が闇カタリナだった経緯は[名称・出典の訂正一覧](../../docs/research/character-name-source-corrections-2026-10-04.md)を参照。2026-10-04に正しい版の全文性能を再照合したが、実機確認は未実施。

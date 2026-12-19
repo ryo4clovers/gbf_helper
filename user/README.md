@@ -58,18 +58,18 @@ ConnectorとGBFHelperは、同じWindowsユーザーの `artifacts.sqlite` を�
 プラグインのルートから同梱のCLIを使います。Chromeを閉じていても参照できます。
 
 ```powershell
-.\runtime\node.exe tools/af-inventory.mjs list
-.\runtime\node.exe tools/af-inventory.mjs list <前の結果の末尾の個体ID>
-.\runtime\node.exe tools/af-inventory.mjs get <個体ID>
-.\runtime\node.exe tools/af-inventory.mjs candidate <個体ID> favorite "候補にした理由"
-.\runtime\node.exe tools/af-inventory.mjs candidate <個体ID> keep "今は残しておく理由"
-.\runtime\node.exe tools/af-inventory.mjs candidate <個体ID> unnecessary "候補にした理由"
-.\runtime\node.exe tools/af-inventory.mjs candidate <個体ID> clear
+.\runtime\node.exe packages/artifacts/af-inventory.mjs list
+.\runtime\node.exe packages/artifacts/af-inventory.mjs list <前の結果の末尾の個体ID>
+.\runtime\node.exe packages/artifacts/af-inventory.mjs get <個体ID>
+.\runtime\node.exe packages/artifacts/af-inventory.mjs candidate <個体ID> favorite "候補にした理由"
+.\runtime\node.exe packages/artifacts/af-inventory.mjs candidate <個体ID> keep "今は残しておく理由"
+.\runtime\node.exe packages/artifacts/af-inventory.mjs candidate <個体ID> unnecessary "候補にした理由"
+.\runtime\node.exe packages/artifacts/af-inventory.mjs candidate <個体ID> clear
 ```
 
 `list` は1回最大50件です。空配列で末尾です。各行の `artifact.id` は所持個体の文字列ID、`artifact.artifact_id` は種類、`observedAt` は観測時刻（Unixミリ秒）です。`candidate` と `reason` はローカルの提案欄です。ユーザーが候補の更新を依頼したときに書き込みます。ゲーム側の分類操作はユーザーが行います。
 
-旧版と同じ拡張IDなら、初回のAFデータベース利用時に旧IndexedDBから自動移行します。旧版のJSONだけが手元にある場合は `runtime/node.exe tools/af-inventory.mjs import-json "旧JSONの絶対パス"` で `gbf-af-inventory.json` または `~af-inventory.json` の個体配列を取り込めます。観測時刻が不明なJSONは未登録の個体を補う用途に使います。
+旧版と同じ拡張IDなら、初回のAFデータベース利用時に旧IndexedDBから自動移行します。旧版のJSONだけが手元にある場合は `runtime/node.exe packages/artifacts/af-inventory.mjs import-json "旧JSONの絶対パス"` で `gbf-af-inventory.json` または `~af-inventory.json` の個体配列を取り込めます。観測時刻が不明なJSONは未登録の個体を補う用途に使います。
 
 ### AFの評価とメモを編集する
 

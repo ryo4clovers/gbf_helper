@@ -373,7 +373,7 @@ HPが少ないほど防御UP。防御値へ加算し、加護込み合算上限4
 ## skill_idへの接続状況
 
 2026-09-13時点で、収集済み`skill_id`のうち名称・効果文から効果量区分を確定できる116件を、
-`mcp-server/catalog/weapon-skill-rate-tables.v1.json`の共有数値表へ接続した。
+`data/catalog/weapon-skill-rate-tables.v1.json`の共有数値表へ接続した。
 既存の攻刃・HP接続と6属性の方陣・渾身IIIを含めると、いずれかの共有数値表へ接続済みの`skill_id`は226件となる。
 
 ### 方陣渾身と通常渾身の計算枠

@@ -4,7 +4,7 @@
 
 本書のworktree分離・専用レビュー・統合確認手順は、dot（dots）が同時並行作業を指揮する場合に必須です。
 worktreeを使った同時並行運用はdotからの利用に限り、直接指示の単独タスクを独断で並行化しません。
-単独作業は既存チェックアウトの作業ブランチで進められます。ブランチとReleaseの基準は [開発とリリースの手順](../CONTRIBUTING.md#ブランチとリリース) を参照してください。
+単独作業は既存チェックアウトの作業ブランチで進められます。ブランチとReleaseの基準は [開発とリリースの手順](../../CONTRIBUTING.md#ブランチとリリース) を参照してください。
 dot/cloverを経由した単独タスクも経由だけでは分離必須になりません。同じworktreeの同時編集、他人の変更の上書きは禁止です。
 単独作業でも状態・範囲・検証結果を確認し、必要なら任意に分離します。
 
@@ -22,7 +22,7 @@ dot/cloverを経由した単独タスクも経由だけでは分離必須にな�
 1. **依頼整理**: ユーザーの基本依頼を、目的・完了条件・編集範囲・必要な実測・検証に分けます。
    cloverが分かる内容は整理して進め、仕様判断や不足する実機資料はユーザーへ具体的に依頼します。
 2. **調査**: clover自身のクラウド環境でWiki等の公開情報を調べます。
-   ユーザーPCのブラウザーを調査用に操作しません。`docs/data-policy.md`の現行方針を守り、
+   ユーザーPCのブラウザーを調査用に操作しません。`docs/development/data-policy.md`の現行方針を守り、
    認証や閲覧制限を回避しません。ゲームAPIを直接呼ばず、ゲーム内操作・実測の取得はユーザーに依頼します。
 3. **情報整理**: 採用する主張ごとに、出典URL・ページ名・参照日（YYYY-MM-DD）・対象のバージョンや条件、
    確定/仮説・実測の有無と対象条件・異なる資料の不一致を記録します。
@@ -82,10 +82,10 @@ dot/cloverを経由した単独タスクも経由だけでは分離必須にな�
 基点: develop のコミットSHA（git rev-parse origin/developで取得）
 ブランチ: task/weapon-picker
 worktree: C:\...\gbf_helper-worktrees\weapon-picker
-編集範囲: mcp-server/web/...（具体的なファイル名）
+編集範囲: apps/web/...（具体的なファイル名）
 共通部分: 変更なし。必要になったら実装前に相談
 出典・実測: 採用する仕様のURL・参照日・確度、必要な実測と対応テスト
-検証: npm run check、npm run build、指定ポートで画面確認
+検証: pnpm run check、pnpm run build、指定ポートで画面確認
 完了条件: 差分・検証結果・未解決事項を報告。コミット等は最新依頼と有効な承認の範囲で行う
 ```
 
@@ -95,9 +95,9 @@ worktree: C:\...\gbf_helper-worktrees\weapon-picker
 
 | 共通部分 | 分担の方針 |
 | --- | --- |
-| `mcp-server/src/calculator/`、`mcp-server/web/normal-attack-rounding.js` | 計算コア担当を1人に決める。WebとMCPの両経路、丸め・警告・入力不変性を確認 |
-| `mcp-server/src/services/`、`src/tools/`、`src/webServer.ts`、型・入出力スキーマ | API契約の変更を先に共有。利用側と対応テストを同じタスクで調整 |
-| `mcp-server/catalog/`、`knowledge/`、カテゴリREADME、`docs/data-collection-notes.md` | カテゴリごとに所有者を決める。出典・確度・ID・索引・記録をまとめて更新 |
+| `packages/calculator/`、`apps/web/normal-attack-rounding.js` | 計算コア担当を1人に決める。WebとMCPの両経路、丸め・警告・入力不変性を確認 |
+| `packages/knowledge/`、`src/tools/`、`src/webServer.ts`、型・入出力スキーマ | API契約の変更を先に共有。利用側と対応テストを同じタスクで調整 |
+| `data/catalog/`、`knowledge/`、カテゴリREADME、`docs/history/data-collection-notes.md` | カテゴリごとに所有者を決める。出典・確度・ID・索引・記録をまとめて更新 |
 | `package.json`、`package-lock.json` | 依存担当1人。追加理由を先に報告。並行更新をしない |
 | `AGENTS.md`、`CONTRIBUTING.md`、運用スクリプト | 運用担当1人が指示を整合。変更中は他タスクに新ルールの採用時点を伝える |
 
@@ -106,7 +106,7 @@ worktree: C:\...\gbf_helper-worktrees\weapon-picker
 
 ## この運用を初めて導入するとき（過去の導入メモ）
 
-初回導入時の説明は [導入メモの履歴](history/multi-agent-setup.md) に保存しています。
+初回導入時の説明は [導入メモの履歴](../history/multi-agent-setup.md) に保存しています。
 現在は導入済みの合意したSHAを基点にし、上記の適用範囲と権限判断に従います。
 
 ## 1. 作業フォルダーを作る
@@ -117,11 +117,11 @@ Windows PowerShellで、運用ファイルが導入された元のリポジト�
 
 ```powershell
 Set-Location 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper'
-node scripts/worktree.mjs status
+node scripts/development/worktree.mjs status
 git rev-parse origin/develop
-node scripts/worktree.mjs new weapon-picker --base BASE_SHA --directory 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\weapon-picker' --dry-run
+node scripts/development/worktree.mjs new weapon-picker --base BASE_SHA --directory 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\weapon-picker' --dry-run
 # 表示された基点・ブランチ・パスを確認後、同じコマンドから--dry-runを外す
-node scripts/worktree.mjs new weapon-picker --base BASE_SHA --directory 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\weapon-picker'
+node scripts/development/worktree.mjs new weapon-picker --base BASE_SHA --directory 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\weapon-picker'
 ```
 
 スクリプトは実行元のカレントディレクトリではなく、スクリプトがあるworktreeを対象にします。
@@ -146,16 +146,16 @@ worktreeの作成・削除は統合担当だけが行い、同時に実行しま
 ## 2. 依存関係・生成物・ポートを分ける
 
 ```powershell
-Set-Location 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\weapon-picker\mcp-server'
-npm.cmd ci
-npm.cmd run check
-npm.cmd run build
+Set-Location 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\weapon-picker'
+pnpm.cmd install --frozen-lockfile
+pnpm.cmd run check
+pnpm.cmd run build
 ```
 
 Windows版Node.js（`node --version`、現在の要件は18以上）とWindows版Gitを使います。
-`npm.cmd`はPowerShellでnpm.ps1が実行ポリシーにより止まる場合にも使えます。
-`npm ci`はこのworktreeの`node_modules/`を再作成するため、実行中のサーバーがあるフォルダーで行いません。
-キャッシュに依存が揃っていれば `npm.cmd ci --offline --no-audit --no-fund` も使えます。
+`pnpm.cmd`はPowerShellでpnpm.ps1が実行ポリシーにより止まる場合にも使えます。
+`pnpm install --frozen-lockfile`はこのworktreeの`node_modules/`を再作成するため、実行中のサーバーがあるフォルダーで行いません。
+キャッシュに依存が揃っていれば `pnpm.cmd install --frozen-lockfile --offline` も使えます。
 未収録で失敗したら結果を報告し、ネットワークの許可範囲を確認します。
 新依存が必要なら理由・package/lockfile変更を先に共有します。
 
@@ -170,7 +170,7 @@ Web確認時はタスクごとにポートを決めます（元フォルダー41
 ```powershell
 Get-NetTCPConnection -State Listen -LocalPort 4174 -ErrorAction SilentlyContinue
 $env:GBF_CALCULATOR_PORT = '4174'
-npm.cmd run start:web
+pnpm.cmd run start:web
 # http://127.0.0.1:4174 を確認。終了はこの端末でCtrl+C
 Remove-Item Env:GBF_CALCULATOR_PORT -ErrorAction SilentlyContinue
 ```
@@ -186,7 +186,7 @@ MCPはstdioでポート不要ですが、既存接続は元フォルダーのビ
 
 ```powershell
 git status --short --branch
-node scripts/worktree.mjs review --base BASE_SHA
+node scripts/development/worktree.mjs review --base BASE_SHA
 git diff                 # 未ステージの編集内容
 git diff --cached        # ステージ済みの編集内容
 git diff --check
@@ -221,9 +221,9 @@ git diff BASE_SHA...HEAD
 レビュー担当はSHA一致・担当範囲・計算仕様・データの確度を確認します。修正は実装担当へ返し、
 レビューworktreeでは実装しません。新コミットが出たらそのSHAで別のレビュー用worktreeを作るか、
 所有者と作業停止を確認して切り替えます。勝手にresetしません。
-`knowledge/` または `mcp-server/` の変更では、レビュー側でも専用依存で `npm.cmd ci`、`npm.cmd run check`、`npm.cmd run build` を行います。文書のみならリンク・参照先・旧ルール残存・差分を確認します。
+`knowledge/` または `apps/`・`packages/`・`data/` の変更では、レビュー側でも専用依存で `pnpm.cmd install --frozen-lockfile`、`pnpm.cmd run check`、`pnpm.cmd run build` を行います。文書のみならリンク・参照先・旧ルール残存・差分を確認します。
 `check`はナレッジ検証・typecheck・ユニットテストです。現状、別のlintコマンドはありません。
-運用スクリプトを変更した場合はルートで `node --test scripts/worktree.test.mjs` も実行します。
+運用スクリプトを変更した場合はルートで `node --test scripts/development/worktree.test.mjs` も実行します。
 画面変更では指定ポートで画面確認も行います。実行できない検証は理由と共に報告します。
 
 ## 4. 統合担当が1件ずつ試してから取り込む
@@ -243,11 +243,9 @@ git merge --no-ff --no-commit TASK_SHA
 git diff --cached --stat
 git diff --cached
 git diff --cached --check
-Set-Location mcp-server
-npm.cmd ci
-npm.cmd run check
-npm.cmd run build
-Set-Location ..
+pnpm.cmd install --frozen-lockfile
+pnpm.cmd run check
+pnpm.cmd run build
 ```
 
 TASK_SHAはレビュー済みの正確なSHAです。`--no-ff --no-commit`で統合内容の確認を先に行います。

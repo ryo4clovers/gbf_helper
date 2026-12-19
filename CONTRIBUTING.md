@@ -17,45 +17,44 @@ worktreeを使った同時並行運用はdotからの利用に限り、直接指
 dot/clover経由でも単独であれば、それだけを理由に分離を必須とはしません。同じworktreeの同時編集は禁止です。
 並行作業を始める際は、最初は実装担当1人と読み取り中心のレビュー担当1人から始めることを推奨します。
 作成、差分確認、検証、統合と競合時の中止手順は
-[複数エージェント運用ガイド](docs/multi-agent-workflow.md)を参照します。
-補助スクリプトは `node scripts/worktree.mjs --help` で確認できます。
+[複数エージェント運用ガイド](docs/development/multi-agent-workflow.md)を参照します。
+補助スクリプトは `node scripts/development/worktree.mjs --help` で確認できます。
 
 ## 文書の役割と権限
 
-- 恒久ルールは `AGENTS.md` と本書を正本とし、[開発文書の案内](docs/development-docs.md) で仕様・実装状況・履歴・将来案を区別します。
+- 恒久ルールは `AGENTS.md` と本書を正本とし、[開発文書の案内](docs/development/development-docs.md) で仕様・実装状況・履歴・将来案を区別します。
 - 操作の権限はユーザーの最新依頼・適用される委譲・実行環境で有効な承認に従います。リポジトリに恒久的な包括権限や毎回の承認義務を複製しません。既に許可された操作は重ねて承認を求めません。
 - 委譲があっても依頼範囲、アクセス制限、ゲームAPI直接呼び出し禁止、機密情報保護は守ります。編集だけからpush等の権限を推定しません。
 
 ## セットアップ
 
-このリポジトリの実行コードは `mcp-server/` にあります。
+リポジトリ直下でWindows版Node.js 24とpnpm 11を使います。
 
 ```powershell
-cd mcp-server
-npm ci
-npm run check
-npm run build
+pnpm install --frozen-lockfile
+pnpm run check
+pnpm run build
 ```
 
-Node.js は `mcp-server/package.json` の `engines` を満たすバージョンを使用します。依存関係は `package-lock.json` に従い、通常の再現セットアップでは `npm install` ではなく `npm ci` を使用してください。
+依存関係はルートの `pnpm-lock.yaml` で固定します。
 
 ### Windows と WSL
 
-`esbuild` はOS固有のバイナリを使用します。このWindows上のチェックアウトではWindows版Node.jsを使用し、同じ `node_modules/` をWSL/Linuxから利用しないでください。Linuxで実行する場合は、Linuxファイルシステム上の別clone/worktree、またはクリーンなCI環境で `npm ci` を実行します。
+`esbuild` はOS固有のバイナリを使用します。このWindows上のチェックアウトではWindows版Node.jsを使用し、同じ `node_modules/` をWSL/Linuxから利用しないでください。Linuxで実行する場合は、Linuxファイルシステム上の別clone/worktree、またはクリーンなCI環境で `pnpm install --frozen-lockfile` を実行します。
 
 ## 検証コマンド
 
-`knowledge/` または `mcp-server/` の変更時は、`mcp-server/` で次を実行します。
+`knowledge/` または `apps/`・`packages/`・`data/` の変更時は、リポジトリ直下で次を実行します。
 
 ```powershell
-npm run check       # 実ナレッジ検証、型チェック、ユニットテスト
-npm run build       # 配布用JavaScriptの生成
+pnpm run check       # 実ナレッジ検証、型チェック、ユニットテスト
+pnpm run build       # 配布用JavaScriptの生成
 ```
 
 実ナレッジ検証では、必須frontmatter、ファイル名とID、ステータス、カテゴリREADMEの索引、abilities JSONの基本構造を確認します。
 
 文書のみの変更では、参照先・相対リンク・旧ルール残存・`git diff --check` と差分を確認します。
-運用スクリプトを変更した場合は `node --test scripts/worktree.test.mjs`、画面変更では対象画面の確認も行います。
+運用スクリプトを変更した場合は `node --test scripts/development/worktree.test.mjs`、画面変更では対象画面の確認も行います。
 実行できない検証は理由と影響を報告します。
 
 ## ナレッジ更新
@@ -63,17 +62,17 @@ npm run build       # 配布用JavaScriptの生成
 - 各カテゴリの `_template.md` と `README.md` に従います。
 - 不確実な内容は削除して断定するのではなく、「未確認・要検証事項」と出典に残します。
 - `検証済み` は、公式情報または実機確認により内容を確認し、出典と確認日を記録した場合にのみ使用します。
-- 現行の情報源・収集方針は [データ取得・保護方針](docs/data-policy.md)、取得履歴と観測条件は `docs/data-collection-notes.md` を参照します。
+- 現行の情報源・収集方針は [データ取得・保護方針](docs/development/data-policy.md)、取得履歴と観測条件は `docs/history/data-collection-notes.md` を参照します。
 - `draft/` は依頼がある場合だけ読み取り、無依頼の定期確認や列挙をしません。受け渡し手段をチャット／draftだけに限定しません。ゲームAPI禁止・受動記録・出典確認・匿名化等の保護は手段によらず維持します。
 - `draft/` と `tools/network-recorder/captures/` はローカル専用です。アカウント固有情報を含む可能性があるためコミットしません。
 
 ### 計算機カタログ画面
 
-現行仕様と対応範囲は [計算機の現行仕様・実装状況](docs/calculator-current-spec.md#計算機カタログ画面) を参照します。
+現行仕様と対応範囲は [計算機の現行仕様・実装状況](docs/specifications/calculator-current-spec.md#計算機カタログ画面) を参照します。
 
 ### 主人公の強化設定
 
-LB等の数値・確認範囲・未接続項目は [現行仕様](docs/calculator-current-spec.md#主人公の強化設定) に分離しています。
+LB等の数値・確認範囲・未接続項目は [現行仕様](docs/specifications/calculator-current-spec.md#主人公の強化設定) に分離しています。
 
 ## コミットメッセージ
 
@@ -89,7 +88,7 @@ git config --local commit.template .gitmessage
 ## 実測戦闘ログとの照合
 
 手順、暫定モデル、対応キャラ、入力・出力契約、未対応範囲は
-[計算機の現行仕様・実装状況](docs/calculator-current-spec.md#実測戦闘ログとの照合) を参照します。
+[計算機の現行仕様・実装状況](docs/specifications/calculator-current-spec.md#実測戦闘ログとの照合) を参照します。
 記録の解析と予測計算を区別し、合成テストや限定条件の一致を実測済みの根拠に置き換えません。
 
 ## 公開カタログシート同期
@@ -115,12 +114,12 @@ node scripts/sheets/sync-catalog-sheet.mjs --dry-run
 
 ### 画像はローカル参照・収集は明示操作
 
-Connector用にプロジェクトで自作・生成した画像は、由来と配布の可否を確認して `tools/network-recorder/af-images.json` にファイル名・SHA-256を登録し、配布できる。ゲーム本家の画像や由来未確認の画像は同梱しない。旧ツール由来の素材もファイルごとに扱う。
+Connector用にプロジェクトで自作・生成した画像は、由来と配布の可否を確認して `apps/connector/af-images.json` にファイル名・SHA-256を登録し、配布できる。ゲーム本家の画像や由来未確認の画像は同梱しない。旧ツール由来の素材もファイルごとに扱う。
 
 計算機と画像取得ツールはWindowsで `%LOCALAPPDATA%\GBFHelper\user\images` を共有します。配下の分類は job / character / ability / bufficon / weapon / summon です。文書の相対リンクと対応表には `knowledge/_image/` を使います。通常版と低解像度版は ID.jpg / ID_low.jpg（アビ等はpng）として別々に保持し、スタイル等の識別子も保持します。本家画像のバイナリはGit・リリースZIPの対象外です。利用者向けには管理者の公開Googleドライブで別途提供し、ユーザーの希望時にAIが配置します。[利用者向けの配布元・手順](user/README.md#googleドライブから画像を導入する)
 
 WebのimageUrlは /images/<分類>/<ファイル名> です。GBF_IMAGE_DIR に保存先の絶対パスを指定できます。表示・起動・check/buildは本家への取得を発生させず、未保存なら404と名前・代替アイコンへ退避します。編成選択と戦闘計算は画像なしで動くことを前提に維持します。旧 /thumbnails/ の自動取得と GBF_THUMBNAIL_CACHE_DIR は廃止しました。
 
-収集はユーザー自身、またはユーザーが生成AIへ明示的に依頼した場合のみ行います。node scripts/localize-knowledge-images.mjs --apply はオフラインの参照変換・旧配置からのコピーです。--scan は対象確認、--verify はローカル画像・参照・SHA-256の厳密な任意検証です。画像がないcheckoutでも通常のcheck/buildは成功する必要があります。
+収集はユーザー自身、またはユーザーが生成AIへ明示的に依頼した場合のみ行います。node scripts/collection/localize-knowledge-images.mjs --apply はオフラインの参照変換・旧配置からのコピーです。--scan は対象確認、--verify はローカル画像・参照・SHA-256の厳密な任意検証です。画像がないcheckoutでも通常のcheck/buildは成功する必要があります。
 
 外部取得は明示した --collect だけで行い、--both-variants で通常版とlow版をそれぞれ対象にします。固定CDNの既知の静的画像だけを直列、開始間隔最低1.5秒で収集し、ゲームAPI・認証通信を使用しません。保存済み正常画像は再取得せず、破損画像は勝手に置換しません。出典URLは表示用画像と区別して残します。このcheckoutの旧 _images/ は移行完了後に削除済みで、knowledge/_image/manifest.json を正本とします。他の旧checkoutからのオフライン移行機能は残しています。詳細は [ローカル画像のREADME](knowledge/_image/README.md) を参照してください。
