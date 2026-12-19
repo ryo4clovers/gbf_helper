@@ -8,6 +8,6 @@
     "@gbf/calculator": "workspace:*",
     "@gbf/shared": "workspace:*",
     "@gbf/storage": "workspace:*",
-    "zod": "^3.23.8"
+    "zod": "catalog:"
   }
 }

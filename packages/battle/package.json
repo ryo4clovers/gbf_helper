@@ -8,6 +8,6 @@
   },
   "dependencies": {
     "@gbf/calculator": "workspace:*",
-    "zod": "^3.23.8"
+    "zod": "catalog:"
   }
 }

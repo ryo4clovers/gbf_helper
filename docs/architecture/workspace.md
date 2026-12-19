@@ -17,6 +17,8 @@ Windows 版 Node.js 24 と pnpm 11 を使い、リポジトリ直下で操作し
 | [tests/unit](../../tests/unit) | 対象別のテスト |
 | [tests/fixtures](../../tests/fixtures) | 匿名化した入力例とテスト用データ |
 
+複数のワークスペースで使う外部ライブラリのバージョンは `pnpm-workspace.yaml` の `catalog` にまとめ、各依存定義に `"catalog:"` を指定します。
+
 ## パッケージ間の参照
 
 - 別のパッケージを使う場合は、利用側の `dependencies` に `"@gbf/calculator": "workspace:*"` のように追加し、`pnpm install` でロックファイルを更新します。公開するモジュールは提供側の `exports` に含めます。
