@@ -142,22 +142,6 @@ test("catalog initialization never overwrites persisted job completion state aft
   assert.match(app, /catch \(error\) \{[\s\S]*setPersistenceStatus\("カタログ未取得のため自動保存を停止しています", true\);[\s\S]*return;[\s\S]*\}\s+renderJobCompletionEditor/u);
 });
 
-test("web server exposes the bundled calculator and any root-relative imports", async () => {
-  const [app, webServer] = await Promise.all([
-    readFile(new URL("../../../apps/web/calculator/app.js", import.meta.url), "utf8"),
-    readFile(new URL("../../../apps/server/webServer.ts", import.meta.url), "utf8"),
-  ]);
-  const importedPaths = [...app.matchAll(/from\s+["'](\/[^"']+)["']/gu)]
-    .map((match) => new URL(match[1], "http://localhost").pathname);
-
-  const bundle = await readFile(new URL("../../../dist/calculator-ui/app.js", import.meta.url), "utf8");
-  assert.ok(bundle.length > 0);
-  assert.ok(webServer.includes('"/app.js": { file: "../../dist/calculator-ui/app.js"'));
-  for (const importedPath of importedPaths) {
-    assert.match(webServer, new RegExp(`^[ \\t]*["']${importedPath.replaceAll(".", "\\.")}["']:`, "mu"));
-  }
-});
-
 test("weapon slots link uncap to integer equipment and skill level controls", async () => {
 
  const master={uncaps:{minimum:0,maximum:4},rarityCode:"4",skills:[{}],levelStats:{maximumLevel:150,points:[{level:1},{level:150}]}};
@@ -191,15 +175,6 @@ test("occupied equipment opens settings on click or context menu and supports re
   assert.match(dialog, /id="equipment-replace"/u);
   assert.match(dialog,/召喚石を変更/u);
   assert.match(styles, /\.equipment-strengthening-fields \.weapon-slot-controls \{/u);
-});
-
-test("web server restricts thumbnails to local images without widening other CSP directives", async () => {
-  const webServer = await readFile(new URL("../../../apps/server/webServer.ts", import.meta.url), "utf8");
-  assert.match(
-    webServer,
-    /img-src 'self' data:;/u,
-  );
-  assert.match(webServer, /connect-src 'self';/u);
 });
 
 test("job thumbnails retain the source image aspect ratio at larger sizes", async () => {

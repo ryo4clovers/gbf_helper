@@ -48,11 +48,12 @@ test("only HTML permits the reviewed Codex annotation stylesheet", async t => {
   const base = await startServer(t, "offline");
   const chunks = await readdir(path.join(directory, "dist/calculator-ui/ui"));
   assert.ok(chunks.length);
-  for (const route of [...chunks.map(name => "/ui/" + name), "/", "/artifacts.html", "/actions.html", "/battle.html", "/progress.html", "/app.js", "/actions.js", "/progress.js", "/artifacts.js", "/battle.js", "/calculator.css"]) {
+  for (const route of [...chunks.map(name => "/ui/" + name), "/", "/artifacts.html", "/actions.html", "/battle.html", "/progress.html", "/app.js", "/named-profiles.js", "/calculator-webmcp.js", "/actions.js", "/progress.js", "/artifacts.js", "/battle.js", "/calculator.css"]) {
     const response = await fetch(base + route);
     assert.equal(response.status, 200);
     const policy = response.headers.get("content-security-policy");
     assert.match(policy, /script-src 'self'; style-src 'self';/);
+    assert.match(policy, /img-src 'self' data:; connect-src 'self';/);
     assert.doesNotMatch(policy, /unsafe-inline/);
     const elements = policy.split("; ").find(rule => rule.startsWith("style-src-elem "));
     assert.equal(elements, route.endsWith(".js") || route === "/calculator.css" ? undefined :
