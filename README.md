@@ -1,6 +1,48 @@
-# gbf_helper
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/raziel-dark.png">
+    <img src="assets/brand/raziel-light.png" width="720" alt="ラジエルの書 — GBF Helper">
+  </picture>
+</h1>
 
-生成AIがグランブルファンタジー(グラブル)に特化した回答をできるように、ナレッジやデータを集約するリポジトリ。
+<p align="center">
+  <a href="https://discord.gg/SCrZAs7CBX"><img src="assets/brand/discord.svg" alt="Discordに参加" width="122"></a>
+  &nbsp;
+  <a href="https://x.com/games_ryo"><img src="assets/brand/x.svg" alt="Xで @games_ryo を見る" width="148"></a>
+</p>
+
+『グランブルーファンタジー』の知識をAIで検索し、編成やダメージを検証できる非公式のファンプロジェクトです。
+
+## 利用早見表（案）
+
+**個人利用は無料。結果の共有は非営利に限ります。**
+
+| 利用内容 | 許可 |
+| --- | :---: |
+| 個人での利用（自費で契約した有料AIも含む） | ✅ |
+| 個人での動作検証・研究 | ✅ |
+| 個人利用を目的とした改変 | ✅ |
+| 非営利での攻略情報の共有 | ✅ |
+| 無料Discordで非営利の共有 | ✅ |
+| 収益化や勧誘のない動画での紹介 | ✅ |
+| ソースコードを公開し、第3条に従って改変版を無償配布 | ✅ |
+| ソースコードを非公開にした改変版の配布 | ❌ |
+| アプリケーションの販売 | ❌ |
+| 有料サービスへの組み込み | ❌ |
+| 有料攻略記事の作成 | ❌ |
+| 有料Discord・オンラインサロンへの勧誘 | ❌ |
+| 広告収入を目的とした攻略サイトでの利用 | ❌ |
+| 収益化されたYouTube動画・配信での利用 | ❌ |
+| アフィリエイト目的の利用 | ❌ |
+| 有料AI・有料Botへの組み込み | ❌ |
+| 計算結果やナレッジデータの販売 | ❌ |
+| ソースコードを非公開にしたWebサービスの提供 | ❌ |
+
+**結果の共有だけならソース公開は不要です。** アプリの配布やWeb・API・Botでの機能提供には、無料・団内限定でもソース公開を含む第3条の条件が適用されます。
+
+[ライセンス本文](LICENSE) · [利用規約と収益化の例](TERMS.md)（いずれも正式適用前の案）
+
+[権利表記](NOTICE.md) · [個人データの保存と削除](PRIVACY.md) · [開発への参加](CONTRIBUTING.md) · [脆弱性の非公開報告](SECURITY.md)
 
 ## 作成背景
 

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="148" height="36" viewBox="0 0 148 36">
+  <title>X — @games_ryo</title>
+  <rect x=".5" y=".5" width="147" height="35" rx="8" fill="#000" stroke="#777"/>
+  <g fill="#fff">
+    <path fill-rule="evenodd" d="M13 8h6l5 7 6-7h2.5l-7.4 8.6L33 28h-6l-5.6-8-7 8H12l8.3-9.6Zm3.3 1.7 11.6 16.6h1.9L18.2 9.7Z"/>
+    <text x="42" y="23" font-family="Arial,sans-serif" font-size="15" font-weight="600">@games_ryo</text>
+  </g>
+</svg>
