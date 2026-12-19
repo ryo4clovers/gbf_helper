@@ -422,7 +422,7 @@ required = false
 pnpm run dev:mcp         # tsx watchでホットリロード起動(stdioなので単体では動作確認しづらい。Inspectorのweb UIと併用推奨)
 pnpm run check       # 実ナレッジ検証 + 型チェック + ユニットテスト
 pnpm run typecheck   # 型チェックのみ
-pnpm test            # ユニットテスト(tests/unit/fixtures配下のダミーデータを使用、knowledge/の実データには依存しない)
+pnpm test            # ユニットテスト(tests/fixtures配下のダミーデータを使用、knowledge/の実データには依存しない)
 ```
 
 知識ベースはツール呼び出しのたびに読み直す(キャッシュなし)。`knowledge/`配下のMarkdownを編集したら、サーバーを再起動しなくても次回のツール呼び出しから反映される。

@@ -100,7 +100,7 @@ v0.4.1で「編成・主人公」に`/rest/quest/decks_info`を追加しまし�
 
 この2項目はチェックボックスには追加せず、カンマ入力で併用できます。`/npc/npc/`には装備アーティファクトのスキル情報・覚醒情報も含まれる例を確認しています。URLの照合は保存済みデータだけで行い、収集のためのゲーム操作はユーザーが行います。
 
-検索ロジックの検証はこのフォルダで`pnpm test`、既存WebMCPの検証はリポジトリ直下で`node --test tests/unit/networkRecorderWebMcp.test.mjs`を実行します。テストには合成URLだけを使います。
+検索ロジックの検証はこのフォルダで`pnpm test`、既存WebMCPの検証はリポジトリ直下で`node --test tests/unit/connector/networkRecorderWebMcp.test.mjs`を実行します。テストには合成URLだけを使います。
 
 ### 個別コピー / 個別エクスポート(v0.2.0〜)
 

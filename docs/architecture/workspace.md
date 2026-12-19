@@ -14,7 +14,8 @@ Windows 版 Node.js 24 と pnpm 11 を使い、リポジトリ直下で操作し
 | [data](../../data) | 計算用マスターとリクエスト例 |
 | [tools](../../tools) | 配布版でも利用するコマンド |
 | [scripts](../../scripts) | 開発、検証、収集、配布、シート同期 |
-| [tests/unit](../../tests/unit) | 共通処理、API、画面のテストと匿名化した入力例 |
+| [tests/unit](../../tests/unit) | 対象別のテスト |
+| [tests/fixtures](../../tests/fixtures) | 匿名化した入力例とテスト用データ |
 
 ## 起動と検証
 
