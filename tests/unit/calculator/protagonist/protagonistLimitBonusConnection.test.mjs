@@ -8,11 +8,11 @@ import { PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS as definitions } from "../../
 import { calculateWeaponChargeDamage } from "../../../../packages/calculator/weapon/weaponChargeAttack.js";
 import { calculateNormalAttackFromRequest } from "../../../../packages/calculator/damage/normal/normalAttackCalculationRequest.js";
 
-const app = readFileSync(new URL("../../../../apps/web/calculator/app.js", import.meta.url), "utf8");
+const app = readFileSync(new URL("../../../../apps/web/calculator/state/request.js", import.meta.url), "utf8");
 function functionSource(name) {
   const start = app.indexOf(`function ${name}(`);
   assert.ok(start >= 0);
-  return app.slice(start, app.indexOf("\nfunction ", start + 1));
+  return app.slice(start, app.indexOf("\n}", start) + 2);
 }
 
 function chargeRequest() {

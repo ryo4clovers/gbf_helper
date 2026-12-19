@@ -1,0 +1,193 @@
+import { screenState, setFields } from "../screen";
+import { publish, currentFormation, readDeckConfig, writeDeckConfig } from "../formation";
+import { validateAbilitySelection } from "../../../../packages/calculator/protagonist/protagonist-abilities.js";
+import { createCalculatorEnvironment } from "../../../../packages/storage/calculator-state-storage.js";
+import { PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS } from "../../../../packages/calculator/protagonist/protagonist-limit-bonus-catalog.js";
+import {
+  rebaseProtagonistForCompletionBonusChange,
+  rebaseProtagonistForRankChange,
+} from "../../../../packages/calculator/protagonist/summon-stat-contribution.js";
+import { calculateMemorialItemModifiers, defaultMemorialItemSettings } from "../../../../packages/calculator/environment/memorial-item-config.js";
+import { calculateCrewSupportEffects, normalizeCrewSupportSettings } from "../../../../packages/calculator/environment/crew-support-config.js";
+import { calculateJobCompletionBonuses, normalizeCompletedJobIds } from "../../../../packages/calculator/protagonist/job-completion-bonus-config.js";
+import { calculateJobGrowthBonuses, normalizeJobGrowthLevels } from "../../../../packages/calculator/protagonist/job-growth-config.js";
+import { jobCatalog, weaponCatalog, fallbackWeaponCatalog, catalogJob } from "./catalogs.js";
+import { applyEquipmentRules, normalizeFormation } from "./equipment.js";
+
+function readCrewSupportSettings() {
+  return currentFormation().crew;
+}
+
+function readCompletedJobIds() {
+  return currentFormation().completed;
+}
+
+export function renderJobCompletionEditor(value) {
+  publish({ completed: normalizeCompletedJobIds(value, jobCatalog) });
+}
+
+export function loadPersonalBonuses(crew, memorial) {
+  const defaults = defaultMemorialItemSettings();
+  publish({
+    crew: normalizeCrewSupportSettings(crew),
+    memorial: { ...defaults, ...memorial, items: { ...defaults.items, ...memorial?.items } },
+  });
+}
+
+function currentMainWeaponKindCode(config) {
+  const main = config.weapons.find((weapon) => weapon.position === "main");
+  const catalog = main?.isJobFallback ? fallbackWeaponCatalog : weaponCatalog;
+  return catalog.find((weapon) => weapon.weaponId === main?.weaponId)?.weaponKindCode;
+}
+
+function mainWeaponCompletionAttackContribution(config, amountPercent) {
+  const main = config.weapons.find((weapon) => weapon.position === "main");
+  if (!Number.isFinite(main?.attackOverride) || !Number.isFinite(amountPercent)) return 0;
+  return Math.round((main.attackOverride * amountPercent) / 100);
+}
+
+function renderJobCompletionSummary(completedJobIds, config, currentHpPercent = 100) {
+  const selectedJob = catalogJob(config.protagonist.jobId);
+  const result = calculateJobCompletionBonuses(
+    completedJobIds,
+    jobCatalog,
+    selectedJob,
+    currentMainWeaponKindCode(config),
+    currentHpPercent,
+  );
+  publish({ completion: result });
+  return result;
+}
+
+export function renderEnvironment(environment) {
+  // Let buildRequest recalculate bonuses against the current party and enemy.
+  setFields({ "player-rank": String(environment.protagonist?.rank ?? 1) });
+  renderJobCompletionEditor(environment.protagonist?.completedJobIds);
+  loadPersonalBonuses(environment.crewSupport, environment.memorialItems);
+  setFields({ "random-min": String(environment.random?.minimum ?? 0.95) });
+  setFields({ "random-max": String(environment.random?.maximum ?? 1.05) });
+  setFields({ "random-step": String(environment.random?.step ?? 0.001) });
+}
+
+function numberValue(id) {
+  const value = Number(screenState().fields[id]);
+  return Number.isFinite(value) ? value : 0;
+}
+
+function readMemorialItemSettings() {
+  return currentFormation().memorial;
+}
+
+export function buildRequest() {
+  const deckConfig = readDeckConfig();
+  const previousRank = deckConfig.protagonist.rank;
+  deckConfig.protagonist.rank = numberValue("player-rank");
+  rebaseProtagonistForRankChange(deckConfig, previousRank);
+  applyEquipmentRules(deckConfig);
+  const selectedJob = catalogJob(deckConfig.protagonist.jobId);
+  normalizeJobGrowthLevels(deckConfig.protagonist, selectedJob);
+  const growth = calculateJobGrowthBonuses(selectedJob, deckConfig.protagonist);
+  const currentHpPercent = numberValue("protagonist-hp-percent");
+  deckConfig.protagonist.memorialItems = readMemorialItemSettings();
+  deckConfig.protagonist.crewSupport = readCrewSupportSettings();
+  const completion = renderJobCompletionSummary(readCompletedJobIds(), deckConfig, currentHpPercent);
+  deckConfig.protagonist.completedJobIds = completion.selectedJobIds;
+  rebaseProtagonistForCompletionBonusChange(
+    deckConfig,
+    completion.totals.attack ?? 0,
+    completion.totals.hp ?? 0,
+    mainWeaponCompletionAttackContribution(deckConfig, completion.totals.mainWeaponAttack ?? 0),
+    growth.totals.attack,
+    growth.totals.hp,
+  );
+  deckConfig.protagonist.masterBonusAttackPercent = completion.totals.attack ?? 0;
+  deckConfig.protagonist.masterBonusHpPercent = completion.totals.hp ?? 0;
+  deckConfig.protagonist.masterBonusDefensePercent = completion.totals.defense ?? 0;
+  deckConfig.protagonist.jobCompletionDoubleAttackRate = completion.totals.da ?? 0;
+  deckConfig.protagonist.jobCompletionTripleAttackRate = completion.totals.ta ?? 0;
+  writeDeckConfig(deckConfig);
+  const memorialModifiers = calculateMemorialItemModifiers(
+    deckConfig.protagonist.memorialItems,
+    deckConfig.protagonist.elementCode,
+    screenState().fields["enemy-element"],
+  );
+  const {
+    defensePercent: memorialDefensePercent,
+    incomingElementalDamageReductionPercents: memorialReductionPercents,
+    ...outgoingMemorialModifiers
+  } = memorialModifiers;
+  const crewSupportEffects = calculateCrewSupportEffects(deckConfig.protagonist.crewSupport);
+  const otherLevels = deckConfig.protagonist.otherLimitBonusLevels ?? {};
+  const otherLimitBonusAmount = (id) => {
+    const definition = PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS.find((entry) => entry.id === id);
+    return definition?.values[otherLevels[id] ?? 0] ?? 0;
+  };
+  const abilityDamageLimitBonusPercent = ["5", "32"].reduce((sum, id) => sum + otherLimitBonusAmount(id), 0);
+  const abilityDamageCapLimitBonusPercent = ["84", "89"].reduce(
+    (sum, id) => sum + otherLimitBonusAmount(id),
+    0,
+  );
+  return {
+    schemaVersion: 1,
+    deckConfig,
+    protagonistCurrentHpPercent: currentHpPercent,
+    supportSummon: currentFormation().support ?? undefined,
+    enemy: {
+      name: screenState().fields["enemy-name"].trim() || undefined,
+      elementCode: screenState().fields["enemy-element"],
+      defense: numberValue("enemy-defense"),
+      attack:
+        screenState().fields["enemy-preset"] === "used-training-dummy"
+          ? 2_000
+          : screenState().fields["enemy-preset"] === "old-training-dummy"
+            ? 0
+            : 10_000,
+    },
+    modifiers: {
+      ...outgoingMemorialModifiers,
+      shipAttackPercent: crewSupportEffects.shipAttackPercent,
+      furnaceAttackPercent: crewSupportEffects.furnaceAttackPercent,
+      jobNormalAttackDamagePercent:
+        deckConfig.protagonist.nonClassVNormalAttackDamagePercent ??
+        completion.totals.normalAttackDamage ??
+        0,
+      abilityDamagePercent: outgoingMemorialModifiers.abilityDamagePercent ?? 0,
+      abilityDamageLimitBonusPercent,
+      abilityDamageCapPercent: outgoingMemorialModifiers.abilityDamageCapPercent ?? 0,
+      abilityDamageCapLimitBonusPercent,
+      incomingDamageModifierMode: "additional",
+      protagonistDefensePercent:
+        growth.totals.defensePercent + (completion.totals.defense ?? 0) + memorialDefensePercent,
+      incomingElementalDamageReductionPercents: memorialReductionPercents,
+    },
+    random: {
+      minimum: numberValue("random-min"),
+      maximum: numberValue("random-max"),
+      step: numberValue("random-step"),
+    },
+  };
+}
+
+export function applyRequestToForm(request) {
+  validateAbilitySelection(
+    request.deckConfig.protagonist,
+    catalogJob(request.deckConfig.protagonist.jobId)?.abilities,
+  );
+  writeDeckConfig(request.deckConfig);
+  publish({ support: request.supportSummon ?? null, stats: [], battleHp: [], dialog: null });
+  normalizeFormation();
+
+  renderEnvironment(createCalculatorEnvironment(request));
+  setFields({ "enemy-element": request.enemy.elementCode });
+  setFields({ "enemy-defense": String(request.enemy.defense) });
+  setFields({ "enemy-name": request.enemy.name || "" });
+  setFields({
+    "enemy-preset":
+      request.enemy.name === "ユーズド・木人" && request.enemy.defense === 10
+        ? "used-training-dummy"
+        : request.enemy.name === "オールド・木人" && request.enemy.defense === 10
+          ? "old-training-dummy"
+          : "custom",
+  });
+  setFields({ "protagonist-hp-percent": String(request.protagonistCurrentHpPercent ?? 100) });
+}

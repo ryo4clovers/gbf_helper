@@ -39,3 +39,5 @@ Windows 版 Node.js 24 と pnpm 11 を使い、リポジトリ直下で操作し
 ## Web画面
 
 `apps/web/` の各画面は `index.html` と `styles.css` を持ち、React の入口は `vite.config.ts` で指定します。画面間で共有する処理は `shared/` に置きます。公開URLは `apps/server/webServer.ts` の配信表で維持します。配布時に必要な静的ファイルを追加した場合は `scripts/release/build.ps1` も確認してください。
+
+計算機の `calculator/app.js` は初期化と画面操作の接続を行います。`state/` はカタログ・編成操作・計算入力・結果表示、`services/` はAPI通信・保存・WebMCP・戦闘連携を担当します。

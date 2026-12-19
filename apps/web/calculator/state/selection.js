@@ -1,0 +1,195 @@
+import {
+  publish,
+  readDeckConfig,
+  writeDeckConfig,
+  applyCatalogWeaponLevelStats,
+} from "../formation";
+import { reconcileAbilitySelection } from "../../../../packages/calculator/protagonist/protagonist-abilities.js";
+import {
+  PROTAGONIST_CRITICAL_LIMIT_BONUS_DEFINITIONS,
+  PROTAGONIST_ELEMENT_ATTACK_LIMIT_BONUS_DEFINITIONS,
+  PROTAGONIST_MULTIATTACK_LIMIT_BONUS_DEFINITIONS,
+  PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS,
+  PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS,
+} from "../../../../packages/calculator/protagonist/protagonist-displayed-stats.js";
+import { createEquipmentUncapStages, maximumSkillLevelForUncap } from "../../../../packages/calculator/deck/equipment-uncap.js";
+import { rebaseProtagonistForSummonChange } from "../../../../packages/calculator/protagonist/summon-stat-contribution.js";
+import { normalizeJobGrowthLevels } from "../../../../packages/calculator/protagonist/job-growth-config.js";
+import { normalizeFormation } from "./equipment.js";
+import { setPersistenceStatus } from "../services/persistence.js";
+
+export function createSelectionActions(calculate) {
+  function selectJob(job) {
+    const config = readDeckConfig();
+    if (config.protagonist.jobId !== job.jobId) {
+      delete config.protagonist.attackLimitBonusLevel;
+      delete config.protagonist.hpLimitBonusLevel;
+      delete config.protagonist.hp2LimitBonusLevel;
+      for (const { fieldKey } of PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS) {
+        delete config.protagonist[fieldKey];
+      }
+      for (const { fieldKey } of PROTAGONIST_CRITICAL_LIMIT_BONUS_DEFINITIONS) {
+        delete config.protagonist[fieldKey];
+      }
+      for (const { fieldKey } of PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS) {
+        delete config.protagonist[fieldKey];
+      }
+      for (const { fieldKey } of PROTAGONIST_MULTIATTACK_LIMIT_BONUS_DEFINITIONS) {
+        delete config.protagonist[fieldKey];
+      }
+      for (const { fieldKey } of PROTAGONIST_ELEMENT_ATTACK_LIMIT_BONUS_DEFINITIONS) {
+        delete config.protagonist[fieldKey];
+      }
+      delete config.protagonist.otherLimitBonusLevels;
+      delete config.protagonist.jobLevel;
+      delete config.protagonist.masterLevel;
+      delete config.protagonist.perfectionProofLevel;
+      delete config.protagonist.baseDoubleAttackRate;
+      delete config.protagonist.baseTripleAttackRate;
+    }
+    config.protagonist.jobId = job.jobId;
+    config.protagonist.jobNameHint = job.name;
+    normalizeJobGrowthLevels(config.protagonist, job);
+    const reconciled = reconcileAbilitySelection(config.protagonist, job.abilities);
+    config.protagonist.abilityIds = reconciled.selected;
+    if (reconciled.removed.length) setPersistenceStatus("ジョブ変更で装備できなくなったアビリティを外しました");
+    writeDeckConfig(config);
+    normalizeFormation();
+
+    void calculate();
+  }
+
+  function selectCharacter(master, editingCharacterSlot) {
+    if (editingCharacterSlot == null) return;
+    const config = readDeckConfig();
+    config.characters = config.characters.filter((character) => character.slot !== editingCharacterSlot);
+    config.characters.push({
+      slot: editingCharacterSlot,
+      position: editingCharacterSlot <= 3 ? "front" : "back",
+      characterId: master.characterId,
+      nameHint: master.name,
+      elementCode: master.elementCode,
+      level: 80,
+      displayedStatMode:
+        ["3040456000", "3040512000", "3040611000"].includes(master.masterId) && !master.styleId
+          ? "auto"
+          : "manual",
+      plusMark: 0,
+    });
+    writeDeckConfig(config);
+
+    void calculate();
+  }
+
+  function removeSelectedCharacter(editingCharacterSlot) {
+    if (editingCharacterSlot == null) return;
+    const config = readDeckConfig();
+    config.characters = config.characters.filter((character) => character.slot !== editingCharacterSlot);
+    writeDeckConfig(config);
+
+    void calculate();
+  }
+
+  function selectWeapon(master, editingWeaponSlot) {
+    if (editingWeaponSlot == null) return;
+    const config = readDeckConfig();
+    config.weapons = config.weapons.filter((weapon) =>
+      editingWeaponSlot === 1
+        ? weapon.position !== "main" && weapon.slot !== 1
+        : weapon.slot !== editingWeaponSlot,
+    );
+    const uncapStages = createEquipmentUncapStages(master.uncaps, master.rarityCode, master.levelStats);
+    const uncapLevel = master.selectionDefaults?.uncapLevel ?? uncapStages.at(-1)?.uncapLevel;
+    const maximumSkillLevel = maximumSkillLevelForUncap(uncapLevel, master.skillLevelCap?.maximum);
+    config.weapons.push({
+      slot: editingWeaponSlot,
+      position: editingWeaponSlot === 1 ? "main" : "grid",
+      weaponId: master.weaponId,
+      nameHint: master.name,
+      level: master.levelStats?.maximumLevel ?? master.selectionDefaults?.level,
+      uncapLevel,
+      skillLevel: master.skills.length
+        ? Math.min(master.selectionDefaults?.skillLevel ?? maximumSkillLevel ?? 15, maximumSkillLevel ?? 99)
+        : undefined,
+      plusMark: 0,
+      attackOverride: master.selectionDefaults?.attack,
+      hpOverride: master.selectionDefaults?.hp,
+    });
+    applyCatalogWeaponLevelStats(config.weapons.at(-1), master);
+    writeDeckConfig(config);
+    normalizeFormation();
+
+    void calculate();
+  }
+
+  function removeSelectedWeapon(editingWeaponSlot) {
+    if (editingWeaponSlot == null) return;
+    const config = readDeckConfig();
+    config.weapons = config.weapons.filter((weapon) =>
+      editingWeaponSlot === 1 ? weapon.position !== "main" : weapon.slot !== editingWeaponSlot,
+    );
+    writeDeckConfig(config);
+    normalizeFormation();
+
+    void calculate();
+  }
+
+  function selectSummon(master, editingSummonSlot) {
+    if (editingSummonSlot == null) return;
+    if (editingSummonSlot.position === "support") {
+      if (!master.supportSelectable) return;
+      publish({ support: { summonId: master.summonId, nameHint: master.name } });
+
+      void calculate();
+      return;
+    }
+    const { position, slot } = editingSummonSlot;
+    const config = readDeckConfig();
+    const previousSummons = [...config.summons];
+    config.summons = config.summons.filter((summon) =>
+      position === "main" ? summon.position !== "main" : summon.position !== position || summon.slot !== slot,
+    );
+    config.summons.push({
+      slot,
+      position,
+      summonId: master.summonId,
+      nameHint: master.name,
+      level: master.selectionDefaults?.level,
+      uncapLevel: master.selectionDefaults?.uncapLevel,
+      plusMark: master.selectionDefaults?.plusMark ?? 0,
+      attackOverride: master.selectionDefaults?.attack,
+      hpOverride: master.selectionDefaults?.hp,
+    });
+    rebaseProtagonistForSummonChange(config, previousSummons);
+    writeDeckConfig(config);
+
+    void calculate();
+  }
+
+  function removeSelectedSummon(editingSummonSlot) {
+    if (editingSummonSlot == null) return;
+    if (editingSummonSlot.position === "support") {
+      publish({ support: null });
+
+      void calculate();
+      return;
+    }
+    const { position, slot } = editingSummonSlot;
+    if (position === "main") return;
+    const config = readDeckConfig();
+    const previousSummons = [...config.summons];
+    config.summons = config.summons.filter((summon) => summon.position !== position || summon.slot !== slot);
+    rebaseProtagonistForSummonChange(config, previousSummons);
+    writeDeckConfig(config);
+
+    void calculate();
+  }
+
+  return {
+    job: selectJob,
+    weapon: (item, { slot }) => (item ? selectWeapon(item, slot) : removeSelectedWeapon(slot)),
+    character: (item, { slot }) =>
+      item ? selectCharacter(item, slot) : removeSelectedCharacter(slot),
+    summon: (item, target) => (item ? selectSummon(item, target) : removeSelectedSummon(target)),
+  };
+}

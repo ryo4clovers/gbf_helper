@@ -42,10 +42,12 @@ test("does not register tools when the browser has no WebMCP implementation", ()
 
 test("calculator WebMCP does not apply arbitrary inputs to the UI", async () => {
   const app = await import("node:fs/promises").then(({ readFile }) =>
-    readFile(new URL("../../../apps/web/calculator/app.js", import.meta.url), "utf8"));
+    readFile(new URL("../../../apps/web/calculator/services/webmcp.js", import.meta.url), "utf8"));
 
   assert.match(app, /registerCalculatorWebMcpTools/u);
-  assert.match(app, /rememberSuccessfulCalculation\(request, response, predictions\)/u);
+  const calculation = await import("node:fs/promises").then(({ readFile }) =>
+    readFile(new URL("../../../apps/web/calculator/services/calculation.js", import.meta.url), "utf8"));
+  assert.match(calculation, /rememberSuccessfulCalculation\(request, response, predictions\)/u);
   assert.doesNotMatch(app, /name:\s*["']calculate_normal_attack_damage["']/u);
   assert.doesNotMatch(app, /applyRequestToForm\(input\)/u);
   assert.doesNotMatch(app, /persistRequest\(input\)/u);

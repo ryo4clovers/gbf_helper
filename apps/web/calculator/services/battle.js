@@ -1,0 +1,52 @@
+import { updateScreen } from "../screen";
+import { currentTargetRequest } from "../damage-view.js";
+import { BATTLE_SETUP_STORAGE_KEY, battleSetupStatIssues } from "../../../../packages/battle/battle-state.js";
+import { applyCharacterStats } from "../state/equipment.js";
+import { buildRequest } from "../state/request.js";
+import { persistRequest } from "./persistence.js";
+import { postJson } from "./http.js";
+
+export async function openBattle() {
+  updateScreen({ openingBattle: true });
+  try {
+    let configuredRequest = buildRequest();
+    const response = await postJson("/api/calculate", currentTargetRequest(configuredRequest));
+    if (JSON.stringify(buildRequest()) !== JSON.stringify(configuredRequest))
+      throw new Error("計算中に編成が変更されました。もう一度戦闘シミュレートを押してください");
+    applyCharacterStats(response);
+    configuredRequest = buildRequest();
+    const statIssues = battleSetupStatIssues(configuredRequest.deckConfig);
+    if (statIssues.length) {
+      updateScreen({ message: statIssues.join("\n"), error: true });
+      document.getElementById("deck-state")?.scrollIntoView({ block: "center" });
+      return;
+    }
+    const request = currentTargetRequest(configuredRequest);
+    persistRequest(configuredRequest);
+    sessionStorage.setItem(
+      BATTLE_SETUP_STORAGE_KEY,
+      JSON.stringify({
+        schemaVersion: 1,
+        request: { ...request, attacker: undefined },
+        protagonistMaxHp: response.battleHp.protagonist?.hp,
+        initialHpResolved: true,
+        protagonistInitialHp: response.battleHp.protagonistStart?.hp,
+        characterInitialHp: Object.fromEntries(
+          response.battleHp.characters.map((entry) => [entry.slot, entry.start?.hp]),
+        ),
+        characterMaxHp: Object.fromEntries(
+          response.battleHp.characters.map((entry) => [entry.slot, entry.result?.hp]),
+        ),
+        enemyMaxHp: request.enemy.maxHp ?? 1_000_000,
+      }),
+    );
+    window.location.href = "/battle.html";
+  } catch (error) {
+    updateScreen({
+      message: error instanceof Error ? error.message : "編成を計算できませんでした",
+      error: true,
+    });
+  } finally {
+    updateScreen({ openingBattle: false });
+  }
+}
