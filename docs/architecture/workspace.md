@@ -29,3 +29,8 @@ Windows 版 Node.js 24 と pnpm 11 を使い、リポジトリ直下で操作し
 サーバーと MCP は packages の計算処理を共有します。Web と拡張では Vite の @ エイリアスで packages/ui を参照します。ビルド出力は dist と apps/connector/ui-dist に生成されます。拡張直下のブランド素材はビルド時のコピーです。
 
 個人データは [user の説明](../../user/README.md) の保存場所を維持します。旧レコーダーの非公開データは移動せず、配布対象に含めません。
+
+## 計算と戦闘の境界
+
+- `packages/calculator/` では編成入力を `deck/`、入力解析を `parsers/`、ダメージ計算を `damage/`、実測値との検算を `validation/` に置きます。武器・召喚石・キャラクター・主人公の固有処理は対象別に管理します。
+- `packages/battle/` はターン進行と行動生成を担当し、戦闘記録の復元・比較は `recordings/` に置きます。戦闘側から計算処理を呼び出し、計算側は戦闘側に依存しません。

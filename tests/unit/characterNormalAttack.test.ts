@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
-import { importCharacterLimitBonuses } from "../../packages/calculator/characterNormalAttack.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
+import { importCharacterLimitBonuses } from "../../packages/calculator/character/characterNormalAttack.ts";
 
 function request(characterId = "3040611000") {
   return { schemaVersion: 1, deckConfig: {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   calculateJobGrowthBonuses,
   normalizeJobGrowthLevels,
-} from "../../packages/calculator/job-growth-config.js";
+} from "../../packages/calculator/protagonist/job-growth-config.js";
 
 const growthRow = (level, attack = 0, hp = 0, da = 0, ta = 0) => ({
   level,

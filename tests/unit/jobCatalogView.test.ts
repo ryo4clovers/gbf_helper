@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createSelectableJobCatalog } from "../../packages/calculator/jobCatalogView.ts";
+import { createSelectableJobCatalog } from "../../packages/calculator/catalog/jobCatalogView.ts";
 
 test("creates a deterministic browser-safe catalog from all job knowledge", () => {
   const catalog = createSelectableJobCatalog();

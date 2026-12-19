@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ZodError } from "zod";
-import { parseBattleStartResponse } from "../../packages/calculator/battleStartParser.ts";
+import { parseBattleStartResponse } from "../../packages/calculator/parsers/battleStartParser.ts";
 
 function makeBattleStartResponse() {
   return {

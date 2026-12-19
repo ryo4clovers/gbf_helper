@@ -6,15 +6,15 @@ import {
   calculateEffectiveAbilityMultiplier,
   resolveAbilityDamageVariant,
   validateAbilityDamageProfile,
-} from "../../packages/calculator/abilityDamageProfile.js";
+} from "../../packages/calculator/damage/ability/abilityDamageProfile.js";
 import {
   ABILITY_DAMAGE_PROFILES,
   findAbilityDamageProfile,
-} from "../../packages/calculator/abilityDamageProfiles.js";
+} from "../../packages/calculator/damage/ability/abilityDamageProfiles.js";
 import {
   calculateDamageAttenuation,
   PROVISIONAL_STANDARD_DAMAGE_ATTENUATION_PROFILES,
-} from "../../packages/calculator/damageAttenuationCalculator.js";
+} from "../../packages/calculator/damage/common/damageAttenuationCalculator.js";
 
 const OBSERVED_ABILITY_DAMAGE_UP_PERCENT = 34;
 

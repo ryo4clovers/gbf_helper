@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseActionResultResponse } from "../../packages/calculator/actionResultParser.ts";
+import { parseActionResultResponse } from "../../packages/calculator/parsers/actionResultParser.ts";
 
 const baseStatus = { turn: "1", enemy_passive_effect: [] };
 

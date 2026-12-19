@@ -4,7 +4,7 @@ import {
   createEquipmentUncapStages,
   maximumLevelForUncap,
   maximumSkillLevelForUncap,
-} from "../../packages/calculator/equipment-uncap.js";
+} from "../../packages/calculator/deck/equipment-uncap.js";
 
 const wikiUncaps = {
   minimum: 0,

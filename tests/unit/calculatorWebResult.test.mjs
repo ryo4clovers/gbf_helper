@@ -9,7 +9,7 @@ import { Calculator } from "../../apps/web/calculator/Calculator.tsx";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { resolveCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckResolver.js";
+import { resolveCalculatorDeckConfig } from "../../packages/calculator/deck/calculatorDeckResolver.js";
 import { DEFAULT_CALCULATOR_DECK } from "../../apps/web/calculator-default-deck.js";
 
 import { localMetrics } from "../../apps/web/calculator/local-metrics.js";

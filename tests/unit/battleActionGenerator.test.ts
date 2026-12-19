@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateBattleActions, type GeneratedBattleEvent } from "../../packages/battle/battleActionGenerator.ts";
-import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
 
 function request() {
   return {

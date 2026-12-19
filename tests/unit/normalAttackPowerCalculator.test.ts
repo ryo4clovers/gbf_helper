@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckResolver.ts";
+import { resolveCalculatorDeckConfig } from "../../packages/calculator/deck/calculatorDeckResolver.ts";
 import {
   calculateBattleNormalAttackPower,
   calculateNormalAttackPower,
-} from "../../packages/calculator/normalAttackPowerCalculator.ts";
-import type { BattleSnapshot, DeckSnapshot } from "../../packages/calculator/types.ts";
+} from "../../packages/calculator/damage/normal/normalAttackPowerCalculator.ts";
+import type { BattleSnapshot, DeckSnapshot } from "../../packages/calculator/types/types.ts";
 
 test("applies the combined 39% normal weapon-skill frame to protagonist attack", () => {
   const resolution = resolveCalculatorDeckConfig({

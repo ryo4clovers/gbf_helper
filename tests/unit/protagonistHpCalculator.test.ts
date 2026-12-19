@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateProtagonistHp } from "../../packages/calculator/protagonistHpCalculator.ts";
-import type { DeckSnapshot } from "../../packages/calculator/types.ts";
+import { calculateProtagonistHp } from "../../packages/calculator/protagonist/protagonistHpCalculator.ts";
+import type { DeckSnapshot } from "../../packages/calculator/types/types.ts";
 
 function deck(amountPercent?: number): DeckSnapshot {
   return {

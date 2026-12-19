@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { calculateBattleTurn } from "../../packages/battle/battleTurn.ts";
-import { calculateWeaponChargeDamage, resolveWeaponChargeAttack } from "../../packages/calculator/weaponChargeAttack.ts";
-import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
+import { calculateWeaponChargeDamage, resolveWeaponChargeAttack } from "../../packages/calculator/weapon/weaponChargeAttack.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
 
 function request(eresh = false): any {
   const { deckConfig } = JSON.parse(readFileSync(new URL("../../data/examples/battle-actions-request.v1.json", import.meta.url), "utf8"));

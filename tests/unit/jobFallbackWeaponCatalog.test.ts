@@ -4,7 +4,7 @@ import {
   createJobFallbackWeaponCatalogView,
   loadJobFallbackWeaponCatalog,
   resolveJobFallbackWeapon,
-} from "../../packages/calculator/jobFallbackWeaponCatalog.ts";
+} from "../../packages/calculator/catalog/jobFallbackWeaponCatalog.ts";
 
 test("loads one verified level-1 fallback weapon for every weapon kind", () => {
   const catalog = loadJobFallbackWeaponCatalog();

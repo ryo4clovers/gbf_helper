@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { masteryStaminaPercent, normalStaminaLimitBonusPercent, resolveCharacterMastery } from "../../packages/calculator/characterMastery.ts";
-import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
+import { masteryStaminaPercent, normalStaminaLimitBonusPercent, resolveCharacterMastery } from "../../packages/calculator/character/characterMastery.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
 
 test("mastery stamina ratings use the published plateau and slope, rather than the displayed number as percent", () => {
   assert.equal(masteryStaminaPercent(2, 100), 4);

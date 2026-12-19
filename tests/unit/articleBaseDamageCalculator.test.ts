@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculateArticleCrewAttackSteps, calculateArticleBaseDamage } from "../../packages/calculator/articleBaseDamageCalculator.ts";
-import { calculateNormalAttackPower } from "../../packages/calculator/normalAttackPowerCalculator.ts";
-import type { DamageCalculationInput, EffectiveWeaponSkillEffect } from "../../packages/calculator/types.ts";
+import { calculateArticleCrewAttackSteps, calculateArticleBaseDamage } from "../../packages/calculator/damage/common/articleBaseDamageCalculator.ts";
+import { calculateNormalAttackPower } from "../../packages/calculator/damage/normal/normalAttackPowerCalculator.ts";
+import type { DamageCalculationInput, EffectiveWeaponSkillEffect } from "../../packages/calculator/types/types.ts";
 
 test("article crew steps preserve K+epsilon for ship but avoid it for furnace", () => {
   const shipBoundary = calculateArticleCrewAttackSteps(26000, 10, 0);

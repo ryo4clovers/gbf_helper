@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
-import { calculateIlsaDamage } from "../../packages/calculator/ilsaDamage.ts";
-import { loadIncrementalSummonCatalog, resolveCatalogSummonAura } from "../../packages/calculator/summonCatalog.ts";
-import type { CalculatorDeckConfig } from "../../packages/calculator/types.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
+import { calculateIlsaDamage } from "../../packages/calculator/character/ilsaDamage.ts";
+import { loadIncrementalSummonCatalog, resolveCatalogSummonAura } from "../../packages/calculator/summon/summonCatalog.ts";
+import type { CalculatorDeckConfig } from "../../packages/calculator/types/types.ts";
 
 function request(position: "main" | "grid" | "sub" = "grid", level = 250, uncapLevel = 6) {
   const deckConfig: CalculatorDeckConfig = { schemaVersion: 1, format: "gbf-helper-calculator-deck",

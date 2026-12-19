@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createSelectableJobCatalog } from "../../packages/calculator/jobCatalogView.ts";
-import { parseCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckConfig.ts";
+import { createSelectableJobCatalog } from "../../packages/calculator/catalog/jobCatalogView.ts";
+import { parseCalculatorDeckConfig } from "../../packages/calculator/deck/calculatorDeckConfig.ts";
 import { calculateBattleTurn } from "../../packages/battle/battleTurn.ts";
 import { generateBattleActions } from "../../packages/battle/battleActionGenerator.ts";
-import { fighterAbilitiesSchema } from "../../packages/calculator/fighterOriginState.ts";
-import { reconcileAbilitySelection, validateAbilitySelection, fighterLoadoutFromDeck } from "../../packages/calculator/protagonist-abilities.js";
+import { fighterAbilitiesSchema } from "../../packages/calculator/protagonist/fighterOriginState.ts";
+import { reconcileAbilitySelection, validateAbilitySelection, fighterLoadoutFromDeck } from "../../packages/calculator/protagonist/protagonist-abilities.js";
 import { createCalculatorFormation, serializeCalculatorFormation, parseCalculatorFormation, mergeCalculatorFormation,
   serializeCalculatorProfiles, parseCalculatorProfiles, upsertCalculatorProfile } from "../../packages/storage/calculator-state-storage.js";
 import { createInitialBattleState, serializeBattleSession, restoreBattleSession } from "../../packages/battle/battle-state.js";

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ZodError } from "zod";
-import { parseDeckResponse } from "../../packages/calculator/deckParser.ts";
+import { parseDeckResponse } from "../../packages/calculator/parsers/deckParser.ts";
 
 function makeDeckResponse() {
   return {

@@ -2,11 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { calculateBattleTurn } from "../../packages/battle/battleTurn.ts";
-import { applyIlsaBattleEffects, castIlsaAbility, initialIlsaState, ilsaOnAllyDefeat } from "../../packages/calculator/ilsaBattleState.ts";
-import { calculateIlsaDamage, ilsaSinProfile } from "../../packages/calculator/ilsaDamage.ts";
-import { calculateDamageAttenuation } from "../../packages/calculator/damageAttenuationCalculator.ts";
-import { createSelectableCharacterCatalog } from "../../packages/calculator/characterCatalogView.ts";
-import { resolveCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckResolver.ts";
+import { applyIlsaBattleEffects, castIlsaAbility, initialIlsaState, ilsaOnAllyDefeat } from "../../packages/calculator/character/ilsaBattleState.ts";
+import { calculateIlsaDamage, ilsaSinProfile } from "../../packages/calculator/character/ilsaDamage.ts";
+import { calculateDamageAttenuation } from "../../packages/calculator/damage/common/damageAttenuationCalculator.ts";
+import { createSelectableCharacterCatalog } from "../../packages/calculator/character/characterCatalogView.ts";
+import { resolveCalculatorDeckConfig } from "../../packages/calculator/deck/calculatorDeckResolver.ts";
 
 function input(): any {
   const example = JSON.parse(readFileSync(new URL("../../data/examples/battle-actions-request.v1.json", import.meta.url), "utf8"));

@@ -1,12 +1,12 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { parseRecordedBattleExports } from "../../dist/packages/calculator/recordedBattleParser.js";
-import { resolveCalculatorDeckConfig } from "../../dist/packages/calculator/calculatorDeckResolver.js";
-import { calculateNormalAttackFromRequest } from "../../dist/packages/calculator/normalAttackCalculationRequest.js";
-import { parseAccountBonusResponse } from "../../dist/packages/calculator/accountBonusParser.js";
-import { compareRecordedNormalAttacks, compareRecordedNormalAttackStates } from "../../dist/packages/calculator/recordedNormalAttackComparison.js";
-import { reconstructRecordedNormalAttackStates } from "../../dist/packages/calculator/recordedNormalAttackState.js";
-import { parseCharacterDamageSettings } from "../../dist/packages/calculator/calculatorDeckConfig.js";
-import { importCharacterEnhancementExports } from "../../dist/packages/calculator/characterEnhancementImport.js";
+import { parseRecordedBattleExports } from "../../dist/packages/battle/recordings/recordedBattleParser.js";
+import { resolveCalculatorDeckConfig } from "../../dist/packages/calculator/deck/calculatorDeckResolver.js";
+import { calculateNormalAttackFromRequest } from "../../dist/packages/calculator/damage/normal/normalAttackCalculationRequest.js";
+import { parseAccountBonusResponse } from "../../dist/packages/calculator/parsers/accountBonusParser.js";
+import { compareRecordedNormalAttacks, compareRecordedNormalAttackStates } from "../../dist/packages/battle/recordings/recordedNormalAttackComparison.js";
+import { reconstructRecordedNormalAttackStates } from "../../dist/packages/battle/recordings/recordedNormalAttackState.js";
+import { parseCharacterDamageSettings } from "../../dist/packages/calculator/deck/calculatorDeckConfig.js";
+import { importCharacterEnhancementExports } from "../../dist/packages/calculator/character/characterEnhancementImport.js";
 
 function argument(name) {
   const index = process.argv.indexOf(name);

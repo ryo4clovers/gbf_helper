@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckResolver.ts";
-import { calculateNormalAttackPower } from "../../packages/calculator/normalAttackPowerCalculator.ts";
+import { resolveCalculatorDeckConfig } from "../../packages/calculator/deck/calculatorDeckResolver.ts";
+import { calculateNormalAttackPower } from "../../packages/calculator/damage/normal/normalAttackPowerCalculator.ts";
 
 test("resolves protagonist LB before completion bonuses and replaces stale imported stats", () => {
   const result = resolveCalculatorDeckConfig({

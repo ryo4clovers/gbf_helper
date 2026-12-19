@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculateProtagonistMultiattackRates } from "../../packages/calculator/multiattackRateCalculator.ts";
-import type { DeckSnapshot } from "../../packages/calculator/types.ts";
+import { calculateProtagonistMultiattackRates } from "../../packages/calculator/damage/normal/multiattackRateCalculator.ts";
+import type { DeckSnapshot } from "../../packages/calculator/types/types.ts";
 
 function deck(): DeckSnapshot {
   return {

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aggregateConnection, parallelValues, weaponCoverage, summonCoverage, characterCoverage, type CatalogEffectCoverage } from "../../packages/calculator/catalogCoverage.ts";
-import { createCalculatorCatalogProgressView } from "../../packages/calculator/calculatorCatalogProgress.ts";
-import { loadIncrementalWeaponCatalog } from "../../packages/calculator/weaponCatalog.ts";
-import { loadIncrementalSummonCatalog } from "../../packages/calculator/summonCatalog.ts";
+import { aggregateConnection, parallelValues, weaponCoverage, summonCoverage, characterCoverage, type CatalogEffectCoverage } from "../../packages/calculator/catalog/catalogCoverage.ts";
+import { createCalculatorCatalogProgressView } from "../../packages/calculator/catalog/calculatorCatalogProgress.ts";
+import { loadIncrementalWeaponCatalog } from "../../packages/calculator/weapon/weaponCatalog.ts";
+import { loadIncrementalSummonCatalog } from "../../packages/calculator/summon/summonCatalog.ts";
 const effect = (connection: CatalogEffectCoverage["connection"]): CatalogEffectCoverage => ({ name: "test", structured: connection === "connected", connection, scope: "fixture", verificationStatus: "下書き", evidence: [], observation: "未確認" });
 test("empty records and unknown effects cannot imply full calculator support", () => {
   assert.equal(aggregateConnection([]), "unknown");
@@ -81,12 +81,12 @@ test("category state counts partition registered entries, not the external refer
   }
 });
 import { readFileSync } from "node:fs";
-import { weaponEffectTypes, weaponRoutes, summonRoutes, weaponEffectClasses, summonUtilityPositions } from "../../packages/calculator/catalogCoverage.ts";
-import { resolveCatalogSummonAura } from "../../packages/calculator/summonCatalog.ts";
-import { resolveEffectiveWeaponSkillEffects } from "../../packages/calculator/weaponEffectResolver.ts";
-import { calculateNormalAttackPower } from "../../packages/calculator/normalAttackPowerCalculator.ts";
-import { resolveEffectiveCharacterHpAuras } from "../../packages/calculator/summonAuraEffectResolver.ts";
-import type { DeckSnapshot, DeckWeapon } from "../../packages/calculator/types.ts";
+import { weaponEffectTypes, weaponRoutes, summonRoutes, weaponEffectClasses, summonUtilityPositions } from "../../packages/calculator/catalog/catalogCoverage.ts";
+import { resolveCatalogSummonAura } from "../../packages/calculator/summon/summonCatalog.ts";
+import { resolveEffectiveWeaponSkillEffects } from "../../packages/calculator/weapon/weaponEffectResolver.ts";
+import { calculateNormalAttackPower } from "../../packages/calculator/damage/normal/normalAttackPowerCalculator.ts";
+import { resolveEffectiveCharacterHpAuras } from "../../packages/calculator/summon/summonAuraEffectResolver.ts";
+import type { DeckSnapshot, DeckWeapon } from "../../packages/calculator/types/types.ts";
 
 test("known unsupported Celeste sub aura is not mistaken for unknown placement", () => {
   const summon = loadIncrementalSummonCatalog().summons.get("2040046000")!;

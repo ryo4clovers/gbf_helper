@@ -42,7 +42,7 @@ if ($LASTEXITCODE) { throw 'Could not enumerate distribution data' }
 $runtimeFiles = $files | Where-Object {
     $_ -match '^(knowledge|docs/history/notice-archive|data)/.+\.(md|json)$' -or
     $_ -match '^apps/web/[^/]+\.(html|css|js)$' -and $_ -ne 'apps/web/app.js' -or
-    $_ -match '^packages/(calculator|battle|storage|shared|artifacts)/[^/]+\.(js|mjs)$' -or
+    $_ -match '^packages/(calculator|battle|storage|shared|artifacts)/.+\.(js|mjs)$' -or
     $_ -eq 'packages/artifacts/af-score-catalog.json'
 }
 foreach ($file in ($playerFiles + $runtimeFiles)) {

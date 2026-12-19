@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateIncomingDamagePrediction } from "../../packages/calculator/incomingDamageCalculator.ts";
+import { calculateIncomingDamagePrediction } from "../../packages/calculator/damage/common/incomingDamageCalculator.ts";
 
 test("adds defense and multiplies matching elemental reductions before the final ceiling", () => {
   const result = calculateIncomingDamagePrediction(10_000, 73, [5, 5, 5]);

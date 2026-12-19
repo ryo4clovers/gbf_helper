@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { createSelectableJobCatalog } from "../../packages/calculator/jobCatalogView.js";
-import { createSelectableCharacterCatalog } from "../../packages/calculator/characterCatalogView.js";
-import { createSelectableWeaponCatalog } from "../../packages/calculator/weaponCatalogView.js";
-import { createJobFallbackWeaponCatalogView } from "../../packages/calculator/jobFallbackWeaponCatalog.js";
-import { createSelectableSummonCatalog } from "../../packages/calculator/summonCatalogView.js";
-import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.js";
+import { createSelectableJobCatalog } from "../../packages/calculator/catalog/jobCatalogView.js";
+import { createSelectableCharacterCatalog } from "../../packages/calculator/character/characterCatalogView.js";
+import { createSelectableWeaponCatalog } from "../../packages/calculator/weapon/weaponCatalogView.js";
+import { createJobFallbackWeaponCatalogView } from "../../packages/calculator/catalog/jobFallbackWeaponCatalog.js";
+import { createSelectableSummonCatalog } from "../../packages/calculator/summon/summonCatalogView.js";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/damage/normal/normalAttackCalculationRequest.js";
 
 // Exercise the shipped React bundle with in-memory storage and local fixtures only.
 test("calculator bundle edits a party, recalculates and preserves independent slot changes", async (t) => {

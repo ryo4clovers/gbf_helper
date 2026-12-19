@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckResolver.ts";
-import { applyNormalAttackHitStages, calculateEffectivePursuitDamage } from "../../packages/calculator/pursuitDamageCalculator.ts";
-import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../../packages/calculator/types.ts";
+import { resolveCalculatorDeckConfig } from "../../packages/calculator/deck/calculatorDeckResolver.ts";
+import { applyNormalAttackHitStages, calculateEffectivePursuitDamage } from "../../packages/calculator/damage/pursuit/pursuitDamageCalculator.ts";
+import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../../packages/calculator/types/types.ts";
 
 test("damage taken amplification follows attenuation and splitting but never multiplies flat supplements", () => {
   const stages = {

@@ -1,12 +1,12 @@
 import { Button } from "@/components/ui/button";
 import * as React from "react";
 import { useFormation, publish, currentFormation } from "./formation";
-import { MEMORIAL_ITEM_DEFINITIONS, describeMemorialItemEffect } from "../../../packages/calculator/memorial-item-config.js";
-import { CREW_SUPPORT_DEFINITIONS } from "../../../packages/calculator/crew-support-config.js";
+import { MEMORIAL_ITEM_DEFINITIONS, describeMemorialItemEffect } from "../../../packages/calculator/environment/memorial-item-config.js";
+import { CREW_SUPPORT_DEFINITIONS } from "../../../packages/calculator/environment/crew-support-config.js";
 import {
   JOB_COMPLETION_BONUS_DEFINITIONS,
   normalizeCompletedJobIds,
-} from "../../../packages/calculator/job-completion-bonus-config.js";
+} from "../../../packages/calculator/protagonist/job-completion-bonus-config.js";
 import { numberFormat } from "./damage-view";
 const jobClassOrder = [
   "オリジン",

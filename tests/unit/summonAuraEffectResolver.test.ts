@@ -3,8 +3,8 @@ import test from "node:test";
 import {
   resolveEffectiveCharacterHpAuras,
   resolveEffectiveCharacterHpFlatAuras,
-} from "../../packages/calculator/summonAuraEffectResolver.ts";
-import type { DeckSummon } from "../../packages/calculator/types.ts";
+} from "../../packages/calculator/summon/summonAuraEffectResolver.ts";
+import type { DeckSummon } from "../../packages/calculator/types/types.ts";
 
 test("support HP uses only always effects; main and support stack, sub duplicates do not", () => {
   const main = hpSummon(1, "all", "全属性HP", 20);

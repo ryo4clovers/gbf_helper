@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createCalculatorCatalogProgressView } from "../../packages/calculator/calculatorCatalogProgress.ts";
+import { createCalculatorCatalogProgressView } from "../../packages/calculator/catalog/calculatorCatalogProgress.ts";
 
 test("summarizes calculator catalog targets and exposes browser-safe entry lists", () => {
   const progress = createCalculatorCatalogProgressView();

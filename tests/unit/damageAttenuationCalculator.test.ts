@@ -5,7 +5,7 @@ import {
 	calculateDamageAttenuation,
 	type DamageAttenuationProfile,
 	PROVISIONAL_STANDARD_DAMAGE_ATTENUATION_PROFILES,
-} from "../../packages/calculator/damageAttenuationCalculator.js";
+} from "../../packages/calculator/damage/common/damageAttenuationCalculator.js";
 
 test("applies every standard normal-attack attenuation segment", () => {
 	const result = calculateDamageAttenuation(

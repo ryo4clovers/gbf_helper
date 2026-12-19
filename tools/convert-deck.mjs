@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { convertDeckResponseToCalculatorDeckConfig } from "../dist/packages/calculator/calculatorDeckConfig.js";
+import { convertDeckResponseToCalculatorDeckConfig } from "../dist/packages/calculator/deck/calculatorDeckConfig.js";
 
 try {
   if (process.argv.length !== 3) throw new Error();

@@ -1,15 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckResolver.ts";
-import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
-import { calculateIlsaDamage } from "../../packages/calculator/ilsaDamage.ts";
+import { resolveCalculatorDeckConfig } from "../../packages/calculator/deck/calculatorDeckResolver.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
+import { calculateIlsaDamage } from "../../packages/calculator/character/ilsaDamage.ts";
 import { calculateBattleTurn } from "../../packages/battle/battleTurn.ts";
-import { calculateWeaponOverskills, applyDamageCapPenetration } from "../../packages/calculator/weaponOverskills.ts";
-import { calculateDamageAttenuation } from "../../packages/calculator/damageAttenuationCalculator.ts";
-import { finalizeNormalAttackHit } from "../../packages/calculator/normal-attack-rounding.js";
-import { weaponAwakeningOptions } from "../../packages/calculator/weaponAwakening.ts";
-import { weaponAwakeningStatBonus } from "../../packages/calculator/weapon-awakening-stats.js";
-import type { CalculatorDeckConfig } from "../../packages/calculator/types.ts";
+import { calculateWeaponOverskills, applyDamageCapPenetration } from "../../packages/calculator/weapon/weaponOverskills.ts";
+import { calculateDamageAttenuation } from "../../packages/calculator/damage/common/damageAttenuationCalculator.ts";
+import { finalizeNormalAttackHit } from "../../packages/calculator/damage/normal/normal-attack-rounding.js";
+import { weaponAwakeningOptions } from "../../packages/calculator/weapon/weaponAwakening.ts";
+import { weaponAwakeningStatBonus } from "../../packages/calculator/weapon/weapon-awakening-stats.js";
+import type { CalculatorDeckConfig } from "../../packages/calculator/types/types.ts";
 
 // Synthetic stats; no recorded inventory IDs, account data or combat responses.
 function request(awakeningLevel = 4) {

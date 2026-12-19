@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseAccountBonusResponse } from "../../packages/calculator/accountBonusParser.ts";
+import { parseAccountBonusResponse } from "../../packages/calculator/parsers/accountBonusParser.ts";
 
 const response = [
   {

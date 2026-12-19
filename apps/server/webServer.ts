@@ -9,15 +9,15 @@ import { projectRoot } from "../../packages/shared/paths.mjs";
 import { ZodError } from "zod";
 import { generateBattleActions } from "../../packages/battle/battleActionGenerator.js";
 import { calculateBattleTurn } from "../../packages/battle/battleTurn.js";
-import { calculateAutomaticAbilityDamage } from "../../packages/calculator/automaticAbilityDamage.js";
-import { convertDeckResponseToCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckConfig.js";
-import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.js";
-import { createSelectableCharacterCatalog } from "../../packages/calculator/characterCatalogView.js";
-import { createSelectableJobCatalog } from "../../packages/calculator/jobCatalogView.js";
-import { createJobFallbackWeaponCatalogView } from "../../packages/calculator/jobFallbackWeaponCatalog.js";
-import { createSelectableWeaponCatalog } from "../../packages/calculator/weaponCatalogView.js";
-import { createSelectableSummonCatalog } from "../../packages/calculator/summonCatalogView.js";
-import { createCalculatorCatalogProgressView } from "../../packages/calculator/calculatorCatalogProgress.js";
+import { calculateAutomaticAbilityDamage } from "../../packages/calculator/damage/ability/automaticAbilityDamage.js";
+import { convertDeckResponseToCalculatorDeckConfig } from "../../packages/calculator/deck/calculatorDeckConfig.js";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/damage/normal/normalAttackCalculationRequest.js";
+import { createSelectableCharacterCatalog } from "../../packages/calculator/character/characterCatalogView.js";
+import { createSelectableJobCatalog } from "../../packages/calculator/catalog/jobCatalogView.js";
+import { createJobFallbackWeaponCatalogView } from "../../packages/calculator/catalog/jobFallbackWeaponCatalog.js";
+import { createSelectableWeaponCatalog } from "../../packages/calculator/weapon/weaponCatalogView.js";
+import { createSelectableSummonCatalog } from "../../packages/calculator/summon/summonCatalogView.js";
+import { createCalculatorCatalogProgressView } from "../../packages/calculator/catalog/calculatorCatalogProgress.js";
 
 const HOST = "127.0.0.1";
 const requestedPort = Number.parseInt(process.env.GBF_CALCULATOR_PORT ?? "4173", 10);
@@ -29,10 +29,10 @@ const staticFiles: Record<string, { file: string; contentType: string }> = {
   "/artifacts.html": { file: "artifacts.html", contentType: "text/html; charset=utf-8" },
   "/artifacts.js": { file: "../../dist/calculator-ui/artifacts.js", contentType: "text/javascript; charset=utf-8" },
   "/artifacts.css": { file: "artifacts.css", contentType: "text/css; charset=utf-8" },
-  "/ring-of-death.js": { file: "../../packages/calculator/ring-of-death.js", contentType: "text/javascript; charset=utf-8" },
-  "/protagonist-abilities.js": { file: "../../packages/calculator/protagonist-abilities.js", contentType: "text/javascript; charset=utf-8" },
-  "/fighter-origin-reactions.js": { file: "../../packages/calculator/fighter-origin-reactions.js", contentType: "text/javascript; charset=utf-8" },
-  "/weapon-awakening-stats.js": { file: "../../packages/calculator/weapon-awakening-stats.js", contentType: "text/javascript; charset=utf-8" },
+  "/ring-of-death.js": { file: "../../packages/calculator/environment/ring-of-death.js", contentType: "text/javascript; charset=utf-8" },
+  "/protagonist-abilities.js": { file: "../../packages/calculator/protagonist/protagonist-abilities.js", contentType: "text/javascript; charset=utf-8" },
+  "/fighter-origin-reactions.js": { file: "../../packages/calculator/protagonist/fighter-origin-reactions.js", contentType: "text/javascript; charset=utf-8" },
+  "/weapon-awakening-stats.js": { file: "../../packages/calculator/weapon/weapon-awakening-stats.js", contentType: "text/javascript; charset=utf-8" },
   "/actions.html": { file: "actions.html", contentType: "text/html; charset=utf-8" },
   "/actions.js": { file: "../../dist/calculator-ui/actions.js", contentType: "text/javascript; charset=utf-8" },
   "/actions.css": { file: "actions.css", contentType: "text/css; charset=utf-8" },
@@ -44,16 +44,16 @@ const staticFiles: Record<string, { file: string; contentType: string }> = {
   "/calculator-webmcp.js": { file: "calculator-webmcp.js", contentType: "text/javascript; charset=utf-8" },
   "/calculator-default-deck.js": { file: "calculator-default-deck.js", contentType: "text/javascript; charset=utf-8" },
   "/calculator-state-storage.js": { file: "../../packages/storage/calculator-state-storage.js", contentType: "text/javascript; charset=utf-8" },
-  "/equipment-level-stats.js": { file: "../../packages/calculator/equipment-level-stats.js", contentType: "text/javascript; charset=utf-8" },
-  "/equipment-level-options.js": { file: "../../packages/calculator/equipment-level-options.js", contentType: "text/javascript; charset=utf-8" },
-  "/equipment-uncap.js": { file: "../../packages/calculator/equipment-uncap.js", contentType: "text/javascript; charset=utf-8" },
-  "/summon-stat-contribution.js": { file: "../../packages/calculator/summon-stat-contribution.js", contentType: "text/javascript; charset=utf-8" },
-  "/protagonist-displayed-stats.js": { file: "../../packages/calculator/protagonist-displayed-stats.js", contentType: "text/javascript; charset=utf-8" },
-  "/protagonist-limit-bonus-catalog.js": { file: "../../packages/calculator/protagonist-limit-bonus-catalog.js", contentType: "text/javascript; charset=utf-8" },
-  "/memorial-item-config.js": { file: "../../packages/calculator/memorial-item-config.js", contentType: "text/javascript; charset=utf-8" },
-  "/crew-support-config.js": { file: "../../packages/calculator/crew-support-config.js", contentType: "text/javascript; charset=utf-8" },
-  "/job-completion-bonus-config.js": { file: "../../packages/calculator/job-completion-bonus-config.js", contentType: "text/javascript; charset=utf-8" },
-  "/job-growth-config.js": { file: "../../packages/calculator/job-growth-config.js", contentType: "text/javascript; charset=utf-8" },
+  "/equipment-level-stats.js": { file: "../../packages/calculator/deck/equipment-level-stats.js", contentType: "text/javascript; charset=utf-8" },
+  "/equipment-level-options.js": { file: "../../packages/calculator/deck/equipment-level-options.js", contentType: "text/javascript; charset=utf-8" },
+  "/equipment-uncap.js": { file: "../../packages/calculator/deck/equipment-uncap.js", contentType: "text/javascript; charset=utf-8" },
+  "/summon-stat-contribution.js": { file: "../../packages/calculator/protagonist/summon-stat-contribution.js", contentType: "text/javascript; charset=utf-8" },
+  "/protagonist-displayed-stats.js": { file: "../../packages/calculator/protagonist/protagonist-displayed-stats.js", contentType: "text/javascript; charset=utf-8" },
+  "/protagonist-limit-bonus-catalog.js": { file: "../../packages/calculator/protagonist/protagonist-limit-bonus-catalog.js", contentType: "text/javascript; charset=utf-8" },
+  "/memorial-item-config.js": { file: "../../packages/calculator/environment/memorial-item-config.js", contentType: "text/javascript; charset=utf-8" },
+  "/crew-support-config.js": { file: "../../packages/calculator/environment/crew-support-config.js", contentType: "text/javascript; charset=utf-8" },
+  "/job-completion-bonus-config.js": { file: "../../packages/calculator/protagonist/job-completion-bonus-config.js", contentType: "text/javascript; charset=utf-8" },
+  "/job-growth-config.js": { file: "../../packages/calculator/protagonist/job-growth-config.js", contentType: "text/javascript; charset=utf-8" },
   "/job-picker-filter.js": { file: "job-picker-filter.js", contentType: "text/javascript; charset=utf-8" },
   "/catalog-picker-filter.js": { file: "catalog-picker-filter.js", contentType: "text/javascript; charset=utf-8" },
   "/styles.css": { file: "styles.css", contentType: "text/css; charset=utf-8" },
@@ -67,7 +67,7 @@ const staticFiles: Record<string, { file: string; contentType: string }> = {
   "/battle.js": { file: "../../dist/calculator-ui/battle.js", contentType: "text/javascript; charset=utf-8" },
   "/battle-state.js": { file: "../../packages/battle/battle-state.js", contentType: "text/javascript; charset=utf-8" },
   "/battle-turn-client.js": { file: "battle-turn-client.js", contentType: "text/javascript; charset=utf-8" },
-  "/normal-attack-rounding.js": { file: "../../packages/calculator/normal-attack-rounding.js", contentType: "text/javascript; charset=utf-8" },
+  "/normal-attack-rounding.js": { file: "../../packages/calculator/damage/normal/normal-attack-rounding.js", contentType: "text/javascript; charset=utf-8" },
   "/battle.css": { file: "battle.css", contentType: "text/css; charset=utf-8" },
   "/progress.html": { file: "progress.html", contentType: "text/html; charset=utf-8" },
   "/catalog-progress-filter.js": { file: "catalog-progress-filter.js", contentType: "text/javascript; charset=utf-8" },

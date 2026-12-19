@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDamageCalculationInput } from "../../packages/calculator/calculationInput.ts";
+import { createDamageCalculationInput } from "../../packages/calculator/deck/calculationInput.ts";
 
 const deckResponse = {
   deck: {

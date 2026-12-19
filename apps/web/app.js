@@ -21,7 +21,7 @@ import {
 import { mountCalculator } from "./calculator/mount";
 import { confirmFormationAction } from "./calculator/Profiles";
 import { bindProfiles } from "./named-profiles.js";
-import { validateAbilitySelection, reconcileAbilitySelection } from "../../packages/calculator/protagonist-abilities.js";
+import { validateAbilitySelection, reconcileAbilitySelection } from "../../packages/calculator/protagonist/protagonist-abilities.js";
 import { BATTLE_SETUP_STORAGE_KEY, battleSetupStatIssues } from "../../packages/battle/battle-state.js";
 import {
   CALCULATOR_ENVIRONMENT_STORAGE_KEY,
@@ -43,18 +43,18 @@ import {
   PROTAGONIST_MULTIATTACK_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS,
-} from "../../packages/calculator/protagonist-displayed-stats.js";
-import { PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS } from "../../packages/calculator/protagonist-limit-bonus-catalog.js";
-import { createEquipmentUncapStages, maximumSkillLevelForUncap } from "../../packages/calculator/equipment-uncap.js";
+} from "../../packages/calculator/protagonist/protagonist-displayed-stats.js";
+import { PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS } from "../../packages/calculator/protagonist/protagonist-limit-bonus-catalog.js";
+import { createEquipmentUncapStages, maximumSkillLevelForUncap } from "../../packages/calculator/deck/equipment-uncap.js";
 import {
   rebaseProtagonistForCompletionBonusChange,
   rebaseProtagonistForRankChange,
   rebaseProtagonistForSummonChange,
-} from "../../packages/calculator/summon-stat-contribution.js";
-import { calculateMemorialItemModifiers, defaultMemorialItemSettings } from "../../packages/calculator/memorial-item-config.js";
-import { calculateCrewSupportEffects, normalizeCrewSupportSettings } from "../../packages/calculator/crew-support-config.js";
-import { calculateJobCompletionBonuses, normalizeCompletedJobIds } from "../../packages/calculator/job-completion-bonus-config.js";
-import { calculateJobGrowthBonuses, normalizeJobGrowthLevels } from "../../packages/calculator/job-growth-config.js";
+} from "../../packages/calculator/protagonist/summon-stat-contribution.js";
+import { calculateMemorialItemModifiers, defaultMemorialItemSettings } from "../../packages/calculator/environment/memorial-item-config.js";
+import { calculateCrewSupportEffects, normalizeCrewSupportSettings } from "../../packages/calculator/environment/crew-support-config.js";
+import { calculateJobCompletionBonuses, normalizeCompletedJobIds } from "../../packages/calculator/protagonist/job-completion-bonus-config.js";
+import { calculateJobGrowthBonuses, normalizeJobGrowthLevels } from "../../packages/calculator/protagonist/job-growth-config.js";
 import { profileTools, registerCalculatorWebMcpTools, registerPageTools } from "./calculator-webmcp.js";
 
 mountCalculator();

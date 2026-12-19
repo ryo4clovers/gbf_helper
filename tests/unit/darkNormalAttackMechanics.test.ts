@@ -1,16 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculateNormalAttackFromRequest } from "../../packages/calculator/normalAttackCalculationRequest.ts";
-import { importProtagonistLimitBonuses } from "../../packages/calculator/protagonistLimitBonusImport.ts";
-import { applyNormalAttackHitStages } from "../../packages/calculator/pursuitDamageCalculator.ts";
-import { resolveEffectiveWeaponSkillEffects } from "../../packages/calculator/weaponEffectResolver.ts";
-import { compareRecordedNormalAttacks } from "../../packages/calculator/recordedNormalAttackComparison.ts";
-import { convertDeckResponseToCalculatorDeckConfig } from "../../packages/calculator/calculatorDeckConfig.ts";
-import { calculateNormalAttackPower } from "../../packages/calculator/normalAttackPowerCalculator.ts";
-import { PROVISIONAL_STANDARD_DAMAGE_ATTENUATION_PROFILES } from "../../packages/calculator/damageAttenuationCalculator.ts";
-import { resolveBattleDamageEffects } from "../../packages/calculator/battleDamageEffects.ts";
-import { calculateNormalAttackDamage } from "../../packages/calculator/normalAttackDamageCalculator.ts";
-import type { CalculatorDeckConfig, DeckWeapon, SummonAuraEffectDefinition } from "../../packages/calculator/types.ts";
+import { calculateNormalAttackFromRequest } from "../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
+import { importProtagonistLimitBonuses } from "../../packages/calculator/protagonist/protagonistLimitBonusImport.ts";
+import { applyNormalAttackHitStages } from "../../packages/calculator/damage/pursuit/pursuitDamageCalculator.ts";
+import { resolveEffectiveWeaponSkillEffects } from "../../packages/calculator/weapon/weaponEffectResolver.ts";
+import { compareRecordedNormalAttacks } from "../../packages/battle/recordings/recordedNormalAttackComparison.ts";
+import { convertDeckResponseToCalculatorDeckConfig } from "../../packages/calculator/deck/calculatorDeckConfig.ts";
+import { calculateNormalAttackPower } from "../../packages/calculator/damage/normal/normalAttackPowerCalculator.ts";
+import { PROVISIONAL_STANDARD_DAMAGE_ATTENUATION_PROFILES } from "../../packages/calculator/damage/common/damageAttenuationCalculator.ts";
+import { resolveBattleDamageEffects } from "../../packages/calculator/damage/common/battleDamageEffects.ts";
+import { calculateNormalAttackDamage } from "../../packages/calculator/damage/normal/normalAttackDamageCalculator.ts";
+import type { CalculatorDeckConfig, DeckWeapon, SummonAuraEffectDefinition } from "../../packages/calculator/types/types.ts";
 
 function config(): CalculatorDeckConfig {
   const weapons = [["1040315100",250,1],["1040314300",150,15],["1040314300",150,15],

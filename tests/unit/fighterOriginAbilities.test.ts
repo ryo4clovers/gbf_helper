@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { calculateBattleTurn } from "../../packages/battle/battleTurn.ts";
 import { generateBattleActions } from "../../packages/battle/battleActionGenerator.ts";
-import { consumeFighterOriginGauge, fighterAbilitiesSchema } from "../../packages/calculator/fighterOriginState.ts";
-import { castFighterAbility } from "../../packages/calculator/fighterOriginAbilities.ts";
-import { beastFangPreAttenuationDamage, applyBeastFangEffects, beastFangEnemyAttackMultiplier } from "../../packages/calculator/beastFangDamage.ts";
-import { calculateAutomaticAbilityDamage } from "../../packages/calculator/automaticAbilityDamage.ts";
-import { resolveBattleDamageEffects } from "../../packages/calculator/battleDamageEffects.ts";
+import { consumeFighterOriginGauge, fighterAbilitiesSchema } from "../../packages/calculator/protagonist/fighterOriginState.ts";
+import { castFighterAbility } from "../../packages/calculator/protagonist/fighterOriginAbilities.ts";
+import { beastFangPreAttenuationDamage, applyBeastFangEffects, beastFangEnemyAttackMultiplier } from "../../packages/calculator/damage/ability/beastFangDamage.ts";
+import { calculateAutomaticAbilityDamage } from "../../packages/calculator/damage/ability/automaticAbilityDamage.ts";
+import { resolveBattleDamageEffects } from "../../packages/calculator/damage/common/battleDamageEffects.ts";
 import { createInitialBattleState, applyGeneratedTurn, serializeBattleSession, restoreBattleSession } from "../../packages/battle/battle-state.js";
 import { buildBattleTurnRequest, automaticAbilityPackets } from "../../apps/web/battle-turn-client.js";
 

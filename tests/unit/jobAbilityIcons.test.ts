@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createSelectableJobCatalog } from "../../packages/calculator/jobCatalogView.ts";
-import { createJobAbilityConfigs } from "../../packages/calculator/jobAbilityCatalog.ts";
+import { createSelectableJobCatalog } from "../../packages/calculator/catalog/jobCatalogView.ts";
+import { createJobAbilityConfigs } from "../../packages/calculator/catalog/jobAbilityCatalog.ts";
 
 test("ability filters cover all job candidates without changing equipment limits", () => {
   const categories = new Set<string>();

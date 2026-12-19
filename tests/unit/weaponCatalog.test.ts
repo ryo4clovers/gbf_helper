@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadIncrementalWeaponCatalog } from "../../packages/calculator/weaponCatalog.ts";
+import { loadIncrementalWeaponCatalog } from "../../packages/calculator/weapon/weaponCatalog.ts";
 
 function selectSkillLevelAmounts(
   effects: Array<{ skillLevel?: number; amountPercent?: number }>,

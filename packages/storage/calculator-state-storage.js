@@ -4,8 +4,8 @@ import {
   PROTAGONIST_MULTIATTACK_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS,
-} from "../calculator/protagonist-displayed-stats.js?v=10";
-import { PROTAGONIST_OTHER_LIMIT_BONUS_IDS } from "../calculator/protagonist-limit-bonus-catalog.js?v=1";
+} from "../calculator/protagonist/protagonist-displayed-stats.js?v=10";
+import { PROTAGONIST_OTHER_LIMIT_BONUS_IDS } from "../calculator/protagonist/protagonist-limit-bonus-catalog.js?v=1";
 
 export const CALCULATOR_FORMATION_STORAGE_KEY = "gbf-helper-calculator-formation-v2";
 export const CALCULATOR_FORMATION_FORMAT = "gbf-helper-calculator-formation";

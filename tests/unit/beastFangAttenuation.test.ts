@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { BEAST_FANG_ATTENUATION, beastFangDamage } from "../../packages/calculator/beastFangDamage.ts";
-import { calculateDamageAttenuation } from "../../packages/calculator/damageAttenuationCalculator.ts";
-import { applyDamageCapPenetration } from "../../packages/calculator/weaponOverskills.ts";
-import { castFighterAbility } from "../../packages/calculator/fighterOriginAbilities.ts";
-import { fighterAbilitiesSchema } from "../../packages/calculator/fighterOriginState.ts";
+import { BEAST_FANG_ATTENUATION, beastFangDamage } from "../../packages/calculator/damage/ability/beastFangDamage.ts";
+import { calculateDamageAttenuation } from "../../packages/calculator/damage/common/damageAttenuationCalculator.ts";
+import { applyDamageCapPenetration } from "../../packages/calculator/weapon/weaponOverskills.ts";
+import { castFighterAbility } from "../../packages/calculator/protagonist/fighterOriginAbilities.ts";
+import { fighterAbilitiesSchema } from "../../packages/calculator/protagonist/fighterOriginState.ts";
 import { automaticAbilityPackets } from "../../apps/web/battle-turn-client.js";
-import { calculateWeaponSkillCriticalProfile } from "../../packages/calculator/criticalBodyDamageCalculator.ts";
-import { resolveWeaponAwakenings } from "../../packages/calculator/weaponAwakening.ts";
+import { calculateWeaponSkillCriticalProfile } from "../../packages/calculator/damage/normal/criticalBodyDamageCalculator.ts";
+import { resolveWeaponAwakenings } from "../../packages/calculator/weapon/weaponAwakening.ts";
 
 test("shared critical model is preserved outside the provisional Fang exception", () => {
   assert.equal(calculateWeaponSkillCriticalProfile(101.4).criticalDamageBonusPercent, 50.35);

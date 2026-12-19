@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createSelectableSummonCatalog } from "../../packages/calculator/summonCatalogView.ts";
+import { createSelectableSummonCatalog } from "../../packages/calculator/summon/summonCatalogView.ts";
 
 test("creates a deterministic browser-safe summon catalog", () => {
   const catalog = createSelectableSummonCatalog();

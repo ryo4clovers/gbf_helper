@@ -13,7 +13,7 @@ import {
   FIGHTER_ACTION_IDS,
   fighterLoadoutFromDeck,
   validateAbilitySelection,
-} from "../../../packages/calculator/protagonist-abilities.js";
+} from "../../../packages/calculator/protagonist/protagonist-abilities.js";
 
 import { postCalculation, simulateTurn } from "./simulation.js";
 const itemDefinitions = {

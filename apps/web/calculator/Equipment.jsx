@@ -12,8 +12,8 @@ import {
   summonForSlot,
   summonSlotLabel,
 } from "./formation";
-import { uncapLabel } from "../../../packages/calculator/equipment-uncap.js";
-import { createEquipmentLevelOptions } from "../../../packages/calculator/equipment-level-options.js";
+import { uncapLabel } from "../../../packages/calculator/deck/equipment-uncap.js";
+import { createEquipmentLevelOptions } from "../../../packages/calculator/deck/equipment-level-options.js";
 import { Awakening, weaponAwakeningSummary } from "./Awakening";
 import { Art, EditorDialog, NumberField, settingsEvents } from "./Controls";
 import { formatDamage } from "./damage-view";

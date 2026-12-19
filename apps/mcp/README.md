@@ -98,7 +98,7 @@ WebMCPツールは任意の編成を外部から受け取る用途ではなく�
 
 ## 計算機の入力基盤
 
-`packages/calculator/deckParser.ts` と `packages/calculator/battleStartParser.ts` は、ユーザーが通常の
+`packages/calculator/parsers/deckParser.ts` と `packages/calculator/parsers/battleStartParser.ts` は、ユーザーが通常の
 ゲーム操作中に受動記録した `deck.json` / `start.json` 相当のレスポンスを、計算処理から
 独立した `DeckSnapshot` / `BattleSnapshot` に正規化します。
 
@@ -111,13 +111,13 @@ WebMCPツールは任意の編成を外部から受け取る用途ではなく�
 
 ### CalculatorDeckConfig v1
 
-`packages/calculator/calculatorDeckConfig.ts` は、実利用時に保存・編集する正式な編成形式
+`packages/calculator/deck/calculatorDeckConfig.ts` は、実利用時に保存・編集する正式な編成形式
 `CalculatorDeckConfig v1` を検証します。また、本家 `deck.json` 相当のレスポンスを同形式へ
 変換できます。サンプルは `data/examples/calculator-deck.v1.json` です。
 
 メイン武器の `param.id === 0` は、所持武器ではなくジョブ由来の仮メイン武器として扱います。
 全10武器種の確認済みデータは `data/catalog/job-fallback-weapons.v1.json` に分離しており、
-`packages/calculator/jobFallbackWeaponCatalog.ts` から武器種コードで解決できます。Web APIは
+`packages/calculator/catalog/jobFallbackWeaponCatalog.ts` から武器種コードで解決できます。Web APIは
 `GET /api/catalog/job-fallback-weapons`、MCPは `list_job_fallback_weapons` で同じ一覧を返します。
 
 - `schemaVersion: 1` と `format: "gbf-helper-calculator-deck"` で形式を識別する
@@ -137,7 +137,7 @@ WebMCPツールは任意の編成を外部から受け取る用途ではなく�
 扱います。将来リゾルバーが全ステータスを導出できるようになっても、検算とトラブルシュート用に
 残します。
 
-`packages/calculator/calculatorDeckResolver.ts` は設定を検証した後、増分カタログと上書き値を使う
+`packages/calculator/deck/calculatorDeckResolver.ts` は設定を検証した後、増分カタログと上書き値を使う
 `mode: "catalog-with-overrides"` の `DeckSnapshot` を生成します。ユーザー作成設定には本家のインスタンスIDが
 存在しないため、解決済みスナップショットでも `instanceId` は任意です。現在はマスターデータが
 未整備のため、ジョブ詳細、未知の武器スキル、未知の召喚加護、キャラクターサポート効果を推測せず、空または
@@ -160,7 +160,7 @@ Lv2〜100とLv101〜150の区間計算を実機12レベル分で確認してい�
 警告します。未知武器は設定内の表示名・上書きステータスを利用しつつ、マスターデータ未解決として
 処理を継続します。
 
-`packages/calculator/weaponEffectResolver.ts` は、カタログの基礎効果量を変更せず、ブースト適用後の
+`packages/calculator/weapon/weaponEffectResolver.ts` は、カタログの基礎効果量を変更せず、ブースト適用後の
 `effectiveWeaponSkillEffects` を解決します。各結果には基礎値、実効値、適用したブースト元を残すため、
 表示値との不一致を追跡できます。現在のSLv15オーバーライド1本では、火の刹那の攻撃力を
 `12% → 15.6%`、クリティカル確率を `3% → 3.9%`、紅蓮の襲刃の追撃を
@@ -170,7 +170,7 @@ Lv2〜100とLv101〜150の区間計算を実機12レベル分で確認してい�
 イフリートハルベルト単体では攻刃18%・技巧3%、オーバーライドとの同時編成では攻刃39%・技巧7.8%が
 表示され、`(18 + 12) × 1.30 = 39` と `(3 + 3) × 1.30 = 7.8` の両方を実機表示で確認しています。
 
-`packages/calculator/normalAttackPowerCalculator.ts` は、主人公の表示攻撃力へ同属性の実効通常攻刃を
+`packages/calculator/damage/normal/normalAttackPowerCalculator.ts` は、主人公の表示攻撃力へ同属性の実効通常攻刃を
 加算枠として適用します。同時編成では実効攻刃 `23.4% + 15.6% = 39%`、攻刃枠倍率1.39となり、
 表示攻撃力19,484から通常攻刃適用段階の攻撃力27,082.76を算出します。この値は通常攻刃枠だけを
 適用した中間値であり、召喚加護、属性補正、敵防御、上限、乱数を適用した最終ダメージではありません。
@@ -179,7 +179,7 @@ Lv2〜100とLv101〜150の区間計算を実機12レベル分で確認してい�
 今回の主召喚石シルフィードベルは「レアモンスターの出現確率UP」の非ダメージ加護です。
 `start.json` の支援召喚石ハデスは闇属性用で、火属性の主人公・武器には適用されないため、攻撃に
 寄与する召喚加護倍率は1.00、適用後攻撃力も27,082.76です。支援召喚石の個体IDは保持しません。
-`packages/calculator/normalAttackValidation.ts` は、この中間計算とUI想定通常ダメージ、通常攻撃本体の実測を
+`packages/calculator/validation/normalAttackValidation.ts` は、この中間計算とUI想定通常ダメージ、通常攻撃本体の実測を
 一つの検算結果へ束ねます。同時編成で再取得した12打は暫定範囲3,753～4,148に全件入りましたが、
 UI値3,950を厳密な乱数前値とする0.001刻みの逆算は11/12件の再現に留まるため、範囲一致と厳密再現を
 分けて報告します。
@@ -195,12 +195,12 @@ createDamageCalculationInput(deckJson, startJson, 1, {
 });
 ```
 
-`packages/calculator/accountBonusParser.ts` は大事なものから、全属性／属性別攻撃力、与ダメージ、
+`packages/calculator/parsers/accountBonusParser.ts` は大事なものから、全属性／属性別攻撃力、与ダメージ、
 対特定属性与ダメージ、ダメージ上限を抽出します。所持数や強化素材数は保持しません。カテゴリの
 `is_active` は効果ON/OFFを示すと確認できていないため判定に使わず、取得済みを示す `set_flg` のみを
 利用します。現在対応するアイテムと枠は増分実装であり、未対応効果を推測しません。
 
-`packages/calculator/baseDamageCalculator.ts` は通常攻刃適用後の値から、属性攻撃枠、船、炉、条件を満たす
+`packages/calculator/damage/common/baseDamageCalculator.ts` は通常攻刃適用後の値から、属性攻撃枠、船、炉、条件を満たす
 ジョブ通常攻撃与ダメージ、大事なものの与ダメージ、対属性与ダメージを独立した`stages`として順に
 適用し、その後に敵防御で除算します。属性攻撃枠内の効果は加算し、船・炉・与ダメージ各段階は
 乗算します。上限効果は`deferredCapModifiers`へ残し、未実装の上限処理で誤って通常倍率にしません。
@@ -210,7 +210,7 @@ createDamageCalculationInput(deckJson, startJson, 1, {
 約0.036%差で再現します。全段階はコミュニティ式に基づく暫定配置なので`下書き`の出典状態を保持し、
 途中丸めと上限処理は未解決として結果に残します。
 
-`packages/calculator/articleBaseDamageCalculator.ts` は、2026年7月30日の有志検証記事
+`packages/calculator/damage/common/articleBaseDamageCalculator.ts` は、2026年7月30日の有志検証記事
 <https://gbf-dmg-calc.hatenablog.com/entry/2026/07/30/184000>をもとにした既定モデルです。
 `calculationModel`を省略すると`article-2026-07`を使用します。以前の防御先行モデルは比較用として
 `calculationModel: "defense-first-provisional"`で呼び出せます。初期の実験名
@@ -226,13 +226,13 @@ createDamageCalculationInput(deckJson, startJson, 1, {
 すべて再現します。ダメージ上限、分割ヒット、被ダメUPなど記事の後段処理は未実装なので、現時点では
 低ダメージ帯の既定モデルとして使用します。
 
-`packages/calculator/pursuitDamageCalculator.ts` は、解決済みの実効追撃効果と追撃計算前の通常ダメージを
+`packages/calculator/damage/pursuit/pursuitDamageCalculator.ts` は、解決済みの実効追撃効果と追撃計算前の通常ダメージを
 受け取り、既定で0.950～1.050を0.001刻みにした101パターンの追撃ダメージを計算します。
 現在の実効追撃率5.85%と通常ダメージ2,741を入力すると、名目追撃値は160.3485、事前切り捨て後は
 160となり、最小152、最大168、期待値約160.475になります。候補となる追撃効果が複数ある場合は
 自動合算せず、`sourceSkillId` で選択させます。また、下書きデータを含む計算結果には警告を残します。
 
-`packages/calculator/normalAttackDamageCalculator.ts` は、段階計算済みの基礎ダメージを通常攻撃本体と追撃の
+`packages/calculator/damage/normal/normalAttackDamageCalculator.ts` は、段階計算済みの基礎ダメージを通常攻撃本体と追撃の
 101乱数分布へ接続します。再取得した実測では本体が高乱数でも追撃が低乱数の組があるため、本体と
 追撃は独立した乱数成分という暫定モデルです。各101通りの直積10,201組は配列化せず、合計の最小・
 最大・期待値だけを集約します。現在の編成では次の結果になります。
@@ -250,7 +250,7 @@ createDamageCalculationInput(deckJson, startJson, 1, {
 レスポンスには敵防御値がありません。敵IDに対応する検証済みカタログ値を追加するまでは、
 `enemyDefenseOverride` で明示します。
 
-`packages/calculator/calculationInput.ts` が両スナップショットと攻撃対象を束ねる境界です。計算処理は
+`packages/calculator/deck/calculationInput.ts` が両スナップショットと攻撃対象を束ねる境界です。計算処理は
 `normalAttackDamageCalculator.ts`まで接続され、共通ファサードを通じてWebとMCPへ公開しています。
 
 追撃検証に使用した編成では、武器「オーバーライド」の第3スキル「紅蓮の襲刃」に
@@ -263,11 +263,11 @@ createDamageCalculationInput(deckJson, startJson, 1, {
 `%` または `％` の場合だけ数値の `percentage` も併記します。これらはゲームUIの推定表示であり、
 実戦ダメージや計算式の確定値とは区別します。
 
-`packages/calculator/pursuitValidation.ts` は表示上の想定ダメージと追撃率を、通常攻撃レスポンスの
+`packages/calculator/validation/pursuitValidation.ts` は表示上の想定ダメージと追撃率を、通常攻撃レスポンスの
 `concurrent_attack_count` で分離した実測追撃と比較します。乱数倍率は暫定的に0.950～1.050を
 既定値とし、追撃の名目値に乱数倍率を掛けた後、各ヒットの小数点以下を切り捨てて許容範囲を求めます。
 結果の `status` は、正確な端数処理が確定するまで `provisional` です。
-`packages/calculator/randomMultiplierInference.ts` は、名目ダメージの事前丸めと最終丸めを明示的な仮説として
+`packages/calculator/damage/common/randomMultiplierInference.ts` は、名目ダメージの事前丸めと最終丸めを明示的な仮説として
 受け取り、各実測値を生成できる乱数倍率を列挙します。既定の範囲は0.950～1.050、刻みは0.001で
 101候補です。小さな追撃ダメージでは複数倍率が同じ整数になるため、単一値へ決め打ちせず候補配列と
 最小・最大を返します。どの候補でも再現できない実測値は未解決として別途報告します。
@@ -283,7 +283,7 @@ createDamageCalculationInput(deckJson, startJson, 1, {
 区別します。0.950～1.050の101候補は非公式記事
 （https://resoleil.hatenablog.com/entry/2020/11/07/194000）を参考にした暫定仮説です。
 
-バトル中の `*_result.json` は `packages/calculator/actionResultParser.ts` で共通の実測イベントへ
+バトル中の `*_result.json` は `packages/calculator/parsers/actionResultParser.ts` で共通の実測イベントへ
 正規化します。アビリティ・通常攻撃・召喚でネスト構造は異なりますが、実ダメージは各要素の
 `value` です。`split` はダメージ数値の表示用データであり、ヒット数やヒット別ダメージとして
 扱いません。正規化結果は将来、計算結果と実測値を比較する検証ログとして利用します。

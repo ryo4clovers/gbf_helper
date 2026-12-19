@@ -4,8 +4,8 @@ import {
   loadIncrementalSummonCatalog,
   resolveBattleSupportSummon,
   resolveCatalogSummonAura,
-} from "../../packages/calculator/summonCatalog.ts";
-import type { BattleSnapshot } from "../../packages/calculator/types.ts";
+} from "../../packages/calculator/summon/summonCatalog.ts";
+import type { BattleSnapshot } from "../../packages/calculator/types/types.ts";
 
 test("loads the initial non-damage summon aura", () => {
   const catalog = loadIncrementalSummonCatalog();
