@@ -1,11 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { calculateAutomaticAbilityDamage, automaticAbilityCalculationRequestSchema } from "../../../packages/calculator/damage/ability/automaticAbilityDamage.js";
-import { generateBattleActions, battleActionGenerationRequestSchema } from "../../../packages/battle/battleActionGenerator.js";
-import { calculateNormalAttackFromRequest, normalAttackCalculationRequestSchema } from "../../../packages/calculator/damage/normal/normalAttackCalculationRequest.js";
-import { createSelectableJobCatalog } from "../../../packages/calculator/catalog/jobCatalogView.js";
-import { createJobFallbackWeaponCatalogView } from "../../../packages/calculator/catalog/jobFallbackWeaponCatalog.js";
-import { createSelectableWeaponCatalog } from "../../../packages/calculator/weapon/weaponCatalogView.js";
-import { createSelectableSummonCatalog } from "../../../packages/calculator/summon/summonCatalogView.js";
+import { calculateAutomaticAbilityDamage, automaticAbilityCalculationRequestSchema } from "@gbf/calculator/damage/ability/automaticAbilityDamage.js";
+import { generateBattleActions, battleActionGenerationRequestSchema } from "@gbf/battle/battleActionGenerator.js";
+import { calculateNormalAttackFromRequest, normalAttackCalculationRequestSchema } from "@gbf/calculator/damage/normal/normalAttackCalculationRequest.js";
+import { createSelectableJobCatalog } from "@gbf/calculator/catalog/jobCatalogView.js";
+import { createJobFallbackWeaponCatalogView } from "@gbf/calculator/catalog/jobFallbackWeaponCatalog.js";
+import { createSelectableWeaponCatalog } from "@gbf/calculator/weapon/weaponCatalogView.js";
+import { createSelectableSummonCatalog } from "@gbf/calculator/summon/summonCatalogView.js";
 
 const READ_ONLY_ANNOTATIONS = {
   readOnlyHint: true,

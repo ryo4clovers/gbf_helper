@@ -1,4 +1,4 @@
-import type { BattleDamageEffects } from "../../calculator/damage/common/battleDamageEffects.js";
+import type { BattleDamageEffects } from "@gbf/calculator/damage/common/battleDamageEffects.js";
 import type { parseRecordedBattleExports, RecordedConditionSnapshot, RecordedEventLocation } from "./recordedBattleParser.js";
 
 const CIDALA_ID = "3040512000";

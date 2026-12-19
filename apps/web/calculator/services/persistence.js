@@ -11,7 +11,7 @@ import {
   parseCalculatorFormation,
   serializeCalculatorEnvironment,
   serializeCalculatorFormation,
-} from "../../../../packages/storage/calculator-state-storage.js";
+} from "@gbf/storage/calculator-state-storage.js";
 import { catalogSummon } from "../state/catalogs.js";
 import { applyCatalogWeaponLevelStatsToConfig } from "../state/equipment.js";
 import { buildRequest, applyRequestToForm } from "../state/request.js";

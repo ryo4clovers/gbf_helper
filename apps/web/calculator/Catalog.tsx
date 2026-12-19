@@ -1,6 +1,6 @@
-import type { Payload } from "@/payload";
+import type { Payload } from "@gbf/ui/payload";
 type CatalogKind = keyof typeof placeholders;
-import { Button } from "@/components/ui/button";
+import { Button } from "@gbf/ui/components/ui/button";
 import * as React from "react";
 import {
   useFormation,

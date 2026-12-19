@@ -7,7 +7,7 @@ import {
   parseCalculatorFormation,
   serializeCalculatorEnvironment,
   serializeCalculatorFormation,
-} from "../../../../packages/storage/calculator-state-storage.js";
+} from "@gbf/storage/calculator-state-storage.js";
 import { DEFAULT_CALCULATOR_DECK } from "../calculator-default-deck.js";
 import { renderEnvironment, buildRequest } from "../state/request.js";
 import {

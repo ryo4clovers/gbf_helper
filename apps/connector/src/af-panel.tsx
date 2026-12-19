@@ -1,9 +1,9 @@
-import type { Payload } from "@/payload";
+import type { Payload } from "@gbf/ui/payload";
 import { useState, useEffect, useRef } from "react";
 import { Button, send, mount } from "./ui";
 import { downloadBlob } from "../download.js";
-import { managementLabels } from "@/af-thumbnail.js";
-import { Thumbnail } from "@/Thumbnail";
+import { managementLabels } from "@gbf/ui/af-thumbnail.js";
+import { Thumbnail } from "@gbf/ui/Thumbnail";
 function scanText(scan: Payload | null | undefined, connected: boolean | undefined) {
   if (!scan) return connected ? "ONにすると、絞り込みなしで開いたページを保存します。" : "";
   const details = scan.next

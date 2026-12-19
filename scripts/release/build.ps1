@@ -53,6 +53,8 @@ foreach ($file in ($playerFiles + $runtimeFiles)) {
 }
 & (Join-Path $runtime 'node.exe') (Join-Path $root 'node_modules/typescript/bin/tsc') -p (Join-Path $root 'tsconfig.json') --outDir (Join-Path $plugin 'dist')
 if ($LASTEXITCODE) { throw 'TypeScript compilation failed' }
+& (Join-Path $runtime 'node.exe') (Join-Path $root 'node_modules/tsc-alias/dist/bin/index.js') -p (Join-Path $root 'tsconfig.json') --outDir (Join-Path $plugin 'dist')
+if ($LASTEXITCODE) { throw 'Workspace import resolution failed' }
 Push-Location $root
 try {
     pnpm.cmd run build:web

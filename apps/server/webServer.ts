@@ -1,23 +1,23 @@
-import { createLocalImageStore } from "../../packages/storage/localImageStore.js";
-import { calculatorProfiles } from "../../packages/storage/calculatorProfiles.js";
+import { createLocalImageStore } from "@gbf/storage/localImageStore.js";
+import { calculatorProfiles } from "@gbf/storage/calculatorProfiles.js";
 import { homedir } from "node:os";
-import { imageDirectory } from "../../packages/storage/image-directory.mjs";
+import { imageDirectory } from "@gbf/storage/image-directory.mjs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { projectRoot } from "../../packages/shared/paths.mjs";
+import { projectRoot } from "@gbf/shared/paths.mjs";
 import { ZodError } from "zod";
-import { generateBattleActions } from "../../packages/battle/battleActionGenerator.js";
-import { calculateBattleTurn } from "../../packages/battle/battleTurn.js";
-import { calculateAutomaticAbilityDamage } from "../../packages/calculator/damage/ability/automaticAbilityDamage.js";
-import { convertDeckResponseToCalculatorDeckConfig } from "../../packages/calculator/deck/calculatorDeckConfig.js";
-import { calculateNormalAttackFromRequest } from "../../packages/calculator/damage/normal/normalAttackCalculationRequest.js";
-import { createSelectableCharacterCatalog } from "../../packages/calculator/character/characterCatalogView.js";
-import { createSelectableJobCatalog } from "../../packages/calculator/catalog/jobCatalogView.js";
-import { createJobFallbackWeaponCatalogView } from "../../packages/calculator/catalog/jobFallbackWeaponCatalog.js";
-import { createSelectableWeaponCatalog } from "../../packages/calculator/weapon/weaponCatalogView.js";
-import { createSelectableSummonCatalog } from "../../packages/calculator/summon/summonCatalogView.js";
-import { createCalculatorCatalogProgressView } from "../../packages/calculator/catalog/calculatorCatalogProgress.js";
+import { generateBattleActions } from "@gbf/battle/battleActionGenerator.js";
+import { calculateBattleTurn } from "@gbf/battle/battleTurn.js";
+import { calculateAutomaticAbilityDamage } from "@gbf/calculator/damage/ability/automaticAbilityDamage.js";
+import { convertDeckResponseToCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckConfig.js";
+import { calculateNormalAttackFromRequest } from "@gbf/calculator/damage/normal/normalAttackCalculationRequest.js";
+import { createSelectableCharacterCatalog } from "@gbf/calculator/character/characterCatalogView.js";
+import { createSelectableJobCatalog } from "@gbf/calculator/catalog/jobCatalogView.js";
+import { createJobFallbackWeaponCatalogView } from "@gbf/calculator/catalog/jobFallbackWeaponCatalog.js";
+import { createSelectableWeaponCatalog } from "@gbf/calculator/weapon/weaponCatalogView.js";
+import { createSelectableSummonCatalog } from "@gbf/calculator/summon/summonCatalogView.js";
+import { createCalculatorCatalogProgressView } from "@gbf/calculator/catalog/calculatorCatalogProgress.js";
 
 const HOST = "127.0.0.1";
 const requestedPort = Number.parseInt(process.env.GBF_CALCULATOR_PORT ?? "4173", 10);
@@ -65,7 +65,7 @@ const staticFiles: Record<string, { file: string; contentType: string }> = {
   "/af-thumbnail.js": { file: "../connector/af-thumbnail.js", contentType: "text/javascript; charset=utf-8" },
   "/battle.html": { file: "battle/index.html", contentType: "text/html; charset=utf-8" },
   "/battle.js": { file: "../../dist/calculator-ui/battle.js", contentType: "text/javascript; charset=utf-8" },
-  "/battle-state.js": { file: "../../packages/battle/battle-state.js", contentType: "text/javascript; charset=utf-8" },
+  "/battle-state.js": { file: "../../dist/packages/battle/battle-state.js", contentType: "text/javascript; charset=utf-8" },
   "/battle-turn-client.js": { file: "battle/battle-turn-client.js", contentType: "text/javascript; charset=utf-8" },
   "/normal-attack-rounding.js": { file: "../../dist/packages/calculator/damage/normal/normal-attack-rounding.js", contentType: "text/javascript; charset=utf-8" },
   "/battle.css": { file: "battle/styles.css", contentType: "text/css; charset=utf-8" },
@@ -155,7 +155,7 @@ const server = createServer(async (request, response) => {
       if (!action) { json(response, 404, { error: "未対応のAF操作です。" }); return; }
       const input = await readJsonBody(request);
       if (!input || typeof input !== "object" || Array.isArray(input)) throw Error("入力形式が不正です。");
-      const { runInventory } = await import("../../packages/artifacts/af-inventory.mjs");
+      const { runInventory } = await import("@gbf/artifacts/af-inventory.mjs");
       json(response, 200, runInventory({ ...input, action }));
       return;
     }

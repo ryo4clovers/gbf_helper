@@ -1,7 +1,7 @@
 import { updateScreen } from "./screen";
 import { publish, readDeckConfig } from "./formation";
 import { mountCalculator } from "./mount";
-import { LEGACY_CALCULATOR_STORAGE_KEYS } from "../../../packages/storage/calculator-state-storage.js";
+import { LEGACY_CALCULATOR_STORAGE_KEYS } from "@gbf/storage/calculator-state-storage.js";
 import {
   jobCatalog,
   characterCatalog,

@@ -6,8 +6,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { runInventory } from "../../packages/artifacts/af-inventory.mjs";
-import { applyScoreChanges, defaults, evaluateScore } from "../../packages/artifacts/af-score.mjs";
+import { runInventory } from "@gbf/artifacts/af-inventory.mjs";
+import { applyScoreChanges, defaults, evaluateScore } from "@gbf/artifacts/af-score.mjs";
 
 test("AF scoring keeps the old ideal, skill and quirk routes and validates partial settings", () => {
   const raw = { attribute: "2", kind: "4",

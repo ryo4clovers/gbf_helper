@@ -1,10 +1,10 @@
-import type { Payload } from "@/payload";
-import { downloadBlob } from "../../connector/download.js";
+import type { Payload } from "@gbf/ui/payload";
+import { downloadBlob } from "@gbf/connector/download.js";
 import { createRoot } from "react-dom/client";
 import { useState, useRef } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { BATTLE_SETUP_STORAGE_KEY } from "../../../packages/battle/battle-state.js";
+import { Button } from "@gbf/ui/components/ui/button";
+import { Input } from "@gbf/ui/components/ui/input";
+import { BATTLE_SETUP_STORAGE_KEY } from "@gbf/battle/battle-state.js";
 import { readTool, registerPageTools } from "../shared/calculator-webmcp.js";
 
 const actors = [

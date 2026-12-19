@@ -1,4 +1,4 @@
-import type { Payload } from "@/payload";
+import type { Payload } from "@gbf/ui/payload";
 import * as React from "react";
 import { useFormation, elementMeta, characterPlusBonus, editDeck, openEditor } from "./formation";
 import { Art, EditorDialog, NumberField, settingsEvents } from "./Controls";

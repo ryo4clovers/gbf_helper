@@ -1,6 +1,6 @@
 import { updateScreen } from "../screen";
 import { currentTargetRequest } from "../damage-view.js";
-import { BATTLE_SETUP_STORAGE_KEY, battleSetupStatIssues } from "../../../../packages/battle/battle-state.js";
+import { BATTLE_SETUP_STORAGE_KEY, battleSetupStatIssues } from "@gbf/battle/battle-state.js";
 import { applyCharacterStats } from "../state/equipment.js";
 import { buildRequest } from "../state/request.js";
 import { persistRequest } from "./persistence.js";

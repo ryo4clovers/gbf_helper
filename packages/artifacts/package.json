@@ -1,5 +1,11 @@
 {
   "name": "@gbf/artifacts",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "exports": {
+    "./*.mjs": "./*.mjs"
+  },
+  "dependencies": {
+    "@gbf/shared": "workspace:*"
+  }
 }

@@ -4,17 +4,17 @@ import {
   writeDeckConfig,
   applyCatalogWeaponLevelStats,
 } from "../formation";
-import { reconcileAbilitySelection } from "../../../../packages/calculator/protagonist/protagonist-abilities.js";
+import { reconcileAbilitySelection } from "@gbf/calculator/protagonist/protagonist-abilities.js";
 import {
   PROTAGONIST_CRITICAL_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_ELEMENT_ATTACK_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_MULTIATTACK_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS,
-} from "../../../../packages/calculator/protagonist/protagonist-displayed-stats.js";
-import { createEquipmentUncapStages, maximumSkillLevelForUncap } from "../../../../packages/calculator/deck/equipment-uncap.js";
-import { rebaseProtagonistForSummonChange } from "../../../../packages/calculator/protagonist/summon-stat-contribution.js";
-import { normalizeJobGrowthLevels } from "../../../../packages/calculator/protagonist/job-growth-config.js";
+} from "@gbf/calculator/protagonist/protagonist-displayed-stats.js";
+import { createEquipmentUncapStages, maximumSkillLevelForUncap } from "@gbf/calculator/deck/equipment-uncap.js";
+import { rebaseProtagonistForSummonChange } from "@gbf/calculator/protagonist/summon-stat-contribution.js";
+import { normalizeJobGrowthLevels } from "@gbf/calculator/protagonist/job-growth-config.js";
 import { normalizeFormation } from "./equipment.js";
 import { setPersistenceStatus } from "../services/persistence.js";
 

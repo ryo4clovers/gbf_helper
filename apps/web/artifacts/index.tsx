@@ -1,8 +1,8 @@
-import type { Payload } from "@/payload";
+import type { Payload } from "@gbf/ui/payload";
 import { useState, useRef, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { Button } from "@/components/ui/button";
-import { Thumbnail } from "@/Thumbnail";
+import { Button } from "@gbf/ui/components/ui/button";
+import { Thumbnail } from "@gbf/ui/Thumbnail";
 import { useView, loadList, select, pageSize, describeScore, markDirty, submitReview } from "./store.js";
 import { Filters, Modal } from "./Filters.js";
 import { Weights } from "./Weights.js";

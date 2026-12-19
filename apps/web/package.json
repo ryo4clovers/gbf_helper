@@ -1,5 +1,15 @@
 {
   "name": "@gbf/web",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@gbf/battle": "workspace:*",
+    "@gbf/calculator": "workspace:*",
+    "@gbf/connector": "workspace:*",
+    "@gbf/storage": "workspace:*",
+    "@gbf/ui": "workspace:*",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
 }

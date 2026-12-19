@@ -1,4 +1,4 @@
-import type { Payload } from "@/payload";
+import type { Payload } from "@gbf/ui/payload";
 import {
   setup,
   setupStatIssues,
@@ -9,7 +9,7 @@ import {
   select,
   attack,
 } from "./session.js";
-import { abilityIssue } from "../../../packages/calculator/protagonist/protagonist-abilities.js";
+import { abilityIssue } from "@gbf/calculator/protagonist/protagonist-abilities.js";
 import { numberFormat } from "./simulation.js";
 export const elementMeta: Record<string,{name:string;color:string}> = {
   1: { name: "火", color: "#d84b3e" },

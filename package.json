@@ -13,7 +13,7 @@
     "watch:connector": "vite build --mode connector --watch",
     "start": "node dist/apps/mcp/index.js",
     "start:web": "node dist/apps/server/webServer.js",
-    "build": "tsc && pnpm run build:web",
+    "build": "tsc && tsc-alias && pnpm run build:web",
     "build:web": "vite build && vite build --mode connector",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.web.json",
     "validate:knowledge": "node scripts/validation/validate-knowledge.mjs",
@@ -46,6 +46,7 @@
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
+    "tsc-alias": "^1.9.12",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vite": "^8.4.4"

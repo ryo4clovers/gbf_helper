@@ -1,9 +1,9 @@
-import { catalogPath } from "../../shared/paths.mjs";
+import { catalogPath } from "@gbf/shared/paths.mjs";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { z } from "zod";
-import { KNOWLEDGE_BASE_PATH } from "../../knowledge/constants.js";
+import { KNOWLEDGE_BASE_PATH } from "@gbf/knowledge/constants.js";
 
 const characterFrontmatterSchema = z
   .object({

@@ -1,5 +1,12 @@
 {
   "name": "@gbf/mcp",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@gbf/battle": "workspace:*",
+    "@gbf/calculator": "workspace:*",
+    "@gbf/knowledge": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "zod": "^3.23.8"
+  }
 }

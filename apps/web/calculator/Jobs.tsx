@@ -1,10 +1,10 @@
-import type { Payload } from "@/payload";
+import type { Payload } from "@gbf/ui/payload";
 import * as React from "react";
 import { useFormation, elementMeta, editDeck, openEditor } from "./formation";
 import { Art, EditorDialog, NumberField, settingsEvents } from "./Controls";
 import { Abilities } from "./Abilities";
-import { calculateJobGrowthBonuses, normalizeJobGrowthLevels } from "../../../packages/calculator/protagonist/job-growth-config.js";
-import { reconcileAbilitySelection } from "../../../packages/calculator/protagonist/protagonist-abilities.js";
+import { calculateJobGrowthBonuses, normalizeJobGrowthLevels } from "@gbf/calculator/protagonist/job-growth-config.js";
+import { reconcileAbilitySelection } from "@gbf/calculator/protagonist/protagonist-abilities.js";
 import { numberFormat } from "./damage-view";
 import {
   PROTAGONIST_CRITICAL_LIMIT_BONUS_DEFINITIONS,
@@ -13,11 +13,11 @@ import {
   PROTAGONIST_MULTIATTACK_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS,
-} from "../../../packages/calculator/protagonist/protagonist-displayed-stats.js";
+} from "@gbf/calculator/protagonist/protagonist-displayed-stats.js";
 import {
   PROTAGONIST_OTHER_LIMIT_BONUS_CATEGORIES,
   PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS,
-} from "../../../packages/calculator/protagonist/protagonist-limit-bonus-catalog.js";
+} from "@gbf/calculator/protagonist/protagonist-limit-bonus-catalog.js";
 function jobGrowthStageSummary(label: string, totals: Payload) {
   const values = [
     totals.attack > 0 ? `ATK +${numberFormat.format(totals.attack)}` : "",

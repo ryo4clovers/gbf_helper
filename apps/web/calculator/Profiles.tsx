@@ -3,8 +3,8 @@ import { profiles } from "./named-profiles.js";
 import * as React from "react";
 import { Download, FolderOpen, Save, SquarePlus, Trash2, Upload } from "lucide-react";
 import { createRef, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@gbf/ui/components/ui/button";
+import { Input } from "@gbf/ui/components/ui/input";
 
 type ProfileProps = { kind: "profile" | "setting" };
 

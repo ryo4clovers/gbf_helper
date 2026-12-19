@@ -1,19 +1,19 @@
-import { resolveRingOfDeathSettings, RING_OF_DEATH_WARNING } from "../calculator/environment/ring-of-death.js";
+import { resolveRingOfDeathSettings, RING_OF_DEATH_WARNING } from "@gbf/calculator/environment/ring-of-death.js";
 import { z } from "zod";
-import { calculateWeaponChargeDamage } from "../calculator/weapon/weaponChargeAttack.js";
+import { calculateWeaponChargeDamage } from "@gbf/calculator/weapon/weaponChargeAttack.js";
 import { battleActionStateSchema, generateBattleActions } from "./battleActionGenerator.js";
-import { calculateNormalAttackFromRequest, normalAttackCalculationRequestSchema, type NormalAttackCalculationRequest } from "../calculator/damage/normal/normalAttackCalculationRequest.js";
-import { applyIlsaBattleEffects, castIlsaAbility, initialIlsaState, ilsaOnAllyDefeat, ILSA_ID } from "../calculator/character/ilsaBattleState.js";
-import { calculateIlsaDamage } from "../calculator/character/ilsaDamage.js";
-import { resolveCalculatorDeckConfig } from "../calculator/deck/calculatorDeckResolver.js";
-import { resolveProtagonistNormalAttackSupport } from "../calculator/protagonist/protagonistNormalAttackSupport.js";
-import { calculateAutomaticAbilityDamage } from "../calculator/damage/ability/automaticAbilityDamage.js";
-import { FIGHTER_ORIGIN_ID, FIGHTER_ORIGIN_UNRESOLVED, fighterOriginStateSchema, fighterLoadoutSchema } from "../calculator/protagonist/fighterOriginState.js";
-import { configureFighterAbilities, castFighterAbility, FIGHTER_ABILITY_WARNING } from "../calculator/protagonist/fighterOriginAbilities.js";
-import { resolveFighterOriginIncoming } from "../calculator/protagonist/fighter-origin-reactions.js";
-import { fighterLoadoutFromDeck } from "../calculator/protagonist/protagonist-abilities.js";
-import { parseCalculatorDeckConfig } from "../calculator/deck/calculatorDeckConfig.js";
-import { applyBeastFangEffects, beastFangEnemyAttackMultiplier, BEAST_FANG_WARNING } from "../calculator/damage/ability/beastFangDamage.js";
+import { calculateNormalAttackFromRequest, normalAttackCalculationRequestSchema, type NormalAttackCalculationRequest } from "@gbf/calculator/damage/normal/normalAttackCalculationRequest.js";
+import { applyIlsaBattleEffects, castIlsaAbility, initialIlsaState, ilsaOnAllyDefeat, ILSA_ID } from "@gbf/calculator/character/ilsaBattleState.js";
+import { calculateIlsaDamage } from "@gbf/calculator/character/ilsaDamage.js";
+import { resolveCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckResolver.js";
+import { resolveProtagonistNormalAttackSupport } from "@gbf/calculator/protagonist/protagonistNormalAttackSupport.js";
+import { calculateAutomaticAbilityDamage } from "@gbf/calculator/damage/ability/automaticAbilityDamage.js";
+import { FIGHTER_ORIGIN_ID, FIGHTER_ORIGIN_UNRESOLVED, fighterOriginStateSchema, fighterLoadoutSchema } from "@gbf/calculator/protagonist/fighterOriginState.js";
+import { configureFighterAbilities, castFighterAbility, FIGHTER_ABILITY_WARNING } from "@gbf/calculator/protagonist/fighterOriginAbilities.js";
+import { resolveFighterOriginIncoming } from "@gbf/calculator/protagonist/fighter-origin-reactions.js";
+import { fighterLoadoutFromDeck } from "@gbf/calculator/protagonist/protagonist-abilities.js";
+import { parseCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckConfig.js";
+import { applyBeastFangEffects, beastFangEnemyAttackMultiplier, BEAST_FANG_WARNING } from "@gbf/calculator/damage/ability/beastFangDamage.js";
 
 const rates = z.object({ doubleAttackRatePercent: z.number().min(0).max(100), tripleAttackRatePercent: z.number().min(0).max(100) }).strict();
 export const battleTurnRequestSchema = z.object({

@@ -5,6 +5,7 @@
     "moduleResolution": "Node16",
     "outDir": "dist",
     "rootDir": ".",
+    "paths": { "@gbf/*": ["./packages/*"] },
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,

@@ -1,6 +1,6 @@
 type Skill = { group:number;name:string };
 import { useRef, useState, useLayoutEffect } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@gbf/ui/components/ui/button";
 import { options, slots, loadList } from "./store.js";
 export function Modal({ close, children, ...props }: React.ComponentProps<"dialog"> & {close:()=>void}) {
   const ref = useRef<HTMLDialogElement>(null);

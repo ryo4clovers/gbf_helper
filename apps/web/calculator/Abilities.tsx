@@ -1,9 +1,9 @@
-import type { Payload } from "@/payload";
-import { Button } from "@/components/ui/button";
+import type { Payload } from "@gbf/ui/payload";
+import { Button } from "@gbf/ui/components/ui/button";
 import * as React from "react";
 import { Art, EditorDialog } from "./Controls";
 import { useFormation, openEditor, editDeck, closeEditor } from "./formation";
-import { abilityIssue, abilityCaps, validateAbilitySelection } from "../../../packages/calculator/protagonist/protagonist-abilities.js";
+import { abilityIssue, abilityCaps, validateAbilitySelection } from "@gbf/calculator/protagonist/protagonist-abilities.js";
 
 const filterLabels:Record<string,string> = {
   all: "すべて",

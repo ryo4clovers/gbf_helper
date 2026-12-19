@@ -1,5 +1,13 @@
 {
   "name": "@gbf/server",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@gbf/artifacts": "workspace:*",
+    "@gbf/battle": "workspace:*",
+    "@gbf/calculator": "workspace:*",
+    "@gbf/shared": "workspace:*",
+    "@gbf/storage": "workspace:*",
+    "zod": "^3.23.8"
+  }
 }

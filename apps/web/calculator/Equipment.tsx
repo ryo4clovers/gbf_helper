@@ -1,6 +1,6 @@
-import type { Payload } from "@/payload";
+import type { Payload } from "@gbf/ui/payload";
 type EquipmentProps = {item:Payload;master:Payload;name:string;update:(patch:Payload)=>void};
-import { Button } from "@/components/ui/button";
+import { Button } from "@gbf/ui/components/ui/button";
 import * as React from "react";
 import {
   useFormation,
@@ -14,8 +14,8 @@ import {
   summonForSlot,
   summonSlotLabel,
 } from "./formation";
-import { uncapLabel } from "../../../packages/calculator/deck/equipment-uncap.js";
-import { createEquipmentLevelOptions } from "../../../packages/calculator/deck/equipment-level-options.js";
+import { uncapLabel } from "@gbf/calculator/deck/equipment-uncap.js";
+import { createEquipmentLevelOptions } from "@gbf/calculator/deck/equipment-level-options.js";
 import { Awakening, weaponAwakeningSummary } from "./Awakening";
 import { Art, EditorDialog, NumberField, settingsEvents } from "./Controls";
 import { formatDamage } from "./damage-view";

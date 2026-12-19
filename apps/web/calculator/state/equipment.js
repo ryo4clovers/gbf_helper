@@ -6,8 +6,8 @@ import {
   applyCatalogWeaponLevelStats,
   normalizeWeapon,
 } from "../formation";
-import { validateAbilitySelection } from "../../../../packages/calculator/protagonist/protagonist-abilities.js";
-import { normalizeJobGrowthLevels } from "../../../../packages/calculator/protagonist/job-growth-config.js";
+import { validateAbilitySelection } from "@gbf/calculator/protagonist/protagonist-abilities.js";
+import { normalizeJobGrowthLevels } from "@gbf/calculator/protagonist/job-growth-config.js";
 import {
   jobCatalog,
   fallbackWeaponCatalog,

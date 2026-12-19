@@ -1,8 +1,8 @@
-import type { Payload } from "@/payload";
+import type { Payload } from "@gbf/ui/payload";
 import { createRoot } from "react-dom/client";
 import { useState, useRef, useMemo } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@gbf/ui/components/ui/button";
+import { Input } from "@gbf/ui/components/ui/input";
 import {
   connectionLabels,
   facetLabels,

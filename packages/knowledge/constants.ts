@@ -1,5 +1,5 @@
 import path from "node:path";
-import { projectRoot } from "../shared/paths.mjs";
+import { projectRoot } from "@gbf/shared/paths.mjs";
 
 export const DEFAULT_KNOWLEDGE_PATH = path.resolve(projectRoot, "knowledge");
 

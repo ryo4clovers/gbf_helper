@@ -1,5 +1,13 @@
 {
   "name": "@gbf/battle",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "exports": {
+    "./battle-state.js": "./battle-state.js",
+    "./*.js": "./*.ts"
+  },
+  "dependencies": {
+    "@gbf/calculator": "workspace:*",
+    "zod": "^3.23.8"
+  }
 }

@@ -1,5 +1,12 @@
 {
   "name": "@gbf/knowledge",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "exports": {
+    "./*.js": "./*.ts"
+  },
+  "dependencies": {
+    "@gbf/shared": "workspace:*",
+    "gray-matter": "^4.0.3"
+  }
 }

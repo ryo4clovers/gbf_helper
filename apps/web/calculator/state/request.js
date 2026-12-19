@@ -1,16 +1,16 @@
 import { screenState, setFields } from "../screen";
 import { publish, currentFormation, readDeckConfig, writeDeckConfig } from "../formation";
-import { validateAbilitySelection } from "../../../../packages/calculator/protagonist/protagonist-abilities.js";
-import { createCalculatorEnvironment } from "../../../../packages/storage/calculator-state-storage.js";
-import { PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS } from "../../../../packages/calculator/protagonist/protagonist-limit-bonus-catalog.js";
+import { validateAbilitySelection } from "@gbf/calculator/protagonist/protagonist-abilities.js";
+import { createCalculatorEnvironment } from "@gbf/storage/calculator-state-storage.js";
+import { PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS } from "@gbf/calculator/protagonist/protagonist-limit-bonus-catalog.js";
 import {
   rebaseProtagonistForCompletionBonusChange,
   rebaseProtagonistForRankChange,
-} from "../../../../packages/calculator/protagonist/summon-stat-contribution.js";
-import { calculateMemorialItemModifiers, defaultMemorialItemSettings } from "../../../../packages/calculator/environment/memorial-item-config.js";
-import { calculateCrewSupportEffects, normalizeCrewSupportSettings } from "../../../../packages/calculator/environment/crew-support-config.js";
-import { calculateJobCompletionBonuses, normalizeCompletedJobIds } from "../../../../packages/calculator/protagonist/job-completion-bonus-config.js";
-import { calculateJobGrowthBonuses, normalizeJobGrowthLevels } from "../../../../packages/calculator/protagonist/job-growth-config.js";
+} from "@gbf/calculator/protagonist/summon-stat-contribution.js";
+import { calculateMemorialItemModifiers, defaultMemorialItemSettings } from "@gbf/calculator/environment/memorial-item-config.js";
+import { calculateCrewSupportEffects, normalizeCrewSupportSettings } from "@gbf/calculator/environment/crew-support-config.js";
+import { calculateJobCompletionBonuses, normalizeCompletedJobIds } from "@gbf/calculator/protagonist/job-completion-bonus-config.js";
+import { calculateJobGrowthBonuses, normalizeJobGrowthLevels } from "@gbf/calculator/protagonist/job-growth-config.js";
 import { jobCatalog, weaponCatalog, fallbackWeaponCatalog, catalogJob } from "./catalogs.js";
 import { applyEquipmentRules, normalizeFormation } from "./equipment.js";
 

@@ -1,17 +1,17 @@
 import { z } from "zod";
-import { calculateWeaponOverskills } from "../calculator/weapon/weaponOverskills.js";
-import { resolveWeaponChargeAttack, weaponChargeStateSchema } from "../calculator/weapon/weaponChargeAttack.js";
-import { resolveCalculatorDeckConfig } from "../calculator/deck/calculatorDeckResolver.js";
-import { resolveProtagonistNormalAttackSupport } from "../calculator/protagonist/protagonistNormalAttackSupport.js";
-import { normalAttackCalculationRequestSchema, resolveDamageCalculationRequest, type NormalAttackCalculationRequest } from "../calculator/damage/normal/normalAttackCalculationRequest.js";
-import { calculateAutomaticAbilityDamage, AUTOMATIC_ABILITY_PROFILES, type AutomaticAbilityId } from "../calculator/damage/ability/automaticAbilityDamage.js";
+import { calculateWeaponOverskills } from "@gbf/calculator/weapon/weaponOverskills.js";
+import { resolveWeaponChargeAttack, weaponChargeStateSchema } from "@gbf/calculator/weapon/weaponChargeAttack.js";
+import { resolveCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckResolver.js";
+import { resolveProtagonistNormalAttackSupport } from "@gbf/calculator/protagonist/protagonistNormalAttackSupport.js";
+import { normalAttackCalculationRequestSchema, resolveDamageCalculationRequest, type NormalAttackCalculationRequest } from "@gbf/calculator/damage/normal/normalAttackCalculationRequest.js";
+import { calculateAutomaticAbilityDamage, AUTOMATIC_ABILITY_PROFILES, type AutomaticAbilityId } from "@gbf/calculator/damage/ability/automaticAbilityDamage.js";
 
-import { applyIlsaBattleEffects, initialIlsaState, ilsaBattleStateSchema, resetIlsaOnCharge } from "../calculator/character/ilsaBattleState.js";
-import { consumeFighterOriginGauge, fighterOriginStateSchema, FIGHTER_ORIGIN_ID } from "../calculator/protagonist/fighterOriginState.js";
-import { configureFighterAbilities, castFighterAbility, fighterNormalTriggers, type FighterAbilityEvent } from "../calculator/protagonist/fighterOriginAbilities.js";
-import { fighterLoadoutFromDeck } from "../calculator/protagonist/protagonist-abilities.js";
-import { parseCalculatorDeckConfig } from "../calculator/deck/calculatorDeckConfig.js";
-import { applyBeastFangEffects, BEAST_FANG_WARNING } from "../calculator/damage/ability/beastFangDamage.js";
+import { applyIlsaBattleEffects, initialIlsaState, ilsaBattleStateSchema, resetIlsaOnCharge } from "@gbf/calculator/character/ilsaBattleState.js";
+import { consumeFighterOriginGauge, fighterOriginStateSchema, FIGHTER_ORIGIN_ID } from "@gbf/calculator/protagonist/fighterOriginState.js";
+import { configureFighterAbilities, castFighterAbility, fighterNormalTriggers, type FighterAbilityEvent } from "@gbf/calculator/protagonist/fighterOriginAbilities.js";
+import { fighterLoadoutFromDeck } from "@gbf/calculator/protagonist/protagonist-abilities.js";
+import { parseCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckConfig.js";
+import { applyBeastFangEffects, BEAST_FANG_WARNING } from "@gbf/calculator/damage/ability/beastFangDamage.js";
 
 export const automaticAbilityConditionsSchema = normalAttackCalculationRequestSchema.pick({
   enemy: true, modifiers: true, supportSummon: true, beastFangDebuffHit: true,

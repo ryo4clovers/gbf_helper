@@ -1,13 +1,13 @@
-import type { Payload } from "@/payload";
-import { Button } from "@/components/ui/button";
+import type { Payload } from "@gbf/ui/payload";
+import { Button } from "@gbf/ui/components/ui/button";
 import * as React from "react";
 import { useFormation, publish, currentFormation } from "./formation";
-import { MEMORIAL_ITEM_DEFINITIONS, describeMemorialItemEffect } from "../../../packages/calculator/environment/memorial-item-config.js";
-import { CREW_SUPPORT_DEFINITIONS } from "../../../packages/calculator/environment/crew-support-config.js";
+import { MEMORIAL_ITEM_DEFINITIONS, describeMemorialItemEffect } from "@gbf/calculator/environment/memorial-item-config.js";
+import { CREW_SUPPORT_DEFINITIONS } from "@gbf/calculator/environment/crew-support-config.js";
 import {
   JOB_COMPLETION_BONUS_DEFINITIONS,
   normalizeCompletedJobIds,
-} from "../../../packages/calculator/protagonist/job-completion-bonus-config.js";
+} from "@gbf/calculator/protagonist/job-completion-bonus-config.js";
 import { numberFormat } from "./damage-view";
 const jobClassOrder = [
   "オリジン",

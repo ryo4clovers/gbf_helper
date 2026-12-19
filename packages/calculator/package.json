@@ -1,5 +1,14 @@
 {
   "name": "@gbf/calculator",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "exports": {
+    "./*.js": "./*.ts"
+  },
+  "dependencies": {
+    "@gbf/knowledge": "workspace:*",
+    "@gbf/shared": "workspace:*",
+    "gray-matter": "^4.0.3",
+    "zod": "^3.23.8"
+  }
 }

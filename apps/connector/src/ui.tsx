@@ -1,8 +1,8 @@
-import type { Payload } from "@/payload";
+import type { Payload } from "@gbf/ui/payload";
 import { createRoot } from "react-dom/client";
-import "@/theme.css";
-export { Button } from "@/components/ui/button";
-export { Input } from "@/components/ui/input";
+import "@gbf/ui/theme.css";
+export { Button } from "@gbf/ui/components/ui/button";
+export { Input } from "@gbf/ui/components/ui/input";
 export function mount(component: React.ReactNode) {
   createRoot(document.getElementById("root")!).render(component);
 }

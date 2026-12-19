@@ -1,6 +1,6 @@
 import * as React from "react";
 import { closeEditor } from "./formation";
-import { Input } from "@/components/ui/input";
+import { Input } from "@gbf/ui/components/ui/input";
 
 export function Art({ className, src, alt, fallback, children, job = false, ability = false }: {className:string;src?:string;alt?:string;fallback?:React.ReactNode;children?:React.ReactNode;job?:boolean;ability?:boolean}) {
   const [loaded, setLoaded] = React.useState<string|null>(null),

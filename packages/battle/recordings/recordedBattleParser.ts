@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { parseBattleStartResponse } from "../../calculator/parsers/battleStartParser.js";
-import { convertDeckResponseToCalculatorDeckConfig } from "../../calculator/deck/calculatorDeckConfig.js";
-import { parseDeckResponse } from "../../calculator/parsers/deckParser.js";
-import { importProtagonistLimitBonuses } from "../../calculator/protagonist/protagonistLimitBonusImport.js";
-import { importCharacterLimitBonuses } from "../../calculator/character/characterNormalAttack.js";
+import { parseBattleStartResponse } from "@gbf/calculator/parsers/battleStartParser.js";
+import { convertDeckResponseToCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckConfig.js";
+import { parseDeckResponse } from "@gbf/calculator/parsers/deckParser.js";
+import { importProtagonistLimitBonuses } from "@gbf/calculator/protagonist/protagonistLimitBonusImport.js";
+import { importCharacterLimitBonuses } from "@gbf/calculator/character/characterNormalAttack.js";
 
 type RecordValue = Record<string, unknown>;
 type DamageKind = "normal" | "charge" | "ability" | "turn-end";

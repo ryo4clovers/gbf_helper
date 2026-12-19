@@ -1,4 +1,4 @@
-import { catalogPath } from "../../shared/paths.mjs";
+import { catalogPath } from "@gbf/shared/paths.mjs";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import type {

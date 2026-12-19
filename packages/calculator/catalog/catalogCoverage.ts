@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
-import { KNOWLEDGE_BASE_PATH } from "../../knowledge/constants.js";
+import { KNOWLEDGE_BASE_PATH } from "@gbf/knowledge/constants.js";
 import { resolveWeaponChargeAttack } from "../weapon/weaponChargeAttack.js";
 import { AUTOMATIC_ABILITY_PROFILES } from "../damage/ability/automaticAbilityDamage.js";
 import { hasCharacterNormalAttackModel } from "../character/characterNormalAttack.js";

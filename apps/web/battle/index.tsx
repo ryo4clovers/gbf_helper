@@ -1,7 +1,7 @@
-import type { Payload } from "@/payload";
+import type { Payload } from "@gbf/ui/payload";
 import { useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
-import { Button } from "@/components/ui/button";
+import { Button } from "@gbf/ui/components/ui/button";
 import {
   undo,
   reset,

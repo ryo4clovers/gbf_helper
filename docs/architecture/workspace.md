@@ -1,6 +1,6 @@
 # GBF Helper の開発構成
 
-Windows 版 Node.js 24 と pnpm 11 を使い、リポジトリ直下で操作します。依存バージョンはルートの package.json と pnpm-lock.yaml で管理します。
+Windows 版 Node.js 24 と pnpm 11 を使い、リポジトリ直下で操作します。依存関係は利用する各ワークスペースの `package.json` に宣言し、ルートの `pnpm-lock.yaml` で固定します。
 
 | 場所 | 責務 |
 | --- | --- |
@@ -16,6 +16,12 @@ Windows 版 Node.js 24 と pnpm 11 を使い、リポジトリ直下で操作し
 | [scripts](../../scripts) | 開発、検証、収集、配布、シート同期 |
 | [tests/unit](../../tests/unit) | 対象別のテスト |
 | [tests/fixtures](../../tests/fixtures) | 匿名化した入力例とテスト用データ |
+
+## パッケージ間の参照
+
+- 別のパッケージを使う場合は、利用側の `dependencies` に `"@gbf/calculator": "workspace:*"` のように追加し、`pnpm install` でロックファイルを更新します。公開するモジュールは提供側の `exports` に含めます。
+- 計算処理は TypeScript、React コンポーネントは TSX で管理します。Node.js 用の import は `@gbf/calculator/deck/equipment-uncap.js` のように出力時の拡張子を使います。Vite はソースをバンドルし、サーバーと MCP は `tsc` の後に `tsc-alias` で相対パスに変換します。
+- Windows 配布版はルートの本番依存だけをインストールするため、実行時に必要な外部ライブラリはルートの `dependencies` にも追加します。配布先で直接実行する AF の `.mjs` は相対パスで共通処理を参照します。
 
 ## 起動と検証
 

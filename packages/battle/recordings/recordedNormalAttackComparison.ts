@@ -1,10 +1,10 @@
-import { applyNormalAttackHitStages, type PursuitDamageStages } from "../../calculator/damage/pursuit/pursuitDamageCalculator.js";
-import { enumerateRandomMultipliers, type DamageDistributionSummary } from "../../calculator/damage/common/randomMultiplierInference.js";
-import type { NormalAttackDamageResult, NormalAttackDamageOptions } from "../../calculator/damage/normal/normalAttackDamageCalculator.js";
+import { applyNormalAttackHitStages, type PursuitDamageStages } from "@gbf/calculator/damage/pursuit/pursuitDamageCalculator.js";
+import { enumerateRandomMultipliers, type DamageDistributionSummary } from "@gbf/calculator/damage/common/randomMultiplierInference.js";
+import type { NormalAttackDamageResult, NormalAttackDamageOptions } from "@gbf/calculator/damage/normal/normalAttackDamageCalculator.js";
 import type { RecordedBattlePacket } from "./recordedBattleParser.js";
 import type { parseRecordedBattleExports } from "./recordedBattleParser.js";
 import type { RecordedNormalAttackState } from "./recordedNormalAttackState.js";
-import { calculateNormalAttackFromRequest, type NormalAttackCalculationRequest } from "../../calculator/damage/normal/normalAttackCalculationRequest.js";
+import { calculateNormalAttackFromRequest, type NormalAttackCalculationRequest } from "@gbf/calculator/damage/normal/normalAttackCalculationRequest.js";
 
 function damagePatterns(base: number, percentage: number, distribution: DamageDistributionSummary, stages: PursuitDamageStages) {
   return enumerateRandomMultipliers(distribution.multiplierMin, distribution.multiplierMax, distribution.multiplierStep).map((multiplier) => {

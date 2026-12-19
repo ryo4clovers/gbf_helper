@@ -1,5 +1,5 @@
-import type { Payload } from "@/payload";
-import { Button } from "@/components/ui/button";
+import type { Payload } from "@gbf/ui/payload";
+import { Button } from "@gbf/ui/components/ui/button";
 import { slots, editWeights, loadWeights, submitWeights } from "./store.js";
 function changes(form: HTMLFormElement, settings: Payload) {
   const patch: Payload = {};
