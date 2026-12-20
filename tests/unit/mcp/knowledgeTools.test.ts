@@ -52,3 +52,45 @@ test("knowledge tools filter, cite evidence and refresh one server's snapshot", 
   assert.match(await call("search_characters", { ...query, refresh: true }), /test-char-no-ex/);
   assert.match(await call("get_character", { id_or_name: "test-char-no-ex" }), /追記キーワード/);
 });
+
+test("weapon, job and ability tools search the shipped knowledge and keep evidence separate", async t => {
+  const server = createGbfMcpServer(path.resolve("knowledge"));
+  const client = new Client({ name: "category-test", version: "1" });
+  const [c, s] = InMemoryTransport.createLinkedPair();
+  t.after(async () => { await client.close(); await server.close(); });
+  await Promise.all([client.connect(c), server.connect(s)]);
+  const { tools } = await client.listTools();
+  async function call(name: string, args: Record<string, unknown>) {
+    const annotations = tools.find(tool => tool.name === name)?.annotations;
+    assert.equal(annotations?.readOnlyHint, true);
+    assert.equal(annotations?.openWorldHint, false);
+    const result = await client.callTool({ name, arguments: args });
+    assert.notEqual(result.isError, true);
+    const text = (result.content as { text: string }[])[0].text;
+    assert.match(text, /検証状況:/);
+    assert.match(text, /出典:/);
+    assert.doesNotMatch(text, /undefined|\[object Object\]/);
+    return text;
+  }
+
+  const weapon = "dark-ssr-illustrious-ereshkigal";
+  assert.match(await call("list_weapons", { series: "ルミナスシリーズ", weapon_type: "斧" }), /エレシュキガル/);
+  assert.match(await call("search_weapons", { query: "闇 SSR 斧 1040315100" }), /エレシュキガル/);
+  assert.equal(await call("get_weapon", { id_or_name: weapon }), await call("get_weapon", { id_or_name: "1040315100" }));
+  assert.match(await call("list_jobs", { class_tier: "ClassI", weapon_type: "斧" }), /class1-fighter/);
+  assert.match(await call("search_jobs", { query: "ファイター レイジ", class_tier: "ClassI" }), /100001/);
+  assert.match(await call("get_job", { id_or_name: "100001" }), /ウェポンバースト/);
+
+  const free = await call("list_abilities", { candidate_job: "class4-berserker", category: "limit", name: "ビーストファング" });
+  assert.match(free, /202071/);
+  const skill = await call("search_abilities", { query: "レイジ 攻撃UP", origin: "free_slot", name: "レイジ" });
+  assert.match(skill, /id: 10\]/);
+  assert.doesNotMatch(skill, /job:class1-fighter/);
+  assert.match(await call("get_ability", { id_or_name: "レイジ" }), /複数.*\n[\s\S]+job:class1-fighter:2/);
+  assert.match(await call("get_ability", { id_or_name: "10" }), /外部資料（未検証）/);
+  assert.match(await call("get_ability", { id_or_name: "20" }), /外部資料との対応は未収録/);
+  assert.match(await call("search_abilities", { query: "茶柱繚乱", owner: "fire-ssr-shion-normal" }), /character:fire-ssr-shion-normal:1/);
+  const detail = await call("get_ability", { id_or_name: "character:fire-ssr-shion-normal:1" });
+  assert.match(detail, /攻防ダウン/);
+  assert.doesNotMatch(detail, /天麩羅閃/);
+});

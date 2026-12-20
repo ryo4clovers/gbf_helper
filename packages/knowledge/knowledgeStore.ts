@@ -9,6 +9,11 @@ import type {
   MechanicsFrontmatter,
   SummonDoc,
   SummonFrontmatter,
+  JobFrontmatter,
+  JobDoc,
+  WeaponFrontmatter,
+  WeaponDoc,
+  KnowledgeDoc,
 } from "./types.js";
 
 const CHARACTERS_DIR = "characters";
@@ -44,28 +49,14 @@ function extractTitle(body: string): string {
   return match ? match[1].trim() : "";
 }
 
-async function parseCharacterFile(filePath: string): Promise<CharacterDoc> {
+async function parseArticle<T>(filePath: string): Promise<KnowledgeDoc<T>> {
   const raw = await fs.readFile(filePath, "utf-8");
   const { data, content } = matter(raw);
   const id = path.basename(filePath, ".md");
   return {
     id,
     filePath,
-    frontmatter: data as CharacterFrontmatter,
-    title: extractTitle(content),
-    body: content,
-    sections: splitIntoSections(content),
-  };
-}
-
-async function parseSummonFile(filePath: string): Promise<SummonDoc> {
-  const raw = await fs.readFile(filePath, "utf-8");
-  const { data, content } = matter(raw);
-  const id = path.basename(filePath, ".md");
-  return {
-    id,
-    filePath,
-    frontmatter: data as SummonFrontmatter,
+    frontmatter: data as T,
     title: extractTitle(content),
     body: content,
     sections: splitIntoSections(content),
@@ -103,7 +94,7 @@ async function parseMechanicsFile(filePath: string): Promise<MechanicsDoc> {
 
 export async function loadCharacters(knowledgeBasePath: string): Promise<CharacterDoc[]> {
   const files = await listMarkdownFiles(path.join(knowledgeBasePath, CHARACTERS_DIR));
-  return Promise.all(files.map(parseCharacterFile));
+  return Promise.all(files.map(parseArticle<CharacterFrontmatter>));
 }
 
 export async function loadMechanicsTopics(knowledgeBasePath: string): Promise<MechanicsDoc[]> {
@@ -113,7 +104,7 @@ export async function loadMechanicsTopics(knowledgeBasePath: string): Promise<Me
 
 export async function loadSummons(knowledgeBasePath: string): Promise<SummonDoc[]> {
   const files = await listMarkdownFiles(path.join(knowledgeBasePath, SUMMONS_DIR));
-  return Promise.all(files.map(parseSummonFile));
+  return Promise.all(files.map(parseArticle<SummonFrontmatter>));
 }
 
 export async function findCharacterById(
@@ -138,4 +129,14 @@ export async function findSummonById(
 ): Promise<SummonDoc | null> {
   const summons = await loadSummons(knowledgeBasePath);
   return summons.find((s) => s.id === id) ?? null;
+}
+
+export async function loadWeapons(root: string): Promise<WeaponDoc[]> {
+  const files = await listMarkdownFiles(path.join(root, "weapons"));
+  return Promise.all(files.map(parseArticle<WeaponFrontmatter>));
+}
+
+export async function loadJobs(root: string): Promise<JobDoc[]> {
+  const files = await listMarkdownFiles(path.join(root, "jobs"));
+  return Promise.all(files.map(parseArticle<JobFrontmatter>));
 }

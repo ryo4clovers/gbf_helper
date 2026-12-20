@@ -346,6 +346,9 @@ createDamageCalculationInput(deckJson, startJson, 1, {
 | `list_summons` | 召喚石一覧を取得(属性・レアリティで絞り込み可) |
 | `search_summons` | 召喚石名・召喚効果・加護効果で検索(部分一致) |
 | `get_summon` | id または名前を指定して召喚石全文を取得 |
+| `list_weapons`・`search_weapons`・`get_weapon` | 武器記事の一覧・全文検索・詳細。属性、レアリティ、武器種、シリーズで絞り込み |
+| `list_jobs`・`search_jobs`・`get_job` | ジョブ記事の一覧・全文検索・詳細。クラス、得意武器で絞り込み |
+| `list_abilities`・`search_abilities`・`get_ability` | 自由枠候補と、キャラ・ジョブ記事の番号付きアビリティを出典別に検索 |
 | `search_mechanics` | ゲームシステム用語(背水・渾身など)を検索 |
 | `get_mechanics_topic` | ゲームシステムのトピック全文を取得 |
 | `list_calculator_jobs` | 主人公エディタで選択できるジョブ・クラス・得意武器一覧を取得 |
@@ -366,8 +369,17 @@ createDamageCalculationInput(deckJson, startJson, 1, {
 | 本文にだけ名前が出る記事を除外 | `list_characters` | `{"name":"シオン","element":"火"}` |
 | 召喚石の効果を複数条件で調査 | `search_summons` | `{"query":"加護 HP","element":"闇","rarity":"SSR"}` |
 | 検証状況を限定して仕様を調査 | `search_mechanics` | `{"query":"背水 上限","status":"下書き"}` |
+| 武器のシリーズと武器種を指定 | `list_weapons` | `{"series":"ルミナスシリーズ","weapon_type":"斧"}` |
+| ジョブのクラスと得意武器を指定 | `search_jobs` | `{"query":"レイジ","class_tier":"ClassI","weapon_type":"剣"}` |
+| 自由枠で観測されたリミット候補 | `list_abilities` | `{"category":"limit","candidate_job":"class4-berserker"}` |
+| キャラ記事のアビリティに限定 | `search_abilities` | `{"query":"攻防ダウン","origin":"character","owner":"fire-ssr-shion-normal"}` |
+| 自由枠候補を action_id で取得 | `get_ability` | `{"id_or_name":"10"}` |
 
-一覧と検索は `status`（未着手・下書き・検証済み）、`limit`、`offset` に対応します。キャラと召喚石では `name`（日英の完全一致）、`element`、`rarity` も使用できます。属性・レアリティ・検証状況を独立した語として入力すると絞り込み条件になり、引数と矛盾する場合は0件です。仕様検索では属性・レアリティを通常の検索語として扱います。
+武器・ジョブの詳細取得は記事ID、マスターID、名前を受け付けます。計算機で選択できる対象は `list_calculator_weapons` と `list_calculator_jobs` で別途確認します。
+
+アビリティの `origin` は `free_slot`、`job`、`character` のいずれかです。自由枠候補は観測時の習得状況に依存します。記事由来の `owner` は日本語名か記事IDです。照合例は[ナレッジの案内](../../knowledge/README.md#アビリティの探し方)を参照してください。
+
+一覧と検索は `status`（未着手・下書き・検証済み）、`limit`、`offset` に対応します。仕様以外は `name`（日英の完全一致）、キャラ・武器・召喚石は `element`、`rarity` も使用できます。属性・レアリティ・検証状況を独立した語として入力すると絞り込み条件になり、引数と矛盾する場合は0件です。仕様検索では属性・レアリティを通常の検索語として扱います。
 
 一覧・検索・詳細の検証状況と出典は記事の記録を表示します。最終更新日は実機の確認日と異なる場合があります。未着手と下書きは未検証です。
 

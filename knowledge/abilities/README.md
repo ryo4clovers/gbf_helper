@@ -1,6 +1,6 @@
 # アビリティ ナレッジ
 
-主人公(ジョブ)および(将来的に)キャラクターのアビリティを、ゲーム内部IDで名寄せして扱うカテゴリ。
+主人公の自由枠候補と外部資料をゲーム内部IDで照合するカテゴリ。MCPでは[キャラ・ジョブ記事のアビリティも出典別に検索](../README.md#アビリティの探し方)できます。
 ダメージ計算機・パーティ編成ツールの素材とすることを目的とする。
 
 ## ファイル
@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | [free-slot-candidates.json](./free-slot-candidates.json) | 主人公の自由選択枠にセット可能なアビリティ候補一覧(全77ジョブ、`action_id`で名寄せ) | 下書き(実機レスポンス由来、倍率・効果量は外部ソースから紐付け中) |
 | [status-effects.json](./status-effects.json) | ステータス効果ID(内部コード)カタログ。302種、`status`→名称/説明/派生バリアント/traits/使用アビリティ | 下書き(説明文は実機テキストのまま) |
-| [ability-effects.json](./ability-effects.json) | 各アビリティの倍率・効果量・効果時間(gbf.wiki等の外部ソースから)。`action_id`で free-slot-candidates.json と結合 | 下書き(ジョブアビリティ 293/309件。リミット239・極致・ベース10は全件、EXは60中44件) |
+| [ability-effects.json](./ability-effects.json) | 各アビリティの倍率・効果量・効果時間(gbf.wiki等の外部ソースから)。`action_id`で free-slot-candidates.json と結合 | 下書き(ジョブアビリティ 299/309件。リミット・極致239件とベース10件は全件、EXは60中50件) |
 | [damage-profiles.md](./damage-profiles.md) | ダメージアビリティの固有倍率・hit数・4段階減衰ライン・通過率・減衰値の基礎一覧 | 下書き（ドライブバースト・アーマーブレイク・菓製猛虎・サリエル1アビを収録。菓製猛虎とサリエル1アビの減衰設定は実機ID照合済み、未確認の補正・丸め等は要検証） |
 | [data/sources/abilities/kikumaro-attenuation-2026-10-04.md](../../data/sources/abilities/kikumaro-attenuation-2026-10-04.md) / [JSON](../../data/sources/abilities/kikumaro-attenuation-2026-10-04.json) | きくまろGamingの6属性302表・514件の減衰数値、条件注記、出典と算術照合結果 | 下書き・二次情報（掲載更新2022-05-21。差分32件、欠損等7件を保持。計算機へ自動適用しない） |
 | [data/sources/abilities/gbfwiki-class-skills-2026-09-07.md](../../data/sources/abilities/gbfwiki-class-skills-2026-09-07.md) | gbf.wiki『Class Skills』の全文抜粋(ジョブアビリティ400件超の効果量・倍率・CT)。ability-effects.json の一次資料 | 参考資料 |
@@ -118,7 +118,7 @@
 - 一次資料: gbf.wiki『Class Skills』(`data/sources/abilities/` に全文)。英語スキル名 ↔ 実機の日本語 `action_id` を、名称・効果内容・習得ジョブLvで照合する。GameWith はジョブアビリティの数値が「小中大」止まりで精度不足のため使わない。
 - `match_confidence`: high=名称/効果/習得Lv一致、medium=英名と実機名は大きく異なるが効果・EMP消費量等で一致確認、low=要再確認。
 - gbf.wiki の EMP(Extended Mastery)= リミットアビリティ、UM(Ultimate Mastery)= 極致の証、Lv1〜15 の base skill = EXアビリティ/ベースアビリティ。
-- **進捗**: 全27系列(Fighter〜Mechanic)照合済み。リミット239件・極致の証・ベース10件は全件反映。EXアビリティは60中44件(残り16件は gbf.wiki 該当スキルの特定が未了、`_meta.todo`)。
+- **進捗**: 全27系列(Fighter〜Mechanic)照合済み。リミット・極致239件とベース10件は全件反映。EXアビリティは60中50件(残り10件は gbf.wiki 該当スキルの特定が未了、`_meta.todo`)。
 
 ## 未収集・今後
 

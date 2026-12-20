@@ -17,7 +17,14 @@
 
 1. MCP の `search_characters`、`search_summons`、`search_mechanics` は空白区切りの全語を含む記事を探します。例は「火 SSR シオン」「闇 加護 HP」「背水 上限」です。キャラ・召喚石で名前だけを特定するには `list_characters` または `list_summons` の `name`（完全一致）と `element` を使います。
 2. 属性、レアリティ、季節や衣装の違いを照合し、記事IDで `get_character`、`get_summon`、`get_mechanics_topic` を呼びます。例えば「火のシオン」は`name="シオン"` と `element="火"` で探し、[火SSRの記事](characters/fire/fire-ssr-shion-normal.md) と [闇SSRの記事](characters/dark/dark-ssr-shion-normal.md) を区別します。
-3. 武器とジョブは上の一覧から記事を探します。計算機の候補は `list_calculator_weapons`、`list_calculator_jobs`、`list_calculator_summons` で別途確認します。候補にあっても、個別記事や全効果の実装があるとは限りません。
+3. 武器は `search_weapons` → `get_weapon`、ジョブは `search_jobs` → `get_job` で記事を確認します。どちらも記事IDとマスターIDが使えます。計算機の候補は `list_calculator_weapons`、`list_calculator_jobs`、`list_calculator_summons` で別途確認します。候補にあっても、個別記事や全効果の実装があるとは限りません。
+
+## アビリティの探し方
+
+- `search_abilities` で名称や効果を探し、返されたIDを `get_ability` の `id_or_name` に指定します。候補を一覧にする場合は `list_abilities` を使います。
+- 主人公の自由枠候補は `origin="free_slot"` で絞り込みます。IDは `action_id` です。`candidate_job="class4-berserker"` のようにジョブ記事IDを指定すると、観測された候補に限定できます。習得状況や追加条件は個別に確認してください。
+- ジョブ記事は `origin="job"`、キャラ記事は `origin="character"` で探します。`owner` は所有者の日本語名か記事IDです。例えば `owner="fire-ssr-shion-normal"` で火SSRのシオンに限定できます。
+- 記事由来のIDは「出典区分・記事ID・枠番号・必要に応じた連番」です。同名でも出典やスタイルが違う記録は分けて返します。番号付きの見出し以外の情報は元記事や[減衰の検証記録](abilities/damage-profiles.md)を確認します。
 
 ## 回答前に確認すること
 

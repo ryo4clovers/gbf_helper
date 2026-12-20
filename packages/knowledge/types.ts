@@ -46,3 +46,44 @@ export interface KnowledgeDoc<TFrontmatter> {
 export type CharacterDoc = KnowledgeDoc<CharacterFrontmatter>;
 export type MechanicsDoc = KnowledgeDoc<MechanicsFrontmatter>;
 export type SummonDoc = KnowledgeDoc<SummonFrontmatter>;
+
+export interface WeaponFrontmatter extends MechanicsFrontmatter {
+  id: string;
+  name_jp: string;
+  name_en: string;
+  weapon_id: string;
+  weapon_type: string;
+  series: string;
+  element: SummonFrontmatter["element"];
+  rarity: SummonFrontmatter["rarity"];
+}
+
+export interface JobFrontmatter extends MechanicsFrontmatter {
+  id: string;
+  name_jp: string;
+  name_en: string;
+  job_id: string;
+  class_tier: string;
+  weapon_type: string;
+}
+
+export interface AbilityFrontmatter extends MechanicsFrontmatter {
+  name_jp: string;
+  name_en: string;
+  origin: "free_slot" | "character" | "job";
+  owner?: string;
+  ownerId?: string;
+  category?: string;
+  candidateJobs?: string[];
+}
+
+export type WeaponDoc = KnowledgeDoc<WeaponFrontmatter>;
+export type JobDoc = KnowledgeDoc<JobFrontmatter>;
+export type AbilityDoc = KnowledgeDoc<AbilityFrontmatter>;
+export type NamedArticle = CharacterDoc | SummonDoc | WeaponDoc | JobDoc | AbilityDoc;
+
+export function masterId(fm: NamedArticle["frontmatter"]): string | undefined {
+  if ("weapon_id" in fm) return fm.weapon_id;
+  if ("job_id" in fm) return fm.job_id;
+  if ("summon_id" in fm) return fm.summon_id;
+}
