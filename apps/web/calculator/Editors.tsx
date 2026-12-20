@@ -9,11 +9,9 @@ import { ProfileToolbar } from "./Profiles";
 function EquipmentHeading({
   title,
   className = "",
-  leftClick = false,
 }: {
   title: string;
   className?: string;
-  leftClick?: boolean;
 }) {
   return (
     <div className={("weapon-editor-heading " + className).trim()}>
@@ -30,13 +28,13 @@ function EquipmentHeading({
           strokeWidth="1.8"
           aria-hidden="true"
         >
-          <g transform={leftClick ? "translate(24 0) scale(-1 1)" : undefined}>
+          <g>
             <rect x="5" y="2" width="14" height="20" rx="7" />
             <path d="M5 10h14M12 2v8" />
             <path d="M12 2a7 7 0 0 1 7 7v1h-7z" fill="currentColor" />
           </g>
         </svg>
-        {leftClick ? "左" : "右"}クリックでLv・強化設定
+        右クリックでLv・強化設定
       </span>
     </div>
   );
@@ -75,7 +73,7 @@ export function FormationPanel() {
           </div>
         </div>
         <div className="equipment-divider"></div>
-        <EquipmentHeading title="武器" leftClick />
+        <EquipmentHeading title="武器" />
         <div className="weapon-layout">
           <div id="main-weapon-slot" className="main-weapon-slot">
             <EquipmentSlots slots={[1]} />
@@ -85,7 +83,7 @@ export function FormationPanel() {
           </div>
         </div>
         <div className="equipment-divider"></div>
-        <EquipmentHeading title="召喚石" className="summon-editor-heading" leftClick />
+        <EquipmentHeading title="召喚石" className="summon-editor-heading" />
         <div className="summon-layout">
           <div id="main-summon-slot" className="main-summon-slot">
             <EquipmentSlots position="main" slots={[1]} />

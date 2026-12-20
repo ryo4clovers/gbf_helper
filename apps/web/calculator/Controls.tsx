@@ -1,3 +1,4 @@
+import { Settings } from "lucide-react";
 import * as React from "react";
 import { closeEditor } from "./formation";
 import { Input } from "@gbf/ui/components/ui/input";
@@ -19,6 +20,7 @@ export function Art({ className, src, alt, fallback, children, job = false, abil
         <img
           key={src}
           className={job ? "job-thumbnail" : ability ? undefined : "equipment-thumbnail"}
+          draggable={false}
           src={src}
           alt={alt}
           loading="lazy"
@@ -109,13 +111,34 @@ export function EditorDialog({
     </dialog>
   );
 }
+export function SlotSettings({ label, open }: { label: string; open: () => void }) {
+  return (
+    <button type="button" className="slot-settings" aria-haspopup="dialog" onClick={open}
+      aria-label={label + "のLv・強化設定"} title={label + "のLv・強化設定"}>
+      <Settings size={16} />
+    </button>
+  );
+}
+
+let holdTimer: number;
 export function settingsEvents(open: (()=>void) | undefined | null | "") {
   if (!open) return {};
+  const cancel = () => window.clearTimeout(holdTimer);
   const handle = (e: React.SyntheticEvent) => {
+    cancel();
     e.preventDefault();
     open();
   };
   return {
+    onTouchStart: (e: React.TouchEvent) => {
+      cancel();
+      if (e.touches.length !== 1 || (e.target as Element).closest(".ability-slot, .slot-settings")) return;
+      const slot = e.currentTarget;
+      holdTimer = window.setTimeout(() => { if (slot.isConnected) open(); }, 550);
+    },
+    onTouchMove: cancel,
+    onTouchCancel: cancel,
+    onTouchEnd: cancel,
     onContextMenu: handle,
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) handle(e);

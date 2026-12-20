@@ -184,7 +184,7 @@ test("occupied equipment opens settings on click or context menu and supports re
   publish(previous);
   assert.match(dialog,/id="equipment-strengthening"/u);
   assert.match(dialog, /id="equipment-strengthening-fields"/u);
-  assert.equal(html.match(/左クリックでLv・強化設定/gu)?.length, 2);
+  assert.equal(html.match(/右クリックでLv・強化設定/gu)?.length, 4);
   assert.doesNotMatch(html + app, /weapon-count|summon-count|クエスト開始前の選択枠|編成保存の対象・加護のみ反映/u);
   assert.match(dialog, /id="equipment-replace"/u);
   assert.match(dialog,/召喚石を変更/u);

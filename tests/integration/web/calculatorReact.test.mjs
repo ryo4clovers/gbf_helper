@@ -140,8 +140,14 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await click("dialog[open] .icon-button");
   assert.equal(request.deckConfig.protagonist.attackLimitBonusLevel, 1);
   await click("#weapon-grid button");
+  await click("#weapon-element-filters button");
+  await click("#weapon-picker .clear-filters");
+  assert.equal(find('#weapon-element-filters [aria-pressed="true"]'), null);
   await click("#weapon-results button");
   await click("#weapon-grid button");
+  assert.ok(find("#weapon-picker[open]"));
+  await click("#close-picker");
+  await click("#weapon-grid .slot-settings");
   assert.ok(find("#equipment-strengthening[open]"));
   const plus = find('#equipment-strengthening input[max="99"]');
   Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(plus, "7");
@@ -160,6 +166,20 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   assert.ok(find("#character-strengthening[open]"));
   await click("dialog[open] .icon-button");
   assert.equal(request.deckConfig.weapons.find((w) => w.slot === 2).plusMark, 7);
+  function drag(from, to) {
+    const dataTransfer = { setData() {} };
+    for (const [target, type] of [[from, "dragstart"], [to, "dragover"], [to, "drop"], [from, "dragend"]]) {
+      const event = new window.Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "dataTransfer", { value: dataTransfer });
+      find(target).dispatchEvent(event);
+    }
+  }
+  drag("#weapon-grid article", "#weapon-grid article:nth-child(2)");
+  await wait(() => request.deckConfig.weapons.some((w) => w.slot === 3 && w.plusMark === 7));
+  drag("#front-character-grid article", "#back-character-grid article");
+  await wait(() => request.deckConfig.characters.some((c) => c.slot === 4 && c.position === "back"));
+  drag("#main-summon-slot article", "#summon-grid article");
+  assert.ok(find("#main-summon-slot .occupied"));
   await click("#reset-formation");
   await click("#formation-confirm button[value=cancel]");
   assert.equal(request.deckConfig.characters.length, 1);

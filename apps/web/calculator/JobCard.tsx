@@ -1,7 +1,7 @@
 import type { Payload } from "@gbf/ui/payload";
 import * as React from "react";
 import { useFormation, elementMeta, openEditor } from "./formation";
-import { Art, settingsEvents } from "./Controls";
+import { Art, settingsEvents, SlotSettings } from "./Controls";
 import { Abilities } from "./Abilities";
 import {
   PROTAGONIST_CRITICAL_LIMIT_BONUS_DEFINITIONS,
@@ -104,6 +104,7 @@ export function JobCard() {
           </span>
         </span>
       </button>
+      {p.jobId && <SlotSettings label="主人公" open={() => openEditor("job-settings")} />}
       <Abilities protagonist={p} config={job?.abilities} />
       {p.jobId && <span className="job-growth-summary">{summary(deck)}</span>}
     </article>

@@ -1,3 +1,4 @@
+import { slotDrag } from "./slotDrag";
 import type { Payload } from "@gbf/ui/payload";
 type EquipmentProps = {item:Payload;master:Payload;name:string;update:(patch:Payload)=>void};
 import { Button } from "@gbf/ui/components/ui/button";
@@ -17,7 +18,7 @@ import {
 import { uncapLabel } from "@gbf/calculator/deck/equipmentUncap.js";
 import { createEquipmentLevelOptions } from "@gbf/calculator/deck/equipmentLevelOptions.js";
 import { Awakening, weaponAwakeningSummary } from "./Awakening";
-import { Art, EditorDialog, NumberField, settingsEvents } from "./Controls";
+import { Art, EditorDialog, NumberField, settingsEvents, SlotSettings } from "./Controls";
 import { formatDamage } from "./damageView";
 
 const stats = (item: Payload) => "HP " + formatDamage(item.hpOverride) + " / ATK " + formatDamage(item.attackOverride);
@@ -79,14 +80,17 @@ function EquipmentSlot({ state, slot, position }: {state:Payload;slot:number;pos
       ]
         .filter(Boolean)
         .join(" ")}
+      {...(!support && slotDrag({
+        kind: position ? "summon" : "weapon", slot, position: position || (slot === 1 ? "main" : "grid"),
+      }, occupied))}
       {...settingsEvents(settings)}
     >
       <button
         type="button"
         className="weapon-choice"
         aria-haspopup="dialog"
-        aria-label={label + (settings ? "のLv・強化設定" : "を選択")}
-        onClick={settings ?? pick}
+        aria-label={label + "を選択"}
+        onClick={pick}
       >
         <Art
           className={
@@ -129,6 +133,7 @@ function EquipmentSlot({ state, slot, position }: {state:Payload;slot:number;pos
           )}
         </span>
       </button>
+      {settings && <SlotSettings label={label} open={settings} />}
       {fallback && (
         <div className="weapon-slot-controls fallback-summary">
           <span className="fallback-label">仮武器を計算に反映</span>

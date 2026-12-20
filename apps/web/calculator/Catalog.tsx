@@ -198,7 +198,7 @@ export function Catalog({ kind }: {kind:CatalogKind}) {
           <h2 id={kind + "-picker-title"}>{job ? "主人公ジョブ" : labels[kind] + "を選択"}</h2>
           {!job && (
             <p id={(weapon ? "" : kind + "-") + "picker-slot-label"} className="supporting-text">
-              {slotLabel}を変更
+              {slotLabel}を変更{item?.nameHint && "　現在：" + item.nameHint}
             </p>
           )}
         </div>
@@ -212,7 +212,7 @@ export function Catalog({ kind }: {kind:CatalogKind}) {
           ×
         </button>
       </div>
-      <label className="search-field" htmlFor={kind + "-search"}>
+      <div className="search-field">
         <span aria-hidden="true">⌕</span>
         <input
           id={kind + "-search"}
@@ -223,7 +223,16 @@ export function Catalog({ kind }: {kind:CatalogKind}) {
           aria-label={placeholders[kind]}
           autoComplete="off"
         />
-      </label>
+        {(query || element || rarity || group) && (
+          <button type="button" className="clear-filters" onClick={() => {
+            search("");
+            setElement("");
+            setRarity("");
+            setGroup("");
+            ref.current?.querySelector("input")?.focus();
+          }}>条件をクリア</button>
+        )}
+      </div>
       {job ? (
         <div className="job-class-filter-wrap">
           <div

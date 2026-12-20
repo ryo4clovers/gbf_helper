@@ -590,3 +590,17 @@ button.ability-slot:hover { background: var(--primary-container); }
   .primary-metrics .metric-card p { font-size: .76rem; }
   .primary-metrics .metric-card small { font-size: .7rem; }
 }
+
+.visual-editor :is(.character-slot, .weapon-slot, .job-card) { position: relative; }
+.slot-settings {
+  position: absolute; z-index: 2; top: 36px; right: 6px; display: grid; place-items: center;
+  width: 34px; height: 34px; border-radius: var(--radius-full); background: var(--surface);
+  border: 1px solid var(--outline-soft); color: var(--ink);
+}
+.job-card .slot-settings { top: 8px; right: 8px; }
+.job-card.occupied .job-choice { padding-right: 48px; }
+.slot-settings:hover, .slot-settings:focus-visible { background: var(--primary); color: var(--on-primary); }
+.visual-editor .drop-target { outline: 3px solid var(--focus); outline-offset: -3px; }
+.visual-editor [draggable="true"] { user-select: none; -webkit-touch-callout: none; }
+.search-field input { min-width: 0; flex: 1; }
+.clear-filters { flex: none; border: 0; background: transparent; color: var(--primary); font-size: .8rem; }

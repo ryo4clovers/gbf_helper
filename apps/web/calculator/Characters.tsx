@@ -1,7 +1,8 @@
+import { slotDrag } from "./slotDrag";
 import type { Payload } from "@gbf/ui/payload";
 import * as React from "react";
 import { useFormation, elementMeta, characterPlusBonus, editDeck, openEditor } from "./formation";
-import { Art, EditorDialog, NumberField, settingsEvents } from "./Controls";
+import { Art, EditorDialog, NumberField, settingsEvents, SlotSettings } from "./Controls";
 import { numberFormat } from "./damageView";
 
 function characterParameterSummary(character: Payload) {
@@ -22,6 +23,7 @@ export function Characters({ slots }: {slots:number[]}) {
         key={slot}
         className={"character-slot " + (character ? "occupied" : "empty")}
         title={character ? "右クリックでキャラクター情報を設定" : undefined}
+        {...slotDrag({ kind: "character", slot, position: front ? "front" : "back" }, !!character)}
         {...settingsEvents(character && (() => openEditor("character-settings", slot)))}
       >
         <button
@@ -48,6 +50,7 @@ export function Characters({ slots }: {slots:number[]}) {
             )}
           </span>
         </button>
+        {character && <SlotSettings label={name} open={() => openEditor("character-settings", slot)} />}
         {character && (
           <p className="character-parameter-summary" data-character-summary-slot={slot}>
             {characterParameterSummary(character)}
