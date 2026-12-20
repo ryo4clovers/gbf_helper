@@ -1,0 +1,23 @@
+name: 💡 機能の提案・改善要望
+description: こんな機能がほしい、ここを使いやすくしてほしいという提案を送ります。
+title: "【要望】"
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **ここに書いた内容は公開されます。** プレイヤーID、認証情報、生の通信記録、保存ファイルは載せないでください。
+        脆弱性や個人データの漏えいは[非公開で報告](https://github.com/ryo4clovers/gbf_helper/security/advisories/new)してください。
+  - type: textarea
+    id: goal
+    attributes:
+      label: どんなときに、何ができると便利ですか？
+      description: 実現方法がわからなくても、やりたいことだけで構いません。
+      placeholder: 例）武器を交換する前に、保存した2つの編成のダメージとHPを横に並べて比べたいです。
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: 補足・アイデア
+      description: 今のやり方や、希望する操作・表示があれば教えてください。

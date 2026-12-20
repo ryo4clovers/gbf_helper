@@ -1,0 +1,32 @@
+name: 📚 ナレッジの追加・訂正
+description: 記事の誤り、古い仕様、キャラクターやイベントの不足情報を知らせます。
+title: "【ナレッジ】"
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **ここに書いた内容は公開されます。** プレイヤーID、認証情報、生の通信記録、保存ファイルは載せないでください。
+        脆弱性や個人データの漏えいは[非公開で報告](https://github.com/ryo4clovers/gbf_helper/security/advisories/new)してください。
+  - type: input
+    id: topic
+    attributes:
+      label: 対象の記事・キャラクター・イベントなど
+      description: 記事のURLがわからなくても、名前だけで構いません。
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: 追加・訂正したい内容
+      placeholder: 例）登場イベントの一覧に、初登場時のイベントが抜けています。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 根拠と確認日
+      description: 公式のお知らせのURLやゲーム内の確認箇所と、確認した日を書いてください。未確認の点は「未確認」と記載できます。
+      placeholder: 例）ゲーム内のルリアノート、イベント名、第○話。○月○日に確認。
+    validations:
+      required: true

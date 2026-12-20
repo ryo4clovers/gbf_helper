@@ -1,0 +1,33 @@
+name: 🧮 計算結果のずれ
+description: ダメージやHPなど、計算機・戦闘シミュレータの数値が実測と違うときに使います。
+title: "【計算】"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **ここに書いた内容は公開されます。** 編成は必要な情報だけを文章で書いてください。プレイヤーID、認証情報、生の通信記録、保存ファイルは載せないでください。
+        脆弱性や個人データの漏えいは[非公開で報告](https://github.com/ryo4clovers/gbf_helper/security/advisories/new)してください。
+  - type: textarea
+    id: comparison
+    attributes:
+      label: どの数値が違いましたか？
+      description: 比較した画面・項目と、それぞれの値を教えてください。
+      placeholder: 例）主人公のHPが計算機では12,000、ゲームの編成画面では12,300でした。
+    validations:
+      required: true
+  - type: textarea
+    id: conditions
+    attributes:
+      label: 比較したときの条件
+      description: 関係しそうなジョブ・武器・召喚石、敵、残りHP、強化効果など、わかる範囲で構いません。
+      placeholder: 例）メイン武器だけを入れ替えると差が出ます。
+    validations:
+      required: true
+  - type: input
+    id: observed
+    attributes:
+      label: 確認日とGBF Helperのバージョン
+      description: バージョンが不明な場合は確認日だけで構いません。
+    validations:
+      required: true

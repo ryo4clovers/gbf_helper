@@ -15,7 +15,7 @@
 | 気づいたこと | 報告先 |
 | --- | --- |
 | 他人の保存データが見える、意図せずファイルが書き換わる、個人データが外部に送られる | [非公開フォーム](https://github.com/ryo4clovers/gbf_helper/security/advisories/new) |
-| 計算のずれ、表示崩れ、記事の誤り | [通常のIssue](https://github.com/ryo4clovers/gbf_helper/issues/new) |
+| 計算のずれ、表示崩れ、記事の誤り | [通常のIssue](https://github.com/ryo4clovers/gbf_helper/issues/new/choose) |
 
 判断に迷ったら、非公開フォームを使ってください。
 

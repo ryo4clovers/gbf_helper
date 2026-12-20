@@ -1,0 +1,42 @@
+name: 🐛 不具合の報告
+description: 起動しない、画面が崩れる、保存できないなどの問題を報告します。
+title: "【不具合】"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **ここに書いた内容は公開されます。** プレイヤーID、認証情報、生の通信記録、保存ファイルは載せないでください。画像もご確認ください。
+        脆弱性や個人データの漏えいは[非公開で報告](https://github.com/ryo4clovers/gbf_helper/security/advisories/new)してください。
+  - type: dropdown
+    id: feature
+    attributes:
+      label: どこで起きましたか？
+      options:
+        - インストール・更新
+        - ダメージ計算機
+        - 戦闘シミュレータ
+        - アーティファクト（AF）管理
+        - Chrome拡張機能
+        - AI連携・ナレッジ検索
+        - その他・わからない
+    validations:
+      required: true
+  - type: textarea
+    id: symptoms
+    attributes:
+      label: 何が起きましたか？
+      description: 期待した動作と実際の動作を教えてください。
+      placeholder: 編成を保存しましたが、「呼出」の一覧に表示されません。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 直前の操作
+      description: 覚えている範囲で構いません。再現できなくても報告できます。
+  - type: input
+    id: environment
+    attributes:
+      label: 利用環境
+      placeholder: 例）Windows 11、Chrome、GBF Helper v0.2.0

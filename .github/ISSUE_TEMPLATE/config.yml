@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 🔒 脆弱性・個人データの漏えい
+    url: https://github.com/ryo4clovers/gbf_helper/security/advisories/new
+    about: 公開Issueに書かず、こちらから非公開で報告してください。
+  - name: 💬 使い方の質問・交流
+    url: https://discord.gg/SCrZAs7CBX
+    about: 導入や使い方についての質問はDiscordでも受け付けています。

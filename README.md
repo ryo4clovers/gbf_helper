@@ -172,11 +172,13 @@ codex plugin list --marketplace gbf-helper-players
 
 ## 💬 コミュニティ・お問い合わせ
 
+参加する前に[行動規範](CODE_OF_CONDUCT.md)をご確認ください。
+
 | 目的 | 窓口 |
 | --- | --- |
 | 質問・交流 | [Discordに参加](https://discord.gg/SCrZAs7CBX) |
 | お知らせ | [X（@games_ryo）](https://x.com/games_ryo) |
-| 不具合・改善要望・記事の訂正 | [GitHub Issues](https://github.com/ryo4clovers/gbf_helper/issues) |
+| 不具合・計算結果のずれ・記事の訂正・改善要望 | [報告・提案の種類を選ぶ](https://github.com/ryo4clovers/gbf_helper/issues/new/choose) |
 | 脆弱性・個人データの漏えい | [非公開の報告手順](SECURITY.md) |
 
 記事の訂正には、記事名・訂正案・根拠・確認日を添えてください。公開Issueには個人情報を載せないでください。
