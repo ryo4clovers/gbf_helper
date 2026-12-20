@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { Calculator } from "./Calculator";
 import "@gbf/ui/theme.css";
+import "../shared/pageNavigation.css";
 
 // Mount before DOMContentLoaded so the shared theme script can find its toggle.
 export function mountCalculator() {

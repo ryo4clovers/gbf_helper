@@ -1,7 +1,6 @@
 .af-editor { min-height: 100vh; }
 .af-editor main { width: calc(100% - 40px); margin-inline: auto; }
-.af-editor .app-heading { min-height: 92px; padding: 18px 20px; margin-bottom: 8px; }
-.nav-action { margin-inline-start: auto; }
+.af-editor .app-heading { margin-bottom: 8px; }
 main { padding-bottom: 32px; }
 .search-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .search-bar label:first-child { flex: 1 1 14rem; }
@@ -81,14 +80,10 @@ tr.selected td:first-child { box-shadow: inset 3px 0 var(--selection); }
 #editStatus, #listStatus { overflow-wrap: anywhere; }
 #skills:empty, p:empty { display: none; }
 @media (max-width: 760px) {
-  .af-editor .app-heading { min-height: 0; padding: 6px 12px; gap: 8px; }
-  .af-editor .brand-wordmark { width: clamp(142px, 44vw, 216px); }
-  .af-editor h1 { font-size: 1rem; }
   .skill-list { grid-template-columns: minmax(0, 1fr); }
   .af-editor main { width: calc(100% - 24px); }
 }
 @media (max-width: 440px) {
-  .af-editor .nav-action { padding-inline: 10px; font-size: .8rem; }
   th, td { padding-inline: 3px; font-size: .8rem; }
   .skill-list li { flex-wrap: wrap; gap: 1px 5px; }
 }

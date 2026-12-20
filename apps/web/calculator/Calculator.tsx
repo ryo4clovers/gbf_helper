@@ -1,3 +1,4 @@
+import { PageNavigation } from "../shared/PageNavigation";
 import { Button } from "@gbf/ui/components/ui/button";
 import { useScreen, useFields } from "./screen";
 import { CrestToggle } from "./Environment";
@@ -12,28 +13,8 @@ function Header() {
   const { actions, openingBattle } = useScreen();
   return (
     <header className="top-app-bar">
-      <h1 className="brand-wordmark" aria-label="ラジエルの書（GBF Helper）ダメージ計算機" />
-      <div className="header-actions">
-        <button type="button" className="theme-picker" aria-label="表示テーマを切り替え"></button>
-        <span className="privacy-chip">
-          <span aria-hidden="true">●</span> 端末内で処理
-        </span>
-        <a className="tonal-button nav-button" href="/progress.html">
-          計算機カタログ
-        </a>
-        <a className="tonal-button nav-button" href="/artifacts.html">
-          AFデータ一覧
-        </a>
-        <Button
-          id="open-battle"
-          disabled={!actions || openingBattle}
-          onClick={actions?.openBattle}
-          variant="outline"
-          type="button"
-        >
-          戦闘シミュレート
-        </Button>
-      </div>
+      <PageNavigation current="/" openBattle={openingBattle ? undefined : actions?.openBattle} />
+      <button type="button" className="theme-picker" aria-label="表示テーマを切り替え"></button>
     </header>
   );
 }
@@ -156,7 +137,7 @@ export function Calculator() {
       <ProfilePicker kind="setting" />
       <ProfilePicker kind="profile" />
       <EditorDialogs />
-      <footer>計算結果は検証中です。ダメージ上限など一部の処理は未実装です。</footer>
+      <footer>ダメージはこの端末の計算機サーバーで計算します。計算結果は検証中です。ダメージ上限など一部の処理は未実装です。</footer>
     </>
   );
 }

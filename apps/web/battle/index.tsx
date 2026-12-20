@@ -1,3 +1,4 @@
+import { PageNavigation } from "../shared/PageNavigation";
 import type { Payload } from "@gbf/ui/payload";
 import { useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
@@ -159,7 +160,7 @@ function Battle() {
           オリファイLv50：装備したアビの発動・ゲージ・闘心・行動回数に対応。ファングは実測照合済み暫定曲線（数値ID未確認）の最終ダメージと自己上限UPに対応し、攻防DOWNは命中を明示したAPI入力で適用します。画面では命中を未確認として扱います。ウールヴの数値強化・追撃、無窮のダメージ・数値強化は未計算です。無窮の自己HP・弱体全回復は対応しています。表示ダメージと敵HPは対応済み成分のみです。アンリミ準備中は奥義OFFでも置換奥義を発動します。
         </p>
         <p className="section-note">
-          選択した編成の順に通常攻撃・自動アビリティを実行します。編成を変更する場合は「編成・計算へ戻る」を使用してください。
+          この端末で、選択した編成の順に通常攻撃・自動アビリティを計算します。編成を変更する場合は「編成・計算」を選んでください。
         </p>
         <p className="section-note">
           「奥義
@@ -260,4 +261,5 @@ function Battle() {
     </main>
   );
 }
+createRoot(document.getElementById("page-navigation")!).render(<PageNavigation current="/battle.html" />);
 createRoot(document.getElementById("root")!).render(<Battle />);

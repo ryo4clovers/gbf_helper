@@ -1,3 +1,4 @@
+import { PageNavigation } from "../shared/PageNavigation";
 import type { Payload } from "@gbf/ui/payload";
 import { downloadBlob } from "@gbf/ui/download";
 import { createRoot } from "react-dom/client";
@@ -252,4 +253,5 @@ function Actions() {
     </main>
   );
 }
+createRoot(document.getElementById("page-navigation")!).render(<PageNavigation current="/actions.html" />);
 createRoot(document.getElementById("root")!).render(<Actions />);

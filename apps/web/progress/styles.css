@@ -56,7 +56,6 @@
 }
 @media (max-width: 620px) {
   .progress-workspace { width: min(100% - 24px, 620px); gap: 14px; }
-  .header-actions .privacy-chip { display: none; }
   .catalog-panel { padding: 18px 16px; }
   .catalog-tab { min-width: 132px; }
   .catalog-row { grid-template-columns: 1fr; gap: 6px; }

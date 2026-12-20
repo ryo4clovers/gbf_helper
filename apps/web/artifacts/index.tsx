@@ -1,3 +1,4 @@
+import { PageNavigation } from "../shared/PageNavigation";
 import type { Payload } from "@gbf/ui/payload";
 import { createRoot } from "react-dom/client";
 import { useView, select } from "./store.js";
@@ -76,4 +77,5 @@ function Artifacts() {
     </main>
   );
 }
+createRoot(document.getElementById("page-navigation")!).render(<PageNavigation current="/artifacts.html" />);
 createRoot(document.getElementById("root")!).render(<Artifacts />);

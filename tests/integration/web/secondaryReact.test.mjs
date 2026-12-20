@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { BATTLE_SETUP_STORAGE_KEY } from "../../../packages/battle/battleState.js";
 function mount(t, api, extra = {}) {
-  const { window } = new JSDOM('<div id="root"></div>', { url: "https://ui.invalid/" });
+  const { window } = new JSDOM('<header><div id="page-navigation"></div></header><div id="root"></div>', { url: "https://ui.invalid/" });
   const { document, sessionStorage, FormData, HTMLElement, HTMLInputElement } = window;
   const tools = new Map();
   document.modelContext = {
@@ -108,6 +108,8 @@ test("AF filters, pagination, review revisions, WebMCP and score editor", async 
     }
   });
   await import("../../../dist/calculator-ui/artifacts.js");
+  await wait(() => find('#page-navigation [aria-current="page"]'));
+  assert.equal(find('#page-navigation [aria-current="page"]').textContent, "AFデータ一覧");
   await wait(() => find(".artifact-button"));
   click("[name=next]");
   await wait(() => list.page === 2);
@@ -176,6 +178,8 @@ test("battle modes, attacks, undo, save, reset and restore", async (t) => {
     }),
   );
   await import("../../../dist/calculator-ui/battle.js");
+  await wait(() => find('#page-navigation [aria-current="page"]'));
+  assert.equal(find('#page-navigation [aria-current="page"]').textContent, "戦闘シミュレート");
   await wait(() => find("#attack-ougi-off"));
   assert.ok(tools.has("get_battle_state"));
   assert.equal(find("#attack-ougi-off").disabled, false, find("#battle-error").textContent);
@@ -221,6 +225,43 @@ test("catalog keeps independent filters and exposes summon coverage", async (t) 
   }));
   window.HTMLElement.prototype.scrollIntoView = () => {};
   await import("../../../dist/calculator-ui/progress.js");
+  await wait(() => find('#page-navigation [aria-current="page"]'));
+  assert.equal(find('#page-navigation [aria-current="page"]').textContent, "計算機カタログ");
+  click('.header-support [aria-label="ヘルプ"]');
+  assert.match(find(".header-support dialog[open]").textContent, /カテゴリを選び/);
+  click(".header-support dialog[open] button");
+  assert.equal(find(".header-support dialog[open]"), null);
+  const repo = "https://github.com/ryo4clovers/gbf_helper";
+  assert.equal(find('.header-support [aria-label="リリースノート"]').href, repo + "/releases");
+  click('.header-support [aria-label="問い合わせ先"]');
+  assert.deepEqual([...document.querySelectorAll(".header-support dialog[open] a")].map(a => a.href), [
+    "https://discord.gg/SCrZAs7CBX", repo + "/issues/new/choose", repo + "/security/advisories/new", "https://x.com/games_ryo",
+  ]);
+  assert.equal(find('.contact-links a[href="https://x.com/games_ryo"]').textContent, "開発者（X @games_ryo）");
+  assert.deepEqual([...document.querySelectorAll(".contact-links img")].map(img => img.getAttribute("src")), [
+    "/brand/discord.svg", "/brand/github.svg", "/brand/github.svg", "/brand/x.svg",
+  ]);
+  for (const link of document.querySelectorAll(".header-support a")) {
+    assert.equal(link.target, "_blank");
+    assert.ok(link.relList.contains("noreferrer"));
+  }
+  click(".header-support dialog[open] button");
+  assert.equal(find(".header-support dialog[open]"), null);
+  const media = new window.EventTarget();
+  window.matchMedia = () => media;
+  const toggle = find(".page-menu-toggle");
+  const expanded = () => toggle.getAttribute("aria-expanded") === "true";
+  assert.equal(expanded(), false);
+  for (const close of [
+    () => toggle.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+    () => document.body.dispatchEvent(new window.Event("pointerdown", { bubbles: true })),
+    () => media.dispatchEvent(new window.Event("change")),
+  ]) {
+    toggle.click();
+    await wait(expanded);
+    close();
+    await wait(() => !expanded());
+  }
   await wait(() => find("#filter-skills"));
   input("#filter-skills", "守護");
   await wait(() => find(".empty-state"));
@@ -259,6 +300,8 @@ test("actions validates rates, generates and displays draft results", async (t) 
     JSON.stringify({ request: { deckConfig: { schemaVersion: 1 } } }),
   );
   await import("../../../dist/calculator-ui/actions.js");
+  await wait(() => find('#page-navigation [aria-current="page"]'));
+  assert.equal(find('#page-navigation [aria-current="page"]').textContent, "行動ルールの詳細検証");
   await wait(() => find("#generate"));
   input("#mode", "sample");
   click("#generate");

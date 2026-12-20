@@ -2,6 +2,9 @@
   "web": {
     "/brand/logo-light.svg": "wordmarks/silhouette-light.svg",
     "/brand/logo-dark.svg": "wordmarks/silhouette-dark.svg",
+    "/brand/discord.svg": "discord-mark.svg",
+    "/brand/github.svg": "github-mark.svg",
+    "/brand/x.svg": "x-mark.svg",
     "/raziel-book.svg": "raziel-book.svg",
     "/favicon.ico": "favicon.ico",
     "/favicon16.png": "favicon16.png",

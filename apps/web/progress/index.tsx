@@ -1,3 +1,4 @@
+import { PageNavigation } from "../shared/PageNavigation";
 import type { Payload } from "@gbf/ui/payload";
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
@@ -169,6 +170,7 @@ function Catalog({ progress }: { progress: Payload }) {
     </main>
   );
 }
+createRoot(document.getElementById("page-navigation")!).render(<PageNavigation current="/progress.html" />);
 const root = createRoot(document.getElementById("root")!);
 root.render(
   <p id="progress-state" role="status">

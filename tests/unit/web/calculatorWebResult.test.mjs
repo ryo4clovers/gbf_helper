@@ -17,6 +17,20 @@ import { calculationBreakdownRows, currentTargetRequest } from "../../../apps/we
 
 const calculatorHtml = renderToStaticMarkup(createElement(Calculator));
 
+test("header shows the release version next to the wordmark", async () => {
+  const { version } = JSON.parse(await readFile(new URL("../../../.codex-plugin/plugin.json", import.meta.url), "utf8"));
+  assert.ok(calculatorHtml.includes(`<span class="app-version">v${version}</span>`));
+});
+
+test("calculator navigation indicates the current page and waits for battle setup", () => {
+  const nav = calculatorHtml.match(/<nav class="page-navigation".*?<\/nav>/s)?.[0];
+  assert.ok(nav);
+  assert.equal(nav.match(/aria-current="page"/g)?.length, 1);
+  assert.match(nav, /aria-current="page".*?編成・計算/s);
+  assert.doesNotMatch(nav, /href="\/battle.html"/);
+  assert.match(nav, /<button[^>]+disabled.*?戦闘シミュレート/s);
+});
+
 test("calculator has unique editor targets and shared shadcn controls", () => {
   const ids = Array.from(calculatorHtml.matchAll(/ id="([^"]+)"/g), match => match[1]);
   assert.equal(new Set(ids).size, ids.length);
