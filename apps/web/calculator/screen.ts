@@ -1,3 +1,4 @@
+import type { localMetrics } from "./computeLocalMetrics";
 import { useSyncExternalStore } from "react";
 
 const fields = {
@@ -23,7 +24,7 @@ type Screen = {
   persistenceError: boolean;
   prediction?: { normal: string; advantage: string; note: string };
   details?: { model: string; patterns: string; rows: string[][]; notices: string[] };
-  metrics?: { values: Record<string, string>; criticalMode: boolean };
+  metrics?: ReturnType<typeof localMetrics>;
   weapon: boolean;
   lb: boolean;
   weaponNote: string;

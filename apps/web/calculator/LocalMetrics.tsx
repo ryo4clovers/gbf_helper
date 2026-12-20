@@ -1,8 +1,11 @@
+import { Delta, type Snapshot } from "./Comparison";
 import * as React from "react";
 import { useScreen } from "./screen";
 
-export function PrimaryMetrics() {
-  const { values, criticalMode } = useScreen().metrics ?? { values: {}, criticalMode: false };
+export function PrimaryMetrics({ baseline }: { baseline?: Snapshot }) {
+  const { metrics } = useScreen();
+  const values: Record<string, string> = metrics?.values ?? {};
+  const criticalMode = metrics?.criticalMode;
   return (
     <section className="metric-grid primary-metrics" aria-label="ダメージ計算（検証中）">
       <article
@@ -14,6 +17,7 @@ export function PrimaryMetrics() {
         </div>
         <p>通常ダメージ基準値</p>
         <strong id="body-expected">{values["body-expected"] ?? "—"}</strong>
+        {baseline && <Delta current={metrics?.comparison.damage} base={baseline.damage} />}
         <small id="body-range">乱数範囲　{values["body-range"] ?? "—"}</small>
         <small id="body-note" className="metric-note" hidden={!values["body-note"]}>
           {values["body-note"] ?? "—"}
@@ -22,6 +26,7 @@ export function PrimaryMetrics() {
       <article className="metric-card status-card hp-card">
         <p>最大HP</p>
         <strong id="protagonist-hp">{values["protagonist-hp"] ?? "—"}</strong>
+        {baseline && <Delta current={metrics?.comparison.hp} base={baseline.hp} />}
         <small id="protagonist-hp-note">{values["protagonist-hp-note"] ?? "—"}</small>
       </article>
     </section>

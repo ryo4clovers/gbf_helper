@@ -104,11 +104,28 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await click(".breakdown-surface summary");
   assert.equal(find(".breakdown-surface").open, true);
   assert.equal(find(".result-pane #enemy-defense").form, find("#calculator-form"));
+  await click(".comparison-actions button");
+  assert.equal(find("#body-card .delta").textContent, "変化なし");
+  const setDefense = async (value) => {
+    const input = find("#enemy-defense");
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(input, value);
+    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    input.dispatchEvent(new window.FocusEvent("focusout", { bubbles: true }));
+    await wait(() => request.enemy.defense === Number(value) && find("#body-card .delta")?.textContent !== "変化なし");
+  };
+  await setDefense("20");
+  assert.match(find("#body-card .loss").textContent, /^-/);
+  await click(".comparison-actions button");
+  await setDefense("10");
+  assert.match(find("#body-card .gain").textContent, /^\+/);
   compact.matches = true;
   compact.dispatchEvent(new window.Event("change"));
   await wait(() => find(".result-tab"));
   await click(".result-tab");
   assert.ok(find("#result-drawer[open] #stage-rows tr"));
+  assert.ok(find("#result-drawer #body-card .gain"));
+  await click(".comparison-actions button:last-child");
+  assert.equal(find(".comparison dl"), null);
   await click("#result-drawer .drawer-heading button");
   assert.equal(find("#result-drawer[open]"), null);
   const defense = find("#result-drawer #enemy-defense");

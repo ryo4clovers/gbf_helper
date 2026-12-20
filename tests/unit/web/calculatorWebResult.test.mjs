@@ -1,3 +1,4 @@
+import { Delta } from "../../../apps/web/calculator/Comparison.tsx";
 import {normalizeWeapon,publish,currentFormation} from "../../../apps/web/calculator/formation.js";
 import {WeaponFields,EquipmentDialog} from "../../../apps/web/calculator/Equipment.tsx";
 import {CatalogCard} from "../../../apps/web/calculator/Catalog.tsx";
@@ -16,6 +17,15 @@ import { localMetrics } from "../../../apps/web/calculator/computeLocalMetrics.j
 import { calculationBreakdownRows, currentTargetRequest } from "../../../apps/web/calculator/damageView.js";
 
 const calculatorHtml = renderToStaticMarkup(createElement(Calculator));
+
+test("comparison separates relative damage changes from rate points and handles zero or absent baselines", () => {
+  const delta = (base, current, rate = false) => renderToStaticMarkup(createElement(Delta, { base, current, rate }));
+  assert.match(delta(200, 150), /-50 \(-25.00%\)/);
+  assert.match(delta(20, 30, true), /\+10 pt/);
+  assert.match(delta(0, 10), /\+10<\/span>/);
+  assert.equal(delta(undefined, 10), "—");
+  assert.match(delta(100, 100), /変化なし/);
+});
 
 test("header shows the release version next to the wordmark", async () => {
   const { version } = JSON.parse(await readFile(new URL("../../../.codex-plugin/plugin.json", import.meta.url), "utf8"));

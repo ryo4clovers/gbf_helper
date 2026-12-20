@@ -604,3 +604,18 @@ button.ability-slot:hover { background: var(--primary-container); }
 .visual-editor [draggable="true"] { user-select: none; -webkit-touch-callout: none; }
 .search-field input { min-width: 0; flex: 1; }
 .clear-filters { flex: none; border: 0; background: transparent; color: var(--primary); font-size: .8rem; }
+
+.comparison-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.comparison-actions h2 { margin-right: auto; }
+.comparison dl { margin: 0; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.comparison dl > div {
+  display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline;
+  padding-block: 8px; border-top: 1px solid var(--outline-soft);
+}
+.comparison dt { flex: 1 0 8rem; font-weight: 650; }
+.comparison dd { margin: 0 0 0 auto; text-align: right; overflow-wrap: anywhere; }
+.comparison dd:last-child { min-width: 7rem; }
+.delta { display: block; font-size: .78rem; font-weight: 650; color: var(--ink-soft); }
+.delta.gain { color: light-dark(#106545, #9ce9bd); }
+.delta.loss { color: light-dark(#aa3030, #ffada4); }
+.critical-mode .delta { color: inherit; }

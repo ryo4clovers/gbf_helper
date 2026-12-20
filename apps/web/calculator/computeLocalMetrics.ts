@@ -21,7 +21,8 @@ export function localMetrics(result: Payload, weaponCritical: boolean, lbCritica
     selectedCritical === undefined
       ? "◇"
       : `×${numberFormat.format(selectedCritical.damageMultiplier ?? selectedCritical.criticalDamageMultiplier)}`;
-  values["body-expected"] = formatDamage(selectedCritical?.nominalDamage ?? body.nominalDamage);
+  const damage = selectedCritical?.nominalDamage ?? body.nominalDamage;
+  values["body-expected"] = formatDamage(damage);
   values["body-range"] =
     `${formatDamage(distribution.minimumDamage)} — ${formatDamage(distribution.maximumDamage)}`;
   const bodyNotes = [];
@@ -135,5 +136,12 @@ export function localMetrics(result: Payload, weaponCritical: boolean, lbCritica
   values["debuff-resistance-rate"] = `+${numberFormat.format(otherSkills.debuffResistance.effectivePercent)}%`;
   values["debuff-resistance-note"] =
     `成功率100%の弱体を受ける確率 ${numberFormat.format(otherSkills.incomingDebuffSuccessRateAt100Percent)}%（暫定）`;
-  return { values, criticalMode: selectedCritical !== undefined };
+  const comparison = {
+    damage: damage as number,
+    hp: hp?.hp as number | undefined,
+    critical: criticalRate as number,
+    da: multiattack.doubleAttackRatePercent as number,
+    ta: multiattack.tripleAttackRatePercent as number,
+  };
+  return { values, criticalMode: selectedCritical !== undefined, comparison };
 }

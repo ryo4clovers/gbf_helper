@@ -1,3 +1,4 @@
+import { Comparison, type Snapshot } from "./Comparison";
 import { ChartColumn, X } from "lucide-react";
 import { PageNavigation } from "../shared/PageNavigation";
 import { Button } from "@gbf/ui/components/ui/button";
@@ -103,6 +104,7 @@ function CalculationOptions() {
 
 function ResultPanel({ drawer }: { drawer: React.RefObject<HTMLDialogElement | null> }) {
   const { error, message } = useScreen();
+  const [baseline, setBaseline] = React.useState<Snapshot>();
   const [compact, setCompact] = React.useState(false);
   React.useEffect(() => {
     const query = window.matchMedia?.("(max-width: 900px)");
@@ -116,7 +118,8 @@ function ResultPanel({ drawer }: { drawer: React.RefObject<HTMLDialogElement | n
   const results = (
     <aside className="result-pane" aria-label="計算結果" aria-live="polite" tabIndex={0}>
       <Predictions />
-      <PrimaryMetrics />
+      <PrimaryMetrics baseline={baseline} />
+      <Comparison baseline={baseline} setBaseline={setBaseline} />
       {error && <p className="error-text" role="alert">{message}</p>}
       <div onInvalid={() => {
         if (drawer.current && !drawer.current.open) drawer.current.showModal();
