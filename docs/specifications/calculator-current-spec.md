@@ -85,7 +85,7 @@ pnpm run build
 node scripts/generate-battle-actions.mjs examples/battle-actions-request.v1.json <新規ローカル出力.json>
 ```
 
-- 入力例は合成編成です。ユーザーの設定・記録は含みません。実編成で使う場合は`deckConfig`を差し替え、出力は`captures/`等のGit管理外へ保存します。CLIは既存ファイルを上書きしません。
+- 入力例は合成編成です。ユーザーの設定・記録は含みません。実編成で使う場合は`deckConfig`を差し替え、出力は`%LOCALAPPDATA%/GBFHelper/development/captures/`等のGit管理外へ保存します。CLIは既存ファイルを上書きしません。
 - 前衛はLv80以上の闇シンダラ・サリエル・浴衣イルザに対応し、0〜3人・空き枠・並び順を編成から解決します。主人公の通常行動は共通、ランサー・オリジンの分割・反応はLv40以上、テル・イブラームIIはメインエレシュキガルLv250、他化自在はメイン4凸ヴェルサシアの時だけ適用します。他ジョブの固有行動は未対応です。
 - `chargeAttack: false`と`manualAbilities: false`を必須にし、1〜100ターンを生成します。通常攻撃、分割と武器追撃のhit数、サリエルの開幕3回行動、通常攻撃後の自動アビリティ、シンダラ/刑死/他化自在の適用順と期限、神伝の槍手Lvを下書き接続します。ターン終了時のテル・イブラームIIは奥義即時発動可能という効果イベントだけで、奥義OFFのままです。
 - `multiattack.mode`は`minimum`/`maximum`/`sample`。連撃率未指定の前2者は既知の確定連撃だけに制約された比較シナリオで、総ダメージの上下限ではありません。抽選には`rates.protagonist`/`cidala`/`sariel`の`doubleAttackRatePercent`・`tripleAttackRatePercent`を全補正込みで明示します。`openingFourTurns`へ同じ2項目を指定すると開幕4ターンだけ置き換えます。イルザの確定TA、開幕サリエルの確定TA、シンダラの確定連撃を優先します。エレシュキガルのオーバースキル効果を無条件・永続の確定TAに置換しません。
@@ -124,7 +124,7 @@ node scripts/generate-battle-actions.mjs examples/battle-actions-request.v1.json
 
 GBF Helper Connectorのレコーダーによる書き出しはオフラインで解析し、実測トレースと予測計算を分けます。
 ビルド後、以下のスクリプトで編成・戦闘の書き出しを読み込めます。
-出力には個人の装備設定や表示ステータスが含まれるため、`captures/`などGit管理外へ保存します。
+出力には個人の装備設定や表示ステータスが含まれるため、`%LOCALAPPDATA%/GBFHelper/development/captures/`などGit管理外へ保存します。
 
 ```powershell
 node scripts/collection/analyze-recorded-battle.mjs --deck-capture <編成export.json> --battle-capture <戦闘export.json> --output <ローカルreport.json> --defense 10
@@ -157,7 +157,7 @@ node scripts/collection/analyze-recorded-battle.mjs --deck-capture <編成export
 - `normalAttackComparison.destructionRoundingComparison.candidates`は一致数/最寄り差、`pairwise`は候補同士の全乱数予測の差を集計します。`--recorded-state`では各攻撃の`comparison.destructionRoundingComparison`に101通りの整数予測・丸め前後の武器枠・実測照合を残します。
 - 実測に最も一致する候補を自動採用しません。全乱数予測が同一なら同じ条件の追加記録では識別できないため、ATKや武器枠などを変える測定を検討します。候補はすべて下書きで、診断オプションは既定の予測を書き換えません。
 - 効果量(%)を倍率へ変換した後に桁数をさらに減らさないでください。2026-10-03の追加記録では、渾身倍率の二重丸めを外し、乱数前切り上げを外した親ダメージ切り上げモデルが旧/新記録の主人公3成分に一致しました。詳細と未確定事項は`knowledge/mechanics/damage-calculation.md`へ記録しています。
-- 診断付きの解析も装備設定や表示値を含むローカル専用ファイルです。`captures/`などGit管理外に保存します。
+- 診断付きの解析も装備設定や表示値を含むローカル専用ファイルです。`%LOCALAPPDATA%/GBFHelper/development/captures/`などGit管理外に保存します。
 
 通常本体・追撃の丸めは`packages/calculator/damage/normal/normalAttackRounding.ts`をサーバーと戦闘画面で共有します。通常経路は減衰ライン増加分を切り上げ、増幅・分割後の整数親から追撃を切り捨てて生成し、その整数hitに被ダメージUPの切り上げ増加分を加算します。固定与ダメージは最後です。`beforePursuitRounding: "ceil"`はこのhit処理を表し、非分割にも使います。減衰ライン計算では先に上限%を100で割り、IEEE-754の積を正規化しません。汎用減衰関数の`thresholdRounding`は既定`none`で、通常経路から`ceil-increase`を明示します。アビリティの丸めは別途検証が必要です。破壊追撃の4候補診断も現行の共通丸め処理を使用し、旧版全体の再現ではありません。2026-10-03の旧/追加記録5,460hitは全件一致しましたが、モデルは下書きを維持します。
 

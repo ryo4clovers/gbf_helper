@@ -19,7 +19,7 @@
 #       * カバレッジ（例: 293/309件, 10/80ジョブ, match_confidence の内訳）
 #       * 確定した仕様・訂正した誤り
 #       * 保留・未着手事項（次に何が残っているか）
-#       * 生データの保存先（例: captures/ability-subaction/<slug>/ ※git管理外）
+#       * 生データの保存先（例: 保管ZIP内の相対パス ※git管理外）
 #   - status を変更した場合は変更前後を明記（未着手→下書き→検証済み）
 #
 # フッター:
@@ -44,7 +44,7 @@
 #   knowledge              複数カテゴリ横断・カテゴリ共通の変更
 #   docs                   docs/ 配下（収集メモ・方針・調査記録）
 #   mcp-server             MCP サーバー実行コード・テスト
-#   tools/network-recorder 実機データ収集用 Chrome 拡張
+#   apps/connector 実機データ収集用 Chrome 拡張
 #   scripts/data-collection 収集・整形スクリプト
 #   prompts                 新セッション/Codex への引き継ぎプロンプト雛形・生成スクリプト
 #
@@ -62,7 +62,7 @@
 #
 # ─────────────────────────────────────────────────────────────────────────────
 # 運用上の注意（AGENTS.md / CONTRIBUTING.md より）
-#   - draft/ と tools/network-recorder/captures/ はコミットしない（ローカル専用）
+#   - draft/ と 開発用の受信記録・保管ZIP はコミットしない（ローカル専用）
 #   - knowledge/ か mcp-server/ を変更したら mcp-server/ で `npm run check` `npm run build`
 #   - カテゴリ README の索引を更新したか確認する
 #   - 小さくレビューしやすい単位でコミットする

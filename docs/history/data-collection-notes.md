@@ -1,5 +1,7 @@
 # データ収集メモ
 
+> 本文の `captures/` は収集時の相対パスです。[保管ZIP内の対応表](../development/data-policy.md#開発用の受信記録の保管) から現在の保管先を確認できます。
+
 > 本文中の `scratch-*` 12本は、キャラクター・召喚石の初期収集に使った旧スクリプトです。[削除前のソース（48e6ef6）](https://github.com/ryo4clovers/gbf_helper/tree/48e6ef6676dac98058e0fa3700f590b4a696bf77/scripts/collection)で当時の処理を確認できます。一部は作業者固有の一時パスや旧形式の中間ファイルに依存します。
 
 > 本書は日付付きの取得・検証履歴です。現行の取得・保護方針は [データ取得・保護方針](../development/data-policy.md)、文書の役割は [開発文書の案内](../development/development-docs.md) を参照します。古い取得手順・環境情報・優先順位は現在の許可や現状を意味しません。
@@ -66,7 +68,7 @@
 - 公開参考: [Skill Attenuation](https://gbf.wiki/User:Cajunwildcat/Skill_Attenuation) を2026-10-09に既存方針のJina経由で参照（本文の更新時刻2026-09-24、非公式ユーザーページ）。5000006のライン500000/600000/700000/1000000・通過率70/50/5/1%では第4ライン入口の累計が635000となり、その先も1%通過する。全文にBeast Fangの例示なし。概算63.5万だけからファングのIDを割り当てず、未採用。
 - 新ログの範囲: 別々の27戦闘、ファング25発、通常攻撃266パケット（追撃を含む）。闘心Lv0のファング8発と、同一編成・HP満タン・非クリティカルの通常本体38発を低火力比較へ抽出。通常3%補正を考慮した連続乱数の区間比較では実効倍率4.28707〜4.44424で、4倍＋ジョブ補正0.4の候補と両立する。ただしコンプリート取得情報がなく、整数101候補での完全一致や倍率・減衰の実機確定は主張しない。Lv1以上は闘心・HP・クリティカル等の交絡が残る。
 - 統合: 主人公アビ装備UI `43d9d0d` とファング参照計算 `4e7ce55` を専用worktreeで合わせ、2ファイルのimport競合は両機能を保持して解消。減衰後ダメージは `null` を維持し敵HPへ加算しない。装備選択・保存復元・手動/自動発動を統合回帰に追加し、Windows Node.jsでcheck 653件・build成功。一般式や実機精度の新たな独立検証ではなく、両機能の接続検査。検証結果の提示後、ユーザーから統合コミットとmaster反映の許可を取得。
-- 保存: 原本はユーザーDownloadsを維持。ローカル専用の解析・監査スクリプトと結果、公開本文は `tools/network-recorder/captures/beast-fang-2026-10-09/`。生データはコミット対象外。draft処理なし。
+- 保存: 原本はユーザーDownloadsを維持。ローカル専用の解析・監査スクリプトと結果、公開本文は `captures/beast-fang-2026-10-09/`。生データはコミット対象外。draft処理なし。
 - 保留: ファング自身に結び付く減衰IDまたは境界実測、倍率補正の取得条件、弱体の枠共存・命中、上限再付与、ウールヴ追撃・無窮の数値。新たな課金や重い資源消費を要する測定は依頼していない。
 
 ### オリファイ8本目：ベルセルク由来アビ併用と状態対応（2026-10-05）
@@ -101,7 +103,7 @@
 - 候補比較: 編成・効果量・計算順を維持し、割合補正後のfloor/ceilだけを比較。ceilで対象5/5一致、既存比較26/26も維持（比較行数であり、独立戦闘数や独立測定数ではない）。従来の召喚加護だけの火属性表示HP観測は積が整数で、floor/ceilを判別できなかったため、切り捨てが実測確定という旧説明を訂正する。
 - 実装: 共通の最大HP計算を割合補正後ceilへ統一。武器減少・HP上限/オーバースキル・固定HP・修羅の計算順は維持。主人公・前衛・後衛へ同じ処理を使用し、編成表示HPは変更しない。端数処理の暫定警告と下書きステータスを保持する。
 - 検証: Windows Node.jsでcheck（589テスト）・build成功。実装後も最大HP31/31、既存のハデス自動加護イルザ2アビ9/9の101乱数候補への整数一致を確認。合成値でHP20%加護の整数/全端数、主人公/前衛/後衛/別属性、開始HP・暫定警告・入力不変性を回帰検査。旧floorを前提にした合成期待値も候補式へ更新し、実測の裏付けと混同しない。
-- 保存: Git管理外 `tools/network-recorder/captures/diagnose-combat-hp-rounding.mjs` と `combat-hp-rounding-baseline.json` / `combat-hp-rounding-connected.json`。原本と過去の比較出力を維持し、生データ・個人設定をテスト/コミットへ転記しない。draft処理なし（ゲーム内HELPの4件は既存の保留を維持）。
+- 保存: Git管理外 `captures/diagnose-combat-hp-rounding.mjs` と `combat-hp-rounding-baseline.json` / `combat-hp-rounding-connected.json`。原本と過去の比較出力を維持し、生データ・個人設定をテスト/コミットへ転記しない。draft処理なし（ゲーム内HELPの4件は既存の保留を維持）。
 - 保留: 他属性/他召喚加護の端数条件、久遠・御朱印帳だけの端数、召喚HP減少だけの端数、効果量の精度と複数補正の一般的な丸め順。今回の1編成による候補選択と同じ記録での一致を、一般式の独立検証や検証済みへの格上げに使わない。
 
 ### オプティマスシリーズ6種の段階別メイン・サブ加護を接続(2026-10-05)
@@ -112,7 +114,7 @@
 - 保守: 既存カタログ形式と計算処理を再利用し、召喚石個別の出典・確度・Lv条件を保持。ステータス成長表と選択既定値は変更なし。アグニスLv250の既存検証済み数値を維持し、新規の途中段階は下書き。他4種の計算モデル全体も下書き。複数配置の最大値選択は実測未確認。
 - 検証: 6種それぞれの0〜6凸、Lv209/210/220/229/230/239/240/249/250、主/支援/通常サブ/専用サブ、他属性、複数枚、両面加護、通常/方陣区別、3系列のスキル名、アグニス＋ザ・デビルを合成テストで検査。Windows Node.jsでcheck（588テスト）・build成功。稼働中のローカルHTTPカタログでも6種各4効果を確認。
 - 回帰照合: ハデスを自動解決する既存イルザ2アビ9発は9/9で101乱数候補へ整数一致を維持。新たな他属性の戦闘実測照合ではない。中間Lv・別加護との共存・他4枠に残る最大HP1差は引き続き保留。
-- 保存: Git管理外 tools/network-recorder/captures/ilsa-ability-2026-10-04/ にreplay-optimus-auto.mjs、2026-10-05_engine-latest-optimus-auto.json、optimus-check.log。原本と従来出力は維持。draft処理なし。
+- 保存: Git管理外 captures/ilsa-ability-2026-10-04/ にreplay-optimus-auto.mjs、2026-10-05_engine-latest-optimus-auto.json、optimus-check.log。原本と従来出力は維持。draft処理なし。
 
 ### ハデスのサブ加護と超越Lv条件を自動接続(2026-10-05)
 
@@ -120,7 +122,7 @@
 - 接続: 超越Lv210〜249のサブ闇属性攻撃/HP各10%、Lv250の各20%を通常サブ枠とサブ加護専用枠へ反映。同枠は最大値、闇以外とメイン/サポートからのサブ発動は除外。属性攻撃は既存のハデス/紫禍黒麒麟の同枠を再利用。HPの他系統との共存は下書き。
 - 段階: 既存auraOverridesへ任意のminimumLevelを追加。同解放段階の到達済み最大Lv条件で選択する。ハデスの0〜5凸と超越Lv230/240/250の通常加護・メイン属性加護も明示し、低LvにLv250の値を流用しない。型・カタログ検証・既存段階選択テストへ接続。
 - 実測: 過去イルザ記録の明示elementAttackPercent:20を除去し、元編成から自動解決して2アビ9/9整数一致。イルザ最大HPも一致。他4枠の最大HPは各1低く保留。直近の別2戦541/541と最大HP4/4の一致を維持。ダメージは101乱数候補との一致であり、乱数列の再現ではない。
-- 保存: Git管理外 tools/network-recorder/captures/ilsa-ability-2026-10-04/ のreplay-hades-auto.mjs・2026-10-05_engine-latest-hades-auto.json、awakening-battle-2026-10-05/ のextract-hades.mjs・hades-observations。従来の手入力比較はそのまま保存、draft処理なし。
+- 保存: Git管理外 captures/ilsa-ability-2026-10-04/ のreplay-hades-auto.mjs・2026-10-05_engine-latest-hades-auto.json、awakening-battle-2026-10-05/ のextract-hades.mjs・hades-observations。従来の手入力比較はそのまま保存、draft処理なし。
 - 検証: 合成編成でLv209/210/229/230/239/240/249/250、通常サブ/専用サブ、複数枚、メイン/サポート、他属性、紫禍黒麒麟＋コク、手入力とのアビ/奥義同値性を検査。Windows Node.jsでcheck（569テスト）・build成功。
 - 保留: 中間Lvの実機確認、重複配置や他HP加護との共存、他4枠の最大HP1差。数値と枠の下書きを維持。
 
@@ -133,7 +135,7 @@
 - 実装: 通常/方陣渾身の基礎効果量・加護後・合計の6桁丸めを除去し、Number精度を倍率まで保持。背水は既存処理を維持。共通アビモデルv4・イルザv3へ更新し、照合根拠を訂正。表示用の2桁算出は維持。
 - 回帰照合: 直近2戦541/541・最大HP4/4一致を維持。別の既存戦でもイルザ通常/追撃315、2アビ7、奥義6と主人公奥義4が一致を維持。別戦の旧診断に残る主人公通常/追撃12件は変更前後で同じ。各hitの乱数101候補との条件付き照合で、乱数列の再現ではない。
 - 検証: 通常/方陣それぞれの合成渾身曲線から最終整数まで精度を保持する回帰テストを追加。既存の6桁チェックは表示値の比較へ明示的に分離し、倍率と被弾後HPでは丸め前の式を検査。Windows Node.jsでcheck（563テスト）・build成功。
-- 保存: Git管理外 tools/network-recorder/captures/ilsa-ability-2026-10-04/ のdiagnose-stamina-precision.mjs・2026-10-05_diagnostic_ilsa-stamina-precision.json、replay-latest-engine.mjs・2026-10-05_engine-latest-baseline/full.json。awakening-battle-2026-10-05/にextract-stamina.mjs・stamina-observations、ilsa-ui-fix-2026-10-04/にcompare-stamina.mjs・stamina-charge-comparison.json。原本と以前の診断は維持、draft処理なし。
+- 保存: Git管理外 captures/ilsa-ability-2026-10-04/ のdiagnose-stamina-precision.mjs・2026-10-05_diagnostic_ilsa-stamina-precision.json、replay-latest-engine.mjs・2026-10-05_engine-latest-baseline/full.json。awakening-battle-2026-10-05/にextract-stamina.mjs・stamina-observations、ilsa-ui-fix-2026-10-04/にcompare-stamina.mjs・stamina-charge-comparison.json。原本と以前の診断は維持、draft処理なし。
 - 保留: ハデスサブ加護の自動接続、イルザの内部減衰ID・未観測区間・別条件での一般化。今回の一致だけで実機内部精度の唯一解や全スキルの丸めを確定せず、下書きを維持。
 
 ### アビリティ・奥義の上限増加分の丸めを照合(2026-10-05)
@@ -144,7 +146,7 @@
 - 結果: 直近2戦のイルザ2アビ8/8・奥義6/6、主人公奥義6/6が整数一致。通常/追撃/追加hit521/521、最大HP4/4も維持。チェインバースト各1件は対象外。各hitが乱数0.950〜1.050の101候補内で一致する照合であり、乱数列の予測ではない。
 - 交差確認: 旧85発は49一致/最大2差から84一致/最大1差へ改善（1個24/24、2個29/29、3個31/32）。別戦のイルザ2アビ7/7・奥義6/6・通常/追撃315/315、主人公奥義4/4は一致を維持。別戦の旧診断に残る主人公通常/追撃12件の不一致は今回の変更前後で同じ。
 - 保留: 旧3個・高火力・貫通6%の1発は+1残差。未観測区間、内部減衰ID、他アビリティ/奥義への一般化は未検証。下書きを維持し、全条件の丸め確定とはしない。
-- 保存: Git管理外 `captures/awakening-battle-2026-10-05/` のextract-rounding.mjs・rounding-observations・rounding-candidates、`captures/ilsa-ability-2026-10-04/` のcompare-ceil-increase.mjs・2026-10-05_diagnostic_ilsa-ceil-increase.json、`captures/ilsa-ui-fix-2026-10-04/` のcompare-rounding.mjs・rounding-charge-comparison.json（いずれもtools/network-recorder配下）。draft処理なし。
+- 保存: Git管理外 `captures/awakening-battle-2026-10-05/` のextract-rounding.mjs・rounding-observations・rounding-candidates、`captures/ilsa-ability-2026-10-04/` のcompare-ceil-increase.mjs・2026-10-05_diagnostic_ilsa-ceil-increase.json、`captures/ilsa-ui-fix-2026-10-04/` のcompare-rounding.mjs・rounding-charge-comparison.json（いずれも当時の記録用ディレクトリ配下）。draft処理なし。
 - 検証: 上限0/28/43%の合成編成でアビ/奥義の101乱数を検査し、固定加算・最終切り上げまで確認。Windows Node.jsでcheck（562テスト）・build成功。
 
 ### 方陣編成の攻撃・覚醒・オーバースキルを接続(2026-10-05)
@@ -156,7 +158,7 @@
 - マルチ: DA75%超過×0.4＋TA75%超過×0.6を発生率（上限100%）へ変換。今回21%。連続攻撃の末尾に1hitを生成し、3分割を適用しない。分割前の本体を切り上げ→20%を切り捨て→追撃割合→固定加算の候補が追加hit/追撃を再現。シミュレーションの通常抽選・上振れ/下振れへ接続。
 - 照合: Lv4は通常本体/追撃242件＋追加hit/追撃10件、Lv1は通常本体/追撃260件＋追加hit/追撃9件、計521件が各状態の乱数101候補内で整数一致。発生順・乱数列を予言したものではない。主人公奥義6件も一致。イルザ2アビ8件中6件・奥義6件中2件が一致し、残り6件は差+1で乱数範囲内。最大HPは両戦・両人の4件一致。チェインバースト各1件は対象外。
 - 検証: Windows Node.jsでcheck（561テスト）・build成功。合成編成で武器本数/解放Lv/ブースト上限/覚醒段階/減衰通過率/追加hit生成を検査。
-- 保存: 既存のGit管理外 `tools/network-recorder/captures/awakening-battle-2026-10-05/` に compare-connected.mjs と connected-0/1-actual.json。追加原本なし、draft処理なし。過去のdiagnostic系の表示値注入・上限加算案は不採用。
+- 保存: 既存のGit管理外 `captures/awakening-battle-2026-10-05/` に compare-connected.mjs と connected-0/1-actual.json。追加原本なし、draft処理なし。過去のdiagnostic系の表示値注入・上限加算案は不採用。
 - 保留: イルザのアビ/奥義の整数差1、ブースト上限/覚醒中間Lv/属性40%上限の独立実測、セレスト超越途中Lvとサブ加護、技巧100%未満のアビ/奥義抽選、エレシュキガル開幕の追加hit確定。全体は下書きを維持。
 
 ### 方陣編成で攻撃覚醒あり／なしの戦闘を比較(2026-10-05)
@@ -169,7 +171,7 @@
 - 確認できたHP: 修羅4本でも最大HPを維持し、開始時40%減少。主人公7562→4538、イルザ6446→3868が両戦とも既存計算と一致（4人分）。2/3本・通常修羅共存・丸め順は保留。
 - 追加保存: アガスティ攻撃Lv20の実機表示（攻刃35%、武器ATK500、闇属性攻撃15%、EX攻刃10%）とLv別増分を既存武器ナレッジへ記録。4本時の属性攻撃40%上限表示を観測。表示値の確認と、枠/上限/戦闘計算の未検証を分離し、下書きを維持。
 - 参考: オーバースキルの切り分けで[GameWith](https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/440222)と[神ゲー攻略](https://kamigame.jp/グラブル/ゲーム知識/オーバースキル.html)の検索結果、および既存の実機HELP由来ナレッジを参照。マルチは通常与ダメージ21%加算ではなく追加攻撃の発生に関わる効果。新しい式の確定には使っていない。
-- 保存: `tools/network-recorder/captures/awakening-battle-2026-10-05/2026-10-05_export_awakening-battles.json` に原本。同フォルダのinspect/compare/summarizeスクリプト、observation・comparison・summary JSONで再現。diagnostic系は実測表示を入力した未採用の探索用で、通常計算機の出力と区別する。すべてGit管理外、draft処理なし。
+- 保存: `captures/awakening-battle-2026-10-05/2026-10-05_export_awakening-battles.json` に原本。同フォルダのinspect/compare/summarizeスクリプト、observation・comparison・summary JSONで再現。diagnostic系は実測表示を入力した未採用の探索用で、通常計算機の出力と区別する。すべてGit管理外、draft処理なし。
 - 検証: エンジン変更なし。Windows Node.jsでcheck/buildを実行。追加消費や別覚醒タイプの準備を求めず、既存データを未実装機能の照合資料として保存。
 
 ### 攻撃覚醒Lv1／Lv4の編成表示を照合(2026-10-05)
@@ -179,7 +181,7 @@
 - 接続: パラゾニウムの本来のスキル631/637が未接続だったため、実機Lv150の構成へ対応付け。数値曲線は既存下書きを再利用。攻撃覚醒の40%・上限5%と通常攻刃が二重加算されないことを確認。
 - 覚醒: パラゾニウムform1＝攻撃、フォールンform7＝連続攻撃を武器別に登録し、数値formのインポートを計算/選択画面で認識。元の番号を維持し、他武器の未照合番号は警告。フォールンのDA20/TA10の表示と増分表を確認し、二次情報のDA10/20不一致を当該武器について解消。三手込みの表示DA23.5/TA13.5も一致。
 - 保留: 今回は編成予測値の照合で、戦闘ダメージ・減衰後の上限反映・加護独立・全属性・合算上限・連撃発動率は未検証。低Lvでのパラゾニウムのスキル切替も未対応。ナレッジ/数値モデル全体の下書きを維持。他覚醒タイプを用意する追加消費は求めない。
-- 保存: 原本を `tools/network-recorder/captures/awakening-attack-2026-10-05/2026-10-05_export_attack-awakening.json`、同フォルダに解析スクリプトと比較JSONを保存（Git管理外）。個体ID/生レスポンスはコミットしない。draft処理なし。
+- 保存: 原本を `captures/awakening-attack-2026-10-05/2026-10-05_export_attack-awakening.json`、同フォルダに解析スクリプトと比較JSONを保存（Git管理外）。個体ID/生レスポンスはコミットしない。draft処理なし。
 - 検証: 実機番号と独自IDの計算同値性・武器別対応範囲・Lv1〜4・既存攻刃/上限/連撃との合算を合成テストで確認。Windows Node.jsでcheck/buildを実行。
 
 ### HP減少装備と修羅の開始HPを照合・接続(2026-10-05)
@@ -190,7 +192,7 @@
 - 修羅: 1979の1本条件は最大HPを維持し、20%ダメージを切り捨てて引く処理に一致。通常修羅1650〜1655と方陣修羅1977/1979の8 IDを、加護・SLv対象外の開始時ダメージへ接続。通常/方陣合算40%上限、サブ適用はWiki由来の候補。通常/方陣の未対応攻撃部分は警告を維持。
 - 戦闘: APIで最大HPと開始HPを分離し、戦闘初期化にだけ後者を適用。各人のHP割合・渾身/背水・回復・リセットへ接続。古い戦闘設定は編成画面から開き直すよう案内する。
 - 保留: 複数本、暴君+修羅、HP増加/固定HP/ベリアル等との共存と丸め、他属性・サブの実測。武器の全性能/通常ダメージを今回のHP一致で検証済みへ格上げしない。数値・枠の下書きを維持。
-- 保存: `tools/network-recorder/captures/hp-start-2026-10-05/2026-10-05_export_hp-first.json` / `2026-10-05_export_hp-second.json` に原本、同フォルダに解析スクリプト・比較JSON・公開Wiki作業コピーを保存（Git管理外）。生データや個人設定をコミットせず、合成テストと一般化した仕様のみ反映。draft処理なし。
+- 保存: `captures/hp-start-2026-10-05/2026-10-05_export_hp-first.json` / `2026-10-05_export_hp-second.json` に原本、同フォルダに解析スクリプト・比較JSON・公開Wiki作業コピーを保存（Git管理外）。生データや個人設定をコミットせず、合成テストと一般化した仕様のみ反映。draft処理なし。
 - 検証: 整数境界、属性違い、1/2/3本と40%上限、SLv/加護独立、暴君との共存、回復後の再適用なし、HP比率、初期化/巻き戻しを合成テストで確認。Windows Node.jsでcheck（554テスト）/buildとgit diff --checkを通過。
 
 ### リミテッド武器30本の覚醒タイプ・Lvを計算機へ接続(2026-10-05)
@@ -200,7 +202,7 @@
 - UI/保存: 右クリック武器ダイアログに対象の2タイプと覚醒Lv1〜4、累計効果を表示。未設定は効果なし、4凸Lv150未満は効果を停止して設定を保持。編成JSON・端末保存・名前付き編成の既存awakening欄を使用。実機の数値formCodeは未照合として維持し、未反映警告と選び直しを案内。キャラ覚醒番号と混同しない。
 - 不一致/保留: 連撃DAはGameWith内で10%/20%の不一致があり、Wiki共通表・個別表の20%を候補採用。全属性適用、複数本や既存武器枠との共存・合算上限（奥義75%/固定与ダメ100万は既存表の候補）、HPオーバースキル、丸め、実機タイプ番号は要検証。武器自体の未解決スキルは覚醒登録だけでは解決しない。すべて下書き。
 - 検証: 合成条件で全タイプ/各Lv、対象外/不正タイプ/不明Lv、武器Lv・解放制限、加護/SLv独立、属性違い、HP・連撃・アビ/奥義の種別分離と主人公/イルザの戦闘接続を検証。画面でフォールン連撃Lv4のDA+20/TA+10、再読込での維持、Lv低下時の停止と復帰を確認し、元の編成設定に戻した。Windows Node.jsでcheck/buildを実行。
-- 保存: 公開ページの作業用コピーと照合用スクリプトは `tools/network-recorder/captures/limited-awakening-*`、`build-limited-awakening.mjs`（Git管理外）。コミット対象は構造化した事実・出典・実装・合成テストのみ。draft処理なし。
+- 保存: 公開ページの作業用コピーと照合用スクリプトは `captures/limited-awakening-*`、`build-limited-awakening.mjs`（Git管理外）。コミット対象は構造化した事実・出典・実装・合成テストのみ。draft処理なし。
 
 ### 闇編成の被弾後ダメージを渾身・背水込みで照合(2026-10-05)
 
@@ -209,7 +211,7 @@
 - 条件: 各人の記録上の現在HP÷最大HPを攻撃直前に再計算。アビ/奥義も記録に含まれ、イルザの強化・防御DOWN、主人公の奥義累積属性攻撃UP/クリティカルを状態に応じて反映。強化設定は今回のキャラ詳細/LB/指輪耳飾りから取り込み。船10%・炉10%・大事なものは前回共有条件の継続を仮定し、今回再取得した確定値と区別。敵防御10は従来の入力条件。
 - 結果: 乱数101候補との整数一致はイルザ通常本体135/135・追撃81/81・2アビ4/4・奥義4/4、主人公通常本体25/28・追撃16/16・武器奥義4/4。奥義の表示分割は発動単位に合算し、計272件中269件一致。被弾後222件では219件一致し、HP100%固定の比較候補は28件一致。残HP1のイルザ19件は全件一致し、最低HP率1%へ丸める比較候補は10件一致。
 - 保留: 主人公の19ターン通常3発が最寄り候補より+4/+128/+548。うち2件は非クリティカル乱数範囲外。同じHPの直前奥義は一致しており、通常攻撃側の状態/補正の切り分けを継続する。式への係数追加・再調整なし。HP/バフを記録から入力した照合であり、行動順や乱数列の独立再現、全HP/全SLvの渾身背水式の確定ではない。knowledgeの下書きを維持。
-- 保存: 原本は `tools/network-recorder/captures/dark-hp-2026-10-05/2026-10-05_export_dark-hp-damage.json`。同フォルダに `inspect.mjs`、`compare.mjs`、`observation.json`、`comparison.json`、比較用の `comparison-full.json` / `comparison-clamp1.json` を保存（すべてGit管理外）。生データ・個人設定のコミットなし、draft処理なし。
+- 保存: 原本は `captures/dark-hp-2026-10-05/2026-10-05_export_dark-hp-damage.json`。同フォルダに `inspect.mjs`、`compare.mjs`、`observation.json`、`comparison.json`、比較用の `comparison-full.json` / `comparison-clamp1.json` を保存（すべてGit管理外）。生データ・個人設定のコミットなし、draft処理なし。
 - 検証: Windows Node.jsで `pnpm run check`・`pnpm run build`、`git diff --check`。計算エンジンの変更なし。
 
 ### 暴君・ベリアル・デスの最大HP減少を接続(2026-10-05)
@@ -219,7 +221,7 @@
 - 召喚: ベリアル0〜4凸サブの全属性HP30%減少、デス3/4凸メインの闇HP30%減少を `character-hp-down` へ接続。守護/加護/久遠等の加算枠から減算し、暴君の別乗算と区別。ベリアルの同系サブ重複は最大値だけ。デス5凸の減少なしを保持し、サブやサポートへメイン限定効果を流用しない。
 - 状態/UI: 主人公/キャラの戦闘最大HPへ共通適用。固定HPは減少計算後へ加算、固定加算前HPの下限は1。表示HPは維持し、開始時は減少後最大HPに対して100%。戦闘開始・回復・渾身/背水の分母へ引き継ぐ。主人公の補正内訳とキャラ右クリック画面に武器減少枠/加護差引/要検証を表示し、公開カタログシートにも日本語の効果名を追加。
 - 検証: 合成編成で暴君2本/70%上限・属性違い・HPオーバースキル・固定HP・最低HP1・SLv/両面ハデス・召喚の配置/段階/重複・表示値不変・戦闘開始/回復を検証。既存3編成の開始HP14件は従来の整数一致を維持。これら既存記録は新規HP減少効果の実測検証を意味しない。
-- 保存: 既存原本を維持し、再計算スクリプトは `tools/network-recorder/captures/check-hp-reduction-regression.mjs` にローカル保存。生データ・個人設定のコミットなし、draft処理なし。
+- 保存: 既存原本を維持し、再計算スクリプトは `captures/check-hp-reduction-regression.mjs` にローカル保存。生データ・個人設定のコミットなし、draft処理なし。
 - 保留: HP減少を装備した実機の整数HP照合、減少と増加の組合せの丸め、ベリアルメインHP上限20000/被ダメ上限、誘惑等の未登録減少武器、固有パッシブ、戦闘中の最大HP低下/HP消費。新規の数値・枠・70%上限は二次情報の下書きで、`hp-reduction-unverified` を返す。
 - 完了チェック: Windows Node.jsの `pnpm run check`（ナレッジ検証・型チェック・544テスト）・`pnpm run build`・`git diff --check`を通過。
 
@@ -230,7 +232,7 @@
 - 実記録照合: 木人11戦の通常攻撃483回について、直前HPが記録の時系列走査と全件一致。特殊技119件のHP更新を復元し、旧解析から110回分の攻撃時HPを訂正した。異なるHP条件470件を既存計算へ渡し、通常/方陣渾身の計算入力まで確認。敵への与ダメージ集計は修正前後で不変。これはHP状態の照合であり、被弾後の実ダメージ整数一致を示すものではない。
 - 戦闘画面/API: 主人公の残HP1%未満を1%に切り上げる処理と、キャラのHP1%未満を拒否する入力制限を修正。各人の現在HP÷戦闘最大HPを保持し、生存者のHP率は0より大きく100以下。保存済みキャラ設定のHP率が現在値を上書きしないようにした。HP0は行動生成から除外する。
 - 合成検証: 表示HPと戦闘最大HPを分け、被弾→次攻撃の渾身減少/背水増加、回復→元のダメージ復帰、バリアによる全量/部分吸収、取り消し用スナップショット不変性、HP0.5%での主人公/キャラ通常・イルザ2アビ/奥義、戦闘不能時の無行動を検証。キャラと主人公のHPを独立させ、武器渾身と指輪渾身も現在HPへ追従する。実編成・個人設定をテストへ転記しない。
-- 保存: 既存原本は `tools/network-recorder/captures/protagonist-lb/` に維持。今回のローカル再走査は `captures/audit-hp-transitions.mts`、一覧は `captures/hp-dependent-capture-inventory.json`、計算内訳は `captures/hp-transition-audit.json`。すべてGit管理外、draft処理なし。
+- 保存: 既存原本は `captures/protagonist-lb/` に維持。今回のローカル再走査は `captures/audit-hp-transitions.mts`、一覧は `captures/hp-dependent-capture-inventory.json`、計算内訳は `captures/hp-transition-audit.json`。すべてGit管理外、draft処理なし。
 - 保留: 既存の主要な闇記録には被弾がなく、木人11戦にも通常背水がない。被弾後の闇単発ダメージ、背水を含む実戦ダメージ、HP境界と丸めの一次検証は継続。既存の渾身/背水曲線・計算枠を今回の状態修正だけで検証済みへ格上げしない。
 - 検証: Windows Node.jsの `pnpm run check`（ナレッジ検証・型チェック・540テスト）・`pnpm run build`・`git diff --check`を通過。
 
@@ -241,7 +243,7 @@
 - フォールン: 倍率5、標準奥義表、固定加算4000の候補。固定2000/3000/4000を比較し、4000だけが保存済み奥義4発すべてに整数一致した。同じ観測を候補選択と照合に使っているため独立検証ではなく、検証済みへ格上げしない。累積闇攻撃UPを反映しただけで通常/追撃の一致は15/48から36/48へ改善。残る12発はクリティカル分岐等を含むため、この一致数は新しい抽選モデル全体の検証結果ではない。既存イルザ328発の整数一致は維持。
 - 発動後効果: フォールンの自己闇攻撃10%累積/最大30%、クリティカル30%・倍率50%/3.5T、全体バリア1500/3.5T。エレシュキガルは消去1個、自己確定TA/1.5T、他の闇キャラ再攻撃・通常固定与ダメ50000/当該ターン。複数回行動は最大値、通常固定加算は双子緒虎と最大値。効果量・共存・期間は二次情報の下書き。
 - 戦闘: 奥義の論理hitは1、通常後の反応は発動しない。他化自在の条件に奥義回数を加算。主人公が奥義のターンも敵反撃を計算し、バリア吸収残量・期限は巻き戻し/保存へ保持。エレシュキガルのゲージ上昇量DOWNを主人公・イルザへ接続し、T1〜3終了時の即時奥義は維持。
-- ローカル照合結果: `tools/network-recorder/captures/ilsa-ui-fix-2026-10-04/weapon-charge-comparison.json` と同フォルダの照合スクリプト（Git管理外）。生データ・個人設定をテストやコミットへ転記していない。draft処理なし。
+- ローカル照合結果: `captures/ilsa-ui-fix-2026-10-04/weapon-charge-comparison.json` と同フォルダの照合スクリプト（Git管理外）。生データ・個人設定をテストやコミットへ転記していない。draft処理なし。
 - 保留: エレシュキガルの減衰4ライン（標準表1.5倍の候補）・固定加算2000、フォールンの別編成による固定加算の独立検証、境界/丸め、奥義専用武器スキル、ジョブ固有奥義補正、チェインバースト、アビ/奥義の武器技巧抽選・上限貫通、追加ゲージ補正/被ダメージゲージ、他武器・他段階。敵強化の消去は状態リストに反映するが、敵強化自体の数値計算は未接続。
 - 検証: Windows Node.jsで `pnpm run check`・`pnpm run build`。合成編成で奥義ON/OFF、段階制限、自己/味方への適用範囲、累積上限、期限、再攻撃最大値、ゲージ抑制、各hitのクリティカル分岐、反撃とバリア吸収/消去、入力不変性を検証。
 
@@ -252,7 +254,7 @@
 - 武器HPは400%上限、合計420%以上で超過分÷20のHPオーバースキル（最大20%）を適用する下書きモデル。召喚加護と久遠/御朱印帳を武器上限へ含めず、固定HPは割合補正後に加える。従来の武器あり切り上げ/加護のみ切り捨ては維持し、数値と端数処理は未検証表示を残す。
 - 戦闘/UI: APIの`battleHp`と戦闘設定の`characterMaxHp`に表示HPと別の結果を保持。右クリックのキャラ設定に戦闘最大HP・補正内訳を表示。前衛枠番号で戦闘開始HPへ渡し、HP割合・回復・リセットにも使用する。旧保存の戦闘設定は編成画面から開き直すよう案内する。
 - 実測: 3記録の開始時HP計14件（主人公3件・キャラ11件）が整数一致。元の編成表示HPを入力した2記録と、表示値を自動算出したイルザ記録1件の比較を区別する。一致だけで一般式・個別補正の検証済みへ格上げしない。
-- ローカル照合結果: `tools/network-recorder/captures/ilsa-ui-fix-2026-10-04/combat-hp-comparison.json`（Git管理外）。生データ・アカウント設定の転記/コミットなし、draft処理なし。
+- ローカル照合結果: `captures/ilsa-ui-fix-2026-10-04/combat-hp-comparison.json`（Git管理外）。生データ・アカウント設定の転記/コミットなし、draft処理なし。
 - 検証: Windows Node.jsで`pnpm run check`（527テスト）・`pnpm run build`通過。合成条件で属性別適用、御朱印帳/久遠、全体HP LB、HP上限/オーバースキル境界、サポート加護の適用範囲、前衛枠による引き渡しと回復量を確認。ローカル画面では久遠の一時切り替えで表示HPが不変、戦闘最大HPだけが変化することを確認し、設定を復元した。
 - 保留: HP減少武器、特殊な最大HP固定/制限、未構造化の召喚加護、武器覚醒/AX、アーティファクトの割合HP、未対応キャラ固有HP効果。今回の接続はカタログで解決済みのHP効果と対応3キャラを中心としたもの。
 
@@ -265,7 +267,7 @@
 - 残差: 主人公通常32発は8整数一致、追撃16発は7整数一致。フォールン・ソード奥義後の強化を含む区間に差が残る。主人公奥義4回・チェインバースト2回は計算対象外として保存し、イルザの一致数へ混ぜない。
 - 自動算出: 浴衣イルザ・闇シンダラ・サリエルのLv80で、基礎値・＋・覚醒・LB固定値・指輪/アーティファクト固定値・装備・得意武器を合成。今回のイルザの編成表示HP/ATKが両方一致。Lv成長曲線の推測は行わず、対応外は直接入力。キャラ基礎/得意武器は既存ナレッジと[Ilsa](https://gbf.wiki/Ilsa_(Yukata))・[Cidala](https://gbf.wiki/Cidala_(Valentine))・[Sariel](https://gbf.wiki/Sariel)の二次情報を含む下書き。
 - 画面/保存: 自動/直接入力の切り替え、LB合計・覚醒・指輪固定値の入力、内訳表示を追加。キャラ強化設定を編成に保存し、装備変更/再読込/戦闘遷移時に表示値を再計算。武器/加護/久遠等を含む戦闘最大HPの完全自動算出は別途保留。
-- 保存: `tools/network-recorder/captures/ilsa-ui-fix-2026-10-04/compare-damage.mjs`と`comparison.json`に条件・全照合結果を保存。原本は前項と同じ`2026-10-04_export_ilsa-ui-battle.json`。生データ・個人設定はGit管理外、draft処理なし。
+- 保存: `captures/ilsa-ui-fix-2026-10-04/compare-damage.mjs`と`comparison.json`に条件・全照合結果を保存。原本は前項と同じ`2026-10-04_export_ilsa-ui-battle.json`。生データ・個人設定はGit管理外、draft処理なし。
 - 検証: 合成データによる自動算出/装備追従/直接入力/未対応時の古い値破棄/覚醒別補正/端末保存/キャラ奥義の二重集計防止を追加。画面でも表示値一致・武器＋変更への追従・再読込・アビリティ実行を確認。主人公は古いoverride HPを戦闘へ渡す問題も修正し、計算画面のHP結果を引き継ぐ。Windows Node.jsで`pnpm run check`（522テスト）・`pnpm run build`を通過。
 
 ### 選択画面から編成した浴衣イルザが行動できない不具合を修正(2026-10-04)
@@ -274,7 +276,7 @@
 - 原因: 画面が保存するナレッジIDを計算側でマスターIDへ解決しておらず、Lv80の浴衣イルザも未対応扱いになっていた。前回の画面検証/テストは数値IDを用いたため、カタログ選択からの経路を検証できていなかった。
 - 修正: 浴衣イルザ・闇シンダラ・サリエルの3キャラを共通の編成解決時に明示照合。既存の保存IDを維持し、通常攻撃・手動/自動アビ・奥義・サリエル加護強化へ同じマスターIDを渡す。未対応や別スタイルの推測はしない。
 - 入力: 表示HP/ATK未入力も併発。戦闘遷移前と古い戦闘画面で日本語の入力案内を表示し、未入力HPを1として行動させない。提供deck 3件の編成/表示値一致を確認し、現在の端末内編成のイルザ表示値を補完。これらの個人設定はコード/テストへ転記しない。
-- 保存: 原本を`tools/network-recorder/captures/ilsa-ui-fix-2026-10-04/2026-10-04_export_ilsa-ui-battle.json`へバイト一致で保存し、`summary.json`にSHA-256/通信内訳、`decks.json`に既存変換器の出力を保存。すべてGit管理外。draft処理なし。
+- 保存: 原本を`captures/ilsa-ui-fix-2026-10-04/2026-10-04_export_ilsa-ui-battle.json`へバイト一致で保存し、`summary.json`にSHA-256/通信内訳、`decks.json`に既存変換器の出力を保存。すべてGit管理外。draft処理なし。
 - 検証: カタログから取得した3キャラIDと数値IDの解決結果・行動結果の一致、1〜3アビ→通常攻撃→奥義→2アビ再使用、ATK不足時のエラー、前衛だけのHP/ATK検査を回帰テスト化。Windows Node.jsの`pnpm run check`（514テスト）・`pnpm run build`を通過。
 - 画面確認: 4173番のローカルサーバーへ修正を反映。ナレッジIDで保存された選択編成から、未入力時の案内→表示値補完→1/2/3アビ→TA・3分割2回行動→通常攻撃→奥義→2アビ実使用を確認。表示値は端末内のみ保存。
 - 保留: キャラ表示HP/ATKの自動算出、装備変更時の表示値追従、今回記録の全ターン実測照合。操作不能の修正をダメージ精度の検証完了とは扱わない。
@@ -299,7 +301,7 @@
 - 第1境界探索: 基礎50〜220万/1万刻み・通過率13種で旧低火力各9発と今回を照合し、1個90万・80%が13/13一致、3個150万・80%が15/15一致。この探索内で各1候補。データへの事後探索であり一般的一意性・独立検証とは区別する。
 - 共通4ライン仮説: 第1境界を起点に等間隔配置・80/60/40/1%を仮定。1個90/120/150/180万、2個120/160/200/240万、3個150/200/250/300万で旧/新85発は49整数一致・最大2差、今回15発は全整数一致。単純比例の3ラインは1/3個の中間火力で最大383/1,149差、4ラインはこれを解消。ただし未観測の2個60%区間・1個40%区間、丸め・内部IDは保留。計算機の確定値を変更しない。
 - 既存記述: 過去の2個3ライン候補は当時の記録に整合した履歴として残す。新旧両候補が2個29発に差1以内で合うため、旧3ラインを内部表の確定扱いにせず、現在の進捗を4ライン仮説へ更新。次は上限8%維持で2個の実測205〜220万付近を識別対象にする。
-- 保存: `tools/network-recorder/captures/ilsa-ability-2026-10-04/2026-10-04_export_ilsa-boundary.json`は原本とバイト一致・SHA-256保持。`inspect-boundary.mjs`・`analyze-boundary.mjs`・`search-boundary.mjs`・`compare-scaled-tables.mjs`・`compare-four-line-tables.mjs`・`summarize-boundary.mjs`と対応JSONをローカル保存。主結果`2026-10-04_analysis_ilsa-boundary-summary.json`。生データ・全hit・個人設定はGit管理外、draft処理なし。
+- 保存: `captures/ilsa-ability-2026-10-04/2026-10-04_export_ilsa-boundary.json`は原本とバイト一致・SHA-256保持。`inspect-boundary.mjs`・`analyze-boundary.mjs`・`search-boundary.mjs`・`compare-scaled-tables.mjs`・`compare-four-line-tables.mjs`・`summarize-boundary.mjs`と対応JSONをローカル保存。主結果`2026-10-04_analysis_ilsa-boundary-summary.json`。生データ・全hit・個人設定はGit管理外、draft処理なし。
 - オフライン検証: 原本一致、編成/サポート一致、重複戦闘なし、6戦15発21HP差分、使用失敗の除外、第1境界の候補数、全85発の一致数・最大差、今回15整数一致をassert。
 - リポジトリ検証: Windows Node.jsで`pnpm run check`（ナレッジ検証・型チェック・502テスト）・`pnpm run build`・`git diff --check`を通過。
 
@@ -310,7 +312,7 @@
 - カバレッジ: 既存記録と戦闘ID重複なしの4戦、全件1ターン目・critical=true。イルザ9発（1個2／2個3／3個4）、デス4回、ソウルコンバージョン4回。敵向け13hitのHP差分一致。キャラ詳細の減衰27欄は全て空欄。
 - 固定候補の結果: 不散花2個の120万／180万／240万・80%／40%／1%を維持し貫通6%を適用。新規3発の予測は全て1低く、既存込み24発は11整数一致・13発1差。対応乱数は事後選択。今回も全て末段1.06%区間。増加分ceil診断は18/24一致・最大1差で未採用。
 - 進捗: ユーザーの質問に合わせ、damage-profilesに不散花別の進捗表を追加。2個のみ全区間の有効曲線候補、1・3個は倍率照合と状態別ダメージ観測までで減衰ライン未特定。内部4ライン・ID・丸めの確定や計算機への確定接続とは区別。1個2発・3個4発を観測保存。
-- 保存: `tools/network-recorder/captures/ilsa-ability-2026-10-04/2026-10-04_export_ilsa-latest.json`は原本とバイト一致・SHA-256保持。`inspect-latest.mjs`・`analyze-latest.mjs`・`summarize-latest.mjs`で再現、主結果`2026-10-04_analysis_ilsa-latest-summary.json`。生データ・全hit・個人設定はGit管理外、draft処理なし。
+- 保存: `captures/ilsa-ability-2026-10-04/2026-10-04_export_ilsa-latest.json`は原本とバイト一致・SHA-256保持。`inspect-latest.mjs`・`analyze-latest.mjs`・`summarize-latest.mjs`で再現、主結果`2026-10-04_analysis_ilsa-latest-summary.json`。生データ・全hit・個人設定はGit管理外、draft処理なし。
 - オフライン検証: 原本一致、編成/強化/サポート召喚の照合、4戦の開始前編成一致、既存戦闘との重複なし、4戦9発13敵HP差分、2個3発の固定候補との差1、既存込み24発の一致数をassert。
 - リポジトリ検証: Windows Node.jsの`pnpm run check`（ナレッジ検証・型チェック・502テスト）・`pnpm run build`・`git diff --check`を通過。
 
@@ -321,7 +323,7 @@
 - カバレッジ: 既存記録と戦闘IDが重複しない6戦、全件1ターン目。イルザ15発（1個4／2個5／3個6）は全てcritical=true。デス6回・ソウルコンバージョン6回。敵向け21hitのHP差分一致。異なる2戦の同一ダメージを重複として削除しない。減衰54欄は全て空欄。
 - 固定候補の結果: 不散花2個の120万／180万／240万・80%／40%／1%を維持し、貫通4%を通過率に適用。新規5発は全て予測が1低く、既存込み21発は11整数一致・10発1差。対応乱数は事後選択。今回も全て末段1.04%区間のため境界を直接跨ぐ検証は増えていない。増加分ceilの診断は17/21一致・最大1差で自動採用なし。
 - 保留: 1個4発・3個6発は防御DOWN有無で分けて観測保存し、2個の曲線を流用しない。内部ID・境界・丸めの確定は保留。計算機の式・確定プロファイルへの変更なし。
-- 保存: `tools/network-recorder/captures/ilsa-ability-2026-10-04/2026-10-04_export_ilsa-additional.json`は原本とバイト一致・SHA-256保持。`inspect-additional.mjs`・`analyze-additional.mjs`・`summarize-additional.mjs`で再現、主結果`2026-10-04_analysis_ilsa-additional-summary.json`。生データ・全hit・個人設定はGit管理外。draft処理なし。
+- 保存: `captures/ilsa-ability-2026-10-04/2026-10-04_export_ilsa-additional.json`は原本とバイト一致・SHA-256保持。`inspect-additional.mjs`・`analyze-additional.mjs`・`summarize-additional.mjs`で再現、主結果`2026-10-04_analysis_ilsa-additional-summary.json`。生データ・全hit・個人設定はGit管理外。draft処理なし。
 - オフライン検証: 原本一致、編成・強化差分、6戦の開始前編成一致、既存戦闘との重複なし、6戦15発21敵HP差分、固定候補5発の差1、既存込み21発の一致数をassert。
 - リポジトリ検証: Windows Node.jsの`pnpm run check`（ナレッジ検証・型チェック・502テスト）・`pnpm run build`・`git diff --check`を通過。
 
@@ -333,7 +335,7 @@
 - 固定候補の結果: 不散花2個の120万／180万／240万・80%／40%／1%を再探索せず、貫通2%を通過率に反映。新規3発は2,981,794／2,968,078／3,013,745、予測は各1低く、全件末段で最大1差。対応乱数0.974／0.995／1.003は事後対応。既存13発と合計16発では11整数一致・5発が実測側に1高い。貫通を外すと最寄りでも17,795〜19,579不足。今回の3発は境界前後を直接跨ぐ測定ではない。
 - 丸め診断: 補正後ラインのceilは11/16一致、基礎ラインへの増加分ceilは13/16一致・最大1差。後者にも過大側の残差があり自動採用しない。新規データを見て比較した丸め診断を、元の曲線を固定した検証とは区別。定数1の加算や基礎値の逆算補正は行わず、内部テーブル・ID・丸めは保留。
 - 他の個数: 1個2発は防御DOWNなし・critical=true。3個は防御DOWNなし・critical=trueの1発と、あり・falseの2発。状態別の観測として保持し、2個の候補を流用しない。計算機の式・確定プロファイルへの変更なし。
-- 保存: `tools/network-recorder/captures/ilsa-ability-2026-10-04/2026-10-04_export_ilsa-validation.json`を原本とバイト照合しSHA-256を保持。再現`analyze-validation.mjs`・`round-validation.mjs`・`summarize-validation.mjs`、主結果`2026-10-04_analysis_ilsa-validation-summary.json`。生データ・全hit・個人設定はGit管理外、draft処理なし。
+- 保存: `captures/ilsa-ability-2026-10-04/2026-10-04_export_ilsa-validation.json`を原本とバイト照合しSHA-256を保持。再現`analyze-validation.mjs`・`round-validation.mjs`・`summarize-validation.mjs`、主結果`2026-10-04_analysis_ilsa-validation-summary.json`。生データ・全hit・個人設定はGit管理外、draft処理なし。
 - 検証: 原本一致・既存武器/召喚/強化設定一致・追加武器・戦闘ID重複なし・4戦8発12敵HP差分・新規3発の固定候補との差1・既存込み16発の一致数をオフラインassert。Windows Node.jsの`pnpm run check`（502テスト）・`pnpm run build`・`git diff --check`を通過。
 
 ### アガスティ追加編成でイルザ不散花2個の後続減衰候補を探索(2026-10-04)
@@ -344,7 +346,7 @@
 - 不散花2個: 第1候補120万・80%を維持し、今回4発＋旧グレース4本2発で後続を探索。基礎120万／180万／240万、超過通過率80%／40%／1%の有効曲線が候補。旧低火力全9発＋新4発で13発中11発整数一致・2発は実測が1高い。今回の非クリティカル2発は40%区間で一致、クリティカル2発は1%区間で1差。240万到達時の累計192万は概算190万と整合し、以後も1%通過する。
 - 探索条件と限界: 第2ライン130〜250万、第3は第2＋10〜350万、第4は第3＋10〜450万を10万刻み、第2通過率10/20/30/40/50/60/70%、第3通過率1/5/10/20%、第4は1%。104,468組は完全一致0、最大2差許容で21組（全て最大1差）。21組は第3以降1%のまま第4ラインを変えた同じ曲線で、内部3ラインの証明ではない。追加データを使った候補探索と独立検証を区別し、基礎攻撃力や補正を残差に合わせて変更しない。単純な途中丸め変更でも全発一致には至らず、確定プロファイルへの接続はなし。
 - 他の個数: 1個3発・3個4発を状態別に保存。通過率80/40/1%共通とする10万刻み探索は旧/新全件の最大1差解がなく、今回の2個候補を流用しない。境界付近の追加測定・丸め・内部IDは保留。
-- 保存: `tools/network-recorder/captures/ilsa-ability-2026-10-04/2026-10-04_export_ilsa-followup.json`はDownloads原本とバイト一致、SHA-256を結果に記録。`analyze-followup.mjs`・`search-followup.mjs`・`search-followup-tolerance2.mjs`・`round-followup.mjs`・`search-other-stacks.mjs`・`summarize-followup.mjs`と対応JSONをローカル専用保存。主結果は`2026-10-04_analysis_ilsa-followup-summary.json`。生データ・全hit・個体IDはコミットしない。draft処理なし。
+- 保存: `captures/ilsa-ability-2026-10-04/2026-10-04_export_ilsa-followup.json`はDownloads原本とバイト一致、SHA-256を結果に記録。`analyze-followup.mjs`・`search-followup.mjs`・`search-followup-tolerance2.mjs`・`round-followup.mjs`・`search-other-stacks.mjs`・`summarize-followup.mjs`と対応JSONをローカル専用保存。主結果は`2026-10-04_analysis_ilsa-followup-summary.json`。生データ・全hit・個体IDはコミットしない。draft処理なし。
 - 検証: 原本一致、5戦・11発・16敵HP差分、旧/新13発の11一致・最大1差をオフラインassert。Windows Node.jsの`pnpm run check`（ナレッジ検証・型チェック・502テスト）・`pnpm run build`・`git diff --check`を通過。
 
 ### きくまろGamingのキャラ別減衰表を参考資料として保存(2026-10-04)
@@ -364,7 +366,7 @@
 - 結果: 固有倍率6.5／8／9.5倍＋共通アビダメ0.05、固定与ダメージを増幅前に加える線形式で26/27発が0.001刻み乱数候補に整数一致。3個の9.5倍は全9発一致、9倍では7発が範囲外・残りも整数不一致。同一補正で固定与ダメージを増幅後へ移す候補は0/27一致。編成補正や基礎値の実測への当てはめはしていないが、乱数は実測から対応付けており全丸めの確定とは区別する。
 - 減衰候補: グレース4本・不散花2個の線形不一致1発（最寄り849差）は、基礎ライン120万×1.24・超過分80%で一致。同条件のもう1発はライン未満で一致。基礎ライン100万〜140万/1万刻み、通過率10/20/25/30/40/50/60/70/75/80/90%の限定探索で唯一だが、減衰後1点の条件付きフィットであり一般の一意解ではない。未取得のIDや後続ラインは埋めず、全体は下書き、計算機の式・確定プロファイルは変更なし。
 - 状態の例外: グレース2本の1戦はウィルのカーズ＋で毒1008を追加。その後のイルザ2発も同じ候補式に一致。カーズをイルザ集計から除外し、敵HP差分からは除外しない。
-- 保存先: `tools/network-recorder/captures/ilsa-ability-2026-10-04/2026-10-04_export_ilsa-low-{sword,grace4,grace2}.json`。原本とのバイト一致・SHA-256を確認。再現`analyze-low.mjs`、結果`2026-10-04_analysis_ilsa-low.json`。生データ・全hit・個人設定はGit管理外。Downloads入力のためdraft消去対象なし。
+- 保存先: `captures/ilsa-ability-2026-10-04/2026-10-04_export_ilsa-low-{sword,grace4,grace2}.json`。原本とのバイト一致・SHA-256を確認。再現`analyze-low.mjs`、結果`2026-10-04_analysis_ilsa-low.json`。生データ・全hit・個人設定はGit管理外。Downloads入力のためdraft消去対象なし。
 - 検証: オフラインassertで原本一致・武器本数/Lv・戦闘重複なし・満HP・各1hit・非クリティカル・37敵HP差分・26線形一致・限定探索候補を確認。Windows Node.jsで`pnpm run check`（ナレッジ検証・型チェック・502テスト）・`pnpm run build`・`git diff --check`を通過。
 
 ### 不散花2・3個の戦闘記録を状態別に追加(2026-10-04)
@@ -377,7 +379,7 @@
 - HP整合: 2アビ18hitとデスのsummon.list[].damage内7hit、計25敵ダメージを順に適用し、全件の敵HP減少とboss_gaugeに一致。味方への死亡ダメージは除外。既存汎用記録パーサーではこのデス召喚の入れ子ダメージを取りこぼすため、今回の専用解析で明示的に処理した。汎用パーサーの修正は未実施。
 - 保留: 今回も減衰フィールドは0件。3個/防御DOWNなしは未観測。9倍/9.5倍の資料差、減衰ID・境界・通過率・丸め、交換後の表示ATKを含む独立予測は未確定。生ログを予測値として流用しない。
 - 検証: 7戦の開始HP一致、18発各1hit・全件critical、状態遷移13回、25敵ダメージのHP整合を専用スクリプトでassert。`pnpm run check`（502テスト）・`pnpm run build`・`git diff --check`を通過。
-- 保存先: `tools/network-recorder/captures/ilsa-ability-2026-10-04/2026-10-04_export_ilsa-stacks.json`。再現`analyze-stacks.mjs`、結果`2026-10-04_analysis_ilsa-stacks.json`。生データ・全hit列・個人情報はGit管理外。Downloads入力のためdraft消去対象なし。
+- 保存先: `captures/ilsa-ability-2026-10-04/2026-10-04_export_ilsa-stacks.json`。再現`analyze-stacks.mjs`、結果`2026-10-04_analysis_ilsa-stacks.json`。生データ・全hit列・個人情報はGit管理外。Downloads入力のためdraft消去対象なし。
 
 ### 浴衣イルザ2アビ7発を編成補正込みで解析(2026-10-04)
 
@@ -388,7 +390,7 @@
 - 条件付き一致: 末段1%と貫通6%を仮定するとD=ceil(B＋0.0115116×X×r)。乱数0.950〜1.050/0.001刻みで未知切片Bを逆算した共通区間は17個。各区間の中点で7/7件が整数一致する。実測に依存するB・乱数選択を独立予測と呼ばず、減衰ID・全段階のライン・途中丸め・固定加算順は確定しない。通常190%への丸め、技巧超過なし、貫通なしの各比較は、他の仮定を固定すると共通区間なし。
 - 140万との比較: 厳密な打ち止めとして補正するだけでは1,967,833で約23.9〜25.3万不足。貫通・末段超過分を無視した比較なのでWikiの概算値を否定しない。補正後実測を上限等で割るだけの約157.19〜158.24万も素の上限ではない。表が未確認のため、140万の精密な再現や任意表の登録は保留。Wikiの不散花3個は9倍で既存資料の9.5倍と不一致も記録（今回は1個なので影響なし）。
 - 検証: 7戦の装備・HP一致、各初回1hit・criticalフラグ・敵HP差分、弱体の適用順、17候補それぞれの7hit整数一致をオフラインassert。Windows Node.jsの`pnpm run check`（502テスト）・`pnpm run build`・`git diff --check`を通過。
-- 保存先: 既存の`tools/network-recorder/captures/ilsa-ability-2026-10-04/`へ`analyze-damage.mjs`・`2026-10-04_analysis_ilsa-damage.json`・`damage-analysis.md`を保存。個人装備・全hit・生レスポンスはローカル専用。新規draft処理なし。
+- 保存先: 既存の`captures/ilsa-ability-2026-10-04/`へ`analyze-damage.mjs`・`2026-10-04_analysis_ilsa-damage.json`・`damage-analysis.md`を保存。個人装備・全hit・生レスポンスはローカル専用。新規draft処理なし。
 
 ### 浴衣イルザ2アビの戦闘記録から減衰設定を検索(2026-10-04)
 
@@ -398,7 +400,7 @@
 - 状態: サポート説明は開始時に不散花1個を付与。全startと2アビ後に状態ID75551を観測し、2・3個時の状態は今回未収録。2アビは全7回1hit、criticalフラグは全件true、最終ダメージ2,206,811〜2,221,327。これは補正後の実測であり素の上限ではない。
 - 保留: 性能変化は実機説明でも確認できるが、個数別の減衰ID切替なのか共通表への上限補正なのかは未確認。未収録の通信や別表現の設定が存在しないとは断定しない。参考画像の140/190/240万から減衰ID・4ラインを推定して登録しない。計算実装・確度の昇格はなし。
 - 検証: オフライン解析で絞り込み版の全件包含、減衰54欄の空欄、start/2アビ後の状態ID一致、各1hitをassert。Windows Node.jsで`pnpm run check`（502テスト）・`pnpm run build`を通過。
-- 保存先: `tools/network-recorder/captures/ilsa-ability-2026-10-04/`に生レスポンス2ファイルを保存。再現スクリプト`audit-attenuation.mjs`と結果`2026-10-04_analysis_ilsa-attenuation-search.json`もローカル専用。原本・個体ID・全hit列をコミットしない。Downloads入力のためdraft消去対象なし。
+- 保存先: `captures/ilsa-ability-2026-10-04/`に生レスポンス2ファイルを保存。再現スクリプト`audit-attenuation.mjs`と結果`2026-10-04_analysis_ilsa-attenuation-search.json`もローカル専用。原本・個体ID・全hit列をコミットしない。Downloads入力のためdraft消去対象なし。
 
 ### 他の計算対象アビリティを実機減衰設定で照合(2026-10-04)
 
@@ -407,7 +409,7 @@
 - 確度: 先行確認のシンダラ3アビ（5000001）とサリエル1アビ（6000001）は減衰設定を確認済みとし、計算結果にattenuationEvidenceを追加。倍率・編成補正・境界の実測・丸めを含む全体は下書きを維持する。計算式・数値は変更せず、モデル識別子automatic-ability-candidate-v2も維持。
 - 保留: 浴衣イルザ2アビ（235521）は詳細2件とも9フィールドが空欄。1・3アビ、サリエル2・3アビも空欄だったが、空欄からダメージなし・減衰なしとは判定しない。イルザ2アビの不散花別設定は未確認。ミソロジックアームズ・他化自在は調べた共有記録内で設定を確認できず、既存候補を維持する。ジョブ・召喚石由来の効果をNPC欄へ無理に対応付けない。
 - 検証: Windows Node.jsで`pnpm run check`（502テスト）・`pnpm run build`を通過。設定確認済み2種と候補2種の確度表示をテストし、計算全体は下書きのままとなることを確認。既存20発動39hitの全乱数候補・残差が変更前と一致（完全一致0/39、範囲内0/39、最大絶対差256,818）。出力は同ローカルフォルダの`2026-10-04_automatic-ability-attenuation-evidence-result.json`。
-- 生データ保存先: 既存のtools/network-recorder/captures/dark-2026-10-03/2026-10-03_export_sariel-ilsa-enhancements.json、シンダラはcidala-ability-2026-10-04/2026-10-04_export_cidala-ability.json。同じDownloads原本との重複を確認件数へ加えない。新規取り込み・draft消去対象なし。生データ・個体IDはコミットしない。
+- 生データ保存先: 既存のcaptures/dark-2026-10-03/2026-10-03_export_sariel-ilsa-enhancements.json、シンダラはcidala-ability-2026-10-04/2026-10-04_export_cidala-ability.json。同じDownloads原本との重複を確認件数へ加えない。新規取り込み・draft消去対象なし。生データ・個体IDはコミットしない。
 
 ### 公開減衰表とシンダラ3アビの実機設定をIDで照合(2026-10-04)
 
@@ -428,7 +430,7 @@
 - 公開二次情報との照合: [シンダラ](https://gbf.wiki/Cidala_(Valentine))の4倍×2・概算58万/hit、[セレストグレース](https://gbf.wiki/Celeste_Grace_Ater)の星醒、[アガスティ](https://gbf.wiki/Forbidden_Agastia_Mk_II)と[エクス杖](https://gbf.wiki/Exo_Hamartia)の覚醒表を確認。[上限貫通](https://gbf.wiki/Damage_Cap#Damage_Cap_Penetration)は上限UPへの単純加算ではなく減衰区間の通過率に関わるため、今回の最大実測を素の上限とは扱わない。数値・枠・丸めは要検証を維持。
 - 条件付き整合: ユーザーの「補正を考慮するとWikiの58万になる見込み」を受け、既存の基礎ライン50/60/70/80万・通過率50/25/5/1%へ、上限UP50%（武器20・指輪12・キャラLB10・大事なもの3+5）、上限貫通6%、後段8.6%、固定加算0を適用した。実測から共通の乱数前・減衰前入力Xを逆算すると`10,109,950.329368401 < X <= 10,109,953.508841436`が全36hitで共通し、その中点と乱数0.950〜1.050/0.001刻みで36/36hitが整数一致する。r=1は1,055,208。Wikiの概算58万と今回の実測は両立する。ただしX・乱数候補を同じ実測から求めた整合性確認で、編成からの独立予測ではない。全hitが末段にある候補なので前段ラインの位置や丸め全体は確定しない。
 - 保留: パケットのcriticalフラグは全件falseだが編成表示は技巧100%。武器技巧/超過分のアビリティへの適用を演出フラグだけで決めない。まず不足補正を接続して今回ログを再照合し、その後、上限貫通0%・上限補正固定で火力を変えた複数条件を測る。単一火力から減衰ライン全体は確定できない。
-- ローカル保存先: `tools/network-recorder/captures/cidala-ability-2026-10-04/`。生データ`2026-10-04_export_cidala-ability.json`、詳細`analysis.md`、オフライン解析`analyze.mjs`、診断結果`2026-10-04_analysis_cidala-ability-v2.json`。原本・個体ID・全hit列はコミットしない。Downloads入力のためdraft消去対象なし。解析は18戦の条件一致・各2hit・敵HP整合のassertを通過。今回は収集メモのみ変更し、計算式・減衰表の確定や実装変更は行っていない。
+- ローカル保存先: `captures/cidala-ability-2026-10-04/`。生データ`2026-10-04_export_cidala-ability.json`、詳細`analysis.md`、オフライン解析`analyze.mjs`、診断結果`2026-10-04_analysis_cidala-ability-v2.json`。原本・個体ID・全hit列はコミットしない。Downloads入力のためdraft消去対象なし。解析は18戦の条件一致・各2hit・敵HP整合のassertを通過。今回は収集メモのみ変更し、計算式・減衰表の確定や実装変更は行っていない。
 - 逆算の再現: 同フォルダの`check-cap-hypothesis.mjs`と`2026-10-04_diagnostic_580k-hypothesis.json`。既存減衰関数と末段直線式が101候補で一致、全36hitに一致候補が1つずつ存在することをassertした。生ログと同様にGit管理外。
 
 ### RecorderのURL検索をカンマ入力と15項目のチェックボックスへ変更(2026-10-04)
@@ -504,7 +506,7 @@
 - 再照合: 既存20発動39hitは修正前後で全予測が同一、完全一致0/39・範囲内0/39・最大絶対差256,818。既存入力は共通補正とLBが既に分離され、取得済みジョブが未入力のため、今回の画面経路の不具合修正はこのログの残差を解消しない。全取得を仮定した補正・実測に合わせた倍率調整は加えていない。
 - 保留: ミソロジックアームズの素倍率、4種の減衰ライン、クリティカル、アビリティ固有の補正・丸め順。多段攻撃覚醒の通常専用上限をアビ上限へ転用しない。計算モデルは下書きのまま、総ダメージによる編成評価は未達。
 - 検証: Windows Node.jsで`pnpm run check`（501テスト）と`pnpm run build`を通過。主人公補正の仲間への漏れ、LB二重加算、Class V条件、未入力/空配列/0置換を合成編成で検証。
-- ローカル保存先: 既存`tools/network-recorder/captures/dark-2026-10-03/2026-10-03_automatic-ability-comparison-input.json`を再利用。再計算結果は同フォルダの`2026-10-04_automatic-ability-comparison-result.json`（Git管理外）。元入力・旧結果は変更していない。
+- ローカル保存先: 既存`captures/dark-2026-10-03/2026-10-03_automatic-ability-comparison-input.json`を再利用。再計算結果は同フォルダの`2026-10-04_automatic-ability-comparison-result.json`（Git管理外）。元入力・旧結果は変更していない。
 
 ### 自動アビリティ4種の候補ダメージを行動生成へ接続(2026-10-03)
 
@@ -514,7 +516,7 @@
 - 武器: [Wiki Supremacy](https://gbf.wiki/Supremacy)と[GameWith超越終末](https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/433002)からβ IIのアビ上限50%、神闇の極技のアビ上限30%（特殊枠）・アビ与ダメージ10%（特殊枠）を下書き登録。既存の280%以上条件を使用し、特殊上限を一般の武器アビ上限100%枠へ含めない。命中率は未接続。貫破は通常攻撃限定ではないため共通の防御無視を使う。
 - 照合: 両編成の1〜3ターン、合計20発動39hitを比較。完全一致0/39、候補範囲内0/39、最寄り候補との最大絶対差256,818。**ダメージ再現は未達**。未一致を乱数差だけで説明せず、倍率・減衰ライン・補正範囲・固定加算順の検証を残す。船10%/炉10%、アビリティ用龍心補正5%/5%、対有利与ダメ5%、非クリティカルの入力仮定。主人公の全体コンプリート由来のアビ補正は自動接続しておらず、未入力差も切り分けが必要。
 - 検証: 追加テストは通常専用補正の除外、破壊属性の船炉/属性攻撃除外、固定加算と被ダメージUP、β/極技の枠・条件、生成イベントと単発計算の一致、弱体付与順、入力拒否、読み取り専用MCP。合成編成を使い、生記録をテストへ転記しない。`pnpm run check`の484件とビルドを通過。
-- ローカル保存先: `tools/network-recorder/captures/dark-2026-10-03/2026-10-03_automatic-ability-comparison-input.json`と`2026-10-03_automatic-ability-comparison-result.json`。`scripts/development/compare-automatic-abilities.mjs`で再計算できる。初期診断は`2026-10-03_auto-ability-initial-diagnostic.json`（サポート石未入力のため最終評価には使用しない）、補完後診断は`2026-10-03_auto-ability-supported-diagnostic.json`。全てGit管理外。新規draft処理なし、既存生レスポンスは保存済みのものを維持。
+- ローカル保存先: `captures/dark-2026-10-03/2026-10-03_automatic-ability-comparison-input.json`と`2026-10-03_automatic-ability-comparison-result.json`。`scripts/development/compare-automatic-abilities.mjs`で再計算できる。初期診断は`2026-10-03_auto-ability-initial-diagnostic.json`（サポート石未入力のため最終評価には使用しない）、補完後診断は`2026-10-03_auto-ability-supported-diagnostic.json`。全てGit管理外。新規draft処理なし、既存生レスポンスは保存済みのものを維持。
 
 ### 奥義OFFの闇編成で記録に依存しない行動生成を追加(2026-10-03)
 
@@ -526,7 +528,7 @@
 - 40hit: 生成側は主人公の本体・武器追撃・反応アビリティを数え、劇毒などの継続ダメージを除外する。記録側のターン終了パケットの`sourceActorPosition`/`actionName`は直前演出由来で、hit帰属の証明には使わない。今回の2編成ではその差がLv上昇ターンを変えず、カウンタ仕様を確定する追加証拠にはならない。
 - 保留: 行動モデル全体は下書き。全員生存・単体敵・全命中・弱体成功を仮定。自動アビリティのダメージ量はnull、敵HP/味方HP/奥義ゲージ/劇毒/アーティファクト抽選/敵行動は未計算。神伝Lvを含む実効連撃率の自動合成と、一般のサブメンバー/召喚石等の行動効果は未対応。
 - 検証: Windows Node.jsの`pnpm run check`（477テスト）と`pnpm run build`を通過。開幕反応順、ターン/秒の失効境界、40hit境界、並び替え、シード再現性、単発計算への接続、未対応入力の拒否、MCP注釈を検証。ブラウザーで6ターン生成・抽選率未入力エラー・率入力後の抽選を確認し、CLIの既存出力保護も確認した。
-- ローカル保存先: `tools/network-recorder/captures/dark-2026-10-03/`の`2026-10-03_generated-actions-one-pain.json`、`2026-10-03_generated-actions-two-pain.json`、`2026-10-03_action-generation-request.json`、`2026-10-03_action-generation-validation.json`。元の生記録は既存保存先を維持し、新規draft処理はなし。
+- ローカル保存先: `captures/dark-2026-10-03/`の`2026-10-03_generated-actions-one-pain.json`、`2026-10-03_generated-actions-two-pain.json`、`2026-10-03_action-generation-request.json`、`2026-10-03_action-generation-validation.json`。元の生記録は既存保存先を維持し、新規draft処理はなし。
 
 ### ペイン・アンド・ストレイン1本除去で丸めモデルを再検証(2026-10-03)
 
@@ -538,7 +540,7 @@
 - 判別力: 今回出現する上限89%/62%/72%では、増加分切り上げあり/なしが全50,298候補で同じ整数予測を返す。そのため減衰ライン丸めの追加識別にはならず、前回決めた式の編成変更後の整合確認となる。一方、被ダメージUPを整数hitの生成前に戻す候補は2,589/2,616hit一致に留まり、他化自在中の27hitで差1が出た。現行順は当該54hitも全件一致する。
 - 保留: 主人公LB・キャラ強化等が前回と同じという入力仮定、別上限量・複数の被ダメージUP・低HP・奥義/アビリティへの一般化。知識は下書きを維持する。必要な次段階は記録に依存しない行動生成、または予測が分かれる上限量での追加測定。
 - 検証: Windows Node.jsで`pnpm run check`(ナレッジ検証・型チェック・467テスト)と`pnpm run build`を通過。保存した生exportはユーザー指定原本とバイト一致し、SHA-256をローカル条件ファイルに保持した。
-- ローカル保存先: `tools/network-recorder/captures/dark-2026-10-03/2026-10-03_export_one-pain-and-strain.json`に原本を保存。補助LBは`2026-10-03_protagonist-lb-prior-assumption.json`、条件は`2026-10-03_conditions_one-pain-and-strain.json`、最終結果は`2026-10-03_analysis_one-pain-and-strain-with-lb.json`、比較スクリプト/結果は`validate-one-pain-and-strain.mjs` / `2026-10-03_one-pain-and-strain-rounding-validation.json`。全てGit管理外。Downloadsの原本は保持し、draftの変更・掃除はなし。
+- ローカル保存先: `captures/dark-2026-10-03/2026-10-03_export_one-pain-and-strain.json`に原本を保存。補助LBは`2026-10-03_protagonist-lb-prior-assumption.json`、条件は`2026-10-03_conditions_one-pain-and-strain.json`、最終結果は`2026-10-03_analysis_one-pain-and-strain-with-lb.json`、比較スクリプト/結果は`validate-one-pain-and-strain.mjs` / `2026-10-03_one-pain-and-strain-rounding-validation.json`。全てGit管理外。Downloadsの原本は保持し、draftの変更・掃除はなし。
 
 ### 闇通常攻撃の最大2差を丸め順の修正で解消(2026-10-03)
 
@@ -549,7 +551,7 @@
 - 結果: 主人公1,440/1,440、シンダラ873/873、サリエル771/771、イルザ2,376/2,376hitが整数一致。合計は4,789から5,460/5,460hitへ増え、最大差2から0となった。両記録の敵HP不一致・重複結果・パーサー警告は0件。これは各hitに0.95〜1.05・0.001刻みの候補があるという照合で、実際の乱数列や行動列の予測ではない。
 - 保留: 全て下書き。既存2記録に対する整合性であり、別上限量・別編成・別HPでの独立検証、上限効果量の内部精度/合算順、複数ソースの被ダメージUP、奥義/アビリティへの適用は未確認。分割前に一度切り上げる候補も同じ予測となり、その切り上げの有無を断定しない。
 - 検証: Windows Node.jsで`pnpm run check`(ナレッジ検証・型チェック・467テスト)と`pnpm run build`を通過。合成境界値で上限68%/95%/7%、端数上限、非分割/2分割/3分割、追撃のfloorと被ダメージ増加分のceil、固定加算の非増幅を確認した。
-- ローカル保存先: `tools/network-recorder/captures/dark-2026-10-03/`の`diagnose-hit-rounding.mjs`、`2026-10-03_hit-rounding-inputs.json`、`2026-10-03_hit-rounding-candidates.json`、`2026-10-03_analysis_{old,new}-hit-rounding.json`。入力・詳細結果はGit管理外。元の生レスポンスは既存保存先を維持し、今回新規のdraft処理はない。
+- ローカル保存先: `captures/dark-2026-10-03/`の`diagnose-hit-rounding.mjs`、`2026-10-03_hit-rounding-inputs.json`、`2026-10-03_hit-rounding-candidates.json`、`2026-10-03_analysis_{old,new}-hit-rounding.json`。入力・詳細結果はGit管理外。元の生レスポンスは既存保存先を維持し、今回新規のdraft処理はない。
 
 ### シンダラの通常専用与ダメージの共存を2記録で検証(2026-10-03)
 
@@ -561,7 +563,7 @@
 - 回帰: サリエル547/771hit、イルザ2,143/2,376hit、主人公1,440/1,440hitの一致と予測値を維持。前衛3人計3,349/4,020hit一致、全4,020hitが最寄り差2以内。両記録の敵HP不一致・重複結果・パーサー警告は0件。
 - 保留: 共存枠の一般化、強度の異なる通常専用効果の最大値/上書き順、敵HP依存、耳飾り等との独立した共存検証、最大2の丸め差、記録に依存しないパーティ行動生成。今回の同額同士の非加算を支持する結果だけで全仕様を検証済みにせず、下書きを維持する。
 - 検証: Windows Node.jsで`pnpm run check`(ナレッジ検証・型チェック・464テスト)と`pnpm run build`。効果の有効/無効7条件、分割本体/両追撃への同額適用、通常専用とSupport Skill Bの独立性、主人公への混入防止、無効値の拒否を合成データで確認した。
-- 保存先: `tools/network-recorder/captures/dark-2026-10-03/2026-10-03_analysis_old-cidala-stacking.json`、`2026-10-03_analysis_new-cidala-stacking.json`、`2026-10-03_analysis_cidala-stacking-candidates.json`と再現用`compare-cidala-stacking.mjs`はローカル専用。既存生記録・解析・Downloads原本と保留中HELP4件を維持した。
+- 保存先: `captures/dark-2026-10-03/2026-10-03_analysis_old-cidala-stacking.json`、`2026-10-03_analysis_new-cidala-stacking.json`、`2026-10-03_analysis_cidala-stacking-candidates.json`と再現用`compare-cidala-stacking.mjs`はローカル専用。既存生記録・解析・Downloads原本と保留中HELP4件を維持した。
 
 ### 序盤の共通残差を他化自在の被ダメージUPで検証(2026-10-03)
 
@@ -573,7 +575,7 @@
 - 整数一致(本体・闇追撃・破壊追撃の合計): シンダラ558/873hit、サリエル547/771hit、イルザ2,143/2,376hit、前衛3人計3,248/4,020hit(変更前3,110)。主人公は1,440/1,440hit一致を維持。両記録の敵HP不一致・重複結果・パーサー警告は0件。
 - 保留: シンダラは旧1〜3ターンと追加2〜3ターンに大きな残差があり、固有与ダメージと他の固定加算の共存を調べる必要がある。最大2の途中丸め差、ハード上限付近、被ダメージUP同士の共存、奥義/自動アビリティダメージ、記録に依存しない行動生成は未対応。数値・枠・状態処理は下書きのまま。
 - 検証: Windows Node.jsで`pnpm run check`(ナレッジ検証・型チェック・461テスト)と`pnpm run build`。合成データで発動前後・失効・解除・未確認付与元・別敵・実測ダメージ変更への非依存、減衰/分割/増幅/固定加算の順序とHTTP/MCP入力を検証した。
-- 保存先: 新しい生データはなく、既存のローカル原本を維持。解析結果は`tools/network-recorder/captures/dark-2026-10-03/2026-10-03_analysis_old-other-self.json`と`2026-10-03_analysis_new-other-self.json`へ別保存(Git管理外)。既存の解析、Downloads原本、保留中のHELP4件は維持する。
+- 保存先: 新しい生データはなく、既存のローカル原本を維持。解析結果は`captures/dark-2026-10-03/2026-10-03_analysis_old-other-self.json`と`2026-10-03_analysis_new-other-self.json`へ別保存(Git管理外)。既存の解析、Downloads原本、保留中のHELP4件は維持する。
 
 ### サリエル・浴衣イルザの強化詳細と耳飾り与ダメージを接続(2026-10-03)
 
@@ -587,7 +589,7 @@
 - 回帰確認: シンダラ548/873hit、主人公1,440/1,440hitの一致を維持。前衛3人合計は3,110/4,020hit一致。両記録の敵HP不一致・重複・パーサー警告は0件。数値・枠・丸めは全て下書きを維持する。
 - 検証: Windows Node.jsで`pnpm run check`(ナレッジ検証・型チェック・455テスト)と`pnpm run build`を通過。合成データで敵最大HPによる加算制限・不明時警告・分割/追撃ごとの加算・主人公への非混入・複数記録のマスター別統合・内部段階からの二重換算防止を確認した。
 - 保留: 序盤の共通差、後半の1差、被ターゲット回数条件アーティファクト追撃、一般Standardバフとの共存、低い敵最大HPでの耳飾り上限検証、奥義/自動アビリティ/行動生成。強化設定の欠落と未対応の効果モデルを区別する。
-- 生データ: `tools/network-recorder/captures/dark-2026-10-03/2026-10-03_export_sariel-ilsa-enhancements.json`へ保存(Git管理外)。統合設定は同フォルダの`2026-10-03_character-settings_all-front.json`、解析は`2026-10-03_analysis_old-all-enhancements.json`と`2026-10-03_analysis_new-all-enhancements.json`。個人の効果量はローカルだけに保存し、Downloads原本・以前の解析・保留中の`draft/ゲーム内HELP/`4件を維持した。
+- 生データ: `captures/dark-2026-10-03/2026-10-03_export_sariel-ilsa-enhancements.json`へ保存(Git管理外)。統合設定は同フォルダの`2026-10-03_character-settings_all-front.json`、解析は`2026-10-03_analysis_old-all-enhancements.json`と`2026-10-03_analysis_new-all-enhancements.json`。個人の効果量はローカルだけに保存し、Downloads原本・以前の解析・保留中の`draft/ゲーム内HELP/`4件を維持した。
 
 ### シンダラの指輪・耳飾りをLB画面データから取り込み(2026-10-03)
 
@@ -600,7 +602,7 @@
 - 回帰確認: 主人公は旧各150/150hit、追加各330/330hit、合計1,440hitの一致を維持。両記録とも敵HP不一致・重複・パーサー警告0件。差を逆算した補正係数やターン別係数は追加していない。
 - 保留: シンダラ序盤の増幅/加算枠・上限、後半の本体/闇追撃の1差、他2人の詳細と指輪/耳飾り、別HP条件での曲線検証、記録を必要としないパーティ行動予測。シンダラの装備効果確認だけで計算式全体を検証済みにしない。
 - 検証: Windows Node.jsで`pnpm run check`(ナレッジ検証・型チェック・452テスト)と`pnpm run build`を通過。CSS除外・公開マスターでの識別・適用中のみの取込・不正値拒否・渾身の平坦部分/共有枠・固定ATK二重加算防止・主人公への非混入を合成データで確認した。
-- 生データ: `tools/network-recorder/captures/dark-2026-10-03/2026-10-03_export_cidala-ring-earring.json`へ保存(Git管理外)。最終解析は同フォルダの`2026-10-03_analysis_old-party-ring-earring.json`と`2026-10-03_analysis_new-party-ring-earring.json`。以前の解析とDownloads原本を維持し、保留中の`draft/ゲーム内HELP/`4件は変更していない。
+- 生データ: `captures/dark-2026-10-03/2026-10-03_export_cidala-ring-earring.json`へ保存(Git管理外)。最終解析は同フォルダの`2026-10-03_analysis_old-party-ring-earring.json`と`2026-10-03_analysis_new-party-ring-earring.json`。以前の解析とDownloads原本を維持し、保留中の`draft/ゲーム内HELP/`4件は変更していない。
 
 ### 闇前衛3人の単発モデルとシンダラの強化詳細を接続(2026-10-03)
 
@@ -614,7 +616,7 @@
 - 回帰確認: 同じ解析で主人公は旧記録3成分各150/150hit、追加記録各330/330hitが一致し、合計1,440hitの一致を維持した。両記録の敵HP不一致・重複結果・パーサー警告は0件。攻撃ごとにHP・敵弱体・強化期限を反映しているが、記録を使わないパーティ行動予測は未対応。
 - 保留: 他2人の覚醒/久遠/アーティファクト等の詳細、3人の指輪・耳飾り効果、アーティファクト増幅の共存枠、固有与ダメージの共存、キャラ側の丸め、奥義/自動アビリティの予測。数値・枠・状態処理は下書きを維持する。
 - 検証: Windows Node.jsで`pnpm run check`(ナレッジ検証・型チェック・446テスト)と`pnpm run build`を通過。キャラと主人公の効果分離、分割順序、強化取込のホワイトリスト、未対応強化の報告、開始時強化の期限、奥義後加算を合成データで検証した。
-- 生データ: `tools/network-recorder/captures/dark-2026-10-03/2026-10-03_export_character-enhancements.json`へ保存(Git管理外)。御朱印帳を含むチャット由来の必要項目は`2026-10-03_account-bonuses_party.json`へ別保存し、旧保存物を維持した。最終解析は同フォルダの`2026-10-03_analysis_old-party-cli.json`と`2026-10-03_analysis_new-party-cli.json`。Downloadsの提供原本と保留中の`draft/ゲーム内HELP/`4件は維持する。
+- 生データ: `captures/dark-2026-10-03/2026-10-03_export_character-enhancements.json`へ保存(Git管理外)。御朱印帳を含むチャット由来の必要項目は`2026-10-03_account-bonuses_party.json`へ別保存し、旧保存物を維持した。最終解析は同フォルダの`2026-10-03_analysis_old-party-cli.json`と`2026-10-03_analysis_new-party-cli.json`。Downloadsの提供原本と保留中の`draft/ゲーム内HELP/`4件は維持する。
 
 ### ＋付与後・奥義OFFの闇木人記録で倍率精度と追撃丸めを修正(2026-10-03)
 
@@ -628,7 +630,7 @@
 - 候補比較: 現行の倍率精度では旧丸め順が破壊追撃140/150・273/330、通常攻刃直後切り上げが147/150・273/330、EX攻刃直後切り上げが147/150・306/330。親ダメージ切り上げは150/150・330/330。診断で候補を自動採用せず、旧丸め順も現在の倍率精度で計算するため、旧精度を含む旧版の結果とは区別する。
 - 保留: 渾身効果量そのものを丸めない候補も両記録に一致するため、効果量の正確な保持桁数は未確定。別HP・武器枠・防御での独立検証、他キャラの単発、奥義・自動反応のダメージ予測、記録に依存しないパーティ行動予測は未対応。全数値モデル・丸め仕様は下書きを維持する。
 - 検証: Windows Node.jsで`pnpm run check`(ナレッジ検証・型チェック・429テスト)と`pnpm run build`を通過。整数ダメージ境界を使う合成テストで通常/方陣渾身・通常背水の倍率精度を保つことを確認し、既存の表示効果量・火属性実測・4候補診断の回帰テストも通過した。Webバトル画面は返却された倍率/丸め設定を使うため、同じ単発モデルを利用する。
-- 生データ: `tools/network-recorder/captures/dark-2026-10-03/2026-10-03_export_dark-rounding.json`(Git管理外、SHA-256 `91F1B65BD9BE0FF49E3153B43985195714EF9B41D11F3EDA03CC40A04E9168FA`)へ保存した。Downloadsの提供原本は維持した。修正前の解析を残し、新旧両フォルダへ`2026-10-03_analysis_dark-rounding-precision-fixed.json`を追加した。保留中の`draft/ゲーム内HELP/`4件は維持する。
+- 生データ: `captures/dark-2026-10-03/2026-10-03_export_dark-rounding.json`(Git管理外、SHA-256 `91F1B65BD9BE0FF49E3153B43985195714EF9B41D11F3EDA03CC40A04E9168FA`)へ保存した。Downloadsの提供原本は維持した。修正前の解析を残し、新旧両フォルダへ`2026-10-03_analysis_dark-rounding-precision-fixed.json`を追加した。保留中の`draft/ゲーム内HELP/`4件は維持する。
 
 ### 共有X投稿の破壊追撃の属性補正を既存実装と照合(2026-10-03)
 
@@ -650,7 +652,7 @@
 - 識別可能性: 後ろ2候補は25回の攻撃状態すべてで101通りの乱数予測が同一(2,525組で差0)。全実測一致だけを根拠にどちらかを確定せず、丸めモデル・数値・枠は下書きを維持する。同条件の再収録だけでは両者を区別できない。
 - 実装: `--compare-destruction-rounding`で4候補の整数一致数/残差と、全乱数の候補間差/片方だけが予測する値の数を出力する。攻撃ごとの丸め前後の武器枠と101通りの予測も残す。診断は明示時だけ実行し、採用中の単発モデル・本体150hit/闇追撃150hitの一致・Webバトル画面は維持する。通常HTTP/MCP入力へ丸め候補を選ぶ項目は追加しない。
 - 次の測定案: 最初の通常攻撃状態で表示ATKだけを20増やす仮計算では、通常攻刃候補とEX攻刃候補の101通り中22通りに差が出た。武器の＋値などで表示ATKを変える再計測が候補になるが、実際に得られる表示値と攻撃前状態で識別可能な値を再確認する。仮計算であり実機検証ではない。
-- 保存先: `tools/network-recorder/captures/dark-2026-10-02/`(Git管理外)。診断結果は`2026-10-03_analysis_dark-destruction-rounding.json`、調査行列は`2026-10-03_analysis_destruction-*.json`。原本と保留中の`draft/ゲーム内HELP/`4件は維持した。
+- 保存先: `captures/dark-2026-10-02/`(Git管理外)。診断結果は`2026-10-03_analysis_dark-destruction-rounding.json`、調査行列は`2026-10-03_analysis_destruction-*.json`。原本と保留中の`draft/ゲーム内HELP/`4件は維持した。
 - 検証: Windows Node.jsで`pnpm run check`(ナレッジ検証・型チェック・426テスト)と`pnpm run build`を通過。新規5テストは丸め位置による後続計算への伝播、既定計算の保持、全乱数での候補の識別/同値判定、観測値と予測の独立性、破壊追撃なし/観測なし、攻撃状態別の集計を対象とする。原本29ターンの再解析で敵HP不一致0件。
 - 保留: 丸め位置の独立確定、別HP/防御/武器枠への一般化、浮動小数点の演算順、未知効果、他キャラ/奥義/自動反応のダメージ予測。
 
@@ -663,7 +665,7 @@
 - 丸め順の仮説: 2分割通常攻撃の乱数前基礎値を切り上げ、闇追撃は上限処理・分割・増幅後の値を切り上げてから追撃率を掛ける。固定した処理順を全対象ターンへ適用し、実測ダメージを使った補正値の逆算やターン別の係数調整は行わない。破壊属性追撃には同じ途中丸めを適用せず、残差を保持する。
 - 条件付き照合: 敵防御10（明示入力の仮定）で、主人公の通常攻撃開始となる5ターン目から29ターン目まで、本体150hitと闇追撃150hitは101通りの乱数候補のいずれかに整数単位で一致した。破壊属性追撃は150hit中140hitが一致し、残り10hitは最寄り候補との差が最大1（1hitは候補範囲外）。単一編成での一致は数値・枠・丸めの独立検証ではなく、全モデルを下書きのまま維持する。
 - `--recorded-state`で攻撃ごとの状態・計算・照合を出力する。同じターンの複数行動を別々に照合し、主人公のHPは直前の記録値を使う。MCP/HTTPの単発計算に任意の敵弱体・与ダメージと戦闘Lvを入力できるようにし、両者の入力スキーマを共通化した。バトル画面には丸めモデルを反映したが、敵弱体やジョブLvの変化を自動生成する予測機能は未対応。
-- 生データ/解析保存先: `tools/network-recorder/captures/dark-2026-10-02/`（Git管理外）。最新解析は`2026-10-03_analysis_dark-early-state.json`。Downloadsの提供原本と保留中の`draft/ゲーム内HELP/`4件は維持した。
+- 生データ/解析保存先: `captures/dark-2026-10-02/`（Git管理外）。最新解析は`2026-10-03_analysis_dark-early-state.json`。Downloadsの提供原本と保留中の`draft/ゲーム内HELP/`4件は維持した。
 - 検証: Windows Node.jsで`pnpm run check`（ナレッジ検証・型チェック・421テスト）と`pnpm run build`を通過。新規10テストは状態データの個人情報除外・累積/期限・先行イベントのみの適用・奥義/追撃/終了時反応のカウンタ・HP更新順・記録Lvの優先・複数行動の分離・実測値を変えても予測が変わらないこと・防御/与ダメージ枠・丸め順を対象とする。MCPの既存テストにも状態入力/不正値拒否を追加した。原本29ターンの再解析で敵HP不一致0件。
 - 保留: 破壊属性追撃の1差の丸め検証、別編成/HP/防御での独立検証、1〜4ターンの主人公奥義、他キャラの単発攻撃、反応アビリティのダメージ式、記録を必要としないパーティ行動予測。
 
@@ -677,7 +679,7 @@
 - 破壊属性追撃20%は[Destruction Damage](https://gbf.wiki/Destruction_Damage)に従い、属性攻撃UPと船・炉を除外した別の基礎値で計算する。常時属性相性50%を使い、通常追撃と別の乱数成分を保持する。破壊追撃の乱数前基礎値切り上げは記録からの仮説として接続し、専用の未検証警告を返す。
 - 条件付き照合: 敵防御10（入力仮定）、主人公HP100%、神伝の槍手Lv5を明示した終盤モデルで、25〜27・29ターンの本体24ヒット・闇追撃24ヒット・破壊追撃24ヒットが101通りの乱数候補のいずれかに整数単位で一致した。24ターンの追撃3ヒット、28ターンの闇追撃2ヒットには最寄り候補との1差が残る。一致は乱数範囲内への包含だけでなく個々の候補値と比較した結果だが、単一編成の一致を式全体の独立検証とは扱わない。
 - `--account-bonuses`、`--ship`、`--furnace`、`--mythical-lancer-level`、`--compare-turn`を追加。生レスポンスを取得する処理はなく、ゲームへのリクエスト・ゲーム内操作も行っていない。通常/追撃/破壊の計算をローカルのバトル画面へ接続したが、神伝の槍手のLv変化や敵デバフを自動進行させるシミュレーションは未対応。
-- 生データ/解析保存先: `tools/network-recorder/captures/dark-2026-10-02/`（Git管理外）。提供原本2件を維持し、チャット由来の大事なものは計算に必要な項目のみローカル保存した。最新の条件付き解析は`2026-10-03_analysis_dark-battle.json`。`draft/ゲーム内HELP/`の4件は保留を継続する。
+- 生データ/解析保存先: `captures/dark-2026-10-02/`（Git管理外）。提供原本2件を維持し、チャット由来の大事なものは計算に必要な項目のみローカル保存した。最新の条件付き解析は`2026-10-03_analysis_dark-battle.json`。`draft/ゲーム内HELP/`の4件は保留を継続する。
 - 保留: 別編成・HP・防御での丸め順検証、序盤のシンダラ/サリエルの自動デバフと効果期限、エレシュキガル奥義・オーバースキル・再行動、キャラクターごとの単発攻撃、神伝の槍手の状態遷移、パーティ全体の予測。すべての追加数値モデルは下書きを維持する。
 - 検証: Windows Node.jsで`pnpm run check`（ナレッジ検証・型チェック・411テスト）と`pnpm run build`を通過。新規10テストはLB取込・同一ジョブかつ戦闘開始前の記録選択・Class.V条件・枠上限・HP条件・280%境界・メイン/Lv210条件・分割順序・破壊属性の除外効果・照合レポートを対象とする。提供原本の29ターン再解析もHP不一致0件。
 
@@ -692,7 +694,7 @@
 - サリエル(リミテッド)のID`3040611000`を実機編成で確認した。[GameWith](https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/512605)のスコトゥスアルケー20%を下書きとして通常/方陣の該当名称へ加算し、前列・後列とも対象にした。因果の楔針2本の追撃率は編成表示と一致するが、合成値の一致だけで個々の数値や適用順を検証済みにしない。
 - 新しい実測解析は29ターン、通常攻撃行動125回、ダメージ/回復2,222件を保持し、全件で敵HPの推移と整合した。木人のターンごとの全回復、疎な数値キーオブジェクト、自動ダメージを含めて集計する。表示用合計・桁配列は二重計上しない。同一通信記録の重複と実際の同じアビリティ再使用を区別する。
 - `scripts/collection/analyze-recorded-battle.mjs`は観測トレースと既存の主人公通常攻撃モデルを別項目として出力する。敵防御は明示入力で、レスポンスからの取得値ではない。アカウントID・所持個体ID・通信URL・主人公の名前は出力しない。装備設定と表示値を含む解析結果もローカル専用とする。
-- 生データ保存先: `tools/network-recorder/captures/dark-2026-10-02/`（Git管理外）。`2026-10-02_export_dark-deck.json`、`2026-10-02_export_dark-battle.json`、`weapon-details/`、`2026-10-02_analysis_dark-battle.json`を保存した。Downloadsの原本は保持し、`draft/`は使用していない。保留中のゲーム内HELP4件は未処理のまま。
+- 生データ保存先: `captures/dark-2026-10-02/`（Git管理外）。`2026-10-02_export_dark-deck.json`、`2026-10-02_export_dark-battle.json`、`weapon-details/`、`2026-10-02_analysis_dark-battle.json`を保存した。Downloadsの原本は保持し、`draft/`は使用していない。保留中のゲーム内HELP4件は未処理のまま。
 - 検証: Windows Node.jsで`pnpm run check`（ナレッジ検証・型チェック・401テスト）と`pnpm run build`を通過した。合成テストには疎な配列・二重計上防止・HP照合・重複判定・個人情報除外・複数追撃の合算/上限・サリエルの前後列/対象系統を含め、提供原本の再解析でもHP不一致0件を確認した。
 - 保留/次の実装: エレシュキガルのメイン限定効果・奥義・ゲージ制御とオーバースキル、終末/ヴェルサシア武器の選択スキル、エクセキューショナーの防御無視と280%条件、覚醒・召喚加護の未対応効果、キャラクターのアビリティと反応順序。現時点ではパーティ全体の予測シミュレーションは未対応。まず単発ダメージの枠を実測と照合し、その後1〜4ターンの行動列、最後に29ターンの状態遷移へ接続する。
 
@@ -755,7 +757,7 @@
 - 主人公は前回と同じソーサラー。変更前の両面アグニでは通常スキル強化340%・紅蓮の天賦の回復上限66%だったが、戦闘時はメイン召喚石シヴァ・サポート召喚石アグニの片面加護となり、通常スキル強化170%・回復上限40.5%を確認した。武器編成は維持されている。
 - 不死鳥の祈望は火傷Lv7到達後のターン8〜11に4回発動し、全4回でHP809回復した。前回の両面アグニでは全19回956だったため、紅蓮の天賦の回復上限表示が66%から40.5%へ25.5ポイント低下したとき、実回復量は147低下した。
 - 2点の傾きは`147 ÷ 0.255 ≈ 576.47`で、素の回復上限に共通の取得済みジョブ補正と端数処理を含む値になる。GameWith掲載の素の500とは矛盾しないが、この2点だけでは共通補正の適用式を一意に決められないため、500は要検証を維持する。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_filtered-export_phoenix-torch-heal-one-agni.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`C6FE47670201D9C8AAB2D6F397F9C1A3DD34E4C340EDBB4E4C776B0FD88C288B`。
+- 生データは`captures/weapons/2026-09-21_filtered-export_phoenix-torch-heal-one-agni.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`C6FE47670201D9C8AAB2D6F397F9C1A3DD34E4C340EDBB4E4C776B0FD88C288B`。
 - 保留: ソーサラーと武器編成を維持し、メイン・サポートとも通常スキルを強化しない召喚石にした0%条件を取得すること。340%・170%・0%の3点と回復力14%・非Class.V回復上限3%の適用式から、素の回復上限と端数処理を分離する。
 
 ## 不死鳥の祈望のジョブ回復補正を分離(2026-09-21)
@@ -764,7 +766,7 @@
 - 不死鳥の祈望の素の回復上限500を検証するため、主人公をプリーストからソーサラーへ変更した。ソーサラーの回復性能リミットボーナス3項目はすべてLv0で、プリースト固有の回復補正（ジョブLvボーナス・マスターボーナス・サポートスキル）を外した比較になっている。
 - 不死鳥の祈望は火傷Lv7到達後のターン8〜26に19回連続で発動し、全19回でHP956回復した。前回のプリースト時はHP1,147で、`956 × 1.2 = 1,147.2`の端数処理後と一致するため、プリースト固有の回復補正全体が20%相当だった比較として記録する。個々のジョブ補正の適用式は今回の目的外であり、内訳までは確定しない。
 - 一方、編成表示には不死鳥の灯火自身の紅蓮の天賦による回復上限66%があり、取得済みジョブの累計値にも回復力14%と「Class.V以外のジョブの時、回復上限UP」3%が残る。したがって今回の956を無補正値とは扱わず、GameWith掲載の素の回復上限500は要検証を維持する。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_filtered-export_phoenix-torch-heal-baseline-attempt.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`36BF72AA9F4D48AB5B724CC0B14967DAE7CC3038C7094BA79EFF67BA3A260047`。
+- 生データは`captures/weapons/2026-09-21_filtered-export_phoenix-torch-heal-baseline-attempt.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`36BF72AA9F4D48AB5B724CC0B14967DAE7CC3038C7094BA79EFF67BA3A260047`。
 - 保留: 紅蓮の天賦の加護倍率を変えた同一条件の複数点から回復量の傾きを取り、取得済みジョブ補正を残したまま素の回復上限を分離すること。
 
 ## 不死鳥の祈望の奥義ゲージ10%増加を実戦確認(2026-09-21)
@@ -773,7 +775,7 @@
 - 4凸Lv150・SLv15の不死鳥の灯火をメイン装備し、火傷Lvが7へ上がったターンから不死鳥の祈望（`2354`）が13ターン連続で発動した。各回のHP回復量は前回と同じ1,147だった。
 - 奥義ゲージが100%未満だった8回は、発動直前後で`0→10`（3回）、`52→62`、`9→19`、`61→71`、`31→41`、`83→93`となった。全サンプルが正確な10ポイント増加で一致し、効果文の奥義ゲージUP（10%）を実戦確認した。100%到達済みの発動では100%を維持し、上限も確認した。
 - 前回保留していた奥義ゲージ増加量を検証済みへ更新した。不死鳥の祈望はユーザー指定どおり計算機へ接続していない。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_filtered-export_phoenix-torch-charge-gauge.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`F18F2B6FD36969C82B9BD31FD59EF5902F0D4588BD7A0C90BA173F35E5B8F498`。
+- 生データは`captures/weapons/2026-09-21_filtered-export_phoenix-torch-charge-gauge.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`F18F2B6FD36969C82B9BD31FD59EF5902F0D4588BD7A0C90BA173F35E5B8F498`。
 - 保留: 素の回復上限500と、複数敵時の火傷Lv7以上判定を実機確認すること。
 
 ## 不死鳥の灯火のメイン限定2スキルを戦闘確認(2026-09-21)
@@ -785,7 +787,7 @@
 - 不死鳥の祈望は毎回主人公のHPを1,147回復した。編成表示には紅蓮の天賦による回復上限66%があり、ジョブなどの回復補正も含むため、この値からGameWith掲載の素の回復上限500を単独確定しない。奥義ゲージ更新イベントも毎回あったが、発動時は100%到達済みだったため10%増加量は未分離。
 - 第2・第3スキルは実戦挙動を確認したが、ユーザー指定どおり計算機へは接続しない。スキルカタログの確度のみ検証済みへ更新した。
 - `pnpm run check`の370件と`pnpm run build`を完走した。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_filtered-export_phoenix-torch-hp-threshold.json`と`2026-09-21_filtered-export_phoenix-torch-singed-prayer.json`へローカル保存し、コミット・公開対象外とした。SHA-256は順に`C4C42225C7E63C56A4D3D9F01E30CDBE06AF9931C32E617E4BB36C9FE8D6DEAA`、`C6A8649271122B6B8333D6BAD4195ECF8117EDD181138958F625CA467C5FAAD0`。
+- 生データは`captures/weapons/2026-09-21_filtered-export_phoenix-torch-hp-threshold.json`と`2026-09-21_filtered-export_phoenix-torch-singed-prayer.json`へローカル保存し、コミット・公開対象外とした。SHA-256は順に`C4C42225C7E63C56A4D3D9F01E30CDBE06AF9931C32E617E4BB36C9FE8D6DEAA`、`C6A8649271122B6B8333D6BAD4195ECF8117EDD181138958F625CA467C5FAAD0`。
 - 保留: 神伐の焔の1hit倍率・上限とHP50%ちょうどの境界、不死鳥の祈望の素の回復上限・奥義ゲージ10%増加・複数敵時判定を実機確認すること。
 
 ## 不死鳥の灯火とサブ編成時の発動スキルを収録(2026-09-21)
@@ -797,7 +799,7 @@
 - 第2・第3スキルはバトル中に発動するメイン武器限定効果のため、ユーザー指定どおり計算機へ接続していない。GameWith掲載の神伐の焔1倍・1hit上限約14万×6回、不死鳥の祈望回復上限500は二次情報として要検証を維持する。
 - 4凸奥義「聖炎の舞羽根＋＋」の実機効果文は、火属性ダメージ（特大）・自分のアビリティ再使用間隔1ターン短縮・火属性キャラに幻影1回。倍率5倍・上限168.5万はGameWith由来で未検証。
 - 実編成の接続テストを追加し、`pnpm run check`の370件と`pnpm run build`を完走した。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_filtered-export_phoenix-torch.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`2E7348C9104E2B645C6B70126BA7C2286648072B427D956AD2C2EDBB5DAB641F`。
+- 生データは`captures/weapons/2026-09-21_filtered-export_phoenix-torch.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`2E7348C9104E2B645C6B70126BA7C2286648072B427D956AD2C2EDBB5DAB641F`。
 - 保留: 紅蓮の天賦SLv2〜14、神伐の焔・不死鳥の祈望の戦闘中の数値と境界条件、奥義倍率・上限を実機検証すること。
 
 ## 約定・ボルテージII・通常ダメージ上限枠をローカル計算機へ接続(2026-09-21)
@@ -816,7 +818,7 @@
 - `effect_value_info`のEX攻刃（特殊）は80%かつ`is_max: true`。`8% × 同スキル2個 × 斧5本 = 80%`と一致し、攻略情報由来だった特殊EX攻刃の合算上限80%を実機確認した。
 - 同じレスポンスで通常攻刃127%、渾身24.59%、技巧28.6%、最大HP63.8%、通常ダメージ上限14%、奥義ダメージ33%、与ダメージ`+100000`かつ上限、奥義与ダメージ`+616000`を収録した。これらは別の武器スキルを含む編成全体値であり、ボルテージII単独の検証値とはしない。
 - これまでの8%・24%・32%・48%と今回の80%を合わせ、ボルテージIIの式を`min(8% × 同スキル数 × 対象武器種数, 80%)`として検証済みとした。上限ちょうどの表示を確認しており、上限を超える素の計算値を持つ編成での切り捨ても将来の追加確認候補とする。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_deck_crimson-scale-two-copies-five-axes.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`4D16C6D51664C94C60641B410AD2C37AF52D536AEF3A83B1222B1B337ADBC937`。
+- 生データは`captures/weapons/2026-09-21_deck_crimson-scale-two-copies-five-axes.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`4D16C6D51664C94C60641B410AD2C37AF52D536AEF3A83B1222B1B337ADBC937`。
 - 保留: ミカ斧2本＋斧6本など素の計算値が80%を超える編成でも80%に制限されること、他のボルテージ・レイジ・エピックブランド系スキルとの同枠合算を実機確認すること。
 
 ## 邪枠・特殊枠の超過合算とオーバースキル・リミット表示を検証(2026-09-21)
@@ -827,7 +829,7 @@
 - さらに朱雀光剣・邪Lv200・SLv20を加えた。単独編成で南朱の真髄（skill_id `601`）が通常枠10%であることを確認し、焔の真髄2個の14%と合わせて素の通常枠24%、上限表示20%、超過4%となった。特殊枠超過8%と合計した12%の半分にあたるダメージ上限緩和6%が表示され、通常枠と特殊枠の超過量を合算することを実機確認した。
 - 以上から、超過1%では非発動、2%以上となる超過8%・12%では発動すること、表示量が`(通常枠超過 + 特殊枠超過) ÷ 2`となることを編成画面で確認した。ただし、ちょうど超過2%の境界値、表示上限20%、各減衰ラインと実ダメージへの適用式は今回のデータに戦闘ログがないため未確認。
 - 途中状態として、ロード・オブ・フレイムが剣4本条件を満たす前は特殊枠が表示されないこと、ミカ斧2本の通常枠14%・約定100,000上限・特殊EX攻刃32%も再確認した。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_filtered-export_over-skill-limit-boundary.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`659EA4287B6420218ABFF06C7BFC42C9FDAD0487DD678ACFBBD4B7E7DA66C0CC`。
+- 生データは`captures/weapons/2026-09-21_filtered-export_over-skill-limit-boundary.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`659EA4287B6420218ABFF06C7BFC42C9FDAD0487DD678ACFBBD4B7E7DA66C0CC`。
 - 保留: 通常枠または特殊枠の超過合計をちょうど2%にした発動境界、超過40%以上でダメージ上限緩和20%の表示上限、戦闘ログによる各減衰ラインへの適用式を検証すること。
 
 ## ミカ斧1本＋別斧2本でボルテージIIの同スキル数因子を検証(2026-09-21)
@@ -838,7 +840,7 @@
 - 斧3本を固定した前回のミカ斧2本・同スキル2個では48%、今回はミカ斧1本・同スキル1個で24%となった。`8% × 1 × 3 = 24%`と`8% × 2 × 3 = 48%`が実機表示に一致し、斧本数だけでなく同スキル数も独立した線形因子であることを確認した。
 - 共有画像では、ボルテージ系をEX攻刃へ加算される「EX攻刃枠（特殊）」とし、同枠上限80%としている。効果量表にはボルテージII 8%、ボルテージ無印4%、レイジ2%、エピックブランド・ゲイン4%が示されている。今回実機で確認したのはボルテージIIの24%表示までで、80%上限と他スキル値は二次情報として要検証を維持する。
 - ダメージ上限UPは「邪」「神髄」などの通常枠と特殊枠をそれぞれ上限20%まで計算し、最終的に合算するとの説明も共有された。オーバースキル・リミットは両枠の超過分を合算し、合計2%以上でその半分をダメージ上限緩和へ転換、最大20%とされる。例示の通常枠34%（超過14%）＋特殊枠21%（超過1%）では7.5%。また、減衰値の計算例は`(800000 + 100000 × 0.035) × 1.29 = 1036515`で、ダメージ上限と緩和率の単純加算ではないとされる。いずれもユーザー共有の二次情報であり、実戦レスポンスでは未検証。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_deck_crimson-scale-one-copy-three-axes.json`へ、説明画像4件は同フォルダの`2026-09-21_reference_*.png`へローカル保存し、コミット・公開対象外とした。JSONのSHA-256は`27054491C2960D6DA452A57DC6B7FA9450648DB3409A3E4F51AA636C85CB69CD`。画像は順に特殊EX攻刃表`ED66EA5101FEE807577095B631B37F36FDCDB7D8C611E5F06A9EB3E87CF4C4AC`、リミット仕様`B9CF8B3FBCB2780878EC33E82DF6AE97DC3292CDA1294FCD2FF4E6A1F030468B`、リミット例`4138622C678214133546DDA34B5ACB01F99BC67A218A1478E31164CA36613452`、減衰式例`3A8A4EFA1FD8C678FCF41C2C33062C6D6E0966AE9F12110B518AB8CBACA59DD5`。
+- 生データは`captures/weapons/2026-09-21_deck_crimson-scale-one-copy-three-axes.json`へ、説明画像4件は同フォルダの`2026-09-21_reference_*.png`へローカル保存し、コミット・公開対象外とした。JSONのSHA-256は`27054491C2960D6DA452A57DC6B7FA9450648DB3409A3E4F51AA636C85CB69CD`。画像は順に特殊EX攻刃表`ED66EA5101FEE807577095B631B37F36FDCDB7D8C611E5F06A9EB3E87CF4C4AC`、リミット仕様`B9CF8B3FBCB2780878EC33E82DF6AE97DC3292CDA1294FCD2FF4E6A1F030468B`、リミット例`4138622C678214133546DDA34B5ACB01F99BC67A218A1478E31164CA36613452`、減衰式例`3A8A4EFA1FD8C678FCF41C2C33062C6D6E0966AE9F12110B518AB8CBACA59DD5`。
 - 保留: ミカ斧2本＋別斧3本の斧5本でEX攻刃（特殊）80%上限を実機確認すること。通常枠・特殊枠の合計超過2%境界、緩和率、最大20%、各減衰ラインへの適用式を戦闘データで確認すること。
 
 ## ミカ斧2本＋別斧1本でボルテージIIの斧本数因子を検証(2026-09-21)
@@ -848,7 +850,7 @@
 - `effect_value_info`は通常攻刃63.8%、EX攻刃48%、最大HP63.8%、ダメージ上限14%、与ダメージ`+100000`（上限）、奥義与ダメージ`+462000`。通常攻刃・HP・奥義与ダメージは炎威の翼鎌の既知スキルによるもので、今回のボルテージII検証値とは分離した。
 - ミカ斧2本のみの斧2本・同スキル2個ではEX攻刃32%だったが、同スキル数を2個に固定して炎威の翼鎌を加えた斧3本では48%になった。`8% × 2 × 2 = 32%`から`8% × 2 × 3 = 48%`への変化が実機表示と一致し、同スキルを持たない斧も本数へ数え、斧本数が独立して線形に効くことを確認した。
 - 約定は100,000の上限表示、真髄は14%のまま変化せず、別斧追加が両スキルの効果量へ影響しないことも確認した。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_deck_crimson-scale-two-copies-three-axes.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`6458735B934FDBC27D2BC59A272AEBCDEBFD8E11152D2BD35BB93C880DF2B104`。
+- 生データは`captures/weapons/2026-09-21_deck_crimson-scale-two-copies-three-axes.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`6458735B934FDBC27D2BC59A272AEBCDEBFD8E11152D2BD35BB93C880DF2B104`。
 - 保留: 斧3本を固定してミカ斧1本＋別斧2本（期待24%）と比較し、同スキル数因子を分離確認すること。ミカ斧2本＋別斧3本の斧5本でEX攻刃80%上限も確認すること。
 
 ## クリムゾンスケイル2本の加算と約定上限を検証(2026-09-21)
@@ -858,7 +860,7 @@
 - `effect_value_info`はEX攻刃32%、ダメージ上限14%、与ダメージ`+100000`。約定は1本50,000が2本分加算され、`is_max: true`だったため同枠上限100,000を実機確認した。真髄はSLv15の1本7%が2本分加算され14%となった。
 - ボルテージIIは、1本検証の斧1本・同スキル1個で8%に続き、今回は斧2本・同スキル2個で`8% × 2 × 2 = 32%`となった。GameWith掲載式と2点で一致する。ただし、同スキルを持たない別の斧を加えた状態を未取得のため、「同スキル数」と「斧本数」が独立した因子であることの実機による分離確認は保留する。
 - 3効果は両面アグニ下でも100,000・32%・14%のままで、加護対象外という1本時の結果を再確認した。主人公表示ATK23,667、HP4,669、通常予測105,765、有利予測108,146も収録されているが、武器ステータスと3スキルが同時に変化するため個別効果の差分値には使用しない。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_deck_crimson-scale-two-copies.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`83918CB75834E95564ADF9CF7E4AC7408CFB35F5D6361D758F37753E78EEF4E8`。
+- 生データは`captures/weapons/2026-09-21_deck_crimson-scale-two-copies.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`83918CB75834E95564ADF9CF7E4AC7408CFB35F5D6361D758F37753E78EEF4E8`。
 - 保留: ミカ斧2本に別の斧を1〜3本加えたボルテージIIの本数式と80%上限、ミカ斧3本で真髄21%相当が通常ダメージ上限20%へ制限されること、超過1%のオーバースキル・リミット転化、3効果の計算機接続。
 
 ## クリムゾンスケイル1本の加護非適用3スキルを検証(2026-09-21)
@@ -870,7 +872,7 @@
 - ユーザー共有の[GameWith個別ページ](https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/381680)（2026-09-21参照）は、焔の約定を敵最大HP1%・最大50,000・同枠上限100,000、ボルテージIIを`8% × 同スキル数 × 斧本数`・特殊EX攻刃上限80%、焔の真髄をSLv1/10/15で3%/5.5%/7%・「邪」等と同枠上限20%とする。SLv15・1本時の50,000/8%/7%は今回の実機表示と一致し、それ以外は二次情報として要検証を維持する。
 - [GameWith「各種武器スキル上限値の早見表」](https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/440222)（2026-09-21参照）でも、ダメージ上限20%、与ダメージ上昇100,000、EX攻刃（特殊）80%と記載されている。オーバースキル・リミットはダメージ上限UPとダメージ上限UP（特殊）の超過分を合算する仕様とされるが、今回の1本状態ではいずれの上限も超えていない。
 - 計算カタログへ3つの実skill_idと検証済みの数値を登録した。ただし、約定は通常攻撃・アビリティ・奥義を横断する加算単位、ボルテージIIは同スキル数と斧本数の積、真髄は通常ダメージ上限枠が未実装のため、誤計算を避けて`unsupportedEffects`として保持し、自動計算へはまだ接続していない。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_filtered-export_crimson-scale-one-copy.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`E9C01BC43C10DA6D39FABC7CE7C174B144A58F789569811D229788013C781AD6`。
+- 生データは`captures/weapons/2026-09-21_filtered-export_crimson-scale-one-copy.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`E9C01BC43C10DA6D39FABC7CE7C174B144A58F789569811D229788013C781AD6`。
 - 保留: ミカ斧2本での約定100,000、複数本・斧本数別のボルテージII式と80%上限、真髄20%超過時のオーバースキル・リミット、約定の敵最大HP1%制限と追撃・多段ダメージへの加算単位、3効果の計算機接続。
 
 ## 炎威の翼鎌SLv15の奥義与ダメージと神威中を検証(2026-09-21)
@@ -882,7 +884,7 @@
 - 比較として炎威の翼鎌を外し、ほかのジョブ・召喚石・敵条件を維持して同じ2hit奥義を10回使用し、合計4,702〜5,053を記録した。武器ATK3618と業火の神威も同時に外れるため、装備あり・なしの総差分は紅蓮の極意単独値として扱わない。通常攻撃9ターンと、奥義ゲージ不足のポップアップのみだった2レスポンスも収録されている。
 - 奥義与ダメージ計算は未実装のため、スキル`1664`は計算可能な`effects`へ推測接続せず、検証済みのSLv15値と未対応理由を`unsupportedEffects`へ記録した。業火の神威は既存の通常攻刃・HP表へ接続済みで、SLv15の14.5%が今回実機一致したことを出典へ追記した。
 - ユーザー共有の[GameWith個別ページ](https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/317299)（2026-09-21参照）では、紅蓮の極意をSLv1 35,000 / SLv10 80,000 / SLv15 105,000、加護込み加算上限100万、敵最大HPの5%まで、天司武器などの与ダメージUP適用とする。SLv15は今回の実機と一致したが、それ以外は二次情報として要検証を維持する。4凸武器奥義は10.5倍・上限約255万、灼熱1,000・回復不可・3ターンとの記載も補完した。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_filtered-export_firestorm-scythe-ca-supplemental.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`DFEBDA16B696D7CFE0C22427485F58D44013675296EB86010ACCA62BC96E1465`。
+- 生データは`captures/weapons/2026-09-21_filtered-export_firestorm-scythe-ca-supplemental.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`DFEBDA16B696D7CFE0C22427485F58D44013675296EB86010ACCA62BC96E1465`。
 - 保留: 紅蓮の極意のほかのSLv、複数本加算と合計上限、1hit・3hit以上・追加ダメージ付き・再発動奥義での加算単位。武器奥義自体の倍率・上限・追加効果も未検証。
 
 ## 他属性の剣もコンバージェンスの4本条件へ数えることを検証(2026-09-21)
@@ -891,7 +893,7 @@
 - 編成は火属性のロード・オブ・フレイム3本と水属性剣ミュルグレス1本で、剣は合計4本。ほかの武器スロットは空だった。
 - 実機のスキル効果量にはEX攻刃120%、防御75%、その他ダメージ上限20%（`is_max: true`）が表示された。パー剣3本分の効果がすべて発動しているため、コンバージェンスの「同じ武器種4本以上」は武器属性を問わず数えることを検証済みとする。
 - 計算機は既に属性では絞り込まず`weaponKindCode`だけで本数を判定しており、実機挙動と一致した。ロード・オブ・フレイム3本＋水属性ミュルグレス1本を使う回帰テストを追加した。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_deck_lord-of-flames-cross-element-sword.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`D14AD84A2E41B68F0AC71B5A80B5B36E821F9FE986030D47081323F3821324E9`。
+- 生データは`captures/weapons/2026-09-21_deck_lord-of-flames-cross-element-sword.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`D14AD84A2E41B68F0AC71B5A80B5B36E821F9FE986030D47081323F3821324E9`。
 - 保留: EX攻刃・防御の上限、特殊枠20%を超えた1ポイントのオーバースキル・リミット転化有無。
 
 ## スカーレット・コンバージェンス3効果をローカル計算機へ接続(2026-09-21)
@@ -909,7 +911,7 @@
 - 剣4本条件下では、ロード・オブ・フレイム2本＋ブレード・オブ・ロイヤリティ＋列剣フロガでEX攻刃80%、防御50%、その他ダメージ上限14%を表示した。パー剣1本時の40%・25%・7%がそれぞれ2本分加算される。
 - ロード・オブ・フレイム3本＋列剣フロガではEX攻刃120%、防御75%、その他ダメージ上限20%を表示した。上限欄は`is_max: true`であり、1本7%の3本分21%に対してダメージ上限(特殊枠)の合計上限20%が適用されることを実機確認した。EX攻刃と防御は3本分がそのまま表示され、今回の範囲では上限表示ではない。
 - ロード・オブ・フレイム2本＋列剣フロガの剣合計3本では、EX攻刃・防御・その他ダメージ上限がすべて非表示だった。コンバージェンスはパー剣の本数に関係なく、編成内の同一武器種が4本以上になった時だけ各パー剣について有効化される。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_filtered-export_lord-of-flames-convergence-three-copies.json`（SHA-256: `EA7A7356B28EB0B8CB7E065B00A397C7FCEC9C69B6EA9E045EB08EA0F4865733`）と`tools/network-recorder/captures/weapons/2026-09-21_filtered-export_lord-of-flames-convergence-two-copies-boundary.json`（SHA-256: `90BBAA9B17893D4834E4D9B3B3426179AA6899B44E83CD3186C5548E4E86740D`）へローカル保存し、コミット・公開対象外とした。
+- 生データは`captures/weapons/2026-09-21_filtered-export_lord-of-flames-convergence-three-copies.json`（SHA-256: `EA7A7356B28EB0B8CB7E065B00A397C7FCEC9C69B6EA9E045EB08EA0F4865733`）と`captures/weapons/2026-09-21_filtered-export_lord-of-flames-convergence-two-copies-boundary.json`（SHA-256: `90BBAA9B17893D4834E4D9B3B3426179AA6899B44E83CD3186C5548E4E86740D`）へローカル保存し、コミット・公開対象外とした。
 - 保留: 条件に他属性の剣が数えられるか、EX攻刃・防御の上限、特殊枠20%を超えた1ポイントのオーバースキル・リミット転化有無、3効果の計算機接続を検証する。
 
 ## ダメージ上限の特殊枠と特殊ダメージ上限を区別(2026-09-21)
@@ -924,7 +926,7 @@
 - 編成はロード・オブ・フレイム1本、ブレード・オブ・ロイヤリティ1本、列剣フロガ1本で、武器種「剣」は合計3本。空きスロットに他の武器はなく、3本すべて火属性だった。
 - 実機の`effect_value_info`には通常攻刃121%、渾身24.59%、TA12.76%、最大HP145%だけが表示され、剣4本時に存在したEX攻刃40%、防御25%、その他ダメージ上限7%はすべて消えた。直前の剣4本編成との差分から、スカーレット・コンバージェンスが剣3本では発動せず、剣4本以上で発動する境界を確認した。
 - 主人公表示ATKは25,254、HPは4,886、通常予測12,831、有利予測18,130、計算HP11,981だった。剣4本時から通常攻刃と最大HPも低下しているが、外したブレード・オブ・ロイヤリティの神威小・守護小を含む差分のため、コンバージェンス単独の検証値とはしない。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_filtered-export_lord-of-flames-convergence-three-sabres.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`F079ACD677DDD52E9A06BEF835296DC9193F4D1943589F3687A36F801BB2DEF4`。
+- 生データは`captures/weapons/2026-09-21_filtered-export_lord-of-flames-convergence-three-sabres.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`F079ACD677DDD52E9A06BEF835296DC9193F4D1943589F3687A36F801BB2DEF4`。
 - 保留: 他属性の剣が条件数へ入るか、パー剣2本以上の効果加算と上限、3効果の計算機接続を検証する。
 
 ## 剣合計4本でコンバージェンスの発動を検証(2026-09-21)
@@ -933,7 +935,7 @@
 - 編成はロード・オブ・フレイム1本、ブレード・オブ・ロイヤリティ2本、列剣フロガ1本で、武器種「剣」は合計4本。空きスロットに他の武器はなく、4本すべて火属性だった。
 - 実機の`effect_value_info`にEX攻刃40%、防御25%、その他ダメージ上限7%が表示された。直前の剣合計5本と同値であり、スカーレット・コンバージェンスが剣ちょうど4本で発動することと、パー剣1本時の3効果量を再確認した。
 - 通常攻刃125%、渾身24.59%、TA12.76%、最大HP162%も直前編成と同じ。武器ステータス差により主人公表示ATKは25,885、HPは4,937、通常予測18,777、有利予測26,530、計算HP12,975だったが、これらはコンバージェンス単独の検証値とはしない。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_filtered-export_lord-of-flames-convergence-four-sabres.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`4363A13FF4FF240832E05DD0D33548576D47A82F93B7360C002DE2B0D8B9DC03`。
+- 生データは`captures/weapons/2026-09-21_filtered-export_lord-of-flames-convergence-four-sabres.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`4363A13FF4FF240832E05DD0D33548576D47A82F93B7360C002DE2B0D8B9DC03`。
 - 保留: 剣合計3本で3効果が消えることの直接確認、他属性の剣が条件数へ入るか、パー剣2本以上の効果加算と上限、3効果の計算機接続を検証する。
 
 ## パー剣1本＋他の剣4本でコンバージェンスの効果量を検証(2026-09-21)
@@ -943,7 +945,7 @@
 - 実機の`effect_value_info`に通常攻刃125%、EX攻刃40%、渾身24.59%、TA12.76%、最大HP162%、防御25%、その他ダメージ上限7%が表示された。他の登録スキルにEX攻刃・防御・その他上限効果はなく、パー剣1本のスカーレット・コンバージェンス発動値としてEX攻刃40%・防御25%・ダメージ上限(特殊枠)7%を確認した。
 - [GameWith「ロード・オブ・フレイム(パー剣)の評価/性能と必要本数」](https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/366173)の「1本辺りEX攻刃40%/防御25%/ダメ上限(特殊)7%」と実機表示が一致した。スキル`1913`を効果量について検証済みへ変更した。
 - 計算機は同一武器種数を条件とするEX攻刃、武器スキル由来の防御、ダメージ上限(特殊枠)に未対応である。誤って通常攻刃枠や大ダメージ減衰の特殊上限へ加えないよう`effects`は空のまま、検証済み3効果を`unsupportedEffects`へ明記した。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_filtered-export_lord-of-flames-convergence-one-plus-four-sabres.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`6843319EC5A894B4F3373FE8BB1B19E90A230E42CEF1109F377D31A87EDBA70E`。
+- 生データは`captures/weapons/2026-09-21_filtered-export_lord-of-flames-convergence-one-plus-four-sabres.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`6843319EC5A894B4F3373FE8BB1B19E90A230E42CEF1109F377D31A87EDBA70E`。
 - 保留: 剣合計3本/4本の直接比較による発動境界、他属性の剣が条件数へ入るか、パー剣2本以上の効果加算と上限、3効果の実計算反映を検証する。
 
 ## ロード・オブ・フレイムの武器詳細を登録(2026-09-21)
@@ -952,7 +954,7 @@
 - ロード・オブ・フレイム(武器ID `1040023700`)が火属性SSR剣・リミテッドシリーズであることと、4凸Lv150・SLv15・+0のHP285/ATK3350を実機確認した。第1スキルはスカーレット・コンバージェンス(`1913`、Lv1解放)、第2スキルは火の神威(`375`、Lv150解放)。奥義「ローエンド・ヴェーク＋＋」の実機効果文も記録した。
 - 既存計算カタログには同武器と両skill_idが2026-09-13の実機データから登録済みだった。今回の再確認日と4凸ステータスの実機一致を出典へ追記し、個別ナレッジ`knowledge/weapons/fire-ssr-limited-lord-of-flames.md`を新規作成した。
 - gbf.wikiと公開二次情報から、第1スキルの攻撃力40%・防御力25%・ダメージ上限(特殊枠)7%、奥義追加ダメージ上限約800,000を補完した。実機レスポンスだけでは効果量・枠・複数本時の扱いを確定できないため、すべて要検証として計算には未接続。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-21_filtered-export_lord-of-flames.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`11FE749381FDDEB47C6D123C77E72AF5317868498F9E1116C27157F539C282CE`。
+- 生データは`captures/weapons/2026-09-21_filtered-export_lord-of-flames.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`11FE749381FDDEB47C6D123C77E72AF5317868498F9E1116C27157F539C282CE`。
 - 保留: スカーレット・コンバージェンスの3効果量・計算枠・4本条件・複数本加算、火の神威SLv15の表示差分、奥義倍率・追加ダメージ、Lv1/100ステータスを実機で検証する。
 
 ## ローカル計算機へ読み取り専用WebMCPサイトツールを追加(2026-09-20)
@@ -973,7 +975,7 @@
 - 出典: ユーザー提供のNetwork Recorder絞り込みエクスポート1件。アビリティダメージLB（ID5）と同II（ID32）はともに★3（各+5%、合計+10%）。アーマーブレイク使用結果17、バトル開始17、LB一覧1の計35レスポンスを確認した。編成レスポンスは含まれず、直前のLB 0%・5%と同じ編成・敵条件を継続した比較として扱う。
 - アーマーブレイク17hitはすべて1hit・非クリティカルで9,079〜9,810。アカウント由来34%とLB合計10%を固有倍率1.0へ加算した`6786÷1.03×1.44≈9,487.2`に対し、全件が0.001刻み乱数の約0.957〜1.034に収まった。
 - LB合計10%を倍率全体へ乗算する`6786÷1.03×(1.34×1.10)≈9,711.2`では、最小9,079が乱数約0.935となって既知の下限0.950から外れる。同一編成継続の条件では、ID5とID32を互いに加算し、固有倍率へ割合ポイント加算するモデルを支持する。
-- 生データは`tools/network-recorder/captures/ability-damage/armor-break/2026-09-20_filtered-export_ability-damage-lb-10-percent.json`へローカル保存し、コミット・公開対象外。SHA-256は`BF478C4A571E6320D51074240D2B24978D9A427C44FBCB3E73C2605C78F5B607`。
+- 生データは`captures/ability-damage/armor-break/2026-09-20_filtered-export_ability-damage-lb-10-percent.json`へローカル保存し、コミット・公開対象外。SHA-256は`BF478C4A571E6320D51074240D2B24978D9A427C44FBCB3E73C2605C78F5B607`。
 - 保留: 編成レスポンス込みで同一条件を独立確認し、中間段階と端数処理を確認する。
 
 ## アーマーブレイクのアビリティダメージLB +5%を比較(2026-09-20)
@@ -981,7 +983,7 @@
 - 出典: ユーザー提供のNetwork Recorder絞り込みエクスポート1件。アビリティダメージLB（ID5）は★3（+5%）、同II（ID32）は★0。アーマーブレイク使用結果22、バトル開始22、LB一覧1の計45レスポンスを確認した。編成レスポンスは含まれないため、直前のLB 0%基準と同じ編成・敵条件を継続した比較として扱う。
 - アーマーブレイク22hitはすべて1hit・非クリティカルで8,764〜9,607。直前の通常予測6,786を基準に、通常攻撃与ダメージ3%を外してアカウント由来34%とLB 5%を固有倍率1.0へ加算した`6786÷1.03×1.39≈9,157.8`に対し、全件が0.001刻み乱数の約0.957〜1.049に収まった。
 - アビリティダメージLB +5%を固有倍率へ割合ポイント加算し、アーマーブレイクの実効倍率を1.34倍から1.39倍へ変更するモデルを支持する。倍率全体へ1.05倍を乗算するモデルとの厳密な区別と、同一編成の独立確認は保留する。
-- 生データは`tools/network-recorder/captures/ability-damage/armor-break/2026-09-20_filtered-export_ability-damage-lb-5-percent.json`へローカル保存し、コミット・公開対象外。SHA-256は`D45E376B4E490AA63C77069DA73B07C7B89716B7620092B252B96B2F217D901A`。
+- 生データは`captures/ability-damage/armor-break/2026-09-20_filtered-export_ability-damage-lb-5-percent.json`へローカル保存し、コミット・公開対象外。SHA-256は`D45E376B4E490AA63C77069DA73B07C7B89716B7620092B252B96B2F217D901A`。
 - 保留: 同一編成レスポンスを含む次段階データとの比較、アビリティダメージIIの加算、端数処理を確認する。
 
 ## アーマーブレイクのアビリティダメージLB 0%基準を収集(2026-09-20)
@@ -990,7 +992,7 @@
 - 編成1、LB一覧1、バトル開始21、アーマーブレイク使用結果20の計43レスポンスを確認した。編成表示ATK16,317、HP3,980、通常予測6,786。アーマーブレイクは20hitすべて1hit・非クリティカルで8,395〜9,270だった。
 - 通常予測に含まれるClass V以外の通常攻撃与ダメージ3%を外し、既存のアカウント由来アビリティダメージUP34%を固有倍率1.0へ加算した`6786÷1.03×1.34≈8,828.4`を代表値候補とすると、全件が0.001刻み乱数の約0.951〜1.050に収まる。アビダメLB 0%の基準として既存の実効1.34倍モデルと整合する。
 - ユーザー方針により、アーマーブレイクの基礎第4ラインは600,000を仮置きした。武器スキルの計算対応が増えた段階で再検証する。今回の低火力データで確認した数値ではないため、減衰表は`unresolved`、ラインは「仮」を維持する。第4通過率と累積減衰値は未確認のまま残す。
-- 生データは`tools/network-recorder/captures/ability-damage/armor-break/2026-09-20_filtered-export_ability-damage-lb-zero.json`へローカル保存し、コミット・公開対象外。SHA-256は`F2ACA93E2E04546B44DD8F9B5FB4F451D02CD30BC6CBA47004952A15CCD99885`。
+- 生データは`captures/ability-damage/armor-break/2026-09-20_filtered-export_ability-damage-lb-zero.json`へローカル保存し、コミット・公開対象外。SHA-256は`F2ACA93E2E04546B44DD8F9B5FB4F451D02CD30BC6CBA47004952A15CCD99885`。
 - 保留: 同一編成でアビリティダメージLBを段階的に増やし、実効倍率への加算と端数処理を比較する。第1〜第4減衰ラインは武器計算対応拡充後に再検証する。
 
 ## 水属性軽減LB★3の火属性攻撃への非適用を検証(2026-09-20)
@@ -998,7 +1000,7 @@
 - 出典: ユーザー提供のNetwork Recorder絞り込みエクスポート1件。火属性ナイト・火属性ユーズド・木人で、防御力LB4項目（合計+20%）と火属性軽減3項目（各5%）をすべて★3のまま、水属性軽減（ID16）も★3（5%）にした。水属性軽減II・IIIと他4属性の軽減はすべて★0、編成・ジョブ・既存防御効果は一致する。
 - 50ターンの敵攻撃50件を取得。通常攻撃38件は通常被弾33件・50%カット4件・回避1件、遠距離攻撃12件は通常被弾10件・50%カット1件・回避1件だった。通常被弾だけの平均は通常攻撃995.88、遠距離攻撃2,013.40。
 - 火属性軽減3項目だけを使う`ceil(基礎攻撃 ÷ (1 + 防御力%) × 乱数 × 0.95³)`で通常被弾43件を全件再現した。水属性軽減まで含めた`0.95⁴`は25件しか一致せず、水属性軽減★3は火属性攻撃へ適用されないことを検証済みとする。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-20_filtered-export_knight-water-reduction-lb-vs-fire-dummy.json`へローカル保存し、コミット・公開対象外。SHA-256は`390EE86EDEF7B14957F8917A8643CF3905664D32872DFC84FB419A42E9F40DA9`。
+- 生データは`captures/protagonist-lb/2026-09-20_filtered-export_knight-water-reduction-lb-vs-fire-dummy.json`へローカル保存し、コミット・公開対象外。SHA-256は`390EE86EDEF7B14957F8917A8643CF3905664D32872DFC84FB419A42E9F40DA9`。
 - 保留: 水属性攻撃への適用、攻撃元とダメージ属性が異なる場合の判定基準、無属性ダメージを検証する。
 
 ## 火属性軽減LB無印・II・III★3の個別乗算を検証(2026-09-20)
@@ -1006,7 +1008,7 @@
 - 出典: ユーザー提供のNetwork Recorder絞り込みエクスポート1件。火属性ナイト・火属性ユーズド・木人で、防御力LB4項目をすべて★3（合計+20%）のまま、火属性軽減（ID15）・同II（ID75）・同III（ID112）をすべて★3（各5%、表示合計15%）にした。他属性軽減はすべて★0、編成・ジョブ・既存防御効果は一致する。
 - 42ターンの敵攻撃42件を取得。通常攻撃32件は通常被弾29件・50%カット2件・回避1件、遠距離攻撃10件は通常被弾8件・50%カット2件だった。通常被弾だけの平均は通常攻撃999.97、遠距離攻撃2,040.25。
 - `ceil(基礎攻撃 ÷ (1 + 防御力%) × 乱数 × 0.95³)`で通常被弾37件を全件再現した。3項目を加算して0.85倍する候補は29件、防御力+15%として扱う候補は8件しか一致しなかった。3項目は独立乗算されるため、表示合計15%に対する実効軽減率は14.2625%となる。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-20_filtered-export_knight-fire-reduction-lb-15-percent-defense-lb-20-percent.json`へローカル保存し、コミット・公開対象外。SHA-256は`ABE5A185F241BE595637695D758150DEA663187510588ABC9F6AAE77FE8038CD`。
+- 生データは`captures/protagonist-lb/2026-09-20_filtered-export_knight-fire-reduction-lb-15-percent-defense-lb-20-percent.json`へローカル保存し、コミット・公開対象外。SHA-256は`ABE5A185F241BE595637695D758150DEA663187510588ABC9F6AAE77FE8038CD`。
 - 保留: 各項目の★1/2、他属性への一般化、他の属性軽減効果との合算・上限を検証する。
 
 ## 火属性軽減LB無印・II★3の個別乗算を検証(2026-09-20)
@@ -1014,7 +1016,7 @@
 - 出典: ユーザー提供のNetwork Recorder絞り込みエクスポート1件。火属性ナイト・火属性ユーズド・木人で、防御力LB4項目をすべて★3（合計+20%）のまま、火属性軽減（ID15）と火属性軽減II（ID75）をともに★3（各5%、表示合計10%）にした。火属性軽減IIIと他属性軽減はすべて★0、編成・ジョブ・既存防御効果は一致する。
 - 47ターンの敵攻撃47件を取得。通常攻撃36件は通常被弾32件・50%カット2件・回避2件、遠距離攻撃11件は通常被弾8件・50%カット2件・回避1件だった。通常被弾だけの平均は通常攻撃1,068.91、遠距離攻撃2,094.00。
 - `ceil(基礎攻撃 ÷ (1 + 防御力%) × 乱数 × 0.95 × 0.95)`で通常被弾40件を全件再現した。2項目を加算して0.90倍する候補は32件、防御力+10%として扱う候補は19件しか一致しなかった。無印とIIは独立乗算されるため、表示合計10%に対する実効軽減率は9.75%となる。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-20_filtered-export_knight-fire-reduction-lb-10-percent-defense-lb-20-percent.json`へローカル保存し、コミット・公開対象外。SHA-256は`8FAE06B2D81AC14FE7A18FC090622E54256188C0F673FAF1FD5FD904EFA86FC7`。
+- 生データは`captures/protagonist-lb/2026-09-20_filtered-export_knight-fire-reduction-lb-10-percent-defense-lb-20-percent.json`へローカル保存し、コミット・公開対象外。SHA-256は`8FAE06B2D81AC14FE7A18FC090622E54256188C0F673FAF1FD5FD904EFA86FC7`。
 - 保留: 各項目の★1/2、火属性軽減III、他属性への一般化、他の属性軽減効果との合算・上限を検証する。
 
 ## 火属性軽減LB★3と防御力LB20%の適用式を検証(2026-09-20)
@@ -1022,7 +1024,7 @@
 - 出典: ユーザー提供のNetwork Recorder絞り込みエクスポート1件。火属性ナイト・火属性ユーズド・木人で、防御力LB4項目をすべて★3（合計+20%）のまま、火属性軽減（ID15）だけを★3（5%）にした。他属性軽減と属性軽減II・IIIはすべて★0、編成・ジョブ・既存防御効果は一致する。
 - 45ターンの敵攻撃45件を取得。通常攻撃34件は通常被弾32件・50%カット1件・回避1件、遠距離攻撃11件は通常被弾10件・回避1件だった。通常被弾だけの平均は通常攻撃1,117.34、遠距離攻撃2,236.00。
 - `ceil(基礎攻撃 ÷ (1 + 防御力%) × 乱数 × 0.95)`で通常被弾42件を全件再現した。基礎攻撃は通常2,000・遠距離攻撃4,000、防御力は通常+70%・HP最大時+73%、乱数は0.950〜1.050（0.001刻み）。防御計算を先に丸める候補は32〜33件、軽減5%を防御力+5%として扱う候補は26件しか一致せず、属性軽減を乗算して最後に一度だけ切り上げる式と区別できた。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-20_filtered-export_knight-fire-reduction-lb-5-percent-defense-lb-20-percent.json`へローカル保存し、コミット・公開対象外。SHA-256は`29610A241E4F01BABC70202EAE2F3A8876EDC38CF459B75A6CF088E5C1F2DDCC`。
+- 生データは`captures/protagonist-lb/2026-09-20_filtered-export_knight-fire-reduction-lb-5-percent-defense-lb-20-percent.json`へローカル保存し、コミット・公開対象外。SHA-256は`29610A241E4F01BABC70202EAE2F3A8876EDC38CF459B75A6CF088E5C1F2DDCC`。
 - 保留: 火属性軽減の★1/2、同II・III、他属性への一般化、複数の属性軽減LBを併用した場合の加算方法、他の属性軽減効果との合算・上限を検証する。
 
 ## 防御力LB4項目★3の合計+20%を検証(2026-09-20)
@@ -1030,7 +1032,7 @@
 - 出典: ユーザー提供のNetwork Recorder絞り込みエクスポート1件。前項と同じ火属性ナイト・火属性ユーズド・木人で、防御力（ID2）・防御力II（ID29）・防御力III（ID81）・防御力IV（ID98）をすべて★3（各+5%）にした。全属性軽減LBは★0、編成・ジョブ・既存防御効果は一致する。
 - 53ターンの敵攻撃53件を取得。通常攻撃40件は通常被弾37件・50%カット2件・回避1件、遠距離攻撃13件はすべて通常被弾だった。通常被弾だけの平均は通常攻撃1,170.95、遠距離攻撃2,342.77。
 - 木人の基礎攻撃を通常2,000・遠距離攻撃4,000、防御力を通常+70%・HP最大時+73%、乱数を0.950〜1.050（0.001刻み）、最終値を切り上げる式で通常被弾50件を全件再現した。防御力IV★3の+5%も無印・II・IIIと同じ防御枠へ加算され、4項目合計+20%になることを今回の条件で検証済みとする。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-20_filtered-export_knight-defense-lb-20-percent-neutral-fire.json`へローカル保存し、コミット・公開対象外。SHA-256は`DC5B09D832CE3F43AC14CAE40BBED60E3A6415A21D18043F023A5F627BC7356E`。
+- 生データは`captures/protagonist-lb/2026-09-20_filtered-export_knight-defense-lb-20-percent-neutral-fire.json`へローカル保存し、コミット・公開対象外。SHA-256は`DC5B09D832CE3F43AC14CAE40BBED60E3A6415A21D18043F023A5F627BC7356E`。
 - 保留: 各防御力LBの★1/2、属性軽減LB、他の防御力効果との合算・上限を検証する。
 
 ## 防御力LB無印・II・III★3の合計+15%を検証(2026-09-20)
@@ -1038,7 +1040,7 @@
 - 出典: ユーザー提供のNetwork Recorder絞り込みエクスポート1件。前項と同じ火属性ナイト・火属性ユーズド・木人で、防御力（ID2）・防御力II（ID29）・防御力III（ID81）をすべて★3（各+5%）にした。防御力IVと全属性軽減LBは★0、編成・ジョブ・既存防御効果は一致する。
 - 47ターンの敵攻撃47件を取得。通常攻撃36件は通常被弾31件・50%カット3件・回避2件、遠距離攻撃11件は通常被弾9件・50%カット2件だった。通常被弾だけの平均は通常攻撃1,223.55、遠距離攻撃2,395.56。
 - 木人の基礎攻撃を通常2,000・遠距離攻撃4,000、防御力を通常+65%・HP最大時+68%、乱数を0.950〜1.050（0.001刻み）、最終値を切り上げる式で通常被弾40件を全件再現した。防御力III★3の+5%も無印・IIと同じ防御枠へ加算され、3項目合計+15%になることを今回の条件で検証済みとする。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-20_filtered-export_knight-defense-lb-15-percent-neutral-fire.json`へローカル保存し、コミット・公開対象外。SHA-256は`B3053F7F47E29BCF4846C6929F5139D43F46987E9CFABDF1181CD29BC6E0490B`。
+- 生データは`captures/protagonist-lb/2026-09-20_filtered-export_knight-defense-lb-15-percent-neutral-fire.json`へローカル保存し、コミット・公開対象外。SHA-256は`B3053F7F47E29BCF4846C6929F5139D43F46987E9CFABDF1181CD29BC6E0490B`。
 - 保留: 各防御力LBの★1/2、防御力IV、属性軽減LB、他の防御力効果との合算・上限を検証する。
 
 ## 防御力LB無印・II★3の合計+10%を検証(2026-09-20)
@@ -1046,7 +1048,7 @@
 - 出典: ユーザー提供のNetwork Recorder絞り込みエクスポート1件。前項と同じ火属性ナイト・火属性ユーズド・木人で、防御力（ID2）と防御力II（ID29）をともに★3（各+5%）にした。防御力III・IVと全属性軽減LBは★0、編成・ジョブ・既存防御効果は一致する。
 - 49ターンの敵攻撃49件を取得。通常攻撃37件は通常被弾32件・50%カット5件、遠距離攻撃12件は通常被弾10件・50%カット1件・回避1件だった。通常被弾だけの平均は通常攻撃1,241.88、遠距離攻撃2,526.40。
 - 木人の基礎攻撃を通常2,000・遠距離攻撃4,000、防御力を通常+60%・HP最大時+63%、乱数を0.950〜1.050（0.001刻み）、最終値を切り上げる式で通常被弾42件を全件再現した。防御力II★3の+5%も無印と同じ防御枠へ加算され、2項目合計+10%になることを今回の条件で検証済みとする。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-20_filtered-export_knight-defense-lb-10-percent-neutral-fire.json`へローカル保存し、コミット・公開対象外。SHA-256は`70D819CD21938862F0591185E030CE23A71B2CF521FDB4126956A5D4F7410188`。
+- 生データは`captures/protagonist-lb/2026-09-20_filtered-export_knight-defense-lb-10-percent-neutral-fire.json`へローカル保存し、コミット・公開対象外。SHA-256は`70D819CD21938862F0591185E030CE23A71B2CF521FDB4126956A5D4F7410188`。
 - 保留: 無印・IIの★1/2、防御力III・IV、属性軽減LB、他の防御力効果との合算・上限を検証する。
 
 ## 防御力LB無印★3の被ダメージ式を検証(2026-09-20)
@@ -1055,7 +1057,7 @@
 - 44ターンの敵攻撃44件を取得。通常攻撃33件は通常被弾28件・50%カット4件・回避1件、遠距離攻撃11件は通常被弾9件・50%カット2件だった。通常被弾だけの平均は通常攻撃1,301.43、遠距離攻撃2,576.11。
 - 通常攻撃平均のLB★0比0.96992は、既存防御+50%へLB+5%を加算する比`1.50÷1.55=0.96774`と整合する。LBを独立した5%カットとして乗算する比0.95とは一致しない。
 - 木人の基礎攻撃を通常2,000・遠距離攻撃4,000、防御力を通常+55%・HP最大時+58%、乱数を0.950〜1.050（0.001刻み）、最終値を切り上げる式で通常被弾37件を全件再現した。LB★0の通常被弾43件も防御+50%・HP最大時+53%で全件再現したため、防御LB無印★3の既存防御への加算、乱数範囲、最終切り上げを今回の条件で検証済みとする。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-20_filtered-export_knight-defense-lb-5-percent-neutral-fire.json`へローカル保存し、コミット・公開対象外。SHA-256は`635B32D3B1B74D4D31AA25634D4FAFBF2E91AA77399FFD703A73856AAA0BED6D`。
+- 生データは`captures/protagonist-lb/2026-09-20_filtered-export_knight-defense-lb-5-percent-neutral-fire.json`へローカル保存し、コミット・公開対象外。SHA-256は`635B32D3B1B74D4D31AA25634D4FAFBF2E91AA77399FFD703A73856AAA0BED6D`。
 - 保留: 無印★1/2、防御力II〜IV、属性軽減LB、他の防御効果との合算・上限を検証する。
 
 ## 防御力LB★0の3属性被ダメージ基準を収集(2026-09-19)
@@ -1066,7 +1068,7 @@
 - 50%カット・回避を除いた通常攻撃は、風23hit・860〜948（平均908.22）、火33hit・1,244〜1,400（平均1,341.79）、水21hit・1,900〜2,090（平均1,997.24）。遠距離攻撃は、風8hit・1,762〜1,863（平均1,804.13）、火10hit・2,560〜2,800（平均2,703.50）、水8hit・3,868〜4,080（平均3,945.50）。
 - 属性差は同属性比で水約1.5倍、風約0.675倍。風は有利時0.75倍と風属性軽減10%の積に整合する。木人の基礎攻撃を通常2,000・遠距離攻撃4,000、防御+50%を除算する暫定モデルも平均値と近いが、乱数・端数・HP最大時効果を含む式は未確定。
 - バトルログパーサーは敵の`attack`と`super`を`incomingDamage`へ分離し、`miss=4`を回避として保持するよう拡張した。プレイヤー側の`damage`と`totalDamage`には敵の被ダメージを混入させない。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-19_filtered-export_knight-defense-zero-{advantage-wind,disadvantage-water,neutral-fire}.json`へローカル保存し、コミット・公開対象外。SHA-256は順に`6BEFC66BF681A064F1DD141B5F5AE8CFDA5517D43EFA2B8EB3B0E140D3264373`、`9D3F823BEFFEBA79DB95A9007CC1BDCBAFCF8C563EA6B1950AF223BFE9873B89`、`CEBCCA5E9B4DBD4190D5131BBF4C4B2B488229D8A34FCD6FF2FB0AA8A97EA4A3`。
+- 生データは`captures/protagonist-lb/2026-09-19_filtered-export_knight-defense-zero-{advantage-wind,disadvantage-water,neutral-fire}.json`へローカル保存し、コミット・公開対象外。SHA-256は順に`6BEFC66BF681A064F1DD141B5F5AE8CFDA5517D43EFA2B8EB3B0E140D3264373`、`9D3F823BEFFEBA79DB95A9007CC1BDCBAFCF8C563EA6B1950AF223BFE9873B89`、`CEBCCA5E9B4DBD4190D5131BBF4C4B2B488229D8A34FCD6FF2FB0AA8A97EA4A3`。
 - 保留: 同一3条件で防御力LBを5%ずつ増やし、通常被弾だけを比較する。50%カットと回避は別イベントとして除外し、防御式・乱数・端数処理・HP最大時効果を確定する。
 
 ## 防御力LB4項目の編成画面への非反映を確認(2026-09-19)
@@ -1074,7 +1076,7 @@
 - 出典: ユーザー提供のNetwork Recorder絞り込みエクスポート1件。ナイトの同一編成で、防御力（ID2）・防御力II（ID29）・防御力III（ID81）・防御力IV（ID98）をすべて★3にした状態から、IV・III・II・無印の順に★0へ戻した。
 - 4項目を同時に強化済みにでき、各★3の表示効果量が+5%であることを確認した。一方、4項目すべて★3からすべて★0までの5状態で、表示ATK14,967、HP4,062、通常予測2,763、対有利（風）予測3,903はすべて不変だった。
 - 防御力LBは編成画面の表示ATK・HPと攻撃側予測ダメージに反映されない。現在のローカル計算機には敵から主人公への被ダメージ計算がないため、4項目は入力・保存のみを維持し、攻撃側ダメージ式には接続しない。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-19_filtered-export_knight-defense-limit-bonus.json`へローカル保存し、コミット・公開対象外。SHA-256は`F8B6BD6E83A59CB64370C8EB7B71A3125C7F5FA3C3B42A7141E3F3551D6492BB`。
+- 生データは`captures/protagonist-lb/2026-09-19_filtered-export_knight-defense-limit-bonus.json`へローカル保存し、コミット・公開対象外。SHA-256は`F8B6BD6E83A59CB64370C8EB7B71A3125C7F5FA3C3B42A7141E3F3551D6492BB`。
 - 保留: 敵の同一攻撃を防御力LB 0%・5%・10%・15%・20%で受けた戦闘ログを収集し、被ダメージ軽減式、4項目間の加算、他の防御力効果との合算・上限を検証する。
 
 ## HP IIを主人公表示HP計算へ接続(2026-09-19)
@@ -1082,7 +1084,7 @@
 - 出典: ユーザー提供のNetwork Recorder絞り込みエクスポート1件。ナイトの同一編成で、HP系LB5項目をすべて★3にした状態から味方全体HP III・II・無印、HP無印、HP IIの順に★0へ戻した。
 - 主人公表示HPは11,491→10,291→9,091→7,891→6,691→5,491と各段階で1,200ずつ低下し、表示ATK28,868は不変だった。HP II（ID103）の★3固定HP+1,000も、既存HP系LBと同じく全体コンプリートHP+20%の前に加算されることを実機確認した。
 - 計算機では`hp2LimitBonusLevel`を計算接続済みフィールドとして追加し、旧`otherLimitBonusLevels["103"]`は読み込み時に移行する。★1・★2は実機一覧の表示値0/300/600/1,000と既存HP系LBの段階仕様を使用する。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-19_filtered-export_knight-hp-limit-bonus-ii.json`へローカル保存し、コミット・公開対象外。SHA-256は`A29BC66714E78355EF863CF3E09E26F35392DFF4EB4278FDB2F520B1EFA0CDE5`。
+- 生データは`captures/protagonist-lb/2026-09-19_filtered-export_knight-hp-limit-bonus-ii.json`へローカル保存し、コミット・公開対象外。SHA-256は`A29BC66714E78355EF863CF3E09E26F35392DFF4EB4278FDB2F520B1EFA0CDE5`。
 - 保留: HP IIの★1・★2における表示HPの個別実測。
 
 ## 未接続の主人公LBをローカル計算機へ入力可能に変更(2026-09-19)
@@ -1110,7 +1112,7 @@
 - 武器クリティカルは武器のみ129+同時6=135/293行動（46.08%）で、表示47.7%と一致する。LBはLBのみ5+同時6=11/293行動（3.75%）で、表示5%と矛盾しない。表示率を独立抽選とした期待件数は、両方不発145.58、LBのみ7.66、武器のみ132.77、同時6.99であり、実測4分類と整合する。
 - LBのみ5hit（22,704〜23,738）は1.05倍だけで全件再現し、等倍・武器1.5倍・同時発動候補では再現しなかった。武器+LB同時の6行動8hit（32,226〜35,482）は加算1.55倍だけで全件再現し、武器のみ1.5倍と乗算`1.5 × 1.05 = 1.575`倍では1件も再現できなかった。
 - 同一ログ内で「両方不発」「LBのみ」「武器のみ」「両方同時」の4状態を確認できたため、武器技巧と主人公クリティカルLB IIIを別抽選とし、同時発動時にダメージボーナスを加算するモデルを検証済みとする。計算式は変更不要で、LBのみ5hitと同時8hitを回帰テストへ追加した。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-19_filtered-export_weapon-critical-47_7-lb3-star3-battle.json`へローカル保存し、コミット対象外。SHA-256は`58802D90CE5B06E5336BC5AF5216923BE4BD227E45361FC71AF3D8E458502C55`。
+- 生データは`captures/protagonist-lb/2026-09-19_filtered-export_weapon-critical-47_7-lb3-star3-battle.json`へローカル保存し、コミット対象外。SHA-256は`58802D90CE5B06E5336BC5AF5216923BE4BD227E45361FC71AF3D8E458502C55`。
 - 保留: 無印★2、II・IIIの★1/2、およびオーバースキル・クリティカルの別超過率を検証する。
 
 ## 武器クリティカル82.15%と主人公クリティカルLB IIIの併用を検証(2026-09-19)
@@ -1120,7 +1122,7 @@
 - 対有利予測40,810を中心とする0.001刻み乱数で分類すると、非クリティカル49行動、武器のみ203行動、武器+LBの加算だけで再現する10行動、武器のみと加算の両方で再現可能な4行動だった。LBだけの低ダメージ帯は0行動。武器不発49行動中に5%のLBが0回となる確率は`0.95^49 = 8.10%`であり、不自然ではない。
 - 加算だけで再現する10行動15hit（60,155〜64,710）は、武器+50%とLB+5%を加算した1.55倍ですべて再現した。武器のみ1.5倍と、乗算`1.5 × 1.05 = 1.575`倍では15hitを1件も再現できなかった。重複帯を含むLB同時発動は10〜14行動（3.76〜5.26%）で、表示5%と一致する。
 - 計算機はすでに技巧82.15%を発動率82.15%・発動時1.5倍、LB IIIを別の5%抽選・発動時+5ポイントとしていたため、式の変更は不要。今回の15hitを加算と乗算から区別する回帰テストを追加した。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-19_filtered-export_weapon-critical-82_15-lb3-star3-battle.json`へローカル保存し、コミット対象外。SHA-256は`8B3DD3C297617059897E63BE89A6F18088F9A5336678BB2020ABD32416D12227`。
+- 生データは`captures/protagonist-lb/2026-09-19_filtered-export_weapon-critical-82_15-lb3-star3-battle.json`へローカル保存し、コミット対象外。SHA-256は`8B3DD3C297617059897E63BE89A6F18088F9A5336678BB2020ABD32416D12227`。
 - 保留: 武器不発かつLB発動の「LBのみ」状態を同一ログ内で取得する。期待率は約0.8925%なので、今回と同条件では追加試行が必要。
 
 ## 武器クリティカル100%と主人公クリティカルLB IIIの同時発動を検証(2026-09-19)
@@ -1130,7 +1132,7 @@
 - 武器技巧だけの197行動451hitは、予測ダメージ151,894を中心とする0.001刻み乱数帯に一致した。残る7行動14hitはすべて同じ行動内の全hitが基準帯から外れ、LB IIIの発動率5%（実測7/204=3.43%）と矛盾しない。
 - 通常技巧の超過32.5%の半分が画面表示16.25%となり、その値で武器クリティカルの基本ダメージボーナス+50%を強化すると`50% × 1.1625 = 58.125%`、武器側倍率は1.58125倍になる。LB III発動時は+5ポイントを加えた1.63125倍となり、追加14hit（149,175〜164,062）をすべて0.001刻み乱数で再現した。武器側1.58125倍へLBを乗算する1.6603125倍では14hitを1件も再現できなかった。
 - 計算機へクリティカル率100%の上限、超過率の半分という表示値、表示値による武器クリティカル基本+50%の強化を接続した。主人公LBは従来どおり別抽選し、同時発動時には武器側のダメージボーナスへ加算する。実測14hitと乗算候補を区別する回帰テストを追加した。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-19_filtered-export_weapon-critical-100-lb3-star3-battle.json`へローカル保存し、コミット対象外。SHA-256は`C35D0CC2F49484EC03660DC66F8BD6A8A0E8AB1F2D60606E98E9E4E20A672D19`。
+- 生データは`captures/protagonist-lb/2026-09-19_filtered-export_weapon-critical-100-lb3-star3-battle.json`へローカル保存し、コミット対象外。SHA-256は`C35D0CC2F49484EC03660DC66F8BD6A8A0E8AB1F2D60606E98E9E4E20A672D19`。
 - 保留: 超過率が異なる複数点で「超過率÷2」の表示変換を確認する。無印・IIの各段階と武器技巧の同時発動、武器技巧が100%未満の場合の独立抽選も追加検証する。
 
 ## 主人公クリティカルLB III★3単独の発動時倍率を検証(2026-09-19)
@@ -1139,7 +1141,7 @@
 - 火属性ナイトで風属性オールド・木人へ145ターン通常攻撃し、主人公216hit（SA99回・DA21回・TA25回）を取得した。クリティカルは9回の攻撃行動に含まれる15hitで、各発動行動の全hitに共通して発動した。発動9/145回（6.21%）は表示5%と矛盾しない。
 - クリティカル15hit（3,926〜4,246）は、既存の0.001刻み乱数・減衰・後段補正モデルに+5%を適用すると全件再現した。倍率+0〜+8%を1%刻みで比較し、+5%以外は最大4hitしか再現しなかったため、III★3の発動時倍率+5%を検証済みとした。
 - 計算機の数値モデルはすでにIIIを独立5%抽選・発動時+5%としていたため、計算式は変更せず、III★3の確度を下書きから検証済みへ更新した。15hitの乱数候補を回帰テストへ追加した。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-19_filtered-export_knight-critical-lb-3-star3-battle.json`へローカル保存し、コミット対象外。
+- 生データは`captures/protagonist-lb/2026-09-19_filtered-export_knight-critical-lb-3-star3-battle.json`へローカル保存し、コミット対象外。
 - 保留: 無印★2、II・IIIの★1/2、武器技巧との同時発動を収集し、残る段階値と武器枠との倍率加算を実機確認する。
 
 ## 主人公クリティカルLB無印・II・III併用時の加算モデルを検証(2026-09-19)
@@ -1149,7 +1151,7 @@
 - 加算候補（+5%／+10%／+15%）で分類すると23行動は+5%だけ、2行動は+10%だけで再現し、1行動は+5%と+10%の両方で再現可能。+15%だけで再現できる行動はなかった。ターン121のDA 2hit（4,251／4,152）は+10%で乱数0.990／0.967として再現でき、乗算1.1025倍では2hitとも再現不能だった。
 - 各5%を独立抽選する場合、少なくとも1項目の発動率は14.2625%、2項目同時は0.7125%、3項目同時は0.0125%。実測26/213行動（12.21%）と+10%の2行動はこのモデルと矛盾しない。三重発動の期待値は約0.027回なので、+15%がないことからIIIを否定できない。
 - 既存計算機は3項目を独立抽選し、発動した項目のダメージ補正を加算するため、計算式は変更不要。+10%加算と1.1025倍乗算を区別する回帰テストを追加した。この併用ログ単独ではIIIの寄与を分離できなかったが、後続の同日単独ログでIII★3を検証済みとした。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-19_filtered-export_knight-critical-lb-15-percent-battle.json`へローカル保存し、コミット対象外。
+- 生データは`captures/protagonist-lb/2026-09-19_filtered-export_knight-critical-lb-15-percent-battle.json`へローカル保存し、コミット対象外。
 - 保留: 無印★2、II・IIIの★1/2、武器技巧との同時発動を収集し、残る段階値と武器枠との倍率加算を実機確認する。
 
 ## 主人公クリティカルLB無印・IIの独立抽選と同時発動を検証(2026-09-16)
@@ -1158,7 +1160,7 @@
 - 火属性ナイトで風属性オールド・木人へ356ターン通常攻撃し、主人公535hit（SA237回・DA59回・TA60回）を取得した。クリティカルは28回の攻撃行動に含まれる39hitで、各行動の全hitに共通して発動した。
 - 発動28回のうち24回は+5%だけで再現し、3回は+5%と+10%の両方で再現可能。残る1回、ターン346のTA 3hit（4,122／4,341／4,126）は+10%だけで再現し、0.001刻みの対応乱数は0.960／1.011／0.961だった。+5%では3hitとも再現不能。
 - 無印とIIを個別の5%抽選として扱い、片方ならダメージ+5%、同時発動なら加算して+10%とする既存計算モデルを実機確認した。無印★3に加えてII★3を検証済みへ更新し、+10%同時発動の回帰テストを追加した。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-16_filtered-export_knight-critical-lb-10-percent-battle.json`へローカル保存し、コミット対象外。
+- 生データは`captures/protagonist-lb/2026-09-16_filtered-export_knight-critical-lb-10-percent-battle.json`へローカル保存し、コミット対象外。
 - 保留: 無印★2、II★1/2、III、武器技巧との同時発動を収集し、残る段階値と武器枠との倍率加算を実機確認する。
 
 ## 主人公クリティカルLB★3の発動時倍率を検証(2026-09-16)
@@ -1167,7 +1169,7 @@
 - 火属性ナイトで風属性オールド・木人へ107ターン通常攻撃し、主人公151hit（SA75回・DA20回・TA12回）を取得した。クリティカルは10回の攻撃行動に含まれる17hitで、各行動の全hitに共通して発動した。発動10/107回は表示5%より上振れているため、確率の再推定には用いない。
 - クリティカル17hit（3,918〜4,271）は、既存の0.001刻み乱数・減衰・後段補正モデルに+5%を適用すると全件再現した。倍率+0〜+8%を1%刻みで比較し、+5%以外は最大5hitしか再現しなかったため、無印★3の発動時倍率+5%を検証済みとした。
 - 計算機の数値モデルはすでに0/1/3/5%を発動率・ダメージ加算率へ共通利用していたため、計算式は変更せず、無印★3の確度を下書きから検証済みへ更新した。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-16_filtered-export_knight-critical-lb-star3-battle.json`へローカル保存し、コミット対象外。
+- 生データは`captures/protagonist-lb/2026-09-16_filtered-export_knight-critical-lb-star3-battle.json`へローカル保存し、コミット対象外。
 - 保留: 無印★2、II★1/2、III、武器技巧との同時発動を収集する。II★3の独立抽選と同時発動時の加算は後続の同日検証で確定した。
 
 ## 主人公クリティカルLB★1の発動率と倍率を検証・計算機へ接続(2026-09-16)
@@ -1176,7 +1178,7 @@
 - 火属性ナイトで風属性オールド・木人へ246ターン通常攻撃し、主人公338hit（SA181回・DA38回・TA27回）を取得した。クリティカル表示は1回のTAに含まれる3hit（3,919／3,840／4,037）だけで、抽選回数を攻撃行動単位とすると1/246回。主人公の状態効果・フィールド効果・敵パッシブは全試行でなし。
 - 通常hit335件は3,708〜4,098。クリティカル3hitは通常乱数帯と重なるが、既存の0.001刻み乱数・減衰・後段補正モデルにクリティカル倍率を入れて比較すると、1.01倍だけが3hitすべてを乱数0.994／0.974／1.024で再現した。1.00〜1.05倍を0.01刻みで比較し、他候補は最大1hitしか再現しなかった。
 - 計算機へクリティカルLBの無印・II・IIIを独立抽選として追加した。各項目の表示率を発動率とダメージ加算率の両方に用い、武器スキルのクリティカル枠とは分離する。★1無印の1%発動・+1%ダメージは検証済み。無印★3、II★3、両者の同時発動は後続の同日検証で確定した。無印★2、II★1/2、III、武器枠との同時発動時の加算は下書き。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-16_bonus-list_knight-critical-lb-star1.json`と`2026-09-16_filtered-export_knight-critical-lb-star1-battle.json`へローカル保存し、コミット対象外。
+- 生データは`captures/protagonist-lb/2026-09-16_bonus-list_knight-critical-lb-star1.json`と`2026-09-16_filtered-export_knight-critical-lb-star1-battle.json`へローカル保存し、コミット対象外。
 - 保留: 無印★2、II★1/2、III、武器技巧との同時発動を収集し、残る段階値と武器枠との倍率加算を実機確認する。
 
 ## 味方全体HP系LBをローカル計算機へ接続(2026-09-16)
@@ -1185,7 +1187,7 @@
 - 主人公の表示HPは4,062→4,422→4,782→5,262→6,462→7,662。3項目の固定HPを合算してHPコンプリート20%を掛けるモデルで全段階を再現した。表示ATK14,967は全段階で不変。
 - 計算機へ3項目を独立設定として追加し、通常のHP LBと同じ全体コンプリート補正前の主人公HP小計へ加算した。主人公強化画面、編成保存、ジョブ変更時のリセット、HP内訳へ接続した。
 - 「味方全体」の名称どおりキャラクターにも適用されると考えられるが、現在の計算機はキャラクターHPを構成要素から再計算していないため、今回の接続対象は主人公HPのみ。キャラクターへの反映は下書きの推測では実装しない。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-16_filtered-export_knight-party-hp-lb.json`へローカル保存し、コミット対象外。
+- 生データは`captures/protagonist-lb/2026-09-16_filtered-export_knight-party-hp-lb.json`へローカル保存し、コミット対象外。
 - 保留: キャラクターのLB未振り・振り分け後のHP差分を取得し、キャラクター側の計算順序と各種HP補正との関係を確認する。
 
 ## 連撃系LBをローカル計算機へ接続(2026-09-16)
@@ -1194,7 +1196,7 @@
 - 最終状態はDA系3項目が合計15%、TA系2項目が合計10%。全6編成で表示ATK14,967、HP4,062、通常予測2,763、対有利（風）予測3,903が不変であり、連撃系LBが表示ATK・HP・予測ダメージへ混入しないことを確認した。
 - 計算機へ5項目を独立設定として追加し、既存のジョブ基礎率・ジョブコンプリートボーナス等と同じ非武器枠へ加算した。ナイトの既存基礎値DA14%・TA8%に全項目★3を加えた計算結果はDA29%・TA18%。主人公強化画面、編成保存、ジョブ変更時のリセット、通常攻撃結果の連撃率内訳へ接続した。
 - LB一覧から効果量と段階値は実機確認済み。一方、エクスポートには通常攻撃レスポンスやゲーム内の最終連撃率表示がなく、実際の攻撃回数への加算方式は未検証のため、計算寄与は下書きとして扱う。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-16_filtered-export_knight-multiattack-lb.json`へローカル保存し、コミット対象外。
+- 生データは`captures/protagonist-lb/2026-09-16_filtered-export_knight-multiattack-lb.json`へローカル保存し、コミット対象外。
 - 保留: LB未振りと各段階で十分な通常攻撃回数を収集し、DA・TA発生率への適用と他の非武器枠との加算関係を統計的に照合する。
 
 ## 得意武器攻撃2系LBをローカル計算機へ接続(2026-09-16)
@@ -1203,7 +1205,7 @@
 - 第2得意武器専用3項目を合計15%まで加えても、剣装備の表示ATK14,967、通常予測2,763、対有利（風）予測3,903は全段階で不変だった。第1得意武器種へ誤適用されないことを実機差分で確認した。続く共通2項目で表示ATKは14,972/14,975、通常予測は2,764/2,764、対有利予測は3,905/3,905となり、前回確認した武器単位の合算・四捨五入モデルと一致した。
 - 最終状態（第2専用15%は剣へ不適用、共通10%は適用）の木人通常攻撃は16ターン26hit、2,645〜2,900（平均2,782.81）。全hitが非クリティカルで、主人公の状態効果とフィールド効果はなし。26/26件が計算機の0.001刻み乱数候補と一致した。
 - 計算機へ第2得意武器種を対象とする3項目を追加し、既存の共通2項目と同じ武器単位の合算・四捨五入へ統合した。主人公強化画面、編成保存、ジョブ変更時のリセット、表示ATK再構築へ接続した。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-16_filtered-export_knight-proficiency2-attack-lb.json`へローカル保存し、コミット対象外。
+- 生データは`captures/protagonist-lb/2026-09-16_filtered-export_knight-proficiency2-attack-lb.json`へローカル保存し、コミット対象外。
 - 保留: 槍を実際に装備し、第2専用3項目の正方向の表示ATK・予測・木人差分を確認する。複数武器と非整数端数を含む編成で武器単位の丸めも照合する。
 
 ## 得意武器攻撃1系LBをローカル計算機へ接続(2026-09-16)
@@ -1212,7 +1214,7 @@
 - 表示ATKは合計0/5/10/15/20/25%の順に14,967/14,972/14,975/14,980/14,984/14,989。剣ATK70へ合計率を掛けて武器単位で四捨五入した寄与0/4/7/11/14/18を、攻撃コンプリート24%前の小計へ加えるモデルで全6値を再現した。通常予測は最終25%で2,766、対有利（風）予測は3,908。
 - 最終25%状態の木人通常攻撃は11ターン18hit、2,644〜2,893（平均2,753.78）。全hitが非クリティカルで、敵パッシブ・フィールド効果と主人公の状態効果はなし。18/18件が計算機の0.001刻み乱数候補と一致した。
 - 計算機へ上記5項目を独立設定として追加した。「1」はジョブの第1得意武器種、「1・2」は両得意武器種に適用し、同じ武器に有効な率を合算してから武器単位で四捨五入する。主人公強化画面、編成保存、ジョブ変更時のリセット、表示ATK再構築へ接続した。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-16_filtered-export_knight-proficiency1-attack-lb.json`へローカル保存し、コミット対象外。
+- 生データは`captures/protagonist-lb/2026-09-16_filtered-export_knight-proficiency1-attack-lb.json`へローカル保存し、コミット対象外。
 - 保留: 複数武器・第2得意武器種・非整数端数を含む編成での照合。
 
 ## 全属性の属性攻撃LBをローカル計算機へ接続(2026-09-16)
@@ -1220,7 +1222,7 @@
 - 出典: 火属性攻撃LBの検証時にユーザーが提供したNetwork Recorder絞り込みエクスポートのLB一覧。火・水・土・風・光・闇について、無印（ID9〜14）、II（ID67〜72）、III（ID106〜111）の全18項目を確認した。各項目の対象属性コードは1〜6、効果表は共通で累計0/1/3/5%、最大★3。
 - 計算機へ全18項目を独立設定として追加した。主人公の現在属性に対応する3項目だけを強化設定へ表示し、その属性の属性攻撃枠へ合算する。別属性の保存値は計算へ適用しない。ジョブ変更時は全項目を★0へ戻す。
 - LB定義は実機ID・属性・表示名・保存キー・確度を共通配列で管理し、画面・編成保存・計算解決で共有する。火属性はゲーム内予測と木人実測で検証済み。水・土・風・光・闇は実機LB一覧で効果量を確認済みだが、属性攻撃枠と実戦ダメージへの適用は火属性からの一般化であり下書きとする。
-- 生データは既存の`tools/network-recorder/captures/protagonist-lb/2026-09-16_filtered-export_knight-fire-attack-lb-stacking-ui.json`へローカル保存済みで、コミット対象外。
+- 生データは既存の`captures/protagonist-lb/2026-09-16_filtered-export_knight-fire-attack-lb-stacking-ui.json`へローカル保存済みで、コミット対象外。
 - 保留: 水・土・風・光・闇のゲーム内予測および木人実測による照合。
 
 ## 主人公の火属性攻撃LBをローカル計算機へ接続(2026-09-16)
@@ -1230,7 +1232,7 @@
 - 設定`fireAttackLimitBonusLevel`（整数0〜3、未指定は0）を追加し、火属性主人公にだけジョブLB由来の属性攻撃補正として適用する。強化設定・編成保存・JSON・通常計算と記事式計算へ接続し、ジョブ変更時は★0へ戻す。火属性以外には適用しない。
 - 追加出典: ユーザー提供の火属性攻撃LB 0%・5%木人エクスポート2件。火属性のオールド・木人への通常攻撃は、0%が13ターン20hit（2,633〜2,879、平均2,746.75）、5%が14ターン22hit（2,731〜2,991、平均2,860.05）。全42hitが非クリティカルで、敵パッシブ・フィールド効果および主人公の状態効果はなし。敵状態1609は両条件で共通。
 - 計算機の0.001刻み乱数候補では、0%の範囲2,625〜2,901、5%の範囲2,716〜3,002となり、42hitすべてに一致する候補が存在した。効果量・属性攻撃枠・通常攻撃への実戦適用を今回の条件で検証済みに更新した。
-- 生データは`tools/network-recorder/captures/protagonist-lb/2026-09-16_{bonus-list,deck}_knight-fire-attack-lb-{zero,star1,star2,star3}.json`の8件へローカル保存し、コミット対象外。添付原本は保持。
+- 生データは`captures/protagonist-lb/2026-09-16_{bonus-list,deck}_knight-fire-attack-lb-{zero,star1,star2,star3}.json`の8件へローカル保存し、コミット対象外。添付原本は保持。
 - 木人実測の生エクスポート2件は同フォルダの`2026-09-16_filtered-export_knight-fire-attack-lb-{zero,star3}-battle.json`へローカル保存し、コミット対象外。
 - 追加出典: ユーザー提供のNetwork Recorder絞り込みエクスポート1件。火属性攻撃力（ID9）・火属性攻撃力 II（ID67）・火属性攻撃力 III（ID106）をそれぞれ★3（各+5%）にした状態から、III、IIの順に外した編成を比較した。表示ATK14,967・HP4,062は全条件で同一。
 - ゲーム内予測は、無印のみ5%で通常2,859／対有利4,004、無印+IIの10%で2,956／4,106、無印+II+IIIの15%で3,052／4,207。3項目を独立した属性攻撃補正として同じ枠へ加算するモデルで全6値を再現した。計算機へ`fireAttackLimitBonus2Level`と`fireAttackLimitBonus3Level`を追加し、強化設定・編成保存・通常計算と記事式計算へ接続した。
@@ -1254,7 +1256,7 @@
 - 出典: ユーザー提供のHP LB★2一覧・編成、★3一覧・編成の4レスポンス。各状態はID3「HP」のみ★2／★3、他87項目は★0。ナイトのジョブLv、武器・召喚石・ジョブ総合ボーナスは未振り基準と一致。
 - 表示HP/予測HPは★2が4,782（基準比+720＝600×1.20）、★3が5,262（基準比+1,200＝1,000×1.20）。前段階比+360／+480も累計値差に20%補正を掛けた値と一致。今回の条件でHP LB★0〜★3の累計0/300/600/1,000と全体コンプリート20%補正を実機確認した。
 - 表示ATK14,967、通常予測2,763、対有利予測3,903は不変。limit-bonus.mdとprotagonist-base-stats.mdへ記録し、全体HP LBや守護/加護との順序などは未検証として維持。計算機実装は変更していない。
-- 生データはtools/network-recorder/captures/protagonist-lb/2026-09-16_{bonus-list,deck}_knight-hp-lb-{star2,star3}.jsonの4件へ内容一致を確認してローカル保存、コミット対象外。添付原本は保持。
+- 生データはcaptures/protagonist-lb/2026-09-16_{bonus-list,deck}_knight-hp-lb-{star2,star3}.jsonの4件へ内容一致を確認してローカル保存、コミット対象外。添付原本は保持。
 - 保留: 全体HP LB、守護・HP加護との適用順、他ジョブ・他コンプリート倍率、非整数時の丸め。
 
 ## 主人公HP LB★1のコンプリート補正を検証(2026-09-16)
@@ -1262,14 +1264,14 @@
 - 出典: ユーザー提供のLB未振り一覧・編成とHP LB★1一覧・編成の4レスポンス。未振りは全88項目★0、変更後はID3「HP」のみ★1。攻撃力LBは★0へ戻っていることを確認。ナイトLv20、武器・召喚石・ジョブ総合ボーナスは前後で一致。
 - 表示HP/予測HP4,062→4,422（+360）は効果表+300×HPコンプリート20%＝360と一致。今回の条件でHP LB固定値が全体コンプリート補正を受けることを検証済みとして記録した。未振り再取得値は初期基準と一致。
 - 表示ATK14,967、通常予測2,763、対有利予測3,903は不変。limit-bonus.mdとprotagonist-base-stats.mdへ差分・確認条件を追記し、全体の下書き状態と未検証事項を維持。計算機実装は変更していない。
-- 生データはtools/network-recorder/captures/protagonist-lb/2026-09-16_{bonus-list,deck}_knight-hp-lb-{zero,star1}.jsonの4件へ内容一致を確認してローカル保存、コミット対象外。添付原本は保持。
+- 生データはcaptures/protagonist-lb/2026-09-16_{bonus-list,deck}_knight-hp-lb-{zero,star1}.jsonの4件へ内容一致を確認してローカル保存、コミット対象外。添付原本は保持。
 - 保留: HP LB★2・★3の累計値、全体HP LB、守護・HP加護との適用順、他ジョブ・他コンプリート倍率、非整数の端数処理。
 
 ## 主人公攻撃力LB★3の累計効果を検証(2026-09-16)
 
 - 出典: ユーザー提供の編成レスポンス2件。両方ともナイトLv20、表示ATK18,687、HP/予測HP4,062、通常予測3,449、対有利予測4,873で一致。武器・召喚石・ジョブ総合ボーナスは★2状態と一致。
 - 表示ATKは★0比+3,720＝3,000×1.24、★2比+1,860＝(3,000−1,500)×1.24で★3累計モデルを支持。LB一覧は含まれないが、ユーザーが両方とも攻撃力LB★3のみの状態と明示した。実機差分と操作条件確認を根拠に、今回の条件で★3累計+3,000と全体24%補正を検証済みとしてlimit-bonus.mdとprotagonist-base-stats.mdへ記録した。
-- 生データはtools/network-recorder/captures/protagonist-lb/2026-09-16_deck_knight-attack-lb-observation-a.jsonおよび-b.jsonへ内容一致を確認してローカル保存、コミット対象外。添付原本は保持。
+- 生データはcaptures/protagonist-lb/2026-09-16_deck_knight-attack-lb-observation-a.jsonおよび-b.jsonへ内容一致を確認してローカル保存、コミット対象外。添付原本は保持。
 - 保留: 他ジョブ・他コンプリート倍率・非整数の端数処理。
 
 ## 主人公攻撃力LB★2の累計効果を検証(2026-09-16)
@@ -1277,7 +1279,7 @@
 - 出典: ユーザー提供のナイトLB一覧と編成レスポンス2件。変更はID1「攻撃力」の★1→★2のみ。武器・召喚石・ジョブ総合ボーナス・ジョブLvは前回と一致。
 - 表示ATK16,827、表示HP/予測HP4,062、通常予測3,107、対有利予測4,390。表示ATKは★0比+1,860＝1,500×1.24、★1比+1,240＝(1,500−500)×1.24と一致し、★2の+1,500が累計効果であることと全体コンプリート24%の適用を実機確認した。
 - limit-bonus.mdとprotagonist-base-stats.mdへ追記。★3・他ジョブ・端数処理は未検証、トピック全体の下書きは維持し、計算機実装は変更していない。
-- 生データはtools/network-recorder/captures/protagonist-lb/2026-09-16_bonus-list_knight-attack-lb-star2.jsonと2026-09-16_deck_knight-attack-lb-star2.jsonへ内容一致を確認してローカル保存、コミット対象外。添付原本は保持。
+- 生データはcaptures/protagonist-lb/2026-09-16_bonus-list_knight-attack-lb-star2.jsonと2026-09-16_deck_knight-attack-lb-star2.jsonへ内容一致を確認してローカル保存、コミット対象外。添付原本は保持。
 - 保留: ★3累計+3,000の実測、他ジョブ・他コンプリート倍率、非整数時の端数処理。
 
 ## 主人公攻撃力LB★1のコンプリート補正を検証(2026-09-16)
@@ -1285,7 +1287,7 @@
 - 出典: ユーザー提供のナイトLB能力強化一覧と編成レスポンス2件。LB未振り基準と比較し、id=1「攻撃力」のみ★0→★1、効果表+500を確認。武器・召喚石・ジョブ総合ボーナス・ジョブLv20は一致。
 - 表示ATK14,967→15,587（+620）、表示HP/予測HP4,062で不変。通常予測2,763→2,877、対有利予測3,903→4,065。実機攻撃力コンプリートボーナス24%に対し500×1.24＝620が一致し、今回の条件でLB固定攻撃力が全体コンプリート補正を受けることを検証済みとして記録した。
 - limit-bonus.mdとprotagonist-base-stats.mdへ効果単位の確認条件と差分を追記。トピック全体の下書き状態は維持し、計算機への入力や加算実装は変更していない。
-- 生データはtools/network-recorder/captures/protagonist-lb/2026-09-16_deck_knight-attack-lb-star1.jsonと2026-09-16_bonus-list_knight-attack-lb-star1.jsonへ内容一致を確認してローカル保存、コミット対象外。添付原本は保持。
+- 生データはcaptures/protagonist-lb/2026-09-16_deck_knight-attack-lb-star1.jsonと2026-09-16_bonus-list_knight-attack-lb-star1.jsonへ内容一致を確認してローカル保存、コミット対象外。添付原本は保持。
 - 保留: ★2・★3の累計値、他ジョブ・他コンプリート倍率、非整数の端数処理、予測ダメージの各段階、Rank・大事なもの等の独立した同条件確認。
 
 ## 主人公LB未振り状態の検証基準を保存(2026-09-16)
@@ -1293,7 +1295,7 @@
 - 出典: ユーザーがチャットへ提供したナイト編成レスポンスとLB能力強化一覧の2件。LB全88項目が★0、全項目利用可能であることを確認した。
 - 編成はナイトLv20、ブロンズソードLv1（ATK70）のみ、装備召喚石アグニス1件。主人公表示ATK14,967・HP4,062、通常予測2,763・対有利予測3,903、予測HP4,062、武器効果一覧は空、通常スキル強化340%・方陣0%。LB未振りの差分基準としてlimit-bonus.mdへ記録した。
 - ID1の攻撃力効果表0/500/1500/3000、ID3のHP効果表0/300/600/1000は既存一覧と一致。効果表の取得と適用式の実測確認を区別し、ステータス適用順・丸めは未検証として保持する。
-- 生データはtools/network-recorder/captures/protagonist-lb/2026-09-16_deck_knight-lb-zero.jsonと2026-09-16_bonus-list_knight-lb-zero.jsonへ内容一致を確認してローカル保存。アカウント情報はナレッジへ転記せず、生データはコミット対象外。添付原本は保持した。
+- 生データはcaptures/protagonist-lb/2026-09-16_deck_knight-lb-zero.jsonと2026-09-16_bonus-list_knight-lb-zero.jsonへ内容一致を確認してローカル保存。アカウント情報はナレッジへ転記せず、生データはコミット対象外。添付原本は保持した。
 - 次の検証: ID1「攻撃力」のみ★1へ変更して同条件の編成とLB一覧を比較。その後★2・★3、HP、属性攻撃、得意武器、上限を個別検証する。ゲーム操作はユーザーが行い、直接APIリクエストは行わない。
 - 保留: LBの表示攻撃力/HPへの寄与、ジョブコンプリートとの適用順、累計値と段階差分、端数処理、ジョブ間の状態独立性。
 
@@ -1302,7 +1304,7 @@
 - 出典: ユーザー提供のNetwork Recorder絞り込みエクスポート1件。編成1、戦闘開始10、アーマーブレイク使用結果10（10hit）、計21レスポンス。原本はダウンロードフォルダに残した。ユーザーから、強い武器の上限スキルを避けた現状の火力限界であり、武器スキルの計算機接続を拡充する必要があるとの共有を受けた。
 - 編成⑪はオーバーライド3本・イクサバ2本・コロッサスケーン・マグナ・ソル・レムナント・アックスガール・アックス・月刊キラメキ ＶｏＬ.29・ニーラカンタ。表示ATK65,301、通常攻刃538%、方陣26%、EX37%、通常渾身226%、方陣渾身19.5%、技巧100%、通常スキル強化470%、方陣30%、通常予測482,888、対有利予測559,970、HP22,444。
 - 風属性木人・通常モード、主人公満HP、防御DOWN付与前、敵パッシブ・フィールド効果なし。10hitすべてクリティカル、実測540,097〜541,388。予測画面のクリティカルダメージ2.73%も含め、クリティカル倍率と適用順を未分離のため、第4ラインや通過率の確定には使わない。高火力域の参考観測として詳細へ追記し、未確定値のステータスを維持した。
-- 生エクスポートはtools/network-recorder/captures/ability-damage/armor-break/2026-09-15_filtered-export_grid11-advantage-critical.jsonへ内容一致を確認してローカル保存、コミット対象外。
+- 生エクスポートはcaptures/ability-damage/armor-break/2026-09-15_filtered-export_grid11-advantage-critical.jsonへ内容一致を確認してローカル保存、コミット対象外。
 - 計算機の現状確認: 通常攻刃・通常/方陣渾身・技巧率の表接続、アビ上限/固定与ダメージの集計機構は存在する。一方、汎用/通常専用武器上限やEX攻刃を表現する効果型、アーマーブレイクの計算機側プロファイル、アビリティのクリティカル補正の接続は今後の対象。今回これらの実装変更は行っていない。
 - 保留: 武器効果ごとの上限・枠・加護対象・確度を保持した接続拡充、同一編成の通常攻撃照合、クリティカル補正の分離、第4段階と途中丸め。
 
@@ -1314,7 +1316,7 @@
 - 通常攻撃実測がないため、通常予測426,233を通常第1基礎ライン300,000・80%、上限UP12.5%、後段6.6%、乱数1.000で逆算した非有利基礎値候補415,428.002超〜415,429.174以下を使用。有利属性枠比3.43/2.93適用後の中点は486,320.838723。実測で独立検証した基礎値とは扱わない。
 - 第1候補300,000・70%、第2候補400,000・40%だけでは少なくとも4,665差。第3候補500,000・10%、アビ上限UP17%、後段8.6%を加えると全10件が最大1差。入力約621,693〜678,388は第3段階への到達を支持する。
 - 前回との未観測範囲約574,817〜621,693と予測基礎値の丸め差が残るため、ライン位置・通過率は要検証、JSONのattenuationはunresolvedを維持。基礎プロファイル一覧と詳細へ追記した。
-- 生エクスポートはtools/network-recorder/captures/ability-damage/armor-break/2026-09-15_filtered-export_grid10-advantage.jsonへ内容一致を確認してローカル保存、コミット対象外。
+- 生エクスポートはcaptures/ability-damage/armor-break/2026-09-15_filtered-export_grid10-advantage.jsonへ内容一致を確認してローカル保存、コミット対象外。
 - 保留: 第3ライン付近の中間編成、通常攻撃実測による基礎値確認、第4段階、第1・第2ラインの確定、途中丸め。
 
 ## 有利属性の木人でアーマーブレイク第2減衰区間を追加検証(2026-09-15)
@@ -1323,7 +1325,7 @@
 - 編成⑨と同じ表示ATK58,176・通常予測381,038・対有利予測454,186。全試行は満HP・敵通常モード・防御DOWN付与前、非クリティカル、敵パッシブ・フィールド効果なし。実測503,181〜516,531。
 - 属性加護160%＋サブ属性加護20%＋大事なもの13%に有利50%を加え、属性枠2.93→3.43。有利基礎値候補424,720.405563、実効アビ倍率1.34、上限UP17%、第1候補300,000・70%と第2候補400,000・40%、後段3.6%＋対風5%＝8.6%で9/9件が最大1差。乗算1.036×1.05モデルは各91〜113差となる。
 - 候補式で減衰前約544,084〜574,817に対応し、第2減衰区間の継続を支持。第3段階は未観測。倍率とhit数の検証状態は維持し、ライン・通過率・途中丸めは要検証のままとした。
-- 生エクスポートはtools/network-recorder/captures/ability-damage/armor-break/2026-09-15_filtered-export_grid09-advantage.jsonへ内容一致を確認してローカル保存、コミット対象外。
+- 生エクスポートはcaptures/ability-damage/armor-break/2026-09-15_filtered-export_grid09-advantage.jsonへ内容一致を確認してローカル保存、コミット対象外。
 - 保留: 第3減衰段階の探索、第1・第2ラインの確定、途中丸め、対有利与ダメージ補正の一般的な合成則。
 
 ## アーマーブレイクの固有倍率と第1・第2減衰段階を検証(2026-09-15)
@@ -1333,7 +1335,7 @@
 - 同一編成の既存通常攻撃基礎値を使用し、固有1.0倍＋アビダメUP34%（実効1.34倍）・1hitを確認した。編成②〜⑦70hitは線形で最大1差、うち61hitは既存通常攻撃区間内の共通基礎値で全件一致。減衰未到達の最大入力は約301,532。乱数1.050を含むため探索上限を1.049に制限しない。
 - 編成⑧11hitは第1減衰段階、⑨10hitは第2段階への到達を示す。基礎第1候補300,000・70%、第2候補400,000・40%、上限UP17%、後段割合3.6%で最大1差。⑨は実効第2候補468,000の前後を含むが、ライン位置・通過率の一意性と途中丸めは未確定。
 - knowledge/abilities/damage-profiles.mdへ条件・実測範囲・候補式・丸め差を記録し、ability-effects.jsonのaction_id=1000へ通常モードの検証済み倍率とhit数を接続した。減衰表はunresolved、OD・ブレイクは下書きのまま保持する。
-- 生エクスポート8件はtools/network-recorder/captures/ability-damage/armor-break/2026-09-15_filtered-export_grid02〜09.jsonへローカル保存。内容を照合後、処理済みdraftのJSONのみ削除し受け皿フォルダを残す。生データはコミット対象外。
+- 生エクスポート8件はcaptures/ability-damage/armor-break/2026-09-15_filtered-export_grid02〜09.jsonへローカル保存。内容を照合後、処理済みdraftのJSONのみ削除し受け皿フォルダを残す。生データはコミット対象外。
 - 保留: 第1ライン付近の中間編成、第2ライン直前・直後、第3・第4ライン、途中丸め、OD・ブレイク、防御DOWN付与済み状態。
 
 ## ダメージアビリティ基礎プロファイル表を追加(2026-09-15)
@@ -1356,7 +1358,7 @@
 - ジョブ総合ボーナスと既存の大事なもの設定を再確認し、通常攻撃上限UPは汎用7%・通常専用5%の合計12%、アビリティ上限UPは汎用7%・アビ専用10%の合計17%として整理した。従来記録のドライブバースト117,000刻みは補正込み実効値で、基礎100,000刻みに正規化できる。
 - 通常攻撃24hit（368,662〜396,199）は、共通の減衰前基礎値`362,807.762超〜362,807.858以下`、基礎第1ライン300,000を上限UP12%で伸長した実効336,000、超過分80%通過、後段割合6.6%、0.001刻み乱数0.960〜1.049で24/24件一致した。通常攻撃の基礎第1ライン300,000と通過率80%を実機検証済みとする。
 - ドライブバースト24hit（251,068〜254,388）は、基礎100,000 / 200,000 / 300,000 / 400,000、通過率60% / 30% / 10% / 5%、上限UP17%、後段割合3.6%で全件が最大1ダメージ差となる。減衰前入力約634,856〜698,942が第4区間にあることを追加確認したが、第2〜第4ラインには未観測区間が残るため要検証を維持する。
-- 生レスポンス49件は`tools/network-recorder/captures/ability-damage/drive-burst/2026-09-15_*grid09*`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンス49件は`captures/ability-damage/drive-burst/2026-09-15_*grid09*`へローカル保存し、コミット・公開対象外とする。
 - 保留: 通常攻撃の第2ライン400,000付近、ドライブバースト各ライン直前・直後の編成を用意し、未観測区間と途中丸めを確定する。
 
 ## 編成⑧で通常攻撃30万直前とドライブバースト第4段階を確認(2026-09-15)
@@ -1366,7 +1368,7 @@
 - 通常攻撃16hit（290,398〜319,377）は、共通の減衰前基礎値`286,153.110超〜286,153.166以下`、0.001刻み乱数、後段割合6.6%で16/16件一致した。最大試行は乱数1.047、減衰前約299,602.34まで線形であり、暫定第1ライン300,000の直前まで減衰なしを実機確認した。表示ダメージが30万を超えていても、後段6.6%より前の減衰判定値は30万未満である。
 - ドライブバースト16hit（244,092〜246,793）は第4減衰段階への到達を示す。第1ライン117,000・60%、第2候補234,000・30%、第3候補351,000・10%、第4候補468,000・5%では全件が最大1ダメージ差に収まり、現行の途中丸めなしモデルで第4ラインを468,004〜468,005とすると0.001刻み乱数0.950〜1.049で16/16件一致する。
 - ただし、編成⑦の最大入力約413,250と今回の最小入力約500,196の間に観測がなく、第2・第3ラインも未確定であるため、第4ライン468,000と5%通過は要検証。数ダメージ分のライン補正は途中丸め順の未解決を示す可能性がある。
-- 生レスポンス33件は`tools/network-recorder/captures/ability-damage/drive-burst/2026-09-15_*grid08*`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンス33件は`captures/ability-damage/drive-burst/2026-09-15_*grid08*`へローカル保存し、コミット・公開対象外とする。
 - 保留: 通常攻撃は減衰前30万をわずかに超える編成で第1ラインを検証する。ドライブバーストは各未観測区間を中間編成で埋め、ライン位置と途中丸めを確定する。
 
 ## 編成⑦でドライブバーストの第3減衰段階を検出(2026-09-15)
@@ -1376,7 +1378,7 @@
 - 通常攻撃12hit（221,494〜240,565）は、共通の減衰前基礎値`215,539.735超〜215,539.793以下`、0.001刻み乱数、後段割合6.6%で12/12件一致した。最大試行は乱数1.047、減衰前約225,670.13まで線形であり、通常攻撃は減衰未到達。
 - ドライブバースト12hit（233,055〜236,753）は、第2候補までのプロファイルでは説明できない圧縮を示し、第3減衰段階への到達を確認した。第1ライン117,000・60%、第2候補234,000・30%、第3候補351,000・10%では全件が最大1ダメージ差に収まり、現行の途中丸めなしモデルで第3ラインを351,001とすると0.001刻み乱数0.952〜1.042で12/12件一致する。
 - ただし、編成⑥の最大入力約286,900と今回の最小入力約377,557の間に観測がなく、第2ラインも未確定であるため、第3ライン351,000と10%通過は要検証。351,001との1差は途中丸め順の未解決も示す。
-- 生レスポンス25件は`tools/network-recorder/captures/ability-damage/drive-burst/2026-09-15_*grid07*`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンス25件は`captures/ability-damage/drive-burst/2026-09-15_*grid07*`へローカル保存し、コミット・公開対象外とする。
 - 保留: 減衰前29万〜38万の間を埋める編成を用意し、第3ライン位置と途中丸めを確定する。通常攻撃は暫定第1ライン300,000付近まで継続する。
 
 ## 編成⑥でドライブバーストの第2減衰段階を検出(2026-09-15)
@@ -1386,7 +1388,7 @@
 - 通常攻撃19hit（153,021〜167,663）は、共通の減衰前基礎値`150,942.682超〜150,942.693以下`、0.001刻み乱数、後段割合6.6%で19/19件一致した。最大試行は乱数1.042、減衰前約157,282.28まで線形であり、通常攻撃は減衰未到達。
 - ドライブバースト19hit（203,993〜210,381）は、検証済みの第1ライン117,000・超過分60%通過だけでは再現できず、第2減衰段階への到達を確認した。第2ライン234,000・以降30%通過の仮説では、減衰前約266,347〜286,900を0.001刻み乱数0.959〜1.033で19/19件再現する。
 - ただし、前段の最大確認値219,673と今回の最小入力266,347の間に観測がなく、乱数の絶対位置を固定できない。30%通過の傾きは強く示唆される一方、第2ライン位置には229,556〜235,944内の複数の離散候補が残る。234,000は第1ライン117,000の2倍となる有力仮説だが、実機検証済みとはしない。
-- 生レスポンス39件は`tools/network-recorder/captures/ability-damage/drive-burst/2026-09-15_*grid06*`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンス39件は`captures/ability-damage/drive-burst/2026-09-15_*grid06*`へローカル保存し、コミット・公開対象外とする。
 - 保留: 減衰前22万〜27万の間を埋める編成を用意し、第2ライン位置を確定する。通常攻撃は暫定第1ライン300,000付近まで継続する。
 
 ## 編成⑤でドライブバースト第1減衰区間の継続範囲を更新(2026-09-15)
@@ -1395,7 +1397,7 @@
 - 編成はナイト、イフリートハルベルト、イクサバ2本、コロッサスケーン・マグナ1本、ニーラカンタ2本。表示ATK46,445、通常攻刃86.8%、方陣攻刃54%、通常渾身26.78%、方陣渾身90.02%、通常予測121,671、対有利予測149,114、HP19,688。アビ上限UP・固定与ダメージ上昇は含まない。
 - 通常攻撃16hit（116,561〜124,834）は、共通の減衰前基礎値`114,137.266超〜114,137.312以下`、0.001刻み乱数、後段割合6.6%で16/16件一致した。最大試行は乱数1.026、減衰前約117,104.86まで線形であり、通常攻撃は減衰未到達。
 - ドライブバースト15hit（173,024〜185,034）は、第1ライン117,000、超過分の通過率60%、後段割合3.6%、0.001刻み乱数0.954〜1.046で15/15件一致した。最大試行の減衰前ダメージは約219,673.19で、第2ラインは未到達。
-- 生レスポンス32件は`tools/network-recorder/captures/ability-damage/drive-burst/2026-09-15_*grid05*`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンス32件は`captures/ability-damage/drive-burst/2026-09-15_*grid05*`へローカル保存し、コミット・公開対象外とする。
 - 保留: さらに火力を上げて第2ラインと通過率を探索する。通常攻撃は暫定第1ライン300,000付近まで継続する。
 
 ## 編成④でドライブバーストの第1減衰ラインを検証(2026-09-15)
@@ -1405,7 +1407,7 @@
 - 通常攻撃15hit（82,379〜89,899）は、共通の減衰前基礎値`81,089.311付近`と0.001刻み乱数、後段割合6.6%で15/15件一致した。最大試行は乱数1.040、減衰前約84,332.88まで線形であり、通常攻撃は減衰未到達。
 - ドライブバースト15hit（136,686〜145,868）は、検証済み1.84倍の線形計算では説明できず減衰を検出した。第1ライン117,000、超過分の通過率60%、後段割合3.6%、0.001刻み乱数0.951〜1.050で15/15件一致した。最大試行の減衰前ダメージは約156,664.55。
 - 第1ラインと通過率を実機検証済みとし、アビリティプロファイルへ`partial`として登録した。第2ライン以降は未到達であるため未検証。
-- 生レスポンス31件は`tools/network-recorder/captures/ability-damage/drive-burst/2026-09-15_*grid04*`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンス31件は`captures/ability-damage/drive-burst/2026-09-15_*grid04*`へローカル保存し、コミット・公開対象外とする。
 - 保留: さらに火力を上げて第2ラインと通過率を探索する。通常攻撃は暫定第1ライン300,000付近まで継続する。
 
 ## 編成③で通常攻撃とドライブバーストの減衰未到達範囲を更新(2026-09-15)
@@ -1414,7 +1416,7 @@
 - 編成はナイト、イフリートハルベルト、イクサバ2本、コロッサスケーン・マグナ1本。表示ATK40,022、通常攻刃86.8%、方陣攻刃54%、渾身26.78%、通常予測55,191、対有利予測67,640、HP10,665。アビ上限UP・固定与ダメージ上昇は含まない。
 - 通常攻撃13hit（52,708〜56,130）とドライブバースト13hit（94,549〜102,740）は、共通の減衰前基礎値`51,773.721超〜51,773.827以下`、0.001刻み乱数、通常攻撃の後段割合6.6%、ドライブバーストの固有1.5倍＋アビダメUP34%（実効1.84倍）と後段割合3.6%で各13/13件を同時に再現した。
 - 最大試行は通常攻撃が減衰前約52,653.93、ドライブバーストが減衰前約99,169.56まで線形計算と一致した。この範囲までは減衰なしと確認できるが、通常攻撃の暫定第1ライン300,000とドライブバースト固有の第1ラインには未到達。
-- 生レスポンス27件は`tools/network-recorder/captures/ability-damage/drive-burst/2026-09-15_*grid03*`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンス27件は`captures/ability-damage/drive-burst/2026-09-15_*grid03*`へローカル保存し、コミット・公開対象外とする。
 - 保留: 武器をさらに追加して両ダメージを段階的に引き上げ、線形予測との差が生じる最初の点を探索する。
 
 ## 編成②で通常攻撃とドライブバーストの減衰未到達範囲を更新(2026-09-15)
@@ -1423,7 +1425,7 @@
 - 編成はナイト、イフリートハルベルト、イクサバ2本。表示ATK37,183、通常攻刃86.8%、渾身26.78%、通常予測33,294、対有利予測40,804、HP10,230。アビ上限UP・固定与ダメージ上昇は含まない。
 - 通常攻撃11hit（32,029〜34,459）とドライブバースト11hit（58,406〜62,395）は、共通の減衰前基礎値`31,232.303超〜31,232.308以下`、0.001刻み乱数、通常攻撃の後段割合6.6%、ドライブバーストの固有1.5倍＋アビダメUP34%（実効1.84倍）と後段割合3.6%で各11/11件を同時に再現した。
 - 最大試行は通常攻撃が減衰前約32,325.44、ドライブバーストが減衰前約60,225.88まで線形計算と一致した。この範囲までは減衰なしと確認できるが、通常攻撃の暫定第1ライン300,000とドライブバースト固有の第1ラインには未到達。
-- 生レスポンス23件は`tools/network-recorder/captures/ability-damage/drive-burst/2026-09-14_*grid02*`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンス23件は`captures/ability-damage/drive-burst/2026-09-14_*grid02*`へローカル保存し、コミット・公開対象外とする。
 - 保留: イクサバをさらに追加して両ダメージを段階的に引き上げ、線形予測との差が生じる最初の点を探索する。
 
 ## ドライブバースト通常モードの実効1.84倍を実機検証(2026-09-14)
@@ -1433,7 +1435,7 @@
 - 主人公通常攻撃21hit（21,103〜22,852）は、表示通常予測21,868を含め、既存式`ceil(20,513.64161496 × 乱数 × 1.066)`と0.001刻み乱数で21/21件一致した。対応乱数は0.965〜1.045。最大試行は減衰前21,436.755、後段割合6.6%適用後22,852まで線形計算と一致したため、この範囲までは通常攻撃の減衰なしと確認した。
 - ドライブバースト11hit（37,579〜40,434）は、通常攻撃専用3%を除外した`ceil(20,513.64161496 × (1.50 + 0.34) × 乱数 × 1.036)`で11/11件一致した。対応乱数は0.961〜1.034で一意となり、通常モードの固有倍率1.5倍とアビダメUP34%適用後の実効倍率1.84倍を検証済みとした。
 - 最大試行は減衰前39,028.434まで線形計算と一致した。この範囲までは減衰なしと確定できるが、最初の減衰ラインには未到達。OD中3倍は実機効果文で確認したものの、実ダメージ未取得のため下書きとする。
-- 生レスポンス24件は`tools/network-recorder/captures/ability-damage/drive-burst/2026-09-14_*`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンス24件は`captures/ability-damage/drive-burst/2026-09-14_*`へローカル保存し、コミット・公開対象外とする。
 - 保留: 武器を追加して通常攻撃の暫定第1ライン300,000付近とドライブバーストの39,028.434超にある減衰開始点・各通過率を探索、ブレイク中とOD中の実ダメージ、途中・最終丸め順の交差検証。
 
 ## 通常攻撃へ多段階減衰を接続しアビリティ用形式を追加(2026-09-14)
@@ -1461,7 +1463,7 @@
 - 技錬固定加算67,500へ既存の割合与ダメージUP3.6%を後段適用すると69,930となり、表示ATK差と方陣攻刃32.4%による本体増加を加えた各実測範囲と整合する。固定加算後に割合与ダメージUPが適用される整理とした。
 - ローカル計算機のアビリティダメージ欄へ、武器スキル・加護適用後のアビ上限と1hit固定加算を表示する。アビリティ倍率・減衰・上限を含む予測ダメージ本体はまだ計算しない。
 - GameWith記載の技錬IIIはSLv1がアビ上限1.3%・与ダメ11,000、SLv10が4%・20,000。下書きとして数値表・カタログへ収録した。同ページの第2スキル詳細は「方陣神威小」SLv15 12.5%となっており、実機確認済みの「機炎方陣・攻刃」SLv15 12%と矛盾するため採用しない。
-- 生レスポンス17件は`tools/network-recorder/captures/weapons/2026-09-14_*colossus-bomber-ira*.json`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンス17件は`captures/weapons/2026-09-14_*colossus-bomber-ira*.json`へローカル保存し、コミット・公開対象外とする。
 - 保留: SLv1〜14、アビリティ本体が上限へ届く条件での上限14.85%適用、アビリティ倍率・減衰式、敵最大HP1%制限、複数本時の合算上限。
 
 ## 永遠拒絶の大鎌の機炎方陣・神醒IIIを計算へ接続(2026-09-14)
@@ -1471,7 +1473,7 @@
 - 神醒IIIを方陣攻刃24%・最大HP24%・与ダメージUP2%の3効果へ分解した。コロッサス・マグナ170%時の実機表示64.8%・64.8%・5.4%から、3効果すべてが方陣加護対象であることを確認した。Lv230時点の与ダメージUP1.75%に対し、Lv250では2%へ強化される整理とした。
 - 与ダメージUPは、攻撃・防御・減衰／上限処理後に乗算する後段効果としてモデル化した。通常攻撃・追撃・多段アビリティ・奥義の各ヒットに適用されるが、今回は通常攻撃計算だけへ接続した。ローカル計算機の「その他スキル」へ加護適用後の値を表示する。
 - 主人公表示ATK18622・基礎HP4024から、最終HP6632、通常予測4704、対有利予測7088をローカル計算機で再現した。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-14_weapon-dark-opus-scythe-magna-lv250-slv25.json`と`2026-09-14_deck-dark-opus-scythe-magna-lv250-slv25.json`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-14_weapon-dark-opus-scythe-magna-lv250-slv25.json`と`2026-09-14_deck-dark-opus-scythe-magna-lv250-slv25.json`へローカル保存し、コミット・公開対象外とする。
 - 保留: Lv230〜249の効果量、減衰・上限付近、追撃・アビリティ・奥義のヒット単位照合、第2・第3スキルの数値。
 
 ## ブラフマントライデントの方陣攻刃II・破壊を計算へ接続(2026-09-14)
@@ -1481,7 +1483,7 @@
 - `skill_id: 929`「機炎方陣・破壊」はSLv15でTA率2.5%。方陣強化170%時6.75%となり、本家表示と一致した。武器スキルTA枠へ接続した。
 - 主人公表示ATK28315・HP5035から、最終HP10881、通常予測10346、対有利予測15623を再現した。回復上限40.5%・弱体耐性10.8%も維持される。
 - 同時に、前回12%としていた恩寵のHP（小）を守護（小）SLv15の14%へ訂正した。加護後37.8%を既存の方陣守護78.3%へ加えた116.1%が本家表示116%および最終HPと一致する。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-14_weapon-brahman-trident-slv15.json`と`2026-09-14_deck-brahman-trident-slv15.json`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-14_weapon-brahman-trident-slv15.json`と`2026-09-14_deck-brahman-trident-slv15.json`へローカル保存し、コミット・公開対象外とする。
 - 保留: 方陣攻刃II・破壊のSLv1〜14、方陣破壊と他TAスキルを併用した枠上限・端数表示。
 
 ## コロッサスバスター・イラの治癒III・恩寵を計算へ接続(2026-09-14)
@@ -1490,7 +1492,7 @@
 - `skill_id: 2373`「機炎方陣・治癒III」はSLv15で回復上限15%。方陣強化170%により40.5%となり、本家編成表示と一致した。回復上限は通常・方陣合算で100%を上限とし、通常ダメージと分離した「その他スキル」へ表示する。
 - `skill_id: 2378`「機炎方陣・恩寵」は、弱体耐性（小）がSLv15で4%、方陣強化170%時10.8%と確認した。暫定的に`敵弱体成功率 - 弱体耐性`を被弱体確率とし、成功率100%の弱体なら89.2%と併記する。
 - 恩寵の最大HP（小）は守護量表のSLv15で14%。後続のブラフマントライデント編成で、方陣強化後37.8%を含む合計116.1%が本家表示116%と一致した。治癒の他SLvは二次資料由来の下書きとし、実機確認済みのSLv15効果とは効果単位で確度を分離した。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-14_weapon-colossus-buster-ira-slv15.json`と`2026-09-14_deck-colossus-buster-ira-slv15.json`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-14_weapon-colossus-buster-ira-slv15.json`と`2026-09-14_deck-colossus-buster-ira-slv15.json`へローカル保存し、コミット・公開対象外とする。
 - 保留: 治癒III・恩寵のSLv1〜14、弱体耐性の詳細な命中判定・上限、ポーション以外の各種回復効果との実戦照合。
 
 ## ブラフマンシミターの方陣無双IIを計算へ接続(2026-09-14)
@@ -1499,7 +1501,7 @@
 - `skill_id: 928`「機炎方陣・無双II」はSLv15で方陣攻刃14.5%・方陣DA率5%。コロッサス・マグナ170%による2.7倍後の実機表示は攻刃39.15%・DA率13.5%で一致した。
 - `skill_id: 93`「機炎方陣・守護」はニーラカンタと本武器の2本分へ加護が適用され、`14.5% × 2本 × 2.7 = 78.3%`。守護適用前HP4285から最終HP7641を再現した。
 - 主人公表示ATK20391、方陣渾身40.51%を含む同編成で、通常予測5815・対有利8782を再現した。無双IIのSLv15効果を方陣攻刃・方陣DA率として計算機へ接続した。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-14_weapon-brahman-scimitar-slv15.json`と`2026-09-14_deck-brahman-scimitar-slv15.json`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-14_weapon-brahman-scimitar-slv15.json`と`2026-09-14_deck-brahman-scimitar-slv15.json`へローカル保存し、コミット・公開対象外とする。
 - 保留: 無双IIのSLv1〜14、複数本時のDA枠上限、奥義追加効果の数値。
 
 ## サーバ再起動時のジョブコンプリート状態消失を修正(2026-09-14)
@@ -1514,7 +1516,7 @@
 - コロッサス・マグナをサブ配置すると方陣170%は発動せず、サブ加護の火属性キャラ攻撃10%が独立したキャラ攻撃枠で発動する。表示ATK18940、方陣渾身15%、方陣守護14.5%から、最終HP30638、通常予測7824、対有利9809を再現した。防御10%は未接続。
 - アグニスを追加すると、サブ加護の火属性攻撃力20%は蒼空の楔140%と属性攻撃枠で加算され合計160%となる。表示ATK24094から通常予測10739・対有利13302を再現した。
 - HPは武器守護14.5%とアグニスのキャラHP20%が基礎HPへの同一加算段階で、蒼空の楔の固定HP25000はその後に加算される。`ceil(6620 × 1.345) + 25000 = 33904`が実機最終HPと一致したため、従来の武器HP→召喚石割合HPの乗算モデルを修正した。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-14_deck-wedges-of-the-sky-colossus-sub-hp100.json`と`2026-09-14_deck-wedges-of-the-sky-colossus-agni-sub-hp100.json`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-14_deck-wedges-of-the-sky-colossus-sub-hp100.json`と`2026-09-14_deck-wedges-of-the-sky-colossus-agni-sub-hp100.json`へローカル保存し、コミット・公開対象外とする。
 - 保留: コロッサス・マグナの防御10%、キャラ攻撃サブ加護同士の重複、属性攻撃サブ加護の上限、異なるHPスキル・HP加護での端数交差検証。
 
 ## 蒼空の楔Lv150のメイン加護を計算へ接続(2026-09-14)
@@ -1523,7 +1525,7 @@
 - メイン配置では方陣サブ加護30%が発動せず、機炎方陣・渾身IIIは15%、機炎方陣・守護は14.5%となることを確認した。
 - 全属性攻撃力140%を属性加護枠へ接続し、主人公表示ATK15635から通常予測5875・対有利7366を再現した。
 - 全属性キャラHP25000上昇は武器守護適用後の固定加算で、`ceil(3647 × 1.145) + 25000 = 29176`となり実機最終HPと一致した。計算結果へ固定HP加護の内訳を追加した。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-14_deck-nilakantha-wedges-of-the-sky-main-hp100.json`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-14_deck-nilakantha-wedges-of-the-sky-main-hp100.json`へローカル保存し、コミット・公開対象外とする。
 - 保留: 他属性・他HPスキル編成での交差検証、下位上限解放段階、固定HP加護同士の重複仕様。
 
 ## 蒼空の楔Lv150の六属性方陣サブ加護を計算へ接続(2026-09-14)
@@ -1532,7 +1534,7 @@
 - 召喚石ID`2040430000`、Lv150・4凸、ATK2106・HP808、サブ加護「六属性の方陣スキル効果が30%UP」を実機確認し、六属性それぞれの`boostGroup: magna`として構造化した。
 - 火属性編成ではコロッサス・マグナ170%と加算され、方陣強化合計200%となる。機炎方陣・渾身IIIは45.01%、機炎方陣・守護は43.5%、最終HP5674、通常予測3454、対有利5216となり、実機表示と一致した。
 - メイン加護「全属性攻撃力140%UP/全属性キャラのHPを25000上昇」と召喚効果文も記録したが、今回は数値計算へ接続していない。
-- 生レスポンスは`tools/network-recorder/captures/summons/2026-09-14_summon-wedges-of-the-sky-lv150.json`と`tools/network-recorder/captures/weapons/2026-09-14_deck-nilakantha-wedges-of-the-sky-hp100.json`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンスは`captures/summons/2026-09-14_summon-wedges-of-the-sky-lv150.json`と`captures/weapons/2026-09-14_deck-nilakantha-wedges-of-the-sky-hp100.json`へローカル保存し、コミット・公開対象外とする。
 - 保留: 他5属性での実機照合、下位上限解放段階、メイン加護、同石複数・他の同種サブ加護との重複可否。
 
 ## コロッサス・マグナLv250の方陣加護を計算へ接続(2026-09-14)
@@ -1541,7 +1543,7 @@
 - 召喚石ID`2040034000`、Lv250・6凸、ATK2,665・HP1,064、メイン加護「スキル『機炎方陣』の効果が170%UP」、サブ加護「火属性キャラの攻防10%UP」を実機確認した。
 - 方陣スキル強化を通常スキル強化と区別できる`boostGroup: magna`として構造化した。機炎方陣・渾身IIIは基礎15.003...%へ`×2.7`して40.51%、機炎方陣・守護は14.5%へ`×2.7`して39.15%となり、実機表示と一致する。
 - 主人公表示ATK16,328・守護適用前HP3,954から、最終HP5,502、通常予測ダメージ3,347、対有利5,054をすべて再現した。サポートのアグニスによる通常スキル強化170%とは別グループで処理する。
-- 生レスポンスは`tools/network-recorder/captures/summons/2026-09-14_summon-colossus-magna-lv250.json`と`tools/network-recorder/captures/weapons/2026-09-14_deck-nilakantha-colossus-magna-hp100.json`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンスは`captures/summons/2026-09-14_summon-colossus-magna-lv250.json`と`captures/weapons/2026-09-14_deck-nilakantha-colossus-magna-hp100.json`へローカル保存し、コミット・公開対象外とする。
 - 保留: コロッサス・マグナをサポート召喚石として使った実機照合、メイン・サポート両面時の方陣加護340%、サブ加護の攻防10%の計算段階、他属性マグナ召喚石。
 
 ## 方陣・渾身IIIを6属性のskill_idへ接続(2026-09-14)
@@ -1557,7 +1559,7 @@
 - `skill_id: 1213`の実機表示は、SLv15でHP100% 15%、HP75% 7.7%、HP50% 3.83%、SLv1でHP100% 7.64%、HP75% 4.51%、HP50% 2.84%だった。係数56.4の現行渾身（大）曲線は6点すべてを小数第2位表示まで再現する。
 - SLv15は本家の通常予測ダメージ3,612（HP75%）・3,483（HP50%）、対有利5,104・4,920を再現した。SLv1も通常3,056・2,967・2,920、対有利4,318・4,192・4,125をHP100%・75%・50%の順ですべて再現した。
 - 機炎方陣・守護（`skill_id: 93`）SLv1は3%で、守護適用前HP4,111から最終HP4,235となることを3編成で確認し、計算機へ接続した。
-- 生レスポンスは`tools/network-recorder/captures/weapons/`へ2026-09-14付の5件としてローカル保存し、コミット・公開対象外とする。
+- 生レスポンスは`captures/weapons/`へ2026-09-14付の5件としてローカル保存し、コミット・公開対象外とする。
 - 保留: HP25%付近の発動境界、SLv2〜14・16〜20、同じ方陣枠の複数本合算、方陣スキル加護、他属性の実機照合。
 
 ## 方陣渾身と通常渾身の別枠乗算を実機検証(2026-09-14)
@@ -1567,7 +1569,7 @@
 - 併用編成では通常攻刃63.8%、通常渾身24.59%、方陣渾身15%から、通常渾身と方陣渾身を別枠乗算すると本家予測ダメージ9,835、対有利13,897をともに再現する。同枠加算では通常予測9,582となり253ずれるため、この編成条件では別枠乗算と確定した。
 - 計算機へ`magna-stamina-up`と独立した`方陣渾身`段階を追加し、`skill_id: 1213`を渾身（大）の共有曲線へ接続した。他HP帯・他SLvの曲線は二次情報由来のため下書き・要検証を維持する。
 - ニーラカンタの「機炎方陣・守護」（`skill_id: 93`）SLv15は表示14.5%、守護適用前HP4,374から最終HP5,009を確認した。併用時も守護合計89.3%、基礎HP4,746から8,985となるため、武器HPスキル段階は切り上げ、その後のキャラHP加護段階は既存実測どおり切り捨てるモデルへ分離した。
-- 生レスポンスは`tools/network-recorder/captures/weapons/`へ2026-09-14付の3件としてローカル保存し、コミット・公開対象外とする。
+- 生レスポンスは`captures/weapons/`へ2026-09-14付の3件としてローカル保存し、コミット・公開対象外とする。
 - 保留: 方陣渾身のHP25%付近、SLv2〜14・16〜20、同じ方陣枠の複数本合算、方陣スキル加護がある編成、他属性の実機照合。HP50%・75%とSLv1は上記記録で追加確認した。
 
 ## 主人公表示ATK・HPを構成要素から自動計算(2026-09-14)
@@ -1578,7 +1580,7 @@
 - 通常スキル強化340%の攻刃63.8%・渾身24.59%・守護74.8%と既存の個別環境補正を接続し、本家予測ダメージ7,342、対有利予測ダメージ10,374を再現した。
 - 守護適用後HPは`4434 × 1.748 = 7750.632`の7,751が実機と一致した。その後のニーラカンタ2編成との交差検証により、武器HPスキル段階は四捨五入ではなく切り上げと判明した（上記2026-09-14記録）。
 - Rankや装備ステータス等が不足する旧JSONは実測`attackOverride` / `hpOverride`へフォールバックする。攻撃力LB・HPLB・全体HPLB・コスモス補正等は未構造化のため保留する。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-14_deck-stamina-froga-hp100.json`へローカル保存し、コミット・公開対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-14_deck-stamina-froga-hp100.json`へローカル保存し、コミット・公開対象外とする。
 
 ## 火の渾身をHP20%・30%で追加照合(2026-09-13)
 
@@ -1586,7 +1588,7 @@
 - 火の渾身（`skill_id: 1296`）SLv15・通常スキル強化340%は、HP20%では効果量欄に渾身が表示されず、HP30%では9.71%と表示された。
 - HP30%は未丸めの基礎値2.206219...へ`×4.4`を適用した9.707364...を小数第2位へ四捨五入すると再現する。既存のHP25%・50%・75%・100%と合わせ、現行曲線を5つの発動点で照合した。
 - HP20%で不発、HP25%で発動するため、実機から確認できる発動境界は20%超25%以下まで絞れた。HP24%を用意できなかったため、「25%未満は0」という正確な境界は二次情報由来の要検証を維持する。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-13_deck-stamina-froga-hp20.json`と`2026-09-13_deck-stamina-froga-hp30.json`へローカル保存し、コミット対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-13_deck-stamina-froga-hp20.json`と`2026-09-13_deck-stamina-froga-hp30.json`へローカル保存し、コミット対象外とする。
 - 保留: HP21〜24%・小数HP、別SLv・別属性、複数本編成時の合算・丸め順。
 
 ## 火の渾身・背水をHP25%・75%で追加照合(2026-09-13)
@@ -1595,7 +1597,7 @@
 - 火の渾身（`skill_id: 1296`）SLv15・通常スキル強化340%は、HP25%で9.52%、HP75%で15.9%と表示された。未丸めのHP曲線値へ`×4.4`を適用して最後に小数第2位へ四捨五入すると、それぞれ9.52%・15.9%を再現する。
 - 従来の「基礎値を小数第2位へ丸めてから加護」の順序ではHP25%の9.52%を再現できないため、計算機を未丸め値への加護適用へ修正した。既存のHP50%は11.3%、HP100%は24.59%となり、4点すべてに一致する。
 - 火の背水（`skill_id: 118`）SLv1・通常スキル強化340%は、HP25%で4.13%、HP75%で0.83%と表示された。現行式の加護後4.125%・0.825%を小数第2位へ四捨五入した値と一致し、HP25%・50%・75%・100%の4点を再現する。
-- 生レスポンスは`tools/network-recorder/captures/weapons/`へ`2026-09-13_deck-stamina-froga-hp25.json`等の4件としてローカル保存し、コミット対象外とする。
+- 生レスポンスは`captures/weapons/`へ`2026-09-13_deck-stamina-froga-hp25.json`等の4件としてローカル保存し、コミット対象外とする。
 - 保留: HP25%未満の渾身停止境界、小数HP、別SLv・別属性、複数本編成時の合算・丸め順。
 
 ## 火の渾身・背水をHP50%で実機照合(2026-09-13)
@@ -1604,7 +1606,7 @@
 - 火の渾身（`skill_id: 1296`）SLv15は、HP50%で通常スキル強化340%時の実機表示が11.3%だった。未丸めの基礎値2.567266...へ`×4.4`を適用した11.295970...を小数第2位へ四捨五入した値と一致する。
 - 火の背水（`skill_id: 118`）SLv1は、HP50%で通常スキル強化340%時の実機表示が2.2%だった。現行式の基礎0.5%へ`×4.4`を適用した2.2%と一致する。
 - 両スキルともHP100%時の既存実測と合わせ、現行のHP依存式を2点で確認した。表全体には未検証のSLv・HP帯・他属性が残るため、共有数値表の状態は下書きを維持する。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-13_deck-stamina-froga-hp50.json`と`2026-09-13_deck-crimson-stinger-slv1-hp50.json`へローカル保存し、コミット対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-13_deck-stamina-froga-hp50.json`と`2026-09-13_deck-crimson-stinger-slv1-hp50.json`へローカル保存し、コミット対象外とする。
 - 保留: HP25%・75%と境界付近、小数HP、別SLv・別属性での式と端数処理の実機照合。
 
 ## HP割合スライダーを通常渾身・通常背水へ接続(2026-09-13)
@@ -1619,7 +1621,7 @@
 - クリムゾンスティンガー（武器ID`1040218700`）Lv1・SLv1のskill2が、火の背水（`skill_id: 118`、小）であることを再確認した。武器Lv1のATK408・HP38も既存カタログと一致した。
 - HP最大の編成画面では奥義ダメージ24.2%だけが効果量欄に表示され、火の背水は表示されなかった。現行計算機のHP100%時0%と整合する。
 - HP低下時の実測値は含まれないため、SLv1の基礎値0.5%・HP依存式・計算枠・端数処理は二次情報由来の下書き・要検証を維持する。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-13_deck-crimson-stinger-slv1.json`へローカル保存し、コミット対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-13_deck-crimson-stinger-slv1.json`へローカル保存し、コミット対象外とする。
 
 ## 通常渾身・通常背水を計算機へ接続(2026-09-13)
 
@@ -1628,7 +1630,7 @@
 - 戦闘条件へ主人公の現在HP割合（1〜100%、既定100%）を追加。通常攻刃・通常渾身・通常背水を別の乗算段階とし、同じ段階内の武器効果は加算する。通常加護・六竜石サブ加護の既存解決結果も各効果へ適用する。
 - 通常渾身はHP25%未満を0%、通常背水は`基礎値 × (1 + 2 × HP減少率) × HP減少率`として計算。渾身は式の未丸め値へ加護を適用する（2026-09-13のHP25%・75%実測により計算順を修正）。
 - 烈剣フロガ（武器ID`1040024600`）の実機表記をカタログへ反映し、火の渾身（`1296`）SLv15の基礎5.59%へ通常スキル強化340%を適用した24.596%が、ゲーム内表示24.59%と整合することを確認した。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-13_deck-stamina-froga.json`と`tools/network-recorder/captures/calculator/2026-09-13_deck-stamina-enmity-baseline.json`へローカル保存し、コミット対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-13_deck-stamina-froga.json`と`captures/calculator/2026-09-13_deck-stamina-enmity-baseline.json`へローカル保存し、コミット対象外とする。
 - 保留: 背水を含む実戦編成でのダメージ照合、HP25%境界・小数HP・HP1%付近の端数処理、通常背水合算上限800%の実機確認、通常渾身（小）の係数80およびSLv16〜20曲線の一次検証。二次情報由来の数値は下書き・要検証を維持する。
 
 ## 収集済みskill_id 116件を技巧・連撃の共有数値表へ接続(2026-09-13)
@@ -1657,7 +1659,7 @@
 - 上記15 IDは名称・効果文から既存の小・中・大・攻刃IIの共有表へ接続したが、数値自体は今回の武器詳細では確認できないため下書きを維持した。刹那の技巧、羅刹のDA低下、無双のDA率、乱舞のTA率、呪印のターンダメージ、修羅の開幕HP減少、恩寵の弱体耐性、冥護の回復上限は未対応。
 - 公開Wikiで日本語名が欠けていたマッシブ・メンター・ドリル（`1040221300`）を実機表記へ修正し、ライトニング・シュヴァルツ（`1040022100`）の中黒を実機表記へ統一した。英語名とWiki由来ステータスは維持した。
 - 通常攻刃系表にないスキルを再生成し、対象593件のうち491件を属性別に整理、属性横断・属性判定外102件を推定せず別表へ保持した。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-13_weapon-detail-dark-gacha-<weapon_id>[_02].json`へローカル保存し、コミット対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-13_weapon-detail-dark-gacha-<weapon_id>[_02].json`へローカル保存し、コミット対象外とする。
 - 保留: 追加した各スキルの効果量、SLv曲線、発動条件、計算枠、重複規則、属性判定外102件の整理。今回共有されたのは現在所持している武器のため、未所持の闇属性ガチャ武器はカバレッジ外。
 
 ## 所持する光属性ガチャ武器88種からskill_idを反映(2026-09-13)
@@ -1668,7 +1670,7 @@
 - 上記10 IDは名称・効果文から既存の小・中・大の共有表へ接続したが、数値自体は今回の武器詳細では確認できないため下書きを維持した。無双のDA率、乱舞のTA率、修羅の開幕HP減少、恩寵の弱体耐性、冥護の回復上限は未対応。
 - 公開Wikiで日本語名が欠けていたサンセットライドリークス（`1040426100`）と第五辰行肌護油（`1040622100`）を実機表記へ修正し、タミン・サリ（`1040112200`）の中黒を実機表記へ統一した。英語名とWiki由来ステータスは維持した。
 - 風属性分と合わせて通常攻刃系表にないスキルを再生成し、対象546件のうち454件を属性別に整理、属性横断・属性判定外92件を推定せず別表へ保持した。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-13_weapon-detail-light-gacha-<weapon_id>[_02].json`へローカル保存し、コミット対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-13_weapon-detail-light-gacha-<weapon_id>[_02].json`へローカル保存し、コミット対象外とする。
 - 保留: 追加した各スキルの効果量、SLv曲線、発動条件、計算枠、重複規則、属性判定外92件の整理。今回共有されたのは現在所持している武器のため、未所持の光属性ガチャ武器はカバレッジ外。
 
 ## 所持する風属性ガチャ武器75種からskill_idを反映(2026-09-13)
@@ -1677,7 +1679,7 @@
 - 75武器はいずれも計算用武器カタログに登録済みだったため、実機で確認したスキル枠へ接続した。風属性武器内で重複を除く72スキルのうち、既存23 IDを再確認し、新規49 IDをスキルカタログへ追加した。
 - 風・竜巻の守護（`10` / `22`）、竜巻の神威（`767`）、風の刹那（`848`）、竜巻の羅刹（`385`）、乱気の修羅（`1653`）、竜巻の恩寵（`1180`）を通常攻刃系収集表へ追加した。
 - 上記7 IDは名称・効果文から既存の小・中・大の共有表へ接続したが、数値自体は今回の武器詳細では確認できないため下書きを維持した。刹那の技巧、羅刹のDA低下、修羅の開幕HP減少、恩寵の弱体耐性は未対応。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-13_weapon-detail-wind-gacha-<weapon_id>[_02].json`へローカル保存し、コミット対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-13_weapon-detail-wind-gacha-<weapon_id>[_02].json`へローカル保存し、コミット対象外とする。
 - 保留: 追加した各スキルの効果量、SLv曲線、発動条件、計算枠、重複規則。今回共有されたのは現在所持している武器のため、未所持の風属性ガチャ武器はカバレッジ外。
 
 ## 所持する土属性ガチャ武器79種からskill_idを反映(2026-09-13)
@@ -1689,7 +1691,7 @@
 - 公開Wikiで日本語名が欠けて英語名になっていた武器ID `1040320100` / `1040622200`を、実機で確認した「アイナ・アラカイ」/「神狼暗牙」へ修正した。英語名とWiki由来のステータスは維持した。
 - Wikiカタログ取込時に属性・武器種の英字表記で大文字小文字が混在しても正規化するよう修正し、ニーベルン・グラスが除外されていた原因を解消した。武器詳細取込も、既存カタログにない武器をWiki構造化データで照合できた場合に限り追加できるようにした。
 - 通常攻刃系表にないスキルを再生成し、対象450件のうち380件を属性別に整理、属性横断・属性判定外70件を推定せず別表へ保持した。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-13_weapon-detail-earth-gacha-<weapon_id>[_02].json`へローカル保存し、コミット対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-13_weapon-detail-earth-gacha-<weapon_id>[_02].json`へローカル保存し、コミット対象外とする。
 - 保留: 追加した各スキルの効果量、SLv曲線、発動条件、計算枠、重複規則、属性判定外70件の整理。今回共有されたのは現在所持している武器のため、未所持の土属性ガチャ武器はカバレッジ外。
 
 ## 所持する水属性ガチャ武器79種からskill_idを反映(2026-09-13)
@@ -1700,7 +1702,7 @@
 - 上記10 IDは名称・効果文から既存の小・中・大の共有表へ接続したが、数値自体は今回の武器詳細では確認できないため下書きを維持した。刹那の技巧、羅刹のDA低下、刃界の技巧、恩寵の弱体耐性は未対応。
 - 公開Wikiで日本語名が欠けて英語名になっていた武器ID `1040122900`を、実機で確認した「蕣花透扇」へ修正した。英語名「Morning Glory Fan」とWiki由来のステータスは維持した。
 - 通常攻刃系表にないスキルを再生成し、対象408件のうち350件を属性別に整理、属性横断・属性判定外58件を推定せず別表へ保持した。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-13_weapon-detail-water-gacha-<weapon_id>[_02].json`へローカル保存し、コミット対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-13_weapon-detail-water-gacha-<weapon_id>[_02].json`へローカル保存し、コミット対象外とする。
 - 保留: 追加した各スキルの効果量、SLv曲線、発動条件、計算枠、重複規則、属性判定外58件の整理。今回共有されたのは現在所持している武器のため、未所持の水属性ガチャ武器はカバレッジ外。
 
 ## 所持する火属性ガチャ武器80種からskill_idを反映(2026-09-13)
@@ -1709,7 +1711,7 @@
 - 80武器はいずれも公開Wiki由来の計算用武器カタログに登録済みだったため、実機で確認したスキル枠へ接続した。重複を除く77スキルのうち、既存29 IDを再確認し、新規48 IDをスキルカタログへ追加した。
 - 業火の攻刃（`13`）、紅蓮の守護（`31`）、火の乱舞（`867`）、紅蓮の修羅（`1650`）を通常攻刃系収集表へ追加した。名称・効果文から既存の小・中・大の共有表へ接続したが、数値自体は今回の武器詳細では確認できないため下書きを維持した。乱舞のTA率と修羅の開幕ダメージは未対応。
 - 通常攻刃系表にないスキルを再生成し、対象370件のうち319件を属性別に整理、属性横断・属性判定外51件を推定せず別表へ保持した。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-13_weapon-detail-fire-gacha-<weapon_id>[_02].json`へローカル保存し、コミット対象外とする。
+- 生レスポンスは`captures/weapons/2026-09-13_weapon-detail-fire-gacha-<weapon_id>[_02].json`へローカル保存し、コミット対象外とする。
 - 再処理用スクリプト: `scripts/collection/import-weapon-skill-details.mjs`。同一武器の重複レスポンスにスキル差がある場合や、既存カタログの基本情報・スキル名と競合する場合は更新を中止する。
 - 保留: 追加した各スキルの効果量、SLv曲線、発動条件、計算枠、重複規則、属性判定外51件の整理。今回共有されたのは現在所持している武器のため、未所持の火属性ガチャ武器はカバレッジ外。
 
@@ -1730,7 +1732,7 @@
 - 風・闇の神威（skill_id `377`/`379`）、憎悪の神威（`769`）、乱気の神威（`1231`）は既存のID・効果文・計算接続と一致し、実機原本を再確認した。乱気・奈落の神醒（`2195`/`2197`）はSLv25曲線と与ダメージ量が未確認のため未接続を維持した。
 - 奈落の暴君II（`615`）を既存の暫定表（SLv10/15/20で18%/23%/25.5%）へ接続した。劫風の攻刃（`1551`）は既存のSLv10/15暫定表との接続を維持した。いずれも表由来の効果量は実機未検証。
 - 攻刃III `626`〜`631`、暴君 `335`〜`340`、神醒 `2192`〜`2197`が、火・水・土・風・光・闇の属性順に連続することを実機原本で確認した。攻刃IIは火〜光の`208`〜`212`まで揃い、闇属性は未収集のため推定登録しない。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-13_weapon-detail_<weapon_id>.json`へローカル保存し、コミット対象外とした。
+- 生レスポンスは`captures/weapons/2026-09-13_weapon-detail_<weapon_id>.json`へローカル保存し、コミット対象外とした。
 - 保留: 新規接続した効果量の実機表示照合、神醒SLv21〜25、暴君系の最大HP-10%、刹那・乱舞・無双の技巧・連撃、オプティマスブースト・ウィンドの編成表示確認。
 
 ## 光属性の攻刃関連武器13件からskill_idを反映(2026-09-13)
@@ -1741,7 +1743,7 @@
 - 光・天光の神威（skill_id `378`/`1232`）は既存カタログのID・効果文・計算接続と一致し、実機原本を再確認した。天光の神醒（`2196`）はSLv25曲線と与ダメージ量が未確認のため未接続を維持した。
 - 天光の暴君II（`621`）のIDが初めて確定し、既存の暫定表（SLv10/15/20で18%/23%/25.5%）へ攻撃力上昇部分だけを接続した。最大HP-10%は未対応。
 - 火・水・土・光の順に、攻刃II `208`/`209`/`210`/`212`、攻刃III `626`/`627`/`628`/`630`、暴君 `335`/`336`/`337`/`339`、神醒 `2192`/`2193`/`2194`/`2196`となった。欠番から風属性IDを推定登録せず、実機確認を待つ。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-13_weapon-detail_<weapon_id>.json`へローカル保存し、コミット対象外とした。
+- 生レスポンスは`captures/weapons/2026-09-13_weapon-detail_<weapon_id>.json`へローカル保存し、コミット対象外とした。
 - 保留: 新規接続した効果量の実機表示照合、天光の神醒SLv21〜25、暴君系の最大HP-10%、刹那・乱舞の技巧・連撃、オプティマスブースト・ライトの編成表示確認。
 
 ## 通常攻刃系skill_idの属性別収集表を追加(2026-09-13)
@@ -1758,7 +1760,7 @@
 - 攻刃計算へ地裂の攻刃・攻刃II・攻刃III、大地の刹那・羅刹・神威、地裂の暴君・無双II、土の乱舞を接続した。最大HP計算へ大地の神威と土の刃界を接続した。倍率は既存の攻略サイト表由来で下書きのまま扱う。
 - 大地の血怒（skill_id `2572`）は攻撃・技巧・防御低下の複合スキルだが、共有表にこの系列の掲載を確認できないため推測接続していない。地裂の神醒（`2194`）もSLv25曲線と与ダメージ量が未確認のため未接続を維持した。
 - 火・水・土の順に、攻刃II `208`/`209`/`210`、攻刃III `626`/`627`/`628`、暴君 `335`/`336`/`337`、神威（中）`764`/`765`/`766`、神醒 `2192`/`2193`/`2194`の連番を確認した。神威（小）の`375`/`366`/`376`など例外もあり、属性順というより系列の実装単位に依存するとみられる。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-13_weapon-detail_<weapon_id>.json`へローカル保存し、コミット対象外とした。
+- 生レスポンスは`captures/weapons/2026-09-13_weapon-detail_<weapon_id>.json`へローカル保存し、コミット対象外とした。
 - 保留: 新規接続した効果量の実機表示照合、大地の血怒のSLv表、地裂の神醒SLv21〜25、複合スキルの技巧・連撃・HP減少等。
 
 ## 水属性の攻刃関連武器13件からskill_idを反映(2026-09-13)
@@ -1768,7 +1770,7 @@
 - 攻刃計算へ水の攻刃、渦潮の攻刃、霧氷の攻刃II・III、霧氷の刹那、水の刹那、霧氷の暴君・修羅、渦潮の乱舞を接続した。最大HP計算へ霧氷の守護を接続した。倍率は既存の攻略サイト表由来で下書きのまま扱う。
 - 霧氷の乱舞（skill_id `2915`）は攻撃・TAとも大だが、共有表にこの系列の掲載を確認できないため推測接続していない。霧氷の神醒（`2193`）もSLv25曲線と与ダメージ量が未確認のため未接続を維持した。
 - 火→水で、攻刃II `208`→`209`、攻刃III `626`→`627`、暴君 `335`→`336`、神威（中）`764`→`765`、乱舞（中）`1506`→`1507`、神醒 `2192`→`2193`など連番を確認した。一方、神威（小）は火`375`・水`366`、刹那（大系）は`1422`・`1417`で例外があり、未取得IDの推定根拠には使わない。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-13_weapon-detail_<weapon_id>.json`へローカル保存し、コミット対象外とした。
+- 生レスポンスは`captures/weapons/2026-09-13_weapon-detail_<weapon_id>.json`へローカル保存し、コミット対象外とした。
 - 保留: 新規接続した効果量の実機表示照合、霧氷の乱舞のSLv表、霧氷の神醒SLv21〜25、複合スキルの技巧・連撃・HP減少等。
 
 ## 火属性の攻刃関連武器14件からskill_idを反映(2026-09-13)
@@ -1778,7 +1780,7 @@
 - Wiki由来でスキル枠が未接続だった8武器（ロード・オブ・フレイム、列剣フロガ、炎威の翼鎌、ファイア・オブ・プロメテウス、チャーミング・ブルーム、絶拳、朱雀翼弦、朱雀光剣・邪）へ、実機で確認したスキル枠を接続した。
 - 攻刃計算へ新たに紅蓮の攻刃II、紅蓮の刹那II、業火の神威、紅蓮の呪印、業火の無双を接続した。最大HP計算へ火の守護、業火の守護、業火の神威を接続した。倍率は前段で共有された攻略サイト表由来の下書き値で、今回の武器詳細だけでは検証済みにしていない。
 - 紅蓮の呪印・弐は2番目配置限定、紅蓮の神醒はSLv25かつ与ダメージ効果を含むため、通常攻刃・神威表へ推測接続していない。紅蓮の呪印の毎ターンダメージ、業火の無双と紅蓮の刹那IIの複合効果も未対応として明示した。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-13_weapon-detail_<weapon_id>.json`へローカル保存し、コミット対象外とした。
+- 生レスポンスは`captures/weapons/2026-09-13_weapon-detail_<weapon_id>.json`へローカル保存し、コミット対象外とした。
 - 保留: 新規接続した攻刃・守護量の実機表示照合、紅蓮の呪印・弐の対象別計算、紅蓮の神醒SLv21〜25の攻撃・HP・与ダメージ量、複合スキルの残り効果。
 
 ## 攻略サイト表から神威の守護量を暫定実装(2026-09-13)
@@ -1788,7 +1790,7 @@
 - 通常守護（小・中・大・II）、オメガ武器、バハムート武器2区分も画像掲載値を共有表へ保存した。画像にないSLvは補間していない。対象skill_idや発動条件が現在のカタログで未確認のため、これらは武器へ接続していない。
 - 現在skill_idを確認済みの通常神威14件へ最大HP上昇効果を接続した。属性一致する基礎効果量へ通常武器スキル強化を適用し、合算後に召喚石のキャラHP加護を別乗算する。
 - 入力される主人公HPが武器スキル適用前か、および各段階の端数処理は実機未確認のため、神威のHP効果を適用した結果には`weapon-skill-hp-baseline-unresolved`警告を返す。
-- 提供画像は`tools/network-recorder/captures/weapons/2026-09-13_reference_godmight-attack-hp-table.png`と`2026-09-13_reference_guardian-skill-checkpoints.png`へローカル保存し、コミット対象外とする。
+- 提供画像は`captures/weapons/2026-09-13_reference_godmight-attack-hp-table.png`と`2026-09-13_reference_guardian-skill-checkpoints.png`へローカル保存し、コミット対象外とする。
 - 保留: 神威・守護の実機照合、主人公HP入力値の基準、加護適用前後の端数処理、純粋な守護・オメガ・バハムート武器のskill_idと発動条件。
 
 ## 攻略サイト表の通常攻刃SLv10・15・20を暫定実装(2026-09-13)
@@ -1799,7 +1801,7 @@
 - 現在確認済みのskill_id 25件へ共有テーブルを接続し、実機で確認済みの個別効果がある場合はそちらを優先する。表由来値を使う場合は`unverified-weapon-skill-effect`警告を返す。
 - 神威は攻刃部分だけを通常攻刃計算へ接続した。守護部分は効果量未提供のため未実装とし、`weapon-skill-partially-supported`警告を追加した。紅蓮の暴君のHP減少と渦潮の無双のDA率も、攻刃部分だけを適用して未対応部分を警告する。
 - II・暴君IIは現在のカタログに対象skill_idがなく、バハムート武器はskill_idと種族条件が未確認のため、共有数値テーブルのみ用意して武器へは未接続とした。
-- 提供画像は`tools/network-recorder/captures/weapons/2026-09-13_reference_normal-attack-skill-checkpoints.png`へローカル保存し、コミット対象外とした。
+- 提供画像は`captures/weapons/2026-09-13_reference_normal-attack-skill-checkpoints.png`へローカル保存し、コミット対象外とした。
 - 保留: 神威の守護効果量、II・暴君II・バハムート武器のskill_idと条件、劫風の攻刃SLv20、表由来値の一次情報または実機照合。
 
 ## グレネードで通常攻刃（小）SLv1〜3を検証(2026-09-13)
@@ -1809,7 +1811,7 @@
 - ユーザー提供の通常攻刃SLv表画像では、攻刃（小・中・大・II・III）のSLv1〜15とSLv20の値が示されている。出典未確認の二次情報であるため、実測済みの火の攻刃（小）SLv1〜3・15以外は要検証とした。画像に行がないSLv16〜19は補間しない。攻刃IIIのSLv12→13が19.0%→20.8%と不連続な点は転記元誤記候補として保留した。
 - `knowledge/mechanics/weapon-normal-attack-skills.md`へSLv表と確度を記録し、計算用スキルカタログへSLv1〜15・20を登録した。グレネードの計算用武器カタログは火の攻刃（skill id `1`）へ接続した。下書き値が計算に使われた場合は既存の警告を返す。
 - 武器カタログのLv40ステータスは公開Wiki由来で実機未確認のため、武器全体のステータスは下書きを維持した。
-- 生データは`tools/network-recorder/captures/weapons/2026-09-13_*_grenade-fire-might-small-slv*.json`へローカル保存し、コミット対象外とした。提供画像も同じローカル保存先に置いた。
+- 生データは`captures/weapons/2026-09-13_*_grenade-fire-might-small-slv*.json`へローカル保存し、コミット対象外とした。提供画像も同じローカル保存先に置いた。
 - 保留: 通常攻刃（小）のSLv4〜14・20の実機照合、SLv16〜19の数値取得、他属性のskill_id、通常攻刃（中・大・II・III等）のSLv別効果量。
 
 ## サポート召喚石の選択・加護適用仕様を計算機へ反映(2026-09-06)
@@ -1837,7 +1839,7 @@
 ATK 4,157 / HP 1,414のままで、サポート石のステータスが加算されない仕様とは整合する。
 
 - 出典: ユーザー提供のゲーム内編成画面レスポンス `deck (5).json`（2026-09-06）
-- 生データ保存先: `tools/network-recorder/captures/calculator/2026-09-06_deck_support-agni.json`（gitignore対象）
+- 生データ保存先: `captures/calculator/2026-09-06_deck_support-agni.json`（gitignore対象）
 
 さらに同じ編成で火属性オールド・木人へ通常攻撃した `start_アグニスサポート.json` と通常攻撃結果
 10件を確認した。戦闘開始レスポンス上でもサポート召喚石はアグニス（フレンド石）で、通常加護170%と
@@ -1851,7 +1853,7 @@ TA 4回で、本体18ヒット・追撃18ヒット、クリティカル0件だ�
 途中丸めが未解決と判断し、推測による本体式の変更は行わず観測値と区間を回帰テスト化した。
 
 - 出典: ユーザー提供のゲーム内戦闘開始レスポンス1件・通常攻撃レスポンス10件（2026-09-06）
-- 生データ保存先: `tools/network-recorder/captures/calculator/2026-09-06_start_support-agni.json`、
+- 生データ保存先: `captures/calculator/2026-09-06_start_support-agni.json`、
   `2026-09-06_normal-attack_support-agni_01.json`〜`10.json`（gitignore対象）
 
 続けて、イフリートハルベルトのプラス値だけを+1〜+10へ変えた本家編成画面レスポンス10件を確認した。
@@ -1880,7 +1882,7 @@ TA 4回で、本体18ヒット・追撃18ヒット、クリティカル0件だ�
 本家値と現行差を回帰テスト化した。
 
 - 出典: ユーザー提供のゲーム内編成画面レスポンス10件（2026-09-06）
-- 生データ保存先: `tools/network-recorder/captures/calculator/2026-09-06_deck_support-agni_plus01.json`〜
+- 生データ保存先: `captures/calculator/2026-09-06_deck_support-agni_plus01.json`〜
   `plus10.json`（gitignore対象。最初のplus07は内部的に+6の重複データ）、および
   `2026-09-06_deck_support-agni_plus07-reacquired.json`（正しい+7、gitignore対象）
 
@@ -2220,7 +2222,7 @@ GameWith「ジョブ評価一覧」記事(`article/show/21314`)から機械的�
 
 ### Network Recorder捕捉データのローカル保管ルール(2026-09-06)
 
-ユーザー指示により、今後共有されるNetwork Recorderのエクスポートデータ(JSONファイル)は [tools/network-recorder/captures/](../../apps/connector/captures) に保存していく。**このディレクトリの中身(README.md以外)は`.gitignore`で除外済みで、リポジトリにはコミットされない、ローカル環境限定の保管場所**。理由: 実機レスポンスをほぼそのまま保存するため容量が大きくなりやすいこと、アカウント固有情報を含みうること。将来のDB化(構造化DB・ダメージ計算機)の際に参照する一次データとして、ローカルでは残しておく方針。運用の詳細は[captures/README.md](../../tools/network-recorder/captures/README.md)を参照。
+ユーザー指示により、今後共有されるNetwork Recorderのエクスポートデータ(JSONファイル)は [captures/](../../apps/connector/captures) に保存していく。**このディレクトリの中身(README.md以外)は`.gitignore`で除外済みで、リポジトリにはコミットされない、ローカル環境限定の保管場所**。理由: 実機レスポンスをほぼそのまま保存するため容量が大きくなりやすいこと、アカウント固有情報を含みうること。将来のDB化(構造化DB・ダメージ計算機)の際に参照する一次データとして、ローカルでは残しておく方針。運用の詳細は[受信記録の保管](../development/data-policy.md#開発用の受信記録の保管)を参照。
 
 既存の2件(アサシン関連のトーメンター候補一覧を含む、2026-09-04取得分)を`~/Downloads`から移動済み。
 
@@ -2228,7 +2230,7 @@ GameWith「ジョブ評価一覧」記事(`article/show/21314`)から機械的�
 
 リポジトリ直下に`draft/`フォルダが追加された(既存の`.gitignore`で`/draft/`は元々除外設定済み)。**ユーザーが仕様メモや取得したJSONなどを配置する作業スペース**という位置づけ。運用ルール:
 
-- `knowledge/`に反映済みの内容は、Claude側で`draft/`から削除する、または[tools/network-recorder/captures/](../../apps/connector/captures)に整理・移動する。
+- `knowledge/`に反映済みの内容は、Claude側で`draft/`から削除する、または[captures/](../../apps/connector/captures)に整理・移動する。
 - 当時は「チャットに直接貼り付け」と「`draft/`フォルダ経由」を受け渡し例としていた。2026-10-20整理: 入口をこの2つに限定しない。`draft/`は依頼がある場合だけ読み、無依頼の定期確認・列挙はしない（現行方針は [データ取得・保護方針](../development/data-policy.md)）。
 
 2026-09-06の実例: `draft/ジョブLv習得一覧/`に「ファイターオリジン.json」(内容は前述の貼り付け分と同一、重複のため削除)と「ナイト.json」(新規、[class1-knight.md](../../knowledge/jobs/class1-knight.md)に反映)があり、ナイトは`limit_ability`が空配列(リミットアビリティが存在しないジョブの実例として貴重、[abilities.md](../../knowledge/mechanics/abilities.md)に追記)。処理後、ナイトのJSONは`captures/`に移動、フォルダは空にして削除した。
@@ -2255,10 +2257,10 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 
 - 対象19ジョブ: class1-priest/thief/enhancer/grappler/ranger/harpist、class2-warrior/fortress/cleric/sorcerer/raider/arcana-swordsman/kung-fu/marksman/minstrel/dragoon、class3-weapon-master、origin1-wizard-origin/lancer-origin。
 - 各既存ファイルのfrontmatter(`job_id`/`weapon_type`/DA・TA基礎率等、未確認のまま残していた値)は温存しつつ、本文(アビリティ構成・リミットアビリティ・サポートスキル・ジョブLvアップボーナス・マスターレベル強化)をジョブLv詳細レスポンスから再生成する方式。アビリティ強化(例: 「エーテルブラストIV」→Lv50で「エーテルブラストIV＋」)やサポートスキルの強化・新規習得(`level_up_bonus`内の`kind_jp`が「アビリティ強化」「サポートアビリティ強化」「サポートアビリティ習得」のエントリ)も`class_name`または名前の`＋`接尾辞で対応付けて自動反映した。
-- 処理後、元のJSON 19件は`draft/`から[tools/network-recorder/captures/](../../apps/connector/captures)へ`2026-09-06_job-detail_{slug}.json`の命名で移動(`draft/`は空に戻した)。
+- 処理後、元のJSON 19件は`draft/`から[captures/](../../apps/connector/captures)へ`2026-09-06_job-detail_{slug}.json`の命名で移動(`draft/`は空に戻した)。
 - この19件により、[abilities.md](../../knowledge/mechanics/abilities.md)の未確認事項の一つ「基本アビリティの枠数がクラス内で一律か」が解消: ClassI(計7ジョブ)は基本アビリティ2枠、ClassII(計10ジョブ全て)は基本アビリティ3枠で一律だった。また新たな発見として、**ClassIII(ウェポンマスター)には`limit_ability`が2つ存在**することを確認 — それまで自由選択枠が1つのクラス(ClassI〜III、Ex1)はリミットアビリティの選択肢が無い(ナイトの例のみ)と見えていたが、これはジョブによって有無が分かれることが分かった。
 
-直後に`draft/`へ残りのClassIII 10ジョブ(オーガ/グラディエーター/サイドワインダー/スーパースター/ダークフェンサー/ハーミット/ビショップ/ホークアイ/ホーリーセイバー/ヴァルキュリア)分のジョブLv詳細JSONも見つかり、同じ手順で処理。これによりClassIIIは全11ジョブが出揃い、**基本アビリティ3枠+リミットアビリティ2枠がClassIII全体で一律のパターン**であることが確定した(ウェポンマスターだけの特徴ではなかった)。これで**ClassI/ClassII/ClassIII/オリジンの4クラス、計32ジョブ**がリッチ形式に移行済み(残りはClassIV/ClassV/エクストラ/エクストラII、計約45ジョブ)。元JSON計29件は`tools/network-recorder/captures/`へ移動し、`draft/`は空に戻した。
+直後に`draft/`へ残りのClassIII 10ジョブ(オーガ/グラディエーター/サイドワインダー/スーパースター/ダークフェンサー/ハーミット/ビショップ/ホークアイ/ホーリーセイバー/ヴァルキュリア)分のジョブLv詳細JSONも見つかり、同じ手順で処理。これによりClassIIIは全11ジョブが出揃い、**基本アビリティ3枠+リミットアビリティ2枠がClassIII全体で一律のパターン**であることが確定した(ウェポンマスターだけの特徴ではなかった)。これで**ClassI/ClassII/ClassIII/オリジンの4クラス、計32ジョブ**がリッチ形式に移行済み(残りはClassIV/ClassV/エクストラ/エクストラII、計約45ジョブ)。元JSON計29件は`captures/`へ移動し、`draft/`は空に戻した。
 
 ### ClassIV(全18)・ClassV(全9)・エクストラ(残り9)を追加処理、ClassIVはマージ方式を採用(2026-09-06)
 
@@ -2270,7 +2272,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
   1. **リミットアビリティにも「ベースアビリティ」と同種の同系列下位ジョブからの引き継ぎが確認できた**。ClassIVの「レスラー」(グラップラー系列)自身の`limit_ability`は3個(ファイティングスピリット/マイクパフォーマンス/ツープラトン)のみだが、GameWith記事で選択可能とされていたリミットアビリティは5個で、残り2個(練気/一字構え)は下位ClassIIIジョブ「オーガ」自身の`limit_ability`と完全一致した。これによりレスラーの旧記載「ツープラトンはオーガ(下位ジョブ)で習得」は誤りで、実際はツープラトンがレスラー自身のアビリティ、練気/一字構えの方がオーガからの引き継ぎだったと訂正した。
   2. **マナダイバー(ClassV)の以前の記載を訂正**: 2026-09-03時点(job_equipped APIのみ)では自由選択枠の実例を「シークレットトライアド/ワイルドマギカ/ミゼラブルミスト」としていたが、今回取得したジョブLv詳細レスポンスでマナダイバー自身の`limit_ability`はワイルドマギカ/シークレットトライアド/オーバートランスの3つで、ミゼラブルミストは候補に含まれていないことが判明。2026-09-03時点の「ミゼラブルミスト」は汎用EXアビリティを誤ってリミットアビリティと記載していた可能性が高い。
 
-これで**ClassI/II/III/IV/V/オリジン/エクストラ(Ex1)の7クラス、計68ジョブ**がジョブLv詳細ベースの情報に更新済み。残るはエクストラII全9ジョブのみ(旧来の簡易形式のまま)。元JSON計36件(ClassIV 18・ClassV 9・エクストラ9)は`tools/network-recorder/captures/`へ移動し、`draft/`は空に戻した。
+これで**ClassI/II/III/IV/V/オリジン/エクストラ(Ex1)の7クラス、計68ジョブ**がジョブLv詳細ベースの情報に更新済み。残るはエクストラII全9ジョブのみ(旧来の簡易形式のまま)。元JSON計36件(ClassIV 18・ClassV 9・エクストラ9)は`captures/`へ移動し、`draft/`は空に戻した。
 
 ### エクストラII全9ジョブを処理、取得可能な全77ジョブがジョブLv詳細ベースに移行完了(2026-09-06)
 
@@ -2279,7 +2281,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - **[ex2-tormentor.md](../../knowledge/jobs/ex2-tormentor.md)は要注意だった**: 全面作り直しをすると、以前([ベースアビリティの仕組みを具体例で確認](#ベースアビリティの仕組みを具体例で確認--network-recorder拡張機能の初実運用2026-09-06)節参照)ユーザーが具体例として教えてくれた「アサシンの『ダブルアサシン』がトーメンターの自由選択枠でベースアビリティとして使用可能」という重要な事実への関連リンクが失われるところだった。作り直し後に手動で復元し、[abilities.md](../../knowledge/mechanics/abilities.md)への参照と合わせて`関連トピック`に再度記載した。**全面作り直しスクリプトは既存ファイルの手動追記・訂正内容を機械的に上書きしてしまうため、今後も個別に確認が必要な注意点として残る。**
 - 副次的な発見: 旧記載(job_equipped API時代)のトーメンターのアビリティ構成には「モータル・ヴェノム」「サウザンド・スライス」「エクセキュート・プロ」も含まれていたが、今回のジョブLv詳細レスポンスの`ability`/`limit_ability`にはこの3つが含まれていない。マナダイバーの「ミゼラブルミスト」と同様、ベースアビリティや汎用EXアビリティを誤ってこのジョブ固有のアビリティとして記載していた可能性が高い(未検証、[ex2-tormentor.md](../../knowledge/jobs/ex2-tormentor.md)の未確認事項に記載)。
 
-これで**取得可能な全77ジョブがジョブLv詳細レスポンスベースの情報に更新完了**(ClassI/II/III/V/エクストラ/エクストラII/オリジンは全面作り直し、ClassIVのみ既存のGameWith記事ベース記述を温存したマージ方式)。残るのは、このアカウントでは取得不可な3ジョブ(ClassI版のファイター/ランサー/ウィザード、いずれもこのアカウントでは既にオリジンへ進化済み)のみ。元JSON計9件は`tools/network-recorder/captures/`へ移動し、`draft/`は空に戻した。
+これで**取得可能な全77ジョブがジョブLv詳細レスポンスベースの情報に更新完了**(ClassI/II/III/V/エクストラ/エクストラII/オリジンは全面作り直し、ClassIVのみ既存のGameWith記事ベース記述を温存したマージ方式)。残るのは、このアカウントでは取得不可な3ジョブ(ClassI版のファイター/ランサー/ウィザード、いずれもこのアカウントでは既にオリジンへ進化済み)のみ。元JSON計9件は`captures/`へ移動し、`draft/`は空に戻した。
 
 ### マスターレベル・極致の証の仕様整理に着手、ゲーム内HELPデータを新たな情報源として活用開始(2026-09-06)
 
@@ -2290,7 +2292,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
   - マスターレベル・極致の証はいずれもClass.IV/EX IIジョブ限定。マスターレベルはジョブLv20+特定条件で解放、EXPで強化(サポートアビリティ習得・固有アビリティ強化)。極致の証は**10種類以上のジョブのマスターレベルをLv30以上にする**という、単体ジョブでは満たせない解放条件を持ち、トレジャー消費で最大6段階まで強化(6段階到達でジョブアイコンにコンプリートマーク)。最大強化で新規リミットアビリティを習得できる。
   - **Origin Classジョブの新情報**: Class.Iから進化(全Class.VジョブをLv20まで上げてフリークエストクリア+JP消費が条件)。Originは同系統のClass.IIIの全リミットアビリティ+Class.IVのリミットアビリティ(**極致の証由来のものも含む**)をセット可能だが、Class.Vのリミットアビリティは不可という非対称ルールが判明。これは既存の「レスラー(ClassIV)がオーガ(ClassIII)のリミットアビリティを使える」という実例(前セクション参照)と整合しつつ、Originではさらに範囲が広いことを示す。
   - **要注意な食い違いを発見**: HELP文面(id=12「上位ジョブ」)は、Class.IV/Vの自由選択枠(Freeアビリティ)を「EX・リミットアビリティをそれぞれ2つ、計3つまで」とし、ベースアビリティへの言及が無い。一方id=19「エクストラジョブ」はEX IIジョブについてのみ「EX・リミット・ベースアビリティをそれぞれ2つ」と明記しており、ベースアビリティ枠はEX II固有の可能性がある。これは[abilities.md](../../knowledge/mechanics/abilities.md)に記録されている「ユーザーからの説明ではClass.IV/Vにもベースアビリティ枠がある」という記載と食い違うため、未確認・要検証事項として両ファイルに記録し、実機画面での再確認を依頼する形にした。
-- 処理済みの`プレイヤー.json`は`tools/network-recorder/captures/game-help/`へ移動。残る8カテゴリはまだ参照していないため`draft/ゲーム内HELP/`に残置。ユーザーは続けて「強化データが入っているであろうJSON」(マスターレベル/極致の証の具体的な数値データと思われる)を追加投入予定とのこと。
+- 処理済みの`プレイヤー.json`は`captures/game-help/`へ移動。残る8カテゴリはまだ参照していないため`draft/ゲーム内HELP/`に残置。ユーザーは続けて「強化データが入っているであろうJSON」(マスターレベル/極致の証の具体的な数値データと思われる)を追加投入予定とのこと。
 
 ### 極致の証のレベル別ボーナスデータを初取得(ベルセルク、2026-09-06)
 
@@ -2299,7 +2301,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - ベルセルクの段階別ボーナス(段階1〜6): 攻撃力+3500 → HP+1500 → 弱体成功率+7% → 奥義ダメージ+7% → チェインバーストダメージ上限+7% → ダメージ上限+12%。
 - これを既存の[class4-wrestler.md](../../knowledge/jobs/class4-wrestler.md)のGameWith経由データ(攻撃力→HP→弱体成功率→奥義ダメ→CBダメ→奥義ダメ上限系、の順)と比較すると、**段階ごとのボーナス種別がほぼ一致**しており、6段階の構成(数値以外の「型」)がジョブ共通パターンである可能性が高いことが分かった。2ジョブ分の一致のみでの推測のため、他ジョブのデータで要検証。
 - 新規習得リミットアビリティの情報(候補一覧)は、この`index`画面のレスポンスには含まれていなかった(表示用コンテナが空、別APIで取得する仕組みと思われる)。
-- [class4-berserker.md](../../knowledge/jobs/class4-berserker.md)の「極致の証」セクションを更新(`has_kokuchi`もtrueに修正)、[job-master-level-kyokuchi.md](../../knowledge/mechanics/job-master-level-kyokuchi.md)に極致の証レスポンスのデータ構造(2つのポップアップテンプレートに値が焼き込まれる形)を記録した。生データは`tools/network-recorder/captures/job-master-level/2026-09-06_perfectionproof_class4-berserker.json`に、ジョブ非依存の巨大な汎用テンプレート部分を省いた抜粋形式で保存。
+- [class4-berserker.md](../../knowledge/jobs/class4-berserker.md)の「極致の証」セクションを更新(`has_kokuchi`もtrueに修正)、[job-master-level-kyokuchi.md](../../knowledge/mechanics/job-master-level-kyokuchi.md)に極致の証レスポンスのデータ構造(2つのポップアップテンプレートに値が焼き込まれる形)を記録した。生データは`captures/job-master-level/2026-09-06_perfectionproof_class4-berserker.json`に、ジョブ非依存の巨大な汎用テンプレート部分を省いた抜粋形式で保存。
 
 ### 極致の証データをClass.IV/EX II全27ジョブ分まとめて取得(2026-09-06)
 
@@ -2309,7 +2311,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - **追加リミットアビリティは全ジョブで常に3つ**、各アビリティの習得には「固有アイテム×1」+「ジョブ固有トレジャー×30(3つ共通)」が必要で、3つとも同時に習得可能(択一ではない)であることが`draft/極致の証_アビリティ/`のデータ構造(`requirements`配列)から判明。
 - **大きな副産物**: [class4-berserker.md](../../knowledge/jobs/class4-berserker.md)の「アビリティ6〜8(フェロシティロアー/ビーストファング/狂戦の血)」、[ex2-tormentor.md](../../knowledge/jobs/ex2-tormentor.md)の「モータル・ヴェノム/サウザンド・スライス/エクセキュート・プロ」が、いずれも**極致の証で段階6到達時に習得できる専用アビリティだったことが判明**。旧来のjob_equipped API由来の一括収集データは、装備中の全アビリティをフラットに返すのみで、通常のアビリティと極致の証由来アビリティを区別できていなかったことがここで確定した。両ファイルの未確認事項を解消し、正しい位置づけを追記した。
 - [job-master-level-kyokuchi.md](../../knowledge/mechanics/job-master-level-kyokuchi.md)に極致の証アビリティ習得エンドポイントのデータ構造(`ability_info`/`requirements`)を追記し、段階別ボーナスの型に関する記述を「2ジョブのみでの仮説」から「全27ジョブで確認済みの型」に更新した。
-- 生データは`tools/network-recorder/captures/job-master-level/perfectionproof/`へ、ボーナス側は段階別データのみ抽出した簡潔な形式(生HTMLは汎用テンプレートを含み巨大なため)、アビリティ側は元のJSONのまま保存。`draft/極致の証_ボーナス/`・`draft/極致の証_アビリティ/`は空にして削除。
+- 生データは`captures/job-master-level/perfectionproof/`へ、ボーナス側は段階別データのみ抽出した簡潔な形式(生HTMLは汎用テンプレートを含み巨大なため)、アビリティ側は元のJSONのまま保存。`draft/極致の証_ボーナス/`・`draft/極致の証_アビリティ/`は空にして削除。
 
 ### マスターレベルのレベル別強化データを初取得(ベルセルク、2026-09-06)
 
@@ -2319,7 +2321,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - レベル別の型が判明: Lv2〜30の29段階(Lv1はボーナス無し)のうち26段階は「攻撃力+300」「HP+300」「ダメージ上限+1%」のいずれかが交互に付与され、Lv20でサポートアビリティ新規習得、Lv30で基本アビリティ強化。ベルセルクの合計は攻撃力+3600、HP+1500、ダメージ上限+10%。
 - HTML断片内の`<script id="tpl-pop-bonus-effect">`テンプレートに、実は該当ジョブの実際の合計値がサーバー側で埋め込まれていることに気づき(「+3600」「+1500」「+10%」という値が上記の積算と完全一致)、今後のジョブ処理での検算に使えることが分かった。
 - [job-master-level-kyokuchi.md](../../knowledge/mechanics/job-master-level-kyokuchi.md)にレスポンスのデータ構造(`job_master_level_bonus`のスキーマ)を記録し、[class4-berserker.md](../../knowledge/jobs/class4-berserker.md)のマスターレベル強化セクションをレベル別の精密な内訳に更新した。ただし「Lv20=サポート新規、Lv30=アビリティ強化」という配置がジョブ共通かはベルセルク1件のみでは未確定、EXP必要量も本レスポンスには含まれず未取得。
-- 生データは`tools/network-recorder/captures/job-master-level/2026-09-06_master-level_class4-berserker.json`に保存(汎用UI文字列辞書`option.langMsg`は容量削減のため省略、ジョブ固有データの`job_master_level_bonus`のみ保持)。
+- 生データは`captures/job-master-level/2026-09-06_master-level_class4-berserker.json`に保存(汎用UI文字列辞書`option.langMsg`は容量削減のため省略、ジョブ固有データの`job_master_level_bonus`のみ保持)。
 
 ### マスターレベルデータをClass.IV全18+EX II全9、計27ジョブ分まとめて取得(2026-09-06)
 
@@ -2328,7 +2330,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - **「Lv20=新規サポートアビリティ習得、Lv30=基本アビリティ強化、それ以外はステータスボーナスが交互」という型が、Class.IV全18+EX II全9、計27ジョブ全てで完全に一致することを確認**。[job-master-level-kyokuchi.md](../../knowledge/mechanics/job-master-level-kyokuchi.md)の未確認事項だった「この型が全ジョブ共通か」が解消された。
 - 各ジョブのステータスボーナスの内訳(2〜4種類、ジョブの役割に応じて攻撃力/HP/防御力/ダメージ上限/アビリティダメージ/弱体成功率/弱体耐性/ダブルアタック確率/トリプルアタック確率/回復力/奥義ゲージ上昇量/奥義ダメージ上限等)は、各[knowledge/jobs/](../../knowledge/jobs/README.md)の該当ファイルの「マスターレベル強化」セクションにレベル別の精密な表として反映した。
 - 初回生成時、アビリティ強化の効果文中に含まれる`<br>`タグ由来の改行がMarkdownテーブルのセル内にそのまま残り、テーブルが壊れる不具合があった。生成スクリプトを修正(`<br>`を全角スペース+「◆」に変換して1行に収める)し、再生成して解消。
-- 元JSON計26件は`tools/network-recorder/captures/job-master-level/`へ移動、`draft/MasterLevel/`フォルダは空にして削除。
+- 元JSON計26件は`captures/job-master-level/`へ移動、`draft/MasterLevel/`フォルダは空にして削除。
 
 ### ゲーム内HELPからゲームシステム・ダメージ計算関連情報を整理(2026-09-06)
 
@@ -2347,7 +2349,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 
 いずれのファイルも「ステータス: 下書き」に更新し、[knowledge/mechanics/README.md](../../knowledge/mechanics/README.md)のステータス表も合わせて更新した。**公式ヘルプはゲームシステムの「仕組み」は詳しく説明するが、ダメージ計算式そのもの(乗数・係数)は一切公開していない**ことが今回の調査で改めて確認できた — 数式レベルの情報は今後も外部の検証コミュニティに頼らざるを得ない。
 
-処理した4カテゴリのJSONは`tools/network-recorder/captures/game-help/`へ移動。残る4カテゴリ(イベント/クエスト/ショップアイテム/共闘)は、シナリオイベントや古戦場、共闘ロビーの個別ルールなど「ゲームシステム・ダメージ計算」というより「コンテンツ機能」寄りの内容と判断し、今回は未着手のまま`draft/ゲーム内HELP/`に残置した。
+処理した4カテゴリのJSONは`captures/game-help/`へ移動。残る4カテゴリ(イベント/クエスト/ショップアイテム/共闘)は、シナリオイベントや古戦場、共闘ロビーの個別ルールなど「ゲームシステム・ダメージ計算」というより「コンテンツ機能」寄りの内容と判断し、今回は未着手のまま`draft/ゲーム内HELP/`に残置した。
 
 ### Limit Bonus(LB)の仕様整理、主人公(ジョブ)側とキャラクター側の違いを比較(2026-09-06)
 
@@ -2367,7 +2369,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - **ジョブ側の「能力強化」は「属性強化」として整理されており、6属性の「属性攻撃力」「属性ダメージ軽減」をレーダーチャート状に可視化する画面構成**であることが判明(ファイター・オリジンの実例。他ジョブで共通かは未確認)。
 - 能力強化は複数段階をまとめて1回の取引で購入できるUI、能力強化項目ごとに個別の「Rank◯◯で強化可能」という条件が存在すること、「習得できるリミットアビリティはありません」という専用メッセージの存在(ジョブによってはLimit Bonus経由の追加リミットアビリティ候補が0件でありうる)を確認。
 - **大きな副産物**: これまで収集した3種類のデータ(ジョブLv詳細レスポンスの`limit_ability`、極致の証データ、本データ)を突き合わせ、**リミットアビリティの習得ルートには3系統ある**という仮説を導出: (1) `limit_ability`に具体的な`level`値があるものはジョブLv到達で自動習得、(2) `level`が空文字のもの(大半)はLimit Bonus(zenith)経由でLB/ジェムを消費して習得、(3) `ability`/`limit_ability`のどちらにも含まれない極致の証(段階6)由来の3アビリティは別枠でトレジャー消費により習得。[abilities.md](../../knowledge/mechanics/abilities.md)のリミットアビリティの定義をこの理解に合わせて修正した。
-- [limit-bonus.md](../../knowledge/mechanics/limit-bonus.md)に上記を全て反映。生データは容量削減のためジョブ固有・数値的に価値のある部分のみ抽出し`tools/network-recorder/captures/limit-bonus/2026-09-06_zenith_origin1-fighter-origin.json`に保存(汎用UI文字列辞書は`zenith`関連キーのみ保持)。
+- [limit-bonus.md](../../knowledge/mechanics/limit-bonus.md)に上記を全て反映。生データは容量削減のためジョブ固有・数値的に価値のある部分のみ抽出し`captures/limit-bonus/2026-09-06_zenith_origin1-fighter-origin.json`に保存(汎用UI文字列辞書は`zenith`関連キーのみ保持)。
 
 ### ジョブ側Limit Bonusの能力強化項目カタログを全77ジョブ分取得、完全共通であることを確認(2026-09-06)
 
@@ -2377,7 +2379,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - **コストは全88項目・全レベルで均一: 1レベルあたりLB29、またはジェム580**(29×20=580で前回確認した「LB 1 = ジェム20」の換算と一致)。
 - **「強化できる回数」は全88項目で共有される1つの予算(`max_cost`)として管理されている**ことが判明。取得した全77ジョブで`max_cost`は105で完全一致しており、これは「Limit Bonus Classがジョブ非依存でプレイヤー全体に1つだけ存在する」という理解を強く裏付ける材料になった。
 - [limit-bonus.md](../../knowledge/mechanics/limit-bonus.md)に全88項目の表を追加し、未確認事項を大幅に解消した。項目カタログ自体はジョブ非依存のため、個別のジョブファイル(`knowledge/jobs/`)への反映は行っていない(job-Lv詳細やマスターレベル/極致の証と異なり、ジョブ固有情報ではないため)。
-- 元JSON計77件は`tools/network-recorder/captures/limit-bonus/`へ、job_idとジョブスラッグを付与した分かりやすいファイル名で移動(`draft/LB/`は空にして削除)。
+- 元JSON計77件は`captures/limit-bonus/`へ、job_idとジョブスラッグを付与した分かりやすいファイル名で移動(`draft/LB/`は空にして削除)。
 
 ### ユーザーからの確認: 能力強化項目・強化可能回数はRankに応じて解放/増加する(2026-09-06)
 
@@ -2395,7 +2397,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
   - **ウィザード(杖/短剣)**: 基本アビリティ2(エーテルブラスト Lv1 / ファイア Lv10 ※レスポンス上「火属性ダメージ」表記、要検証)、`limit_ability`空、サポート「精霊の加護」(アビリティダメージUP)、ジョブLvボーナス アビリティダメージ+2%×5、ジョブマスターボーナス アビリティダメージ+3%。
   - **ランサー(槍/斧)**: 基本アビリティ2(リードドライブ Lv1 / デュアルインパルス Lv10、いずれもメイン武器種で効果分岐)、`limit_ability`空、サポート「ヴォリショナル」(槍:攻撃UP / 斧:防御UP)、ジョブLvボーナス 攻撃力+100・DA確率+1%×5、ジョブマスターボーナス HP+1%。
 - 3ジョブとも`limit_ability`が空。ClassIでリミットアビリティを持たないのはナイト以外にもこの3ジョブが該当し、ClassIは「リミットアビリティ有り」が少数派である傾向が強まった。
-- [knowledge/jobs/](../../knowledge/jobs/README.md)に`class1-fighter.md`/`class1-wizard.md`/`class1-lancer.md`を新規作成、READMEのファイル一覧(全77→全80)・カタログのステータス欄・冒頭の説明文を更新。元JSON6件は`tools/network-recorder/captures/`へ`2026-09-07_job-detail_class1-{slug}.json`・`2026-09-07_job-overview_class1-{slug}.json`の命名で移動、`draft/`のサブフォルダ2つは削除(`draft/`直下は`ゲーム内HELP/`の未処理4カテゴリのみ残置)。
+- [knowledge/jobs/](../../knowledge/jobs/README.md)に`class1-fighter.md`/`class1-wizard.md`/`class1-lancer.md`を新規作成、READMEのファイル一覧(全77→全80)・カタログのステータス欄・冒頭の説明文を更新。元JSON6件は`captures/`へ`2026-09-07_job-detail_class1-{slug}.json`・`2026-09-07_job-overview_class1-{slug}.json`の命名で移動、`draft/`のサブフォルダ2つは削除(`draft/`直下は`ゲーム内HELP/`の未処理4カテゴリのみ残置)。
 - これで**取得可能な全80ジョブ(ClassI 10・ClassII 10・ClassIII 11・ClassIV 18・ClassV 9・エクストラ 10・エクストラII 9・オリジン 3)がジョブLv詳細ベースの情報で揃った**。
 
 ### 自由選択枠の「選択可能アビリティ候補一覧」を初取得(ClassI 7 + オリジン3、2026-09-07)
@@ -2410,7 +2412,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
   - **これによりabilities.mdの誤りを訂正**: 「ナイト(ClassI)の自由選択枠はEXアビリティでしか埋められない」は誤り。ClassIも同系列上位のリミットアビリティを最大2個セット可能。オリジンがClassVを含まない点は既存HELP読解と整合(実データで裏付け)。
   - **ベースアビリティ(kind=6)は10ジョブとも候補0件**。ClassIは系列内下位ジョブが無いため妥当。オリジンで0件なのは要検証(別カテゴリのレスポンスに分かれる可能性、またはアカウントの習得状況)。
 - **新規アビリティ(action_id)は9件のみ**追加(既存の80ジョブ分ジョブLv詳細で300件把握済み、候補一覧の158件中149件は既知)。つまりアビリティカタログの母集団はほぼ出揃っており、あとは倍率・効果量の外部ソース紐付けが主。
-- 生データ73ファイル(ClassI 7ジョブ×7ページ + オリジン3ジョブ×8ページ)は`tools/network-recorder/captures/ability-subaction/{job-slug}/`へ移動(ページファイル名は`page-0.json`〜`page-7.json`にリネーム)、`draft/選択可能アビリティ情報/`は削除。
+- 生データ73ファイル(ClassI 7ジョブ×7ページ + オリジン3ジョブ×8ページ)は`captures/ability-subaction/{job-slug}/`へ移動(ページファイル名は`page-0.json`〜`page-7.json`にリネーム)、`draft/選択可能アビリティ情報/`は削除。
 
 ### 残りの67ジョブの候補一覧を追加取得、全77ジョブ完了+構造化データ化(2026-09-07)
 
@@ -2432,7 +2434,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - **枠上限**(`max_ex`/`max_base`/`max_zenith_ability_count`): オリジン以外の全ジョブ一律2/2/2、オリジンのみ2/2/3。
 - **構造化データを新設**: [knowledge/abilities/free-slot-candidates.json](../../knowledge/abilities/free-slot-candidates.json)(`action_id`で名寄せ、309アビリティ〈EX60/リミット239/ベース10〉+ 77ジョブの候補IDリスト、285KB)。[knowledge/abilities/README.md](../../knowledge/abilities/README.md)も新設。生アビリティの倍率・効果量は未収集(このレスポンスに含まれない)。
 - [abilities.md](../../knowledge/mechanics/abilities.md)の「自由選択枠の候補一覧を実データで確認」節を全77ジョブ版に全面更新、未確認事項も整理。
-- 生データ(ClassII〜V・エクストラ 67ジョブ×7〜8ページ)は`tools/network-recorder/captures/ability-subaction/{slug}/page-*.json`へ移動、`draft/選択可能アビリティ/`は削除。
+- 生データ(ClassII〜V・エクストラ 67ジョブ×7〜8ページ)は`captures/ability-subaction/{slug}/page-*.json`へ移動、`draft/選択可能アビリティ/`は削除。
 - **保留のまま**: アビリティ仕様カタログ本体(倍率・効果量の外部ソース紐付け)、ステータス効果IDの名称カタログ、各ジョブ`.md`への候補一覧の個別反映(free-slot-candidates.jsonで代替できるため優先度低)。
 
 ### アビリティ仕様カタログ + ステータス効果カタログを作成(2026-09-07)
@@ -2451,7 +2453,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - **[knowledge/weapons/_template.md](../../knowledge/weapons/README.md)** + **README.md** を新規作成。テンプレの軸: 基本情報 / ステータス(段階別) / 武器スキル(skill_id・**系統/カテゴリ・枠(frame)**・スキルLv別数値・発動条件) / 奥義 / 上限解放・強化(覚醒・超越・オーディアント・AUG) / 編成での役割。README に**実機レスポンスのフィールド対応表**(`master.*` / `param.*` / `skillN` / カテゴリ判定フラグ)とコード表(属性/レアリティ/武器種)を掲載。
 - **[knowledge/weapons/fire-ssr-seraphic-weapon.md](../../knowledge/weapons/fire-ssr-seraphic-weapon.md)**(初の武器ファイル): 実機レスポンスで骨格(ATK2980/HP250〈Lv150・スキル15・4凸・+0〉、スキル1「ミカエルの祝福III」skill_id 1248、スキル2「火の神威」skill_id 375、奥義「アルハンゲリスク」)を作成。倍率・効果量・スキルLv別数値・枠は**要検証**でマーク(ユーザーが検証時に埋める方針)。セラフィックは2023年に刷新されており gbf.wiki の英語版ページが旧仕様のままの可能性あり。
 - `scripts/validation/validate-knowledge.mjs` に weapons の frontmatter スキーマを追加(`id`/`name_jp`/`name_en`〈空可〉/`weapon_id`/`element`/`rarity`/`weapon_type`/`series`/`status`/`last_updated`/`source`)。`pnpm run check` パス確認済み。
-- 生レスポンスは`tools/network-recorder/captures/weapons/2026-09-07_weapon-detail_fire-ssr-seraphic-weapon.json`(git管理外)。所持インスタンス固有情報(instance id・skill_feed等)を含むため。
+- 生レスポンスは`captures/weapons/2026-09-07_weapon-detail_fire-ssr-seraphic-weapon.json`(git管理外)。所持インスタンス固有情報(instance id・skill_feed等)を含むため。
 - MCPサーバーへの`list_weapons`/`get_weapon`ツール追加は今後(charactersと同じパターン)。
 
 **2026-09-07 追加: 2件目(リミテッド火・ベネディーア)でテンプレートを拡張**。ユーザー提供の実機レスポンスで新要素を確認しテンプレに反映:
@@ -3185,7 +3187,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ## ソロモンアクセルで三手(大)とコンプリートボーナスの加算を検証(2026-09-07)
 
-- 出典: ユーザーがチャット添付した実機編成レスポンス`連撃武器ソロモンアクセル追加.json`。生データは`tools/network-recorder/captures/weapons/2026-09-07_deck_solomons-accelerator.json`へローカル保存した。
+- 出典: ユーザーがチャット添付した実機編成レスポンス`連撃武器ソロモンアクセル追加.json`。生データは`captures/weapons/2026-09-07_deck_solomons-accelerator.json`へローカル保存した。
 - ソロモンアクセル(Lv150、SLv15、+0)の武器ID 1040915300、HP 182、ATK 3441と、紅蓮の三手(skill id 510)・業火の技巧(skill id 80)・火の攻刃(skill id 1)を確認した。
 - 編成画面の武器スキル表示は通常スキル強化合計370%でDA率32.9%・TA率32.9%。三手(大)SLv15の基礎値DA/TA各7%に4.7倍を掛けた値と一致する。この表示はジョブ基礎率やコンプリートボーナスを含まない武器スキル枠である。
 - 主人公の丸め前連撃率は、ナイト基礎DA 7%/TA 3% + コンプリートDA 7%/TA 5% + 武器スキルDA 32.9%/TA 32.9% = DA 46.9% / TA 40.9%。本家仕様では合算後に小数点以下を切り捨てるため、抽選に使う最終値は**DA 46% / TA 40%**となるモデルへ訂正し、回帰テスト化した。
@@ -3195,7 +3197,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ## 通常連撃武器スキル枠の75%上限を検証(2026-09-07)
 
-- 出典: ユーザーがチャット添付した実機編成レスポンス`TA75%以上.json`。生データは`tools/network-recorder/captures/weapons/2026-09-07_deck_multiattack-cap.json`へローカル保存した。
+- 出典: ユーザーがチャット添付した実機編成レスポンス`TA75%以上.json`。生データは`captures/weapons/2026-09-07_deck_multiattack-cap.json`へローカル保存した。
 - 通常スキル強化合計370%のアグニス×サポート・アグニス編成で、武器スキル表示はDA 71.44%・TA 75%となり、TA側の`is_max`がtrueだった。通常連撃武器スキル枠はDA/TAそれぞれ個別に75%で上限処理されることを確認した。
 - 既知寄与はソロモンアクセルSLv15の三手32.9%、エリクトニオスSLv15の三手32.9%、ソロモンアクセルSLv1の三手5.64%。DA合計は71.44%で実機表示と一致する。ミムメモ人形SLv1の乱舞によるTA寄与を暫定5.64%とするとTA丸め前は77.08%で、実機では75%へ上限処理される。
 - 上限処理後にナイト基礎DA 7%/TA 3%と取得済みジョブのコンプリートDA 7%/TA 5%を加え、最終小数を切り捨てるモデルではDA 85%・TA 83%となる。ローカル計算機は武器枠の丸め前・上限適用後・最終値を個別に保持し、同じ検証編成をGUIへ設定して戦闘画面がDA 85%・TA 83%になることを確認した。
@@ -3205,7 +3207,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ## 禁栄の禍槍で武器Lv別ステータスの区間式を検証(2026-09-08)
 
-- 出典: ユーザーがチャット添付した禁栄の禍槍のゲーム内武器詳細レスポンス。個体ID等を含む生データは`tools/network-recorder/captures/weapon-level-stats/`へローカル保存し、コミット対象外とした。
+- 出典: ユーザーがチャット添付した禁栄の禍槍のゲーム内武器詳細レスポンス。個体ID等を含む生データは`captures/weapon-level-stats/`へローカル保存し、コミット対象外とした。
 - +0の実測値はLv1 ATK420/HP24、Lv100 ATK2207/HP225、Lv150 ATK2654/HP275。Lv2・3・11・40・60・80・100・113・117・119・150の各値を照合した。
 - Lv1は初期値をそのまま使う特殊点。Lv2〜100は`floor(Lv1値 + (Lv100値 - Lv1値) × Lv ÷ 100)`で7点すべて一致し、Lv1→Lv2では2Lv分の増加量が適用されることを確認した。
 - Lv101〜150は`floor(Lv100値 + (Lv150値 - Lv100値) × (Lv - 100) ÷ 50)`で中間3点すべて一致した。浮動小数点誤差を避けるため、実装は乗算後に整数除算して切り捨てる。
@@ -3215,7 +3217,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ## コロッサスケーン・マグナでLv150〜200の区間式を検証(2026-09-08)
 
-- 出典: ユーザーがチャット添付したゲーム内武器詳細レスポンス4件。個体ID等を含む生データは`tools/network-recorder/captures/weapon-level-stats/`へローカル保存し、コミット対象外とした。
+- 出典: ユーザーがチャット添付したゲーム内武器詳細レスポンス4件。個体ID等を含む生データは`captures/weapon-level-stats/`へローカル保存し、コミット対象外とした。
 - +0・5凸個体の実測値はLv150 ATK2290/HP302、Lv151 ATK2293/HP302、Lv152 ATK2296/HP302、Lv200 ATK2450/HP324。
 - Lv150〜200は`floor(Lv150値 + (Lv200値 - Lv150値) × (Lv - 150) ÷ 50)`で計算し、Lv151・152のHP/ATKがすべて一致した。禁栄の禍槍で確認したLv100〜150区間と同じ通常補間式を使える。
 - 計算用カタログへLv150・200の境界値だけを登録した。Lv1・100が未取得のため、Lv1〜149は推測せず、計算画面で自動導出できる範囲をLv150〜200に限定した。
@@ -3224,7 +3226,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ## コロッサスケーン・マグナのLv100境界と共通係数候補を確認(2026-09-08)
 
-- 出典: ユーザーがチャット添付したゲーム内武器詳細レスポンス（Lv100）とゲーム内図鑑詳細レスポンス。Lv100の生データは`tools/network-recorder/captures/weapon-level-stats/`へローカル保存した。図鑑詳細は解析後、保存処理時点で元ファイルが存在しなかったため未保存。いずれもコミット対象外。
+- 出典: ユーザーがチャット添付したゲーム内武器詳細レスポンス（Lv100）とゲーム内図鑑詳細レスポンス。Lv100の生データは`captures/weapon-level-stats/`へローカル保存した。図鑑詳細は解析後、保存処理時点で元ファイルが存在しなかったため未保存。いずれもコミット対象外。
 - Lv100・3凸・+0でATK1960/HP258を実測した。図鑑詳細の`default_attack` 325 / `default_hp` 40をLv1境界、`max_attack` 2450 / `max_hp` 324をLv200境界として、計算用カタログをLv1・100・150・200の全区間へ拡張した。
 - Lv1からLv200までの総成長量に対する境界生成係数を切り捨て条件から逆算した。Lv100は0.7694117647以上0.7698823529未満（代表候補76.95%）、Lv150は0.9247058824以上0.9251764706未満（代表候補92.5%）でATK/HPの両方が一致する。
 - 切り捨てのため、1武器だけでは真の係数を一点に確定できない。別の最大Lv200無課金武器で同じ係数範囲が成立するか確認し、共通部分が得られた場合のみ成長プロファイルとして実装する。
@@ -3240,7 +3242,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ## レヴィアンゲイズ・マグナで最大Lv200のLv100係数を交差検証(2026-09-08)
 
-- 出典: ユーザーがチャット添付したゲーム内武器詳細レスポンス3件（Lv1・100・200）。生データは`tools/network-recorder/captures/weapon-level-stats/`へローカル保存し、コミット対象外とした。
+- 出典: ユーザーがチャット添付したゲーム内武器詳細レスポンス3件（Lv1・100・200）。生データは`captures/weapon-level-stats/`へローカル保存し、コミット対象外とした。
 - +0の実測値はLv1 ATK340/HP37、Lv100 ATK2155/HP219、Lv200 ATK2700/HP273。個体ごとにAUGは異なるが、`bonus_attack`/`bonus_hp`はすべて0で、今回使用する`param.attack`/`param.hp`の素ステータスとは分離されている。
 - Lv100境界を`round(Lv1値 + (Lv200値 - Lv1値) × 10 ÷ 13)`で生成すると、ATK2155/HP219となり両方が一致した。同じ式はコロッサスケーン・マグナのLv100 ATK1960/HP258にも一致し、旧マグナ2武器・4ステータスで再現した。
 - コロッサスケーン・マグナ単独から求めた「約76.95%＋切り捨て」は本武器でATK+1/HP-1ずれるため棄却した。最大Lv200・旧マグナのLv100境界は、係数`10/13`（約76.9231%）と四捨五入が有力。
@@ -3249,7 +3251,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ## レヴィアンゲイズ・マグナのLv150境界を確認(2026-09-08)
 
-- 出典: ユーザーがチャット添付したゲーム内武器詳細レスポンス（Lv150）。個体ID等を含む生データは`tools/network-recorder/captures/weapon-level-stats/`へローカル保存し、コミット対象外とした。
+- 出典: ユーザーがチャット添付したゲーム内武器詳細レスポンス（Lv150）。個体ID等を含む生データは`captures/weapon-level-stats/`へローカル保存し、コミット対象外とした。
 - Lv150・4凸・+0の実測値はATK2520/HP255。既存のLv1 ATK340/HP37、Lv100 ATK2155/HP219、Lv200 ATK2700/HP273と合わせ、計算用カタログへ4境界を登録した。
 - Lv100とLv200を単一区間としてLv150を補間するとATK2427/HP246となり、実測値と大きく異なる。Lv100〜150とLv150〜200が別の成長区間であることを確認した。
 - Lv1〜200の総成長量に対するLv150比率はATK/HPとも`109/118`（約92.3729%）。ただしコロッサスケーン・マグナのLv150はこの係数と同じ丸め方式では再現できず、旧マグナ共通の単一係数とは確定できない。
@@ -3257,7 +3259,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ## テュロスビネットで最大Lv150の境界規則を交差検証(2026-09-08)
 
-- 出典: ユーザーがチャット添付したゲーム内武器詳細レスポンス3件（Lv1・100・150）。個体ID等を含む生データは`tools/network-recorder/captures/weapon-level-stats/`へローカル保存し、コミット対象外とした。
+- 出典: ユーザーがチャット添付したゲーム内武器詳細レスポンス3件（Lv1・100・150）。個体ID等を含む生データは`captures/weapon-level-stats/`へローカル保存し、コミット対象外とした。
 - +0の実測値はLv1 ATK322/HP65、Lv100 ATK2044/HP226、Lv150 ATK2390/HP260。計算用カタログへ3境界と、海神方陣・攻刃II(`skill_id` 64)・海神方陣・必殺II(`skill_id` 932)を登録した。スキル効果量は下書き。
 - 禁栄の禍槍で成立した「Lv1〜150の総成長量80%＋四捨五入」を適用すると、Lv100はATK1976/HP221となり実測と一致しない。最大Lv150だけを条件にした単一の境界生成規則は棄却した。
 - Lv1〜150の総成長量に占めるLv100までの比率はATK約83.2689%、HP約82.5641%で、ATK/HP共通の単純係数でもない。武器固有の任意式とは断定せず、シリーズや未取得の成長タイプ等による複数プロファイルを仮説とする。
@@ -3265,7 +3267,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ## 所持済みN・R武器図鑑から武器ID構造を検証(2026-09-08)
 
-- 出典: ユーザーがNetwork Recorderで通常の図鑑閲覧中に収集した`図鑑Normal-R.json`。生データは`tools/network-recorder/captures/weapon-archive/`へローカル保存し、コミット対象外とした。
+- 出典: ユーザーがNetwork Recorderで通常の図鑑閲覧中に収集した`図鑑Normal-R.json`。生データは`captures/weapon-archive/`へローカル保存し、コミット対象外とした。
 - `archive/weapon_detail`を289件抽出した。内訳はN 95件、R 178件、SR 16件。ファイル名上はNormal-Rだが、図鑑遷移の続きとしてSR剣16件も含まれていた。
 - 全289件の10桁IDが`10 R KK SSS 00`へ分解できた。`R`は実レスポンスのレアリティ、`KK + 1`は武器種コード`kind`と289/289件で一致した。末尾2桁は全件`00`だった。
 - 属性はIDへ直接符号化されていない。同一レアリティ・武器種の連続した`SSS`にも複数属性が混在した。
@@ -3281,7 +3283,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ## 所持済みN〜SR召喚石図鑑から召喚石ID構造を検証(2026-09-08)
 
-- 出典: ユーザーがNetwork Recorderで通常の図鑑閲覧中に収集した`召喚石図鑑N~SR.json`。生データは`tools/network-recorder/captures/summon-archive/`へローカル保存し、コミット対象外とした。
+- 出典: ユーザーがNetwork Recorderで通常の図鑑閲覧中に収集した`召喚石図鑑N~SR.json`。生データは`captures/summon-archive/`へローカル保存し、コミット対象外とした。
 - 465通信記録から`archive/summon_detail`を113件抽出した。内訳はN 9件、R 33件、SR 65件、SSR 6件。ファイル名上はN〜SRだが、図鑑遷移の続きとしてSSR6件も含まれていた。
 - 全113件の10桁IDが`20 R SSSS 000`へ分解できた。`R`は実レスポンスのレアリティと113/113件で一致し、末尾3桁は全件`000`、`regular_id`も全件でID本体と一致した。
 - 火・水・土・風・光・闇の6属性を含む。同一レアリティで`SSSS`が+1となる70遷移のうち63遷移で属性が変わり、属性専用の固定桁は確認できなかった。
@@ -3291,7 +3293,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ## ウィルナス4凸のサブ加護を表示値差分で検証(2026-09-09)
 
-- 出典: ユーザーが通常の編成操作で取得したゲーム内`deck`レスポンス5件。ウィルナスなし、無凸単独、4凸のサブ加護召喚石枠、4凸のサブ召喚石枠、4凸+無凸の2枚配置を比較した。生データは個体ID等を含むため`tools/network-recorder/captures/summon-sub-aura/`へローカル保存し、コミット対象外とした。
+- 出典: ユーザーが通常の編成操作で取得したゲーム内`deck`レスポンス5件。ウィルナスなし、無凸単独、4凸のサブ加護召喚石枠、4凸のサブ召喚石枠、4凸+無凸の2枚配置を比較した。生データは個体ID等を含むため`captures/summon-sub-aura/`へローカル保存し、コミット対象外とした。
 - 4凸ウィルナス(`summon_id` 2040398000、Lv150、ATK3324、HP1093)のメイン加護は火属性攻撃力140%UP、サブ加護はスキル「火」「業火」「紅蓮」の効果40%UPと実機レスポンスで確認した。
 - メイン・サポートのアグニス各170%とオプティマスブースト30%を含む編成で、通常スキル強化量はウィルナスなし370%から、あり410%へ40ポイント増加した。
 - SLv15の基礎値に対し、攻刃は`30 × (1 + 3.70) = 141%`から`30 × (1 + 4.10) = 153%`、技巧は`6 × 4.70 = 28.2%`から`6 × 5.10 = 30.6%`、火属性追撃は`4.5 × 4.70 = 21.15%`から`4.5 × 5.10 = 22.95%`へ変化し、全表示値が一致した。オプティマスブースト自体の30%は加護対象外で不変だった。
@@ -3306,7 +3308,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ## 六竜シリーズ召喚石6種の図鑑・4凸詳細を収集(2026-09-09)
 
-- 出典: ユーザーがチャット添付したゲーム内図鑑詳細6件と、Lv150・4凸の所持召喚石詳細6件。個体ID等を含む生データは`tools/network-recorder/captures/summon-archive/`と`tools/network-recorder/captures/summons/`へローカル保存し、コミット対象外とした。
+- 出典: ユーザーがチャット添付したゲーム内図鑑詳細6件と、Lv150・4凸の所持召喚石詳細6件。個体ID等を含む生データは`captures/summon-archive/`と`captures/summons/`へローカル保存し、コミット対象外とした。
 - 対象はウィルナス(`2040398000`)、ガレヲン(`2040401000`)、イーウィヤ(`2040406000`)、ル・オー(`2040409000`)、ワムデュス(`2040413000`)、フェディエル(`2040418000`)。初期Lv1と4凸Lv150のHP/ATKを確認した。
 - 6種共通で、メイン加護は対応属性攻撃力100%UPから4凸140%UP、サブ加護は対応する通常スキル3接頭辞の効果10%UPから4凸40%UPへ強化される。計算用召喚石カタログには4凸6種を登録した。
 - 召喚効果は初回3ターン後、使用間隔9ターン、再召喚可、合体召喚不可。与ダメージ上昇上限は初期75,000から4凸100,000へ強化され、4凸ではウィルナスに火傷Lv上昇、ワムデュスに劇毒Lv上昇、ガレヲンにスロウ、イーウィヤに強化効果1ターン短縮、ル・オーに特殊技ダメージDOWN(累積・回復不可)、フェディエルに連続攻撃確率DOWN(累積)が追加される。
@@ -3323,7 +3325,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ## 所持召喚石詳細115種をナレッジ・計算機カタログへ反映(2026-09-09)
 
-- 出典: ユーザーがNetwork Recorderで通常の所持召喚石詳細閲覧中に収集した119件。重複個体をマスターID単位で統合すると115種。生データは`tools/network-recorder/captures/summons/`へローカル保存し、コミット対象外とした。
+- 出典: ユーザーがNetwork Recorderで通常の所持召喚石詳細閲覧中に収集した119件。重複個体をマスターID単位で統合すると115種。生データは`captures/summons/`へローカル保存し、コミット対象外とした。
 - 既存ナレッジ77件へマスターID、確認時点のLv・上限解放段階・HP/ATK、召喚効果・メイン加護・サブ加護の実機効果文を追記した。既存ファイルがなかった38件はテンプレート準拠で新規作成し、`knowledge/summons/README.md`の索引へ追加した。
 - 計算機カタログへ115種を反映し、登録召喚石は9種から122種になった。マスターデータに含まれるLv1・100・150・200・250のうち存在する境界ステータスを登録し、所持個体の現在Lv・上限解放段階・HP/ATKを初期選択値にした。
 - 今回追加した加護効果は実機の効果文自体を確認済みだが、任意の効果文をダメージ計算用の枠・倍率へ自動変換していない。誤計算を避けるため、既に個別検証済みの召喚石を除き、カタログ上は`下書き`かつ説明用`utility`として登録した。
@@ -3355,7 +3357,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ## エッケザックスで業火の刹那SLv15を検証(2026-09-09)
 
-- 出典: ユーザーが通常の編成操作で取得した実機編成レスポンス`業火の刹那エッケザックス.json`。生データは`tools/network-recorder/captures/weapons/2026-09-09_deck_ecke-sachs-hellfire-celere.json`へローカル保存し、コミット対象外とした。
+- 出典: ユーザーが通常の編成操作で取得した実機編成レスポンス`業火の刹那エッケザックス.json`。生データは`captures/weapons/2026-09-09_deck_ecke-sachs-hellfire-celere.json`へローカル保存し、コミット対象外とした。
 - エッケザックス(武器ID 1040007100、Lv150、SLv15、+0、HP800、ATK2030)と、業火の刹那(skill id 322)・火の背水(skill id 118)を実機で確認した。
 - 編成は火の技巧SLv15(3%)、火の刹那SLv15(3%)、業火の刹那SLv15(6.5%)を含み、通常スキル強化合計370%だった。クリティカル表示は`(3 + 3 + 6.5) × 4.7 = 58.75%`となり、実機の58.75%と完全一致した。
 - 攻刃は既知の紅蓮の攻刃SLv15(18%)、火の刹那SLv15(12%)に業火の刹那SLv15(14.5%)を加え、`(18 + 12 + 14.5) × 4.7 = 209.15%`。実機表示209%と一致し、表示上は小数点以下が切り捨てられるモデルを再確認した。14.5%はgbf.wikiの公開値とのクロスチェックを含む。
@@ -3384,7 +3386,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 - ゲーム内HELPから、サポーター加護と1ターン目召喚、アーカルム召喚石のメイン/サブ加護差・サポーター設定不可・上限解放に伴う待機短縮、特殊制限バトルの加護無効を確認した。
 - gbf.wikiの計算式から、属性加護、通常/方陣スキル増幅、装備召喚石ATK、各種最終補正を別段階として保持するモデルを下書き化した。Wiki由来の具体式・アーカルム固有値・召喚ダメージ分類は実機未検証のため自動計算へ未接続とした。
 - ゲーム内HELPはサブ装備時加護を最大4つとしている一方、gbf.wikiは通常サブ4枠とサブ加護2枠の両方で発動すると説明している。現行仕様との差異候補として残し、計算機へ一律4個上限を実装しない。
-- `draft/ゲーム内HELP/`の4ファイルは各カテゴリ全体を含み、召喚石関連以外が未処理であるため削除・移動せず保留を継続する。既存の生HELPは`tools/network-recorder/captures/game-help/`にローカル保存済みで、いずれもコミット対象外。
+- `draft/ゲーム内HELP/`の4ファイルは各カテゴリ全体を含み、召喚石関連以外が未処理であるため削除・移動せず保留を継続する。既存の生HELPは`captures/game-help/`にローカル保存済みで、いずれもコミット対象外。
 - 保留: ユーザーが整理する既知仕様との突合、5種類以上の異なるサブ加護の同時発動、加護の効果グループ別重複、一般/アーカルム召喚ダメージ式と上限の実機検証。
 
 ### ユーザー共有の召喚石計算仕様を整理(2026-09-10)
@@ -3403,7 +3405,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 - 基準の主人公HP4630に対し、アグニ単体は5556(+20%)、ザ・デビル単体とセキトバ単体は6019(+30%)となり、各実機効果文の倍率と一致した。
 - アグニ+ザ・デビル、ザ・デビル+セキトバはいずれも6019(+30%)だった。3種の火属性キャラHPサブ加護は同系統で、加算せず最も高い1件だけを適用することを確認した。
 - 計算用召喚石カタログへ`character-hp-up`効果と`fire-character-hp`重複グループを追加した。対象属性・発動位置を判定し、同一グループから最大値を選ぶ解決処理と回帰テストを追加した。
-- 生データは`tools/network-recorder/captures/summon-sub-aura/`へローカル保存し、コミット対象外とした。
+- 生データは`captures/summon-sub-aura/`へローカル保存し、コミット対象外とした。
 - 保留: 今回は4630×20%/30%が整数となるため、HP加護適用時に端数が発生する編成で丸め位置・丸め方向を確認すること。アグニの火属性攻撃力20%部分は今回のHP比較対象外。
 
 ## Rank差分を主人公表示ステータスへ暫定反映(2026-09-11)

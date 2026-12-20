@@ -12,7 +12,7 @@
    "6": "ベースアビリティ"
   },
   "fields": "abilities[action_id]: name/kind/category/class_name/recast/comment/unlock_job_level(EXのみ)/status_effects[]. jobs[slug]: total_candidates/slot_caps/counts/{ex,limit,base}_ability_ids",
-  "source_raw": "tools/network-recorder/captures/ability-subaction/{slug}/page-*.json (git管理外)"
+  "source_raw": "captures-2026-09_10-organized.zip 内の 01_原本・保存資料/02_アビリティ/ability-subaction/{slug}/page-*.json (git管理外)"
  },
  "abilities": {
   "10": {

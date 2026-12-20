@@ -1,7 +1,7 @@
 {
  "_meta": {
   "description": "実機アビリティレスポンスの ability_detail.buff/debuff に現れたステータス効果ID(内部コード)のカタログ。説明文はゲーム側テキストのまま。",
-  "source": "tools/network-recorder/captures/{job-detail,ability-subaction,job-master-level/perfectionproof}/ (git管理外) より抽出、2026-09-07",
+  "source": "captures-2026-09_10-organized.zip 内の ジョブ詳細・ability-subaction・job-master-level/perfectionproof (git管理外) より抽出、2026-09-07",
   "coverage": "302種の内部コード(取得済みジョブアビリティの範囲。キャラクターアビリティ由来の効果は未収集)",
   "id_format": "ベースID(例1019=防御UP系)+ 任意の _サフィックス でLv・割合・属性などの派生を表す(例 1019_0_50 = 被ダメージ50%カット、1019_4_80 = 風属性被ダメージ80%カット)",
   "frame_note": "個別のstatus_idに一律の「枠」は付与していない。攻撃UP/防御DOWN等の枠(通常/別枠/EX/背水/渾身…)は付与元アビリティに依存するため、ability-effects.json 側および knowledge/mechanics/buffs-debuffs.md・damage-cap-modifiers.md で扱う。traits は説明文から機械抽出した性質(累積/Lv制/消去不可/回復不可/回数制)。",

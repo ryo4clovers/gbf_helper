@@ -379,7 +379,7 @@
 | `omega`(=オメガウェポン/Ultima)/ `moon` / `is_xeno_weapon` / `job_weapon` / `is_rusted_weapon` / `is_origin_numbers_weapon` / `series_id` | 武器カテゴリ判定フラグ | 「編成での役割」(グリッド分類) |
 | `job_weapon` / `job_weapon_category` / `unique_weapon[]` / `master.change_attribute` | **英雄武器(ジョブ専用、`series_id` 19)**。`job_weapon` = true。`job_weapon_category`(例 "104")はコンパニオンウェポン系のみ入り、多くは空配列。`unique_weapon[]` = `{name, image}` はこの武器の特殊形態名(例: コンパニオンウェポン「クリュサオル」/ ジョブ名そのまま)。`change_attribute` = "1" は作成後も属性変更可(ClassV系で確認)、"" は不可。`master.archaic` = "1"(刷新後)。スキルレベルは固定(`max_weapon_skill_level` 1)。売却・分解不可 | 「ジョブ専用武器」セクション |
 
-**注意**: 武器詳細レスポンスは所持インスタンス固有情報(+値・スキルレベル・所持数・編成使用中フラグ等)を含む。ナレッジには武器定義に関わる部分だけを反映し、生レスポンスは `tools/network-recorder/captures/`(git管理外)に保存する。
+**注意**: 武器詳細レスポンスは所持インスタンス固有情報(+値・スキルレベル・所持数・編成使用中フラグ等)を含む。ナレッジには武器定義に関わる部分だけを反映し、生レスポンスは `%LOCALAPPDATA%/GBFHelper/development/captures/`(git管理外)に保存する。
 
 ### コード表
 

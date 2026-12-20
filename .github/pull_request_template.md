@@ -15,7 +15,7 @@
 
 - [ ] ファイルの編集はすべてAIが行った（AI only）
 - [ ] 依頼範囲と差分を照合し、コミットメッセージを `.gitmessage` の規約に合わせた
-- [ ] 差分・本文・添付に個人情報、認証情報、生の受信JSON、保存ファイル、`draft/` や `tools/network-recorder/captures/` の内容を含めていない
+- [ ] 差分・本文・添付に個人情報、認証情報、生の受信JSON、保存ファイル、`draft/` や 開発用の受信記録・保管ZIP の内容を含めていない
 - [ ] Git Flowに沿って統合先を選び、Fast-forwardのみ（`--ff-only`）で取り込めることを確認した
 
 <!-- feature/* は develop へ。release/* と hotfix/* は master へ。統合直前に履歴が分岐していたら停止してください。 -->

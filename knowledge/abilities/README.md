@@ -48,7 +48,7 @@
 
 - 実機 `/party_ability_subaction/all/...` レスポンス(アビリティ選択画面)。ユーザーが実機操作で取得し `draft/` 経由で提供(2026-09-06〜2026-09-07)。
 - 全77ジョブ(取得可能な全ジョブ)。ClassI版ファイター/ランサー/ウィザードはオリジン進化済みで取得不可 — ただしリミットアビリティ候補は他ClassIジョブと同じ「同系列のClassIII+IV+V」ルールで導出可能。
-- 生レスポンス(ページ送り)は `tools/network-recorder/captures/ability-subaction/{slug}/page-*.json`(git管理外)。
+- 生レスポンス(ページ送り)は `captures-2026-09_10-organized.zip 内の 01_原本・保存資料/02_アビリティ/ability-subaction/{slug}/page-*.json`(git管理外)。
 
 ## 候補の構成ルール(2026-09-07、全77ジョブで確認)
 

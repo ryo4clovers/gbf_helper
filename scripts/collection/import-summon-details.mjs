@@ -1,11 +1,15 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 const root = process.cwd();
 const draftRoot = path.resolve(root, "draft", "召喚石");
 const knowledgeRoot = path.resolve(root, "knowledge", "summons");
 const catalogPath = path.resolve(root, "data", "catalog", "summons.v1.json");
-const captureRoot = path.resolve(root, "tools", "network-recorder", "captures", "summons");
+const localData = process.platform === "win32"
+  ? process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local")
+  : path.join(os.homedir(), ".local", "share");
+const captureRoot = path.join(localData, "GBFHelper", "development", "captures", "summons");
 const apply = process.argv.includes("--apply");
 const today = "2026-09-09";
 
@@ -301,7 +305,7 @@ fs.mkdirSync(captureRoot, { recursive: true });
 for (const row of rows) {
   const suffix = path.basename(row.file).replace(/\.json$/i, "").replace(/[^a-zA-Z0-9ぁ-んァ-ヶ一-龠]+/g, "-");
   const target = path.join(captureRoot, `${today}_summon-detail_${row.master.id}_${suffix}.json`);
-  fs.copyFileSync(row.file, target);
+  fs.copyFileSync(row.file, target, fs.constants.COPYFILE_EXCL);
 }
 for (const file of files) fs.rmSync(file);
 console.log(`applied: knowledgeUpdated=${matches.length - unmatched.length}, knowledgeCreated=${newDocuments.length}, catalog=${uniqueRows.length}, captures=${rows.length}, removedDraft=${files.length}`);

@@ -2,7 +2,7 @@
 
 > ステータス: 下書き
 > 最終更新: 2026-09-20
-> 出典: ゲーム内HELP(実機、`tools/network-recorder/captures/game-help/2026-09-06_help-player.json`・`2026-09-06_help-character-party.json`、ユーザー提供、2026-09-06)の該当トピック(プレイヤー.json id=5「Limit Bonus」、id=15「Limit Bonus Class」、id=21「能力強化」、id=28「リミットアビリティ」、id=31「LB」、id=36「ジェム」、id=40「能力リセット」、id=58「ジョブ「剣聖」について」、キャラクター・編成.json id=6「Limit Bonus」、id=13「LB」、id=18「Limit Bonus Class」、id=21「ジェム」、id=24「LB変換」、id=27「能力リセット」)。加えて、実機のジョブ「Limit Bonus」画面(内部名`zenith`)と通常攻撃ログ(ユーザー提供、2026-09-06〜2026-09-19)で具体値を確認。二次情報は本文に個別記載。
+> 出典: ゲーム内HELP(実機、`captures-2026-09_10-organized.zip 内の 01_原本・保存資料/05_ゲームヘルプ/game-help/2026-09-06_help-player.json`・`2026-09-06_help-character-party.json`、ユーザー提供、2026-09-06)の該当トピック(プレイヤー.json id=5「Limit Bonus」、id=15「Limit Bonus Class」、id=21「能力強化」、id=28「リミットアビリティ」、id=31「LB」、id=36「ジェム」、id=40「能力リセット」、id=58「ジョブ「剣聖」について」、キャラクター・編成.json id=6「Limit Bonus」、id=13「LB」、id=18「Limit Bonus Class」、id=21「ジェム」、id=24「LB変換」、id=27「能力リセット」)。加えて、実機のジョブ「Limit Bonus」画面(内部名`zenith`)と通常攻撃ログ(ユーザー提供、2026-09-06〜2026-09-19)で具体値を確認。二次情報は本文に個別記載。
 
 ## 概要
 

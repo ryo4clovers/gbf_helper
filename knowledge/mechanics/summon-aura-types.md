@@ -2,7 +2,7 @@
 
 > ステータス: 下書き
 > 最終更新: 2026-09-10
-> 出典: ゲーム内HELP(実機、`tools/network-recorder/captures/game-help/2026-09-06_help-weapon-summon.json`・`tools/network-recorder/captures/game-help/2026-09-06_help-battle.json`・`draft/ゲーム内HELP/クエスト.json`、ユーザー提供)の召喚石・加護・召喚可能ターン・合体召喚・サポーター・アーカルム召喚石に関する項目。サブ召喚石とサブ加護召喚石の差はユーザー提供のゲーム内deckレスポンスで実測(2026-09-09)。上限解放、召喚枠はユーザー共有仕様、火属性キャラHPの同系統サブ加護は編成差分で実測(2026-09-10)。計算枠と一般仕様はgbf.wiki「[Summons](https://gbf.wiki/Summons)」「[Damage Formula/Detailed Damage Formula](https://gbf.wiki/Damage_Formula/Detailed_Damage_Formula)」「[Arcarum Summons](https://gbf.wiki/Arcarum_Summons)」で照合(取得日: 2026-09-10、二次情報)。
+> 出典: ゲーム内HELP(実機、`captures-2026-09_10-organized.zip 内の 01_原本・保存資料/05_ゲームヘルプ/game-help/2026-09-06_help-weapon-summon.json`・`captures-2026-09_10-organized.zip 内の 01_原本・保存資料/05_ゲームヘルプ/game-help/2026-09-06_help-battle.json`・`draft/ゲーム内HELP/クエスト.json`、ユーザー提供)の召喚石・加護・召喚可能ターン・合体召喚・サポーター・アーカルム召喚石に関する項目。サブ召喚石とサブ加護召喚石の差はユーザー提供のゲーム内deckレスポンスで実測(2026-09-09)。上限解放、召喚枠はユーザー共有仕様、火属性キャラHPの同系統サブ加護は編成差分で実測(2026-09-10)。計算枠と一般仕様はgbf.wiki「[Summons](https://gbf.wiki/Summons)」「[Damage Formula/Detailed Damage Formula](https://gbf.wiki/Damage_Formula/Detailed_Damage_Formula)」「[Arcarum Summons](https://gbf.wiki/Arcarum_Summons)」で照合(取得日: 2026-09-10、二次情報)。
 
 ## 概要
 
