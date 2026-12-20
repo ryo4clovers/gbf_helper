@@ -14,6 +14,9 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   const { window } = dom;
   const { document } = window;
   const errors = [];
+  const compact = new window.EventTarget();
+  compact.matches = false;
+  window.matchMedia = (media) => media === "(max-width: 900px)" ? compact : new window.EventTarget();
   const proto = window.HTMLDialogElement.prototype;
   proto.showModal = function () {
     this.open = true;
@@ -95,6 +98,20 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await import("../../../dist/calculator-ui/app.js");
   await wait(() => find("#stage-rows tr td:nth-child(2)"));
   assert.equal(document.querySelectorAll(".weapon-slot:not(.summon-slot)").length, 10);
+  assert.ok(find(".workspace > .result-pane"));
+  compact.matches = true;
+  compact.dispatchEvent(new window.Event("change"));
+  await wait(() => find(".result-tab"));
+  await click(".result-tab");
+  assert.ok(find("#result-drawer[open] #stage-rows tr"));
+  await click("#result-drawer .drawer-heading button");
+  assert.equal(find("#result-drawer[open]"), null);
+  await click(".result-tab");
+  compact.matches = false;
+  compact.dispatchEvent(new window.Event("change"));
+  await wait(() => find(".workspace > .result-pane"));
+  assert.equal(find("#result-drawer"), null);
+  assert.equal(document.querySelectorAll("#stage-rows").length, 1);
   await click(".job-choice");
   await click("#reset-job");
   assert.equal(request.deckConfig.protagonist.jobId, "100001");

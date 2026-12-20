@@ -1,3 +1,4 @@
+import { ChartColumn, X } from "lucide-react";
 import { PageNavigation } from "../shared/PageNavigation";
 import { Button } from "@gbf/ui/components/ui/button";
 import { useScreen, useFields } from "./screen";
@@ -102,6 +103,59 @@ function LocalResults() {
   );
 }
 
+function ResultPanel() {
+  const drawer = React.useRef<HTMLDialogElement>(null);
+  const [compact, setCompact] = React.useState(false);
+  React.useEffect(() => {
+    const query = window.matchMedia?.("(max-width: 900px)");
+    if (!query) return;
+    const update = () => setCompact(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  const results = (
+    <aside className="result-pane" aria-label="計算結果" aria-live="polite" tabIndex={0}>
+      <Predictions />
+      <LocalResults />
+      <Breakdown />
+      <footer>ダメージはこの端末の計算機サーバーで計算します。計算結果は検証中です。ダメージ上限など一部の処理は未実装です。</footer>
+    </aside>
+  );
+  if (!compact) return results;
+  return (
+    <>
+      <button
+        className="result-tab"
+        type="button"
+        aria-haspopup="dialog"
+        aria-controls="result-drawer"
+        onClick={() => drawer.current?.showModal()}
+      >
+        <ChartColumn size={18} />計算結果
+      </button>
+      <dialog
+        id="result-drawer"
+        ref={drawer}
+        aria-label="計算結果"
+        onClick={(event) => {
+          if (event.target === event.currentTarget && event.clientX < event.currentTarget.getBoundingClientRect().left)
+            event.currentTarget.close();
+        }}
+      >
+        <div className="drawer-heading">
+          計算結果
+          <button type="button" aria-label="計算結果を閉じる" onClick={() => drawer.current?.close()}>
+            <X size={20} />
+          </button>
+        </div>
+        {results}
+      </dialog>
+    </>
+  );
+}
+
 export function Calculator() {
   const { actions, busy } = useScreen();
   return (
@@ -114,7 +168,7 @@ export function Calculator() {
             e.preventDefault();
             actions?.calculate();
           }}
-          className="input-pane"
+          className="input-pane" aria-label="編成と計算条件" tabIndex={0}
         >
           <FormationPanel />
           <EnvironmentPanel />
@@ -127,17 +181,12 @@ export function Calculator() {
             <span aria-hidden="true">✦</span> ダメージを計算
           </Button>
         </form>
-        <aside className="result-pane" aria-live="polite">
-          <Predictions />
-          <LocalResults />
-          <Breakdown />
-        </aside>
+        <ResultPanel />
       </main>
       <ConfirmationDialog />
       <ProfilePicker kind="setting" />
       <ProfilePicker kind="profile" />
       <EditorDialogs />
-      <footer>ダメージはこの端末の計算機サーバーで計算します。計算結果は検証中です。ダメージ上限など一部の処理は未実装です。</footer>
     </>
   );
 }
