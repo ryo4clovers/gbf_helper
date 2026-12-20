@@ -6,7 +6,8 @@
 main { display: grid; gap: 12px; }
 .card { padding: 16px; }
 .tool-actions, .section-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.tool-actions > button { flex: 1; }
+.tool-actions > button { flex: 1; padding-inline: 8px; }
+.tool-actions #openAfPanel { flex-basis: 100%; }
 .section-row { justify-content: space-between; }
 .popup #status { border-radius: var(--radius-full); padding: 4px 10px; font-weight: 700; font-size: 12px; }
 .popup .off { color: var(--ink-soft); background: var(--surface-container); }

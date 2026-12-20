@@ -5,7 +5,8 @@ function Popup() {
     [inbox, setInbox] = useState(false),
     [error, fail] = useState("");
   const [pending, setPending] = useState(false),
-    [launching, setLaunching] = useState(false),
+    [operation, setOperation] = useState<"open" | "stop" | null>(null),
+    [notice, setNotice] = useState(""),
     [windowId, setWindowId] = useState<number | undefined>();
   const recording = status?.recordingTabId != null;
   async function refresh() {
@@ -56,15 +57,20 @@ function Popup() {
       setPending(false);
     }
   }
-  async function launch() {
-    setLaunching(true);
+  async function calculator(action: "open" | "stop") {
+    if (action === "stop" && !window.confirm(
+      "計算機のサーバーを終了しますか？\nAFデータ一覧も停止します。保存中の処理がないことを確認してください。タブは閉じません。",
+    )) return;
+    setOperation(action);
+    setNotice("");
     fail("");
     try {
-      await send({ type: "OPEN_CALCULATOR" });
+      const result = await send({ type: action === "open" ? "OPEN_CALCULATOR" : "STOP_CALCULATOR" });
+      if (action === "stop") setNotice(result.stopped ? "計算機を終了しました。" : "計算機は起動していません。");
     } catch (e) {
       fail((e instanceof Error ? e.message : String(e)));
     } finally {
-      setLaunching(false);
+      setOperation(null);
     }
   }
   async function openPanel() {
@@ -82,10 +88,14 @@ function Popup() {
         <Button variant="outline" id="openAfPanel" onClick={openPanel} disabled={windowId == null}>
           AF管理
         </Button>
-        <Button variant="outline" id="openCalculator" disabled={launching} onClick={launch}>
-          {launching ? "計算機を起動中…" : "計算機を開く"}
+        <Button variant="outline" id="openCalculator" disabled={operation !== null} onClick={() => calculator("open")}>
+          {operation === "open" ? "計算機を起動中…" : "計算機を開く"}
+        </Button>
+        <Button variant="outline" id="stopCalculator" disabled={operation !== null} onClick={() => calculator("stop")}>
+          {operation === "stop" ? "計算機を終了中…" : "計算機を終了"}
         </Button>
       </div>
+      {notice && <div role="status">{notice}</div>}
       <section className="card recorder" aria-labelledby="recorderTitle">
         <div className="section-row">
           <h2 id="recorderTitle">レコーダー</h2>

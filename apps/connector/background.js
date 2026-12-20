@@ -247,6 +247,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         } catch (error) { sendResponse({ ok: false, error: error.message }); }
         break;
       }
+      case "STOP_CALCULATOR": {
+        try {
+          const result = await chrome.runtime.sendNativeMessage("jp.gbfhelper.calculator", { action: "stop" });
+          if (!result?.ok || typeof result.stopped !== "boolean") throw new Error(result?.error || "ランチャーの応答が無効です。");
+          sendResponse({ ok: true, stopped: result.stopped });
+        } catch (error) {
+          sendResponse({ ok: false, error: "計算機を終了できませんでした。\n" + error.message +
+            "\n旧版のランチャーを使用中の場合は launcher/register.ps1 で再登録してください。" });
+        }
+        break;
+      }
       case "OPEN_AF_EDITOR":
       case "OPEN_CALCULATOR": {
         try {

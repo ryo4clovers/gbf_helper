@@ -66,6 +66,8 @@ pnpm.cmd --dir "$checkout" run build
 
 同じ計算機が起動済みならそのサーバーを再利用します。タブを閉じた後もサーバーは動作します。別のプロセスや更新前の版がポートを使用している場合は、先に起動した計算機を終了するか、登録コマンドに `-Port 4180` など空きポートを指定してください。開発中に再ビルドした内容を反映するときも、そのサーバーを終了してからボタンを押します。
 
+ポップアップの「計算機を終了」で確認すると、登録先の計算機サーバーが停止します。AFデータ一覧も同じサーバーを使うため、保存完了後に操作してください。タブは残り、レコーダーの記録は継続します。再開するときは「計算機を開く」を押してください。終了機能の追加前に登録した場合は、更新したConnectorの `launcher/register.ps1` で同じ設定を再登録してください。
+
 ランチャーと設定は `%LOCALAPPDATA%\GBFHelper\calculator-launcher\` に配置します。Chromeの登録先は `HKCU\Software\Google\Chrome\NativeMessagingHosts` 配下の `jp.gbfhelper.calculator` と `jp.gbfhelper.artifacts` です。登録解除の対象はこの2つのキーとランチャーフォルダーです。
 
 ## 使い方
