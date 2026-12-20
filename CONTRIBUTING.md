@@ -57,13 +57,21 @@ WindowsとWSLで `node_modules/` を共有しないでください。
 
 | ブランチ | 用途 | 分岐元 | 反映先 |
 | --- | --- | --- | --- |
-| `master` | 公開済みの安定版 | — | — |
+| `master` | プレリリースを含む配布版 | — | — |
 | `develop` | 次のリリースに向けた開発 | — | — |
 | `feature/*` | 機能追加、通常の修正、文書・ナレッジの更新 | `develop` | `develop` |
 | `release/*` | リリース準備と最終調整 | `develop` | `master`、`develop` |
 | `hotfix/*` | 公開版の緊急修正 | `master` | `master`、`develop` |
 
 命名例は `feature/weapon-picker`、`release/1.2.0`、`hotfix/1.2.1` です。
+
+**初回の正式リリースは `v1.0.0` です。** GitHub Actionsは `.codex-plugin/plugin.json` のバージョンから公開区分を決めます。
+
+| バージョンタグ | GitHubでの公開区分 |
+| --- | --- |
+| `v0.x.x`（例 `v0.2.0`） | すべてプレリリース。タグに `-beta` を付ける必要はありません |
+| `v1.0.0` 以降の通常版 | 正式リリース |
+| `v1.0.0-rc.1` などの試験版 | メジャーバージョンにかかわらずプレリリース |
 
 **このプロジェクトでは、統合はFast-forwardのみです。** 統合先の先頭が検証済みコミットの履歴に含まれることを確認し、`git merge --ff-only` で進めます。
 

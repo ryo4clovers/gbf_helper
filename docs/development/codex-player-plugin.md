@@ -61,6 +61,6 @@ pnpm.cmd run build
 
 公開時の変更は上記の運用方針に沿って `develop` にも反映する。
 
-マージ後のActionsは `master` の実際のコミットで再度ビルドと検証を行い、合格したZIPを引き継ぐ。そのコミットに `v<version>` タグを付け、ZIPを添付したGitHub Releaseを公開する。例として `0.1.4` の添付名は `gbf-helper-0.1.4-win-x64.zip` と `gbf-helper-connector-0.1.4.zip`。プレリリース版（例 `0.2.0-beta.1`）はGitHubでもPre-releaseになる。
+マージ後のActionsは `master` の実際のコミットで再度ビルドと検証を行い、合格したZIPを引き継ぐ。そのコミットに `v<version>` タグを付け、ZIPを添付したGitHub Releaseを公開する。例として `0.2.0` の添付名は `gbf-helper-0.2.0-win-x64.zip` と `gbf-helper-connector-0.2.0.zip`。`v0.x.x` はすべてプレリリースとし、`v1.0.0` を初回の正式版とする。それ以降も `-beta.1` や `-rc.1` などの識別子付きはプレリリースとする。公開文は `docs/releases/v<version>.md` があればその内容を使い、なければ自動生成する。
 
 失敗時はActionsの該当runを確認し、一時的な障害は同じrunを再実行する。公開途中のドラフトは同じタグで再開する。別コミットの既存タグはエラーとして扱い、公開済みのReleaseとZIPは上書きしない。

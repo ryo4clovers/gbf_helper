@@ -31,7 +31,7 @@ jobs:
           if ([string]([semver]$version) -cne $version) { throw "Expected a semantic version: $version" }
           if ($env:PR_BASE) {
             git show-ref --verify --quiet "refs/tags/v$version"
-            if ($LASTEXITCODE -eq 0) { throw "v$version already exists. Bump .codex-plugin/plugin.json on develop." }
+            if ($LASTEXITCODE -eq 0) { throw "v$version already exists. Bump .codex-plugin/plugin.json on the release branch." }
             git cat-file -e "${env:PR_BASE}:.codex-plugin/plugin.json" 2>$null
             if ($LASTEXITCODE -eq 0) {
               $previous = (git show "${env:PR_BASE}:.codex-plugin/plugin.json" | ConvertFrom-Json).version
@@ -113,8 +113,13 @@ jobs:
           else
             git push origin "$GITHUB_SHA:refs/tags/$tag"
           fi
-          if info=$(gh release view "$tag" --json isDraft,assets); then
+          prerelease=false
+          if [[ "$VERSION" == 0.* || "${VERSION%%+*}" == *-* ]]; then
+            prerelease=true
+          fi
+          if info=$(gh release view "$tag" --json isDraft,isPrerelease,assets); then
             if [[ $(jq -r '.isDraft' <<< "$info") == false ]]; then
+              test "$(jq -r '.isPrerelease' <<< "$info")" = "$prerelease" || { echo "::error::Unexpected release type for $tag"; exit 1; }
               for name in "$asset" "$connector"; do
                 jq -e --arg name "$name" '.assets | any(.name == $name and .size > 0)' <<< "$info" >/dev/null
               done
@@ -122,9 +127,11 @@ jobs:
               exit 0
             fi
           else
-            flags=()
-            [[ "${VERSION%%+*}" != *-* ]] || flags+=(--prerelease)
-            gh release create "$tag" --draft --verify-tag --title "GBF Helper $tag (Windows x64)" --generate-notes "${flags[@]}"
+            notes=(--generate-notes)
+            if [[ -f "docs/releases/$tag.md" ]]; then
+              notes=(--notes-file "docs/releases/$tag.md")
+            fi
+            gh release create "$tag" --draft --verify-tag --title "GBF Helper $tag (Windows x64)" --prerelease="$prerelease" "${notes[@]}"
           fi
           gh release upload "$tag" "dist/$asset" "dist/$connector" --clobber
-          gh release edit "$tag" --draft=false
+          gh release edit "$tag" --prerelease="$prerelease" --draft=false
