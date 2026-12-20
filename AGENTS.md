@@ -3,6 +3,7 @@
 ## Purpose and scope
 
 - This repository stores Granblue Fantasy knowledge for AI-assisted retrieval and future calculation tools.
+- Start knowledge lookups with `knowledge/README.md`. Use `data/README.md` for catalog keys and source data. Keep article IDs stable across directory changes.
 - Prefer small, reviewable changes that preserve the existing Markdown and JSON formats.
 - Do not introduce a database, embeddings, or a new framework unless the task explicitly requires it.
 - clover coordinates requests, public-source research in its cloud environment, task ownership, progress, review, and verification. Ask the user for specification decisions or necessary in-game observations. Record sources, access dates, uncertainty, and observation coverage, and connect adopted calculation claims to regression tests. Ideas discovered by clover are proposals until the user adopts them; do not implement them independently. See `docs/development/multi-agent-workflow.md`.

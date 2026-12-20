@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const WIKI_CATALOG = join(ROOT, "knowledge", "weapons", "wiki-catalog.v1.json");
+const WIKI_CATALOG = join(ROOT, "data", "sources", "weapons", "wiki-catalog.v1.json");
 const CALCULATOR_CATALOG = join(ROOT, "data", "catalog", "weapons.v1.json");
 const APPLY = process.argv.includes("--apply");
 

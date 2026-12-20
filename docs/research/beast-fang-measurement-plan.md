@@ -37,7 +37,7 @@ GameWith由来の公開二次情報であり、実機確定値とは区別する
 
 ## 既存観測の範囲
 
-`knowledge/jobs/origin1-fighter-origin.md`と匿名fixture
+`knowledge/jobs/origin1/origin1-fighter-origin.md`と匿名fixture
 `tests/unit/fixtures/fighter-origin-beast-observations.json`を参照。
 全41ターン、手動4発/自動94発、使用順・ゲージ・闘心・通常後トリガーの回帰を保持。
 fixtureは行動/状態専用でダメージ校正を含まない。

@@ -219,7 +219,7 @@ test("実カタログの表示列に内部コードを残さない", async () =>
   const [weaponCatalog, skillCatalog, wikiCatalog] = await Promise.all([
     readFile(new URL("../../../data/catalog/weapons.v1.json", import.meta.url), "utf8").then(JSON.parse),
     readFile(new URL("../../../data/catalog/weapon-skills.v1.json", import.meta.url), "utf8").then(JSON.parse),
-    readFile(new URL("../../../knowledge/weapons/wiki-catalog.v1.json", import.meta.url), "utf8").then(JSON.parse),
+    readFile(new URL("../../../data/sources/weapons/wiki-catalog.v1.json", import.meta.url), "utf8").then(JSON.parse),
   ]);
   const weaponValues = buildWeaponSheetValues(weaponCatalog, { skillCatalog, wikiCatalog });
   const skillValues = buildWeaponSkillSheetValues(skillCatalog);

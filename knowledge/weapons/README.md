@@ -13,8 +13,8 @@
 
 ## 公開Wiki構造化カタログ
 
-- [`wiki-catalog.v1.json`](./wiki-catalog.v1.json): gbf.wikiのCargo `weapons`テーブル3,066行を正規化した一括カタログ。日本語・英語名、レアリティ、属性、武器種、シリーズ、解放日、上限解放境界のHP/ATK、スキル文、奥義文を保持する。
-- [`gamewith-catalog.v1.json`](./gamewith-catalog.v1.json): GameWith「全SSR武器一覧」の1,708件を索引化し、記事URL・属性・武器種・奥義名・スキル名・入手区分と、gbf.wiki武器ID・個別ナレッジ・計算機への接続状況を保持する。説明文の全文は複製せず、事実項目と検証進捗だけを収録する。
+- [`wiki-catalog.v1.json`](../../data/sources/weapons/wiki-catalog.v1.json): gbf.wikiのCargo `weapons`テーブル3,066行を正規化した一括カタログ。日本語・英語名、レアリティ、属性、武器種、シリーズ、解放日、上限解放境界のHP/ATK、スキル文、奥義文を保持する。
+- [`gamewith-catalog.v1.json`](../../data/sources/weapons/gamewith-catalog.v1.json): GameWith「全SSR武器一覧」の1,708件を索引化し、記事URL・属性・武器種・奥義名・スキル名・入手区分と、gbf.wiki武器ID・個別ナレッジ・計算機への接続状況を保持する。説明文の全文は複製せず、事実項目と検証進捗だけを収録する。
 - 2,976行は10桁の実マスターID、90行は属性可変武器の説明用`*_note`行。後者は計算機の選択候補にはしない。
 - コミュニティWiki由来の二次情報であり、全項目を`下書き`相当として扱う。実機で確認した個別Markdownがある場合は、そちらを優先する。
 - 再生成: `node scripts/collection/import-wiki-weapon-cargo.mjs --input-dir <取得ファイルのフォルダ> --apply`
@@ -23,315 +23,319 @@
 
 ## ファイル一覧
 
+シリーズ別に掲載しています。ファイルは属性ごとに [火](./fire/)・[水](./water/)・[土](./earth/)・[風](./wind/)・[光](./light/)・[闇](./dark/) に分け、[オメガ武器](./omega/) は独立させています。計算機の登録内容は `weapon_id` で[武器マスター](../../data/catalog/weapons.v1.json)と照合してください。
+
 個別Markdownは全191ファイル。シリーズ→属性順。すべて `status: 下書き`(数値未検証または一部のみ実機確認済み)。
 
 ### ルミナスシリーズ
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [dark-ssr-illustrious-ereshkigal.md](./dark-ssr-illustrious-ereshkigal.md) | エレシュキガル / Ereshkigal | 闇 |
+| [dark-ssr-illustrious-ereshkigal.md](./dark/dark-ssr-illustrious-ereshkigal.md) | エレシュキガル / Ereshkigal | 闇 |
 
 ### セラフィックウェポン
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-seraphic-weapon.md](./fire-ssr-seraphic-weapon.md) | 赤き熾炎の剣 / Sword of Michael | 火 |
-| [water-ssr-seraphic-weapon.md](./water-ssr-seraphic-weapon.md) | 美と慈愛の杖 / Wand of Gabriel | 水 |
-| [earth-ssr-seraphic-weapon.md](./earth-ssr-seraphic-weapon.md) | 揺るがぬ大地の拳 / Gauntlet of Uriel | 土 |
-| [wind-ssr-seraphic-weapon.md](./wind-ssr-seraphic-weapon.md) | 果てぬ風呼の魔弓 / Ring of Raphael | 風 |
-| [light-ssr-seraphic-weapon.md](./light-ssr-seraphic-weapon.md) | 永遠の知識求る竪琴 / Harp of the Teachers | 光 |
-| [dark-ssr-seraphic-weapon.md](./dark-ssr-seraphic-weapon.md) | 闇の子の歯牙 / Scythe of Belial | 闇 |
+| [fire-ssr-seraphic-weapon.md](./fire/fire-ssr-seraphic-weapon.md) | 赤き熾炎の剣 / Sword of Michael | 火 |
+| [water-ssr-seraphic-weapon.md](./water/water-ssr-seraphic-weapon.md) | 美と慈愛の杖 / Wand of Gabriel | 水 |
+| [earth-ssr-seraphic-weapon.md](./earth/earth-ssr-seraphic-weapon.md) | 揺るがぬ大地の拳 / Gauntlet of Uriel | 土 |
+| [wind-ssr-seraphic-weapon.md](./wind/wind-ssr-seraphic-weapon.md) | 果てぬ風呼の魔弓 / Ring of Raphael | 風 |
+| [light-ssr-seraphic-weapon.md](./light/light-ssr-seraphic-weapon.md) | 永遠の知識求る竪琴 / Harp of the Teachers | 光 |
+| [dark-ssr-seraphic-weapon.md](./dark/dark-ssr-seraphic-weapon.md) | 闇の子の歯牙 / Scythe of Belial | 闇 |
 
 ### リミテッドシリーズ
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-limited-firestorm-scythe.md](./fire-ssr-limited-firestorm-scythe.md) | 炎威の翼鎌 / Firestorm Scythe | 火 |
-| [fire-ssr-limited-crimson-scale.md](./fire-ssr-limited-crimson-scale.md) | クリムゾンスケイル / Crimson Scale | 火 |
-| [fire-ssr-limited-phoenixs-torch.md](./fire-ssr-limited-phoenixs-torch.md) | 不死鳥の灯火 / Phoenix's Torch | 火 |
-| [fire-ssr-limited-benedia.md](./fire-ssr-limited-benedia.md) | ベネディーア / Benedia | 火 |
-| [fire-ssr-limited-lord-of-flames.md](./fire-ssr-limited-lord-of-flames.md) | ロード・オブ・フレイム / Lord of Flames | 火 |
-| [fire-ssr-limited-ixaba.md](./fire-ssr-limited-ixaba.md) | イクサバ / Ixaba | 火 |
-| [fire-ssr-limited-purifying-thunderbolt.md](./fire-ssr-limited-purifying-thunderbolt.md) | 悪滅の雷 / Purifying Thunderbolt | 火 |
-| [fire-ssr-limited-fist-of-destruction.md](./fire-ssr-limited-fist-of-destruction.md) | 絶拳 / Fist of Destruction | 火 |
-| [fire-ssr-limited-kerak.md](./fire-ssr-limited-kerak.md) | ケラク / Kerak | 火 |
-| [fire-ssr-limited-sennen-goji.md](./fire-ssr-limited-sennen-goji.md) | 千年護持 / Sennen Goji | 火 |
-| [fire-ssr-limited-overrider.md](./fire-ssr-limited-overrider.md) | オーバーライド / Overrider | 火 |
-| [water-ssr-limited-murgleis.md](./water-ssr-limited-murgleis.md) | ミュルグレス / Murgleis | 水 |
-| [water-ssr-limited-knight-of-ice.md](./water-ssr-limited-knight-of-ice.md) | ナイト・オブ・アイス / Knight of Ice | 水 |
-| [water-ssr-limited-gospel-of-water-and-sky.md](./water-ssr-limited-gospel-of-water-and-sky.md) | 水天の福音 / Gospel of Water and Sky | 水 |
-| [water-ssr-limited-galileis-insight.md](./water-ssr-limited-galileis-insight.md) | ガリレオ・サイト / Galilei's Insight | 水 |
-| [water-ssr-limited-atlantis.md](./water-ssr-limited-atlantis.md) | アトランティス / Atlantis | 水 |
-| [water-ssr-limited-calamitous-aquashade.md](./water-ssr-limited-calamitous-aquashade.md) | 水禍の麗傘 / Calamitous Aquashade | 水 |
-| [dark-ssr-limited-fallen-sword.md](./dark-ssr-limited-fallen-sword.md) | フォールン・ソード / Fallen Sword | 闇 |
-| [dark-ssr-limited-pain-and-suffering.md](./dark-ssr-limited-pain-and-suffering.md) | ペイン・アンド・ストレイン / Pain and Suffering | 闇 |
-| [dark-ssr-limited-causality-driver.md](./dark-ssr-limited-causality-driver.md) | 因果の楔針 / Causality Driver | 闇 |
-| [dark-ssr-limited-executioner.md](./dark-ssr-limited-executioner.md) | エクセキューショナー / Executioner | 闇 |
+| [fire-ssr-limited-firestorm-scythe.md](./fire/fire-ssr-limited-firestorm-scythe.md) | 炎威の翼鎌 / Firestorm Scythe | 火 |
+| [fire-ssr-limited-crimson-scale.md](./fire/fire-ssr-limited-crimson-scale.md) | クリムゾンスケイル / Crimson Scale | 火 |
+| [fire-ssr-limited-phoenixs-torch.md](./fire/fire-ssr-limited-phoenixs-torch.md) | 不死鳥の灯火 / Phoenix's Torch | 火 |
+| [fire-ssr-limited-benedia.md](./fire/fire-ssr-limited-benedia.md) | ベネディーア / Benedia | 火 |
+| [fire-ssr-limited-lord-of-flames.md](./fire/fire-ssr-limited-lord-of-flames.md) | ロード・オブ・フレイム / Lord of Flames | 火 |
+| [fire-ssr-limited-ixaba.md](./fire/fire-ssr-limited-ixaba.md) | イクサバ / Ixaba | 火 |
+| [fire-ssr-limited-purifying-thunderbolt.md](./fire/fire-ssr-limited-purifying-thunderbolt.md) | 悪滅の雷 / Purifying Thunderbolt | 火 |
+| [fire-ssr-limited-fist-of-destruction.md](./fire/fire-ssr-limited-fist-of-destruction.md) | 絶拳 / Fist of Destruction | 火 |
+| [fire-ssr-limited-kerak.md](./fire/fire-ssr-limited-kerak.md) | ケラク / Kerak | 火 |
+| [fire-ssr-limited-sennen-goji.md](./fire/fire-ssr-limited-sennen-goji.md) | 千年護持 / Sennen Goji | 火 |
+| [fire-ssr-limited-overrider.md](./fire/fire-ssr-limited-overrider.md) | オーバーライド / Overrider | 火 |
+| [water-ssr-limited-murgleis.md](./water/water-ssr-limited-murgleis.md) | ミュルグレス / Murgleis | 水 |
+| [water-ssr-limited-knight-of-ice.md](./water/water-ssr-limited-knight-of-ice.md) | ナイト・オブ・アイス / Knight of Ice | 水 |
+| [water-ssr-limited-gospel-of-water-and-sky.md](./water/water-ssr-limited-gospel-of-water-and-sky.md) | 水天の福音 / Gospel of Water and Sky | 水 |
+| [water-ssr-limited-galileis-insight.md](./water/water-ssr-limited-galileis-insight.md) | ガリレオ・サイト / Galilei's Insight | 水 |
+| [water-ssr-limited-atlantis.md](./water/water-ssr-limited-atlantis.md) | アトランティス / Atlantis | 水 |
+| [water-ssr-limited-calamitous-aquashade.md](./water/water-ssr-limited-calamitous-aquashade.md) | 水禍の麗傘 / Calamitous Aquashade | 水 |
+| [dark-ssr-limited-fallen-sword.md](./dark/dark-ssr-limited-fallen-sword.md) | フォールン・ソード / Fallen Sword | 闇 |
+| [dark-ssr-limited-pain-and-suffering.md](./dark/dark-ssr-limited-pain-and-suffering.md) | ペイン・アンド・ストレイン / Pain and Suffering | 闇 |
+| [dark-ssr-limited-causality-driver.md](./dark/dark-ssr-limited-causality-driver.md) | 因果の楔針 / Causality Driver | 闇 |
+| [dark-ssr-limited-executioner.md](./dark/dark-ssr-limited-executioner.md) | エクセキューショナー / Executioner | 闇 |
 
 ### 恒常ガチャ武器
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-solomons-accelerator.md](./fire-ssr-solomons-accelerator.md) | ソロモンアクセル / Solomon's Accelerator | 火 |
+| [fire-ssr-solomons-accelerator.md](./fire/fire-ssr-solomons-accelerator.md) | ソロモンアクセル / Solomon's Accelerator | 火 |
 
 ### プライマルシリーズ
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-primal-ecke-sachs.md](./fire-ssr-primal-ecke-sachs.md) | エッケザックス / Ecke Sachs | 火 |
-| [fire-ssr-erichthonius.md](./fire-ssr-erichthonius.md) | エリクトニオス / Erichthonius | 火 |
+| [fire-ssr-primal-ecke-sachs.md](./fire/fire-ssr-primal-ecke-sachs.md) | エッケザックス / Ecke Sachs | 火 |
+| [fire-ssr-erichthonius.md](./fire/fire-ssr-erichthonius.md) | エリクトニオス / Erichthonius | 火 |
 
 ### シリーズ未確認
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-mimlemel-doll.md](./fire-ssr-mimlemel-doll.md) | ミムメモ人形 / Mimlemel Doll | 火 |
+| [fire-ssr-mimlemel-doll.md](./fire/fire-ssr-mimlemel-doll.md) | ミムメモ人形 / Mimlemel Doll | 火 |
 
 ### 終末の神器
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-dark-opus-scythe-magna.md](./fire-ssr-dark-opus-scythe-magna.md) | 永遠拒絶の大鎌 / Dark Opus Axe (Magna) | 火 |
-| [fire-ssr-dark-opus-scythe-normal.md](./fire-ssr-dark-opus-scythe-normal.md) | 絶対否定の大鎌 / Dark Opus Axe (Normal ATK) | 火 |
-| [water-ssr-dark-opus-cane-magna.md](./water-ssr-dark-opus-cane-magna.md) | 永遠拒絶の杖 / Dark Opus Cane (Magna) | 水 |
-| [water-ssr-dark-opus-cane-normal.md](./water-ssr-dark-opus-cane-normal.md) | 絶対否定の杖 / Dark Opus Cane (Normal ATK) | 水 |
-| [earth-ssr-dark-opus-harp-magna.md](./earth-ssr-dark-opus-harp-magna.md) | 永遠拒絶の竪琴 / Dark Opus Harp (Magna) | 土 |
-| [earth-ssr-dark-opus-harp-normal.md](./earth-ssr-dark-opus-harp-normal.md) | 絶対否定の竪琴 / Dark Opus Harp (Normal ATK) | 土 |
-| [wind-ssr-dark-opus-spear-magna.md](./wind-ssr-dark-opus-spear-magna.md) | 永遠拒絶の槍 / Dark Opus Spear (Magna) | 風 |
-| [wind-ssr-dark-opus-spear-normal.md](./wind-ssr-dark-opus-spear-normal.md) | 絶対否定の槍 / Dark Opus Spear (Normal ATK) | 風 |
-| [light-ssr-dark-opus-sword-magna.md](./light-ssr-dark-opus-sword-magna.md) | 永遠拒絶の剣 / Dark Opus Sword (Magna) | 光 |
-| [light-ssr-dark-opus-sword-normal.md](./light-ssr-dark-opus-sword-normal.md) | 絶対否定の剣 / Dark Opus Sword (Normal ATK) | 光 |
-| [dark-ssr-dark-opus-katana-magna.md](./dark-ssr-dark-opus-katana-magna.md) | 永遠拒絶の太刀 / Dark Opus Katana (Magna) | 闇 |
-| [dark-ssr-dark-opus-katana-normal.md](./dark-ssr-dark-opus-katana-normal.md) | 絶対否定の太刀 / Dark Opus Katana (Normal ATK) | 闇 |
+| [fire-ssr-dark-opus-scythe-magna.md](./fire/fire-ssr-dark-opus-scythe-magna.md) | 永遠拒絶の大鎌 / Dark Opus Axe (Magna) | 火 |
+| [fire-ssr-dark-opus-scythe-normal.md](./fire/fire-ssr-dark-opus-scythe-normal.md) | 絶対否定の大鎌 / Dark Opus Axe (Normal ATK) | 火 |
+| [water-ssr-dark-opus-cane-magna.md](./water/water-ssr-dark-opus-cane-magna.md) | 永遠拒絶の杖 / Dark Opus Cane (Magna) | 水 |
+| [water-ssr-dark-opus-cane-normal.md](./water/water-ssr-dark-opus-cane-normal.md) | 絶対否定の杖 / Dark Opus Cane (Normal ATK) | 水 |
+| [earth-ssr-dark-opus-harp-magna.md](./earth/earth-ssr-dark-opus-harp-magna.md) | 永遠拒絶の竪琴 / Dark Opus Harp (Magna) | 土 |
+| [earth-ssr-dark-opus-harp-normal.md](./earth/earth-ssr-dark-opus-harp-normal.md) | 絶対否定の竪琴 / Dark Opus Harp (Normal ATK) | 土 |
+| [wind-ssr-dark-opus-spear-magna.md](./wind/wind-ssr-dark-opus-spear-magna.md) | 永遠拒絶の槍 / Dark Opus Spear (Magna) | 風 |
+| [wind-ssr-dark-opus-spear-normal.md](./wind/wind-ssr-dark-opus-spear-normal.md) | 絶対否定の槍 / Dark Opus Spear (Normal ATK) | 風 |
+| [light-ssr-dark-opus-sword-magna.md](./light/light-ssr-dark-opus-sword-magna.md) | 永遠拒絶の剣 / Dark Opus Sword (Magna) | 光 |
+| [light-ssr-dark-opus-sword-normal.md](./light/light-ssr-dark-opus-sword-normal.md) | 絶対否定の剣 / Dark Opus Sword (Normal ATK) | 光 |
+| [dark-ssr-dark-opus-katana-magna.md](./dark/dark-ssr-dark-opus-katana-magna.md) | 永遠拒絶の太刀 / Dark Opus Katana (Magna) | 闇 |
+| [dark-ssr-dark-opus-katana-normal.md](./dark/dark-ssr-dark-opus-katana-normal.md) | 絶対否定の太刀 / Dark Opus Katana (Normal ATK) | 闇 |
 
 ### 破壊の標
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-versacia-sword.md](./fire-ssr-versacia-sword.md) | 万象尽滅の宝剣 / Versacia Sword (Fire) | 火 |
-| [water-ssr-versacia-dagger.md](./water-ssr-versacia-dagger.md) | 万象尽滅の鋭刃 / Versacia Dagger (Water) | 水 |
-| [earth-ssr-versacia-spear.md](./earth-ssr-versacia-spear.md) | 万象尽滅の三又槍 / Versacia Spear (Earth) | 土 |
-| [wind-ssr-versacia-fist.md](./wind-ssr-versacia-fist.md) | 万象尽滅の鎧腕 / Versacia Fist (Wind) | 風 |
-| [light-ssr-versacia-bow.md](./light-ssr-versacia-bow.md) | 万象尽滅の貫弓 / Versacia Bow (Light) | 光 |
-| [dark-ssr-versacia-harp.md](./dark-ssr-versacia-harp.md) | 万象尽滅の楽弦 / Versacia Harp (Dark) | 闇 |
+| [fire-ssr-versacia-sword.md](./fire/fire-ssr-versacia-sword.md) | 万象尽滅の宝剣 / Versacia Sword (Fire) | 火 |
+| [water-ssr-versacia-dagger.md](./water/water-ssr-versacia-dagger.md) | 万象尽滅の鋭刃 / Versacia Dagger (Water) | 水 |
+| [earth-ssr-versacia-spear.md](./earth/earth-ssr-versacia-spear.md) | 万象尽滅の三又槍 / Versacia Spear (Earth) | 土 |
+| [wind-ssr-versacia-fist.md](./wind/wind-ssr-versacia-fist.md) | 万象尽滅の鎧腕 / Versacia Fist (Wind) | 風 |
+| [light-ssr-versacia-bow.md](./light/light-ssr-versacia-bow.md) | 万象尽滅の貫弓 / Versacia Bow (Light) | 光 |
+| [dark-ssr-versacia-harp.md](./dark/dark-ssr-versacia-harp.md) | 万象尽滅の楽弦 / Versacia Harp (Dark) | 闇 |
 
 ### ドラゴニックウェポン・オリジン
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-draconic-origin-harp.md](./fire-ssr-draconic-origin-harp.md) | 雄渾と灼熱の調べ / Draconic Harp (Origin) | 火 |
-| [water-ssr-draconic-origin-axe.md](./water-ssr-draconic-origin-axe.md) | 溟渤と激流の裁き / Draconic Axe (Origin) | 水 |
-| [earth-ssr-draconic-origin-bow.md](./earth-ssr-draconic-origin-bow.md) | 豊穣と恩愛の寿ぎ / Draconic Bow (Origin) | 土 |
-| [wind-ssr-draconic-origin-cane.md](./wind-ssr-draconic-origin-cane.md) | 狂飆と至高の祈り / Draconic Cane (Origin) | 風 |
-| [light-ssr-draconic-origin-katana.md](./light-ssr-draconic-origin-katana.md) | 叡智と廻生の煌き / Draconic Katana (Origin) | 光 |
-| [dark-ssr-draconic-origin-gun.md](./dark-ssr-draconic-origin-gun.md) | 暁闇と葬送の蝕み / Draconic Gun (Origin) | 闇 |
+| [fire-ssr-draconic-origin-harp.md](./fire/fire-ssr-draconic-origin-harp.md) | 雄渾と灼熱の調べ / Draconic Harp (Origin) | 火 |
+| [water-ssr-draconic-origin-axe.md](./water/water-ssr-draconic-origin-axe.md) | 溟渤と激流の裁き / Draconic Axe (Origin) | 水 |
+| [earth-ssr-draconic-origin-bow.md](./earth/earth-ssr-draconic-origin-bow.md) | 豊穣と恩愛の寿ぎ / Draconic Bow (Origin) | 土 |
+| [wind-ssr-draconic-origin-cane.md](./wind/wind-ssr-draconic-origin-cane.md) | 狂飆と至高の祈り / Draconic Cane (Origin) | 風 |
+| [light-ssr-draconic-origin-katana.md](./light/light-ssr-draconic-origin-katana.md) | 叡智と廻生の煌き / Draconic Katana (Origin) | 光 |
+| [dark-ssr-draconic-origin-gun.md](./dark/dark-ssr-draconic-origin-gun.md) | 暁闇と葬送の蝕み / Draconic Gun (Origin) | 闇 |
 
 ### 新世界の礎
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-nwf-heat-of-the-sun.md](./fire-ssr-nwf-heat-of-the-sun.md) | ヒート・オブ・ザ・サン / Heat of The Sun | 火 |
-| [fire-ssr-nwf-kiss-of-the-devil.md](./fire-ssr-nwf-kiss-of-the-devil.md) | キス・オブ・ザ・デビル / Kiss of The Devil | 火 |
-| [water-ssr-nwf-reflection-of-the-moon.md](./water-ssr-nwf-reflection-of-the-moon.md) | リフレクト・オブ・ザ・ムーン / Reflection of The Moon | 水 |
-| [water-ssr-nwf-rise-of-justice.md](./water-ssr-nwf-rise-of-justice.md) | ライズ・オブ・ジャスティス / Rise of Justice | 水 |
-| [earth-ssr-nwf-binds-of-the-hanged-man.md](./earth-ssr-nwf-binds-of-the-hanged-man.md) | タイ・オブ・ザ・ハングドマン / Binds of The Hanged Man | 土 |
-| [earth-ssr-nwf-collapse-of-the-tower.md](./earth-ssr-nwf-collapse-of-the-tower.md) | クラッシュ・オブ・ザ・タワー / Collapse of The Tower | 土 |
-| [wind-ssr-nwf-melody-of-judgement.md](./wind-ssr-nwf-melody-of-judgement.md) | メロディ・オブ・ジャッジメント / Melody of Judgement | 風 |
-| [wind-ssr-nwf-theater-of-temperance.md](./wind-ssr-nwf-theater-of-temperance.md) | プレイ・オブ・テンペランス / Theater of Temperance | 風 |
-| [light-ssr-nwf-shooting-of-the-star.md](./light-ssr-nwf-shooting-of-the-star.md) | ショット・オブ・ザ・スター / Shooting of The Star | 光 |
-| [dark-ssr-nwf-pain-of-death.md](./dark-ssr-nwf-pain-of-death.md) | ペイン・オブ・デス / Pain of Death | 闇 |
+| [fire-ssr-nwf-heat-of-the-sun.md](./fire/fire-ssr-nwf-heat-of-the-sun.md) | ヒート・オブ・ザ・サン / Heat of The Sun | 火 |
+| [fire-ssr-nwf-kiss-of-the-devil.md](./fire/fire-ssr-nwf-kiss-of-the-devil.md) | キス・オブ・ザ・デビル / Kiss of The Devil | 火 |
+| [water-ssr-nwf-reflection-of-the-moon.md](./water/water-ssr-nwf-reflection-of-the-moon.md) | リフレクト・オブ・ザ・ムーン / Reflection of The Moon | 水 |
+| [water-ssr-nwf-rise-of-justice.md](./water/water-ssr-nwf-rise-of-justice.md) | ライズ・オブ・ジャスティス / Rise of Justice | 水 |
+| [earth-ssr-nwf-binds-of-the-hanged-man.md](./earth/earth-ssr-nwf-binds-of-the-hanged-man.md) | タイ・オブ・ザ・ハングドマン / Binds of The Hanged Man | 土 |
+| [earth-ssr-nwf-collapse-of-the-tower.md](./earth/earth-ssr-nwf-collapse-of-the-tower.md) | クラッシュ・オブ・ザ・タワー / Collapse of The Tower | 土 |
+| [wind-ssr-nwf-melody-of-judgement.md](./wind/wind-ssr-nwf-melody-of-judgement.md) | メロディ・オブ・ジャッジメント / Melody of Judgement | 風 |
+| [wind-ssr-nwf-theater-of-temperance.md](./wind/wind-ssr-nwf-theater-of-temperance.md) | プレイ・オブ・テンペランス / Theater of Temperance | 風 |
+| [light-ssr-nwf-shooting-of-the-star.md](./light/light-ssr-nwf-shooting-of-the-star.md) | ショット・オブ・ザ・スター / Shooting of The Star | 光 |
+| [dark-ssr-nwf-pain-of-death.md](./dark/dark-ssr-nwf-pain-of-death.md) | ペイン・オブ・デス / Pain of Death | 闇 |
 
 ### アストラルウェポン
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-astral-axe.md](./fire-ssr-astral-axe.md) | ソル・レムナント / Sol Remnant | 火 |
-| [water-ssr-astral-sword.md](./water-ssr-astral-sword.md) | フェイトレス / Fateless | 水 |
-| [earth-ssr-astral-staff.md](./earth-ssr-astral-staff.md) | ユグドラシル・ブランチ / Yggdrasil's Bough | 土 |
-| [wind-ssr-astral-harp.md](./wind-ssr-astral-harp.md) | イノセント・ラヴ / Innocent Love | 風 |
-| [light-ssr-astral-spear.md](./light-ssr-astral-spear.md) | ロンゴミニアド / Rhongomyniad | 光 |
-| [dark-ssr-astral-fist.md](./dark-ssr-astral-fist.md) | 黒銀の滅爪 / Claws of Terror | 闇 |
+| [fire-ssr-astral-axe.md](./fire/fire-ssr-astral-axe.md) | ソル・レムナント / Sol Remnant | 火 |
+| [water-ssr-astral-sword.md](./water/water-ssr-astral-sword.md) | フェイトレス / Fateless | 水 |
+| [earth-ssr-astral-staff.md](./earth/earth-ssr-astral-staff.md) | ユグドラシル・ブランチ / Yggdrasil's Bough | 土 |
+| [wind-ssr-astral-harp.md](./wind/wind-ssr-astral-harp.md) | イノセント・ラヴ / Innocent Love | 風 |
+| [light-ssr-astral-spear.md](./light/light-ssr-astral-spear.md) | ロンゴミニアド / Rhongomyniad | 光 |
+| [dark-ssr-astral-fist.md](./dark/dark-ssr-astral-fist.md) | 黒銀の滅爪 / Claws of Terror | 闇 |
 
 ### バハムートウェポン
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [dark-ssr-bahamut-axe.md](./dark-ssr-bahamut-axe.md) | バハムートアクス・フツルス / Axe of Bahamut Fyutlus | 闇 |
-| [dark-ssr-bahamut-bow.md](./dark-ssr-bahamut-bow.md) | バハムートボウ・フツルス / Bow of Bahamut Fyutlus | 闇 |
-| [dark-ssr-bahamut-dagger.md](./dark-ssr-bahamut-dagger.md) | バハムートダガー・フツルス / Dagger of Bahamut Fyutlus | 闇 |
-| [dark-ssr-bahamut-fist.md](./dark-ssr-bahamut-fist.md) | バハムートナックル・フツルス / Fist of Bahamut Fyutlus | 闇 |
-| [dark-ssr-bahamut-gun.md](./dark-ssr-bahamut-gun.md) | バハムートマズル・フツルス / Pistol of Bahamut Fyutlus | 闇 |
-| [dark-ssr-bahamut-harp.md](./dark-ssr-bahamut-harp.md) | バハムートハープ・フツルス / Harp of Bahamut Fyutlus | 闇 |
-| [dark-ssr-bahamut-katana.md](./dark-ssr-bahamut-katana.md) | バハムートブレイド・フツルス / Blade of Bahamut Fyutlus | 闇 |
-| [dark-ssr-bahamut-spear.md](./dark-ssr-bahamut-spear.md) | バハムートスピア・フツルス / Spear of Bahamut Fyutlus | 闇 |
-| [dark-ssr-bahamut-staff.md](./dark-ssr-bahamut-staff.md) | バハムートスタッフ・フツルス / Staff of Bahamut Fyutlus | 闇 |
-| [dark-ssr-bahamut-sword.md](./dark-ssr-bahamut-sword.md) | バハムートソード・フツルス / Sword of Bahamut Fyutlus | 闇 |
+| [dark-ssr-bahamut-axe.md](./dark/dark-ssr-bahamut-axe.md) | バハムートアクス・フツルス / Axe of Bahamut Fyutlus | 闇 |
+| [dark-ssr-bahamut-bow.md](./dark/dark-ssr-bahamut-bow.md) | バハムートボウ・フツルス / Bow of Bahamut Fyutlus | 闇 |
+| [dark-ssr-bahamut-dagger.md](./dark/dark-ssr-bahamut-dagger.md) | バハムートダガー・フツルス / Dagger of Bahamut Fyutlus | 闇 |
+| [dark-ssr-bahamut-fist.md](./dark/dark-ssr-bahamut-fist.md) | バハムートナックル・フツルス / Fist of Bahamut Fyutlus | 闇 |
+| [dark-ssr-bahamut-gun.md](./dark/dark-ssr-bahamut-gun.md) | バハムートマズル・フツルス / Pistol of Bahamut Fyutlus | 闇 |
+| [dark-ssr-bahamut-harp.md](./dark/dark-ssr-bahamut-harp.md) | バハムートハープ・フツルス / Harp of Bahamut Fyutlus | 闇 |
+| [dark-ssr-bahamut-katana.md](./dark/dark-ssr-bahamut-katana.md) | バハムートブレイド・フツルス / Blade of Bahamut Fyutlus | 闇 |
+| [dark-ssr-bahamut-spear.md](./dark/dark-ssr-bahamut-spear.md) | バハムートスピア・フツルス / Spear of Bahamut Fyutlus | 闇 |
+| [dark-ssr-bahamut-staff.md](./dark/dark-ssr-bahamut-staff.md) | バハムートスタッフ・フツルス / Staff of Bahamut Fyutlus | 闇 |
+| [dark-ssr-bahamut-sword.md](./dark/dark-ssr-bahamut-sword.md) | バハムートソード・フツルス / Sword of Bahamut Fyutlus | 闇 |
 
 ### アンセスタルシリーズ
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-ancestral-wilnas-finger.md](./fire-ssr-ancestral-wilnas-finger.md) | ウィルナス・フィンガー / Wilnas' Finger | 火 |
-| [water-ssr-ancestral-wamdus-naidaria.md](./water-ssr-ancestral-wamdus-naidaria.md) | ワムデュス・ナイダリア / Wamdus' Naiaderia | 水 |
-| [earth-ssr-ancestral-galleon-jaw.md](./earth-ssr-ancestral-galleon-jaw.md) | ガレヲン・ジョー / Galleon's Jaw | 土 |
-| [wind-ssr-ancestral-ewiyar-beak.md](./wind-ssr-ancestral-ewiyar-beak.md) | イーウィヤ・ビーク / Ewiyar's Beak | 風 |
-| [light-ssr-ancestral-lu-woh-horn.md](./light-ssr-ancestral-lu-woh-horn.md) | ル・オー・ホーン / Lu Woh's Horn | 光 |
-| [dark-ssr-ancestral-fediel-spine.md](./dark-ssr-ancestral-fediel-spine.md) | フェディエル・スパイン / Fediel's Spine | 闇 |
+| [fire-ssr-ancestral-wilnas-finger.md](./fire/fire-ssr-ancestral-wilnas-finger.md) | ウィルナス・フィンガー / Wilnas' Finger | 火 |
+| [water-ssr-ancestral-wamdus-naidaria.md](./water/water-ssr-ancestral-wamdus-naidaria.md) | ワムデュス・ナイダリア / Wamdus' Naiaderia | 水 |
+| [earth-ssr-ancestral-galleon-jaw.md](./earth/earth-ssr-ancestral-galleon-jaw.md) | ガレヲン・ジョー / Galleon's Jaw | 土 |
+| [wind-ssr-ancestral-ewiyar-beak.md](./wind/wind-ssr-ancestral-ewiyar-beak.md) | イーウィヤ・ビーク / Ewiyar's Beak | 風 |
+| [light-ssr-ancestral-lu-woh-horn.md](./light/light-ssr-ancestral-lu-woh-horn.md) | ル・オー・ホーン / Lu Woh's Horn | 光 |
+| [dark-ssr-ancestral-fediel-spine.md](./dark/dark-ssr-ancestral-fediel-spine.md) | フェディエル・スパイン / Fediel's Spine | 闇 |
 
 ### エニアドシリーズ
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-ennead-benbenet.md](./fire-ssr-ennead-benbenet.md) | ベンベネト | 火 |
-| [fire-ssr-ennead-lelabad.md](./fire-ssr-ennead-lelabad.md) | レルアバド | 火 |
-| [water-ssr-ennead-esna.md](./water-ssr-ennead-esna.md) | エスナ | 水 |
-| [water-ssr-ennead-uraeus.md](./water-ssr-ennead-uraeus.md) | ウラエウス | 水 |
-| [earth-ssr-ennead-ished.md](./earth-ssr-ennead-ished.md) | イシェド | 土 |
-| [earth-ssr-ennead-ta-senen.md](./earth-ssr-ennead-ta-senen.md) | タァ・セネン | 土 |
-| [wind-ssr-ennead-abu-simbel.md](./wind-ssr-ennead-abu-simbel.md) | アブシンベル | 風 |
-| [wind-ssr-ennead-mandet.md](./wind-ssr-ennead-mandet.md) | マンデト | 風 |
-| [light-ssr-ennead-harsiesis.md](./light-ssr-ennead-harsiesis.md) | ハルシエシス | 光 |
-| [light-ssr-ennead-horakhty.md](./light-ssr-ennead-horakhty.md) | ホルアクティ | 光 |
-| [dark-ssr-ennead-abydos.md](./dark-ssr-ennead-abydos.md) | アビュドス | 闇 |
-| [dark-ssr-ennead-bigeh-edfu.md](./dark-ssr-ennead-bigeh-edfu.md) | ビガ・エドフ | 闇 |
+| [fire-ssr-ennead-benbenet.md](./fire/fire-ssr-ennead-benbenet.md) | ベンベネト | 火 |
+| [fire-ssr-ennead-lelabad.md](./fire/fire-ssr-ennead-lelabad.md) | レルアバド | 火 |
+| [water-ssr-ennead-esna.md](./water/water-ssr-ennead-esna.md) | エスナ | 水 |
+| [water-ssr-ennead-uraeus.md](./water/water-ssr-ennead-uraeus.md) | ウラエウス | 水 |
+| [earth-ssr-ennead-ished.md](./earth/earth-ssr-ennead-ished.md) | イシェド | 土 |
+| [earth-ssr-ennead-ta-senen.md](./earth/earth-ssr-ennead-ta-senen.md) | タァ・セネン | 土 |
+| [wind-ssr-ennead-abu-simbel.md](./wind/wind-ssr-ennead-abu-simbel.md) | アブシンベル | 風 |
+| [wind-ssr-ennead-mandet.md](./wind/wind-ssr-ennead-mandet.md) | マンデト | 風 |
+| [light-ssr-ennead-harsiesis.md](./light/light-ssr-ennead-harsiesis.md) | ハルシエシス | 光 |
+| [light-ssr-ennead-horakhty.md](./light/light-ssr-ennead-horakhty.md) | ホルアクティ | 光 |
+| [dark-ssr-ennead-abydos.md](./dark/dark-ssr-ennead-abydos.md) | アビュドス | 闇 |
+| [dark-ssr-ennead-bigeh-edfu.md](./dark/dark-ssr-ennead-bigeh-edfu.md) | ビガ・エドフ | 闇 |
 
 ### マリスシリーズ
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-malice-karadanda.md](./fire-ssr-malice-karadanda.md) | カラダンダ | 火 |
-| [water-ssr-malice-columba.md](./water-ssr-malice-columba.md) | コロンバ | 水 |
-| [water-ssr-malice-hypnos-kris.md](./water-ssr-malice-hypnos-kris.md) | ヒュプノスクリス | 水 |
-| [wind-ssr-malice-hatsuoi-ilhal.md](./wind-ssr-malice-hatsuoi-ilhal.md) | ハツオイイルハル | 風 |
-| [light-ssr-malice-seyfert.md](./light-ssr-malice-seyfert.md) | セイファート | 光 |
-| [dark-ssr-malice-majestas.md](./dark-ssr-malice-majestas.md) | マジェスタス | 闇 |
+| [fire-ssr-malice-karadanda.md](./fire/fire-ssr-malice-karadanda.md) | カラダンダ | 火 |
+| [water-ssr-malice-columba.md](./water/water-ssr-malice-columba.md) | コロンバ | 水 |
+| [water-ssr-malice-hypnos-kris.md](./water/water-ssr-malice-hypnos-kris.md) | ヒュプノスクリス | 水 |
+| [wind-ssr-malice-hatsuoi-ilhal.md](./wind/wind-ssr-malice-hatsuoi-ilhal.md) | ハツオイイルハル | 風 |
+| [light-ssr-malice-seyfert.md](./light/light-ssr-malice-seyfert.md) | セイファート | 光 |
+| [dark-ssr-malice-majestas.md](./dark/dark-ssr-malice-majestas.md) | マジェスタス | 闇 |
 
 ### メナスシリーズ
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-menace-magma-stream.md](./fire-ssr-menace-magma-stream.md) | マグマストリーム | 火 |
-| [water-ssr-menace-ougi-nuki.md](./water-ssr-menace-ougi-nuki.md) | 扇抜 | 水 |
-| [earth-ssr-menace-kensei-fukuro-shinai.md](./earth-ssr-menace-kensei-fukuro-shinai.md) | 剣聖の袋竹刀 | 土 |
-| [earth-ssr-menace-no-face.md](./earth-ssr-menace-no-face.md) | ノーフェイス | 土 |
-| [wind-ssr-menace-black-whirlwind.md](./wind-ssr-menace-black-whirlwind.md) | 黒旋風 | 風 |
-| [dark-ssr-menace-agonize.md](./dark-ssr-menace-agonize.md) | アゴナイズ | 闇 |
+| [fire-ssr-menace-magma-stream.md](./fire/fire-ssr-menace-magma-stream.md) | マグマストリーム | 火 |
+| [water-ssr-menace-ougi-nuki.md](./water/water-ssr-menace-ougi-nuki.md) | 扇抜 | 水 |
+| [earth-ssr-menace-kensei-fukuro-shinai.md](./earth/earth-ssr-menace-kensei-fukuro-shinai.md) | 剣聖の袋竹刀 | 土 |
+| [earth-ssr-menace-no-face.md](./earth/earth-ssr-menace-no-face.md) | ノーフェイス | 土 |
+| [wind-ssr-menace-black-whirlwind.md](./wind/wind-ssr-menace-black-whirlwind.md) | 黒旋風 | 風 |
+| [dark-ssr-menace-agonize.md](./dark/dark-ssr-menace-agonize.md) | アゴナイズ | 闇 |
 
 ### レヴァンスウェポン
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-revans-hitsumetsu-yumi-saidan.md](./fire-ssr-revans-hitsumetsu-yumi-saidan.md) | 必滅弓・再誕 | 火 |
-| [fire-ssr-revans-messhin-ken-saidan.md](./fire-ssr-revans-messhin-ken-saidan.md) | 滅尽剣・再誕 | 火 |
-| [water-ssr-revans-lagrange-rebuild.md](./water-ssr-revans-lagrange-rebuild.md) | ラグランジュ・リビルド | 水 |
-| [water-ssr-revans-schrodinger-rebuild.md](./water-ssr-revans-schrodinger-rebuild.md) | シュレディンガー・リビルド | 水 |
-| [earth-ssr-revans-ryubatsu-gekiso-saidan.md](./earth-ssr-revans-ryubatsu-gekiso-saidan.md) | 竜伐の撃爪・再誕 | 土 |
-| [earth-ssr-revans-ryubatsu-goga-saidan.md](./earth-ssr-revans-ryubatsu-goga-saidan.md) | 竜伐の剛牙・再誕 | 土 |
-| [wind-ssr-revans-sette-di-spada-rebuild.md](./wind-ssr-revans-sette-di-spada-rebuild.md) | セッテ・ディ・スパーダ・リビルド | 風 |
-| [wind-ssr-revans-viento-di-spada-rebuild.md](./wind-ssr-revans-viento-di-spada-rebuild.md) | ビエント・ディ・スパーダ・リビルド | 風 |
-| [light-ssr-revans-concordia-rebuild.md](./light-ssr-revans-concordia-rebuild.md) | コンコルディア・リビルド | 光 |
-| [light-ssr-revans-simmetria-rebuild.md](./light-ssr-revans-simmetria-rebuild.md) | シンメトリア・リビルド | 光 |
-| [dark-ssr-revans-forbidden-agastia-rebuild.md](./dark-ssr-revans-forbidden-agastia-rebuild.md) | フォービドゥンアガスティ・リビルド | 闇 |
-| [dark-ssr-revans-forsaken-agastia-rebuild.md](./dark-ssr-revans-forsaken-agastia-rebuild.md) | フォーセイクンアガスティ・リビルド | 闇 |
+| [fire-ssr-revans-hitsumetsu-yumi-saidan.md](./fire/fire-ssr-revans-hitsumetsu-yumi-saidan.md) | 必滅弓・再誕 | 火 |
+| [fire-ssr-revans-messhin-ken-saidan.md](./fire/fire-ssr-revans-messhin-ken-saidan.md) | 滅尽剣・再誕 | 火 |
+| [water-ssr-revans-lagrange-rebuild.md](./water/water-ssr-revans-lagrange-rebuild.md) | ラグランジュ・リビルド | 水 |
+| [water-ssr-revans-schrodinger-rebuild.md](./water/water-ssr-revans-schrodinger-rebuild.md) | シュレディンガー・リビルド | 水 |
+| [earth-ssr-revans-ryubatsu-gekiso-saidan.md](./earth/earth-ssr-revans-ryubatsu-gekiso-saidan.md) | 竜伐の撃爪・再誕 | 土 |
+| [earth-ssr-revans-ryubatsu-goga-saidan.md](./earth/earth-ssr-revans-ryubatsu-goga-saidan.md) | 竜伐の剛牙・再誕 | 土 |
+| [wind-ssr-revans-sette-di-spada-rebuild.md](./wind/wind-ssr-revans-sette-di-spada-rebuild.md) | セッテ・ディ・スパーダ・リビルド | 風 |
+| [wind-ssr-revans-viento-di-spada-rebuild.md](./wind/wind-ssr-revans-viento-di-spada-rebuild.md) | ビエント・ディ・スパーダ・リビルド | 風 |
+| [light-ssr-revans-concordia-rebuild.md](./light/light-ssr-revans-concordia-rebuild.md) | コンコルディア・リビルド | 光 |
+| [light-ssr-revans-simmetria-rebuild.md](./light/light-ssr-revans-simmetria-rebuild.md) | シンメトリア・リビルド | 光 |
+| [dark-ssr-revans-forbidden-agastia-rebuild.md](./dark/dark-ssr-revans-forbidden-agastia-rebuild.md) | フォービドゥンアガスティ・リビルド | 闇 |
+| [dark-ssr-revans-forsaken-agastia-rebuild.md](./dark/dark-ssr-revans-forsaken-agastia-rebuild.md) | フォーセイクンアガスティ・リビルド | 闇 |
 
 ### オメガウェポン
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [omega-ssr-sword.md](./omega-ssr-sword.md) | オメガスウォード / Ultima Sword | 火 |
+| [omega-ssr-sword.md](./omega/omega-ssr-sword.md) | オメガスウォード / Ultima Sword | 火 |
 
 ### マグナシリーズ
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-magna-colossus-blade.md](./fire-ssr-magna-colossus-blade.md) | コロッサスブレード・マグナ | 火 |
-| [fire-ssr-magna-colossus-cane.md](./fire-ssr-magna-colossus-cane.md) | コロッサスケーン・マグナ / Colossus Cane Omega | 火 |
-| [fire-ssr-magna-colossus-carbine.md](./fire-ssr-magna-colossus-carbine.md) | コロッサスカービン・マグナ | 火 |
-| [fire-ssr-magna-colossus-fist.md](./fire-ssr-magna-colossus-fist.md) | コロッサスフィスト・マグナ | 火 |
-| [water-ssr-magna-levian-bow.md](./water-ssr-magna-levian-bow.md) | レヴィアンボウ・マグナ | 水 |
-| [water-ssr-magna-levian-gaze.md](./water-ssr-magna-levian-gaze.md) | レヴィアンゲイズ・マグナ | 水 |
-| [water-ssr-magna-levian-scepter.md](./water-ssr-magna-levian-scepter.md) | レヴィアンセプター・マグナ | 水 |
-| [water-ssr-magna-levian-spear.md](./water-ssr-magna-levian-spear.md) | レヴィアンスピア・マグナ | 水 |
-| [earth-ssr-magna-yggdrasil-crystal-blade.md](./earth-ssr-magna-yggdrasil-crystal-blade.md) | 世界樹の晶剣・マグナ | 土 |
-| [wind-ssr-magna-tiamat-amood.md](./wind-ssr-magna-tiamat-amood.md) | ティアマトアムード・マグナ | 風 |
-| [wind-ssr-magna-tiamat-bolt.md](./wind-ssr-magna-tiamat-bolt.md) | ティアマトボルト・マグナ | 風 |
-| [wind-ssr-magna-tiamat-gauntlet.md](./wind-ssr-magna-tiamat-gauntlet.md) | ティアマトガントレ・マグナ | 風 |
-| [light-ssr-magna-chevalier-bhuj.md](./light-ssr-magna-chevalier-bhuj.md) | シュヴァリエブージ・マグナ | 光 |
-| [light-ssr-magna-chevalier-bolt.md](./light-ssr-magna-chevalier-bolt.md) | シュヴァリエボルト・マグナ | 光 |
-| [light-ssr-magna-chevalier-harp.md](./light-ssr-magna-chevalier-harp.md) | シュヴァリエハープ・マグナ | 光 |
-| [light-ssr-magna-chevalier-sword.md](./light-ssr-magna-chevalier-sword.md) | シュヴァリエソード・マグナ | 光 |
-| [dark-ssr-magna-celeste-claw.md](./dark-ssr-magna-celeste-claw.md) | セレストクロー・マグナ | 闇 |
-| [dark-ssr-magna-celeste-harp.md](./dark-ssr-magna-celeste-harp.md) | セレストハープ・マグナ | 闇 |
-| [dark-ssr-magna-celeste-horn.md](./dark-ssr-magna-celeste-horn.md) | セレストホーン・マグナ | 闇 |
-| [dark-ssr-magna-celeste-zaghnal.md](./dark-ssr-magna-celeste-zaghnal.md) | セレストザグナル・マグナ | 闇 |
+| [fire-ssr-magna-colossus-blade.md](./fire/fire-ssr-magna-colossus-blade.md) | コロッサスブレード・マグナ | 火 |
+| [fire-ssr-magna-colossus-cane.md](./fire/fire-ssr-magna-colossus-cane.md) | コロッサスケーン・マグナ / Colossus Cane Omega | 火 |
+| [fire-ssr-magna-colossus-carbine.md](./fire/fire-ssr-magna-colossus-carbine.md) | コロッサスカービン・マグナ | 火 |
+| [fire-ssr-magna-colossus-fist.md](./fire/fire-ssr-magna-colossus-fist.md) | コロッサスフィスト・マグナ | 火 |
+| [water-ssr-magna-levian-bow.md](./water/water-ssr-magna-levian-bow.md) | レヴィアンボウ・マグナ | 水 |
+| [water-ssr-magna-levian-gaze.md](./water/water-ssr-magna-levian-gaze.md) | レヴィアンゲイズ・マグナ | 水 |
+| [water-ssr-magna-levian-scepter.md](./water/water-ssr-magna-levian-scepter.md) | レヴィアンセプター・マグナ | 水 |
+| [water-ssr-magna-levian-spear.md](./water/water-ssr-magna-levian-spear.md) | レヴィアンスピア・マグナ | 水 |
+| [earth-ssr-magna-yggdrasil-crystal-blade.md](./earth/earth-ssr-magna-yggdrasil-crystal-blade.md) | 世界樹の晶剣・マグナ | 土 |
+| [wind-ssr-magna-tiamat-amood.md](./wind/wind-ssr-magna-tiamat-amood.md) | ティアマトアムード・マグナ | 風 |
+| [wind-ssr-magna-tiamat-bolt.md](./wind/wind-ssr-magna-tiamat-bolt.md) | ティアマトボルト・マグナ | 風 |
+| [wind-ssr-magna-tiamat-gauntlet.md](./wind/wind-ssr-magna-tiamat-gauntlet.md) | ティアマトガントレ・マグナ | 風 |
+| [light-ssr-magna-chevalier-bhuj.md](./light/light-ssr-magna-chevalier-bhuj.md) | シュヴァリエブージ・マグナ | 光 |
+| [light-ssr-magna-chevalier-bolt.md](./light/light-ssr-magna-chevalier-bolt.md) | シュヴァリエボルト・マグナ | 光 |
+| [light-ssr-magna-chevalier-harp.md](./light/light-ssr-magna-chevalier-harp.md) | シュヴァリエハープ・マグナ | 光 |
+| [light-ssr-magna-chevalier-sword.md](./light/light-ssr-magna-chevalier-sword.md) | シュヴァリエソード・マグナ | 光 |
+| [dark-ssr-magna-celeste-claw.md](./dark/dark-ssr-magna-celeste-claw.md) | セレストクロー・マグナ | 闇 |
+| [dark-ssr-magna-celeste-harp.md](./dark/dark-ssr-magna-celeste-harp.md) | セレストハープ・マグナ | 闇 |
+| [dark-ssr-magna-celeste-horn.md](./dark/dark-ssr-magna-celeste-horn.md) | セレストホーン・マグナ | 闇 |
+| [dark-ssr-magna-celeste-zaghnal.md](./dark/dark-ssr-magna-celeste-zaghnal.md) | セレストザグナル・マグナ | 闇 |
 
 ### レガリアシリーズ
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-regalia-brahman-gauntlet.md](./fire-ssr-regalia-brahman-gauntlet.md) | ブラフマンガントレ | 火 |
-| [fire-ssr-regalia-brahman-scimitar.md](./fire-ssr-regalia-brahman-scimitar.md) | ブラフマンシミター | 火 |
-| [fire-ssr-regalia-brahman-trident.md](./fire-ssr-regalia-brahman-trident.md) | ブラフマントライデント | 火 |
-| [fire-ssr-regalia-nilakantha.md](./fire-ssr-regalia-nilakantha.md) | ニーラカンタ | 火 |
-| [water-ssr-regalia-spirit-of-mana.md](./water-ssr-regalia-spirit-of-mana.md) | スピリット・オブ・マナ | 水 |
-| [water-ssr-regalia-tyros-bow.md](./water-ssr-regalia-tyros-bow.md) | テュロスボウ | 水 |
-| [water-ssr-regalia-tyros-vignette.md](./water-ssr-regalia-tyros-vignette.md) | テュロスビネット | 水 |
-| [water-ssr-regalia-tyros-wand.md](./water-ssr-regalia-tyros-wand.md) | テュロスワンド | 水 |
-| [earth-ssr-regalia-gokushinken.md](./earth-ssr-regalia-gokushinken.md) | 極神剣 | 土 |
-| [earth-ssr-regalia-nibelung-horn.md](./earth-ssr-regalia-nibelung-horn.md) | ニーベルン・ホルン | 土 |
-| [earth-ssr-regalia-nibelung-klinge.md](./earth-ssr-regalia-nibelung-klinge.md) | ニーベルン・クリンゲ | 土 |
-| [earth-ssr-regalia-nibelung-messer.md](./earth-ssr-regalia-nibelung-messer.md) | ニーベルン・メッサー | 土 |
-| [wind-ssr-regalia-kiragosensen.md](./wind-ssr-regalia-kiragosensen.md) | 輝羅煌閃杖 | 風 |
-| [wind-ssr-regalia-last-storm-blade.md](./wind-ssr-regalia-last-storm-blade.md) | ラストストームブレイド | 風 |
-| [wind-ssr-regalia-last-storm-harp.md](./wind-ssr-regalia-last-storm-harp.md) | ラストストームハープ | 風 |
-| [wind-ssr-regalia-last-storm-lance.md](./wind-ssr-regalia-last-storm-lance.md) | ラストストームランス | 風 |
-| [light-ssr-regalia-mithra-bow.md](./light-ssr-regalia-mithra-bow.md) | ミトロンの弓 | 光 |
-| [light-ssr-regalia-mithra-gauntlet.md](./light-ssr-regalia-mithra-gauntlet.md) | ミトロンの籠手 | 光 |
-| [light-ssr-regalia-mithra-sword.md](./light-ssr-regalia-mithra-sword.md) | ミトロンの宝剣 | 光 |
-| [light-ssr-regalia-pillar-of-flame.md](./light-ssr-regalia-pillar-of-flame.md) | 炎の柱 | 光 |
-| [dark-ssr-regalia-abyss-rook.md](./dark-ssr-regalia-abyss-rook.md) | アビスルック | 闇 |
-| [dark-ssr-regalia-abyss-spine.md](./dark-ssr-regalia-abyss-spine.md) | アビススパイン | 闇 |
-| [dark-ssr-regalia-abyss-striker.md](./dark-ssr-regalia-abyss-striker.md) | アビスストライカー | 闇 |
-| [dark-ssr-regalia-zechariah.md](./dark-ssr-regalia-zechariah.md) | ゼカリヤ | 闇 |
+| [fire-ssr-regalia-brahman-gauntlet.md](./fire/fire-ssr-regalia-brahman-gauntlet.md) | ブラフマンガントレ | 火 |
+| [fire-ssr-regalia-brahman-scimitar.md](./fire/fire-ssr-regalia-brahman-scimitar.md) | ブラフマンシミター | 火 |
+| [fire-ssr-regalia-brahman-trident.md](./fire/fire-ssr-regalia-brahman-trident.md) | ブラフマントライデント | 火 |
+| [fire-ssr-regalia-nilakantha.md](./fire/fire-ssr-regalia-nilakantha.md) | ニーラカンタ | 火 |
+| [water-ssr-regalia-spirit-of-mana.md](./water/water-ssr-regalia-spirit-of-mana.md) | スピリット・オブ・マナ | 水 |
+| [water-ssr-regalia-tyros-bow.md](./water/water-ssr-regalia-tyros-bow.md) | テュロスボウ | 水 |
+| [water-ssr-regalia-tyros-vignette.md](./water/water-ssr-regalia-tyros-vignette.md) | テュロスビネット | 水 |
+| [water-ssr-regalia-tyros-wand.md](./water/water-ssr-regalia-tyros-wand.md) | テュロスワンド | 水 |
+| [earth-ssr-regalia-gokushinken.md](./earth/earth-ssr-regalia-gokushinken.md) | 極神剣 | 土 |
+| [earth-ssr-regalia-nibelung-horn.md](./earth/earth-ssr-regalia-nibelung-horn.md) | ニーベルン・ホルン | 土 |
+| [earth-ssr-regalia-nibelung-klinge.md](./earth/earth-ssr-regalia-nibelung-klinge.md) | ニーベルン・クリンゲ | 土 |
+| [earth-ssr-regalia-nibelung-messer.md](./earth/earth-ssr-regalia-nibelung-messer.md) | ニーベルン・メッサー | 土 |
+| [wind-ssr-regalia-kiragosensen.md](./wind/wind-ssr-regalia-kiragosensen.md) | 輝羅煌閃杖 | 風 |
+| [wind-ssr-regalia-last-storm-blade.md](./wind/wind-ssr-regalia-last-storm-blade.md) | ラストストームブレイド | 風 |
+| [wind-ssr-regalia-last-storm-harp.md](./wind/wind-ssr-regalia-last-storm-harp.md) | ラストストームハープ | 風 |
+| [wind-ssr-regalia-last-storm-lance.md](./wind/wind-ssr-regalia-last-storm-lance.md) | ラストストームランス | 風 |
+| [light-ssr-regalia-mithra-bow.md](./light/light-ssr-regalia-mithra-bow.md) | ミトロンの弓 | 光 |
+| [light-ssr-regalia-mithra-gauntlet.md](./light/light-ssr-regalia-mithra-gauntlet.md) | ミトロンの籠手 | 光 |
+| [light-ssr-regalia-mithra-sword.md](./light/light-ssr-regalia-mithra-sword.md) | ミトロンの宝剣 | 光 |
+| [light-ssr-regalia-pillar-of-flame.md](./light/light-ssr-regalia-pillar-of-flame.md) | 炎の柱 | 光 |
+| [dark-ssr-regalia-abyss-rook.md](./dark/dark-ssr-regalia-abyss-rook.md) | アビスルック | 闇 |
+| [dark-ssr-regalia-abyss-spine.md](./dark/dark-ssr-regalia-abyss-spine.md) | アビススパイン | 闇 |
+| [dark-ssr-regalia-abyss-striker.md](./dark/dark-ssr-regalia-abyss-striker.md) | アビスストライカー | 闇 |
+| [dark-ssr-regalia-zechariah.md](./dark/dark-ssr-regalia-zechariah.md) | ゼカリヤ | 闇 |
 
 ### マグナ・リバースシリーズ
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-magna-reverse-colossus-bomber-ira.md](./fire-ssr-magna-reverse-colossus-bomber-ira.md) | コロッサスボンバー・イラ | 火 |
-| [fire-ssr-magna-reverse-colossus-buster-ira.md](./fire-ssr-magna-reverse-colossus-buster-ira.md) | コロッサスバスター・イラ | 火 |
-| [fire-ssr-magna-reverse-colossus-cane-ira.md](./fire-ssr-magna-reverse-colossus-cane-ira.md) | コロッサスケーン・イラ | 火 |
-| [water-ssr-magna-reverse-levian-blade-mare.md](./water-ssr-magna-reverse-levian-blade-mare.md) | レヴィアンブレード・マレ | 水 |
-| [water-ssr-magna-reverse-levian-gaze-mare.md](./water-ssr-magna-reverse-levian-gaze-mare.md) | レヴィアンゲイズ・マレ | 水 |
-| [water-ssr-magna-reverse-levian-head-mare.md](./water-ssr-magna-reverse-levian-head-mare.md) | レヴィアンヘッド・マレ | 水 |
-| [earth-ssr-magna-reverse-yggdrasil-crystal-blade-arbos.md](./earth-ssr-magna-reverse-yggdrasil-crystal-blade-arbos.md) | 世界樹の晶剣・アルボス | 土 |
-| [earth-ssr-magna-reverse-yggdrasil-string-arbos.md](./earth-ssr-magna-reverse-yggdrasil-string-arbos.md) | 世界樹の雫弦・アルボス | 土 |
-| [earth-ssr-magna-reverse-yggdrasil-trunk-arbos.md](./earth-ssr-magna-reverse-yggdrasil-trunk-arbos.md) | 世界樹の幹甲・アルボス | 土 |
-| [wind-ssr-magna-reverse-tiamat-bolt-aura.md](./wind-ssr-magna-reverse-tiamat-bolt-aura.md) | ティアマトボルト・アウラ | 風 |
-| [wind-ssr-magna-reverse-tiamat-edge-aura.md](./wind-ssr-magna-reverse-tiamat-edge-aura.md) | ティアマトエッジ・アウラ | 風 |
-| [wind-ssr-magna-reverse-tiamat-shot-aura.md](./wind-ssr-magna-reverse-tiamat-shot-aura.md) | ティアマトシュート・アウラ | 風 |
-| [light-ssr-magna-reverse-chevalier-bolt-credo.md](./light-ssr-magna-reverse-chevalier-bolt-credo.md) | シュヴァリエボルト・クレド | 光 |
-| [light-ssr-magna-reverse-chevalier-lance-credo.md](./light-ssr-magna-reverse-chevalier-lance-credo.md) | シュヴァリエランス・クレド | 光 |
-| [light-ssr-magna-reverse-chevalier-saber-credo.md](./light-ssr-magna-reverse-chevalier-saber-credo.md) | シュヴァリエセイバー・クレド | 光 |
-| [dark-ssr-magna-reverse-celeste-dagger-aeter.md](./dark-ssr-magna-reverse-celeste-dagger-aeter.md) | セレストダガー・アーテル | 闇 |
-| [dark-ssr-magna-reverse-celeste-grace-aeter.md](./dark-ssr-magna-reverse-celeste-grace-aeter.md) | セレストグレース・アーテル | 闇 |
-| [dark-ssr-magna-reverse-celeste-saber-aeter.md](./dark-ssr-magna-reverse-celeste-saber-aeter.md) | セレストセイバー・アーテル | 闇 |
+| [fire-ssr-magna-reverse-colossus-bomber-ira.md](./fire/fire-ssr-magna-reverse-colossus-bomber-ira.md) | コロッサスボンバー・イラ | 火 |
+| [fire-ssr-magna-reverse-colossus-buster-ira.md](./fire/fire-ssr-magna-reverse-colossus-buster-ira.md) | コロッサスバスター・イラ | 火 |
+| [fire-ssr-magna-reverse-colossus-cane-ira.md](./fire/fire-ssr-magna-reverse-colossus-cane-ira.md) | コロッサスケーン・イラ | 火 |
+| [water-ssr-magna-reverse-levian-blade-mare.md](./water/water-ssr-magna-reverse-levian-blade-mare.md) | レヴィアンブレード・マレ | 水 |
+| [water-ssr-magna-reverse-levian-gaze-mare.md](./water/water-ssr-magna-reverse-levian-gaze-mare.md) | レヴィアンゲイズ・マレ | 水 |
+| [water-ssr-magna-reverse-levian-head-mare.md](./water/water-ssr-magna-reverse-levian-head-mare.md) | レヴィアンヘッド・マレ | 水 |
+| [earth-ssr-magna-reverse-yggdrasil-crystal-blade-arbos.md](./earth/earth-ssr-magna-reverse-yggdrasil-crystal-blade-arbos.md) | 世界樹の晶剣・アルボス | 土 |
+| [earth-ssr-magna-reverse-yggdrasil-string-arbos.md](./earth/earth-ssr-magna-reverse-yggdrasil-string-arbos.md) | 世界樹の雫弦・アルボス | 土 |
+| [earth-ssr-magna-reverse-yggdrasil-trunk-arbos.md](./earth/earth-ssr-magna-reverse-yggdrasil-trunk-arbos.md) | 世界樹の幹甲・アルボス | 土 |
+| [wind-ssr-magna-reverse-tiamat-bolt-aura.md](./wind/wind-ssr-magna-reverse-tiamat-bolt-aura.md) | ティアマトボルト・アウラ | 風 |
+| [wind-ssr-magna-reverse-tiamat-edge-aura.md](./wind/wind-ssr-magna-reverse-tiamat-edge-aura.md) | ティアマトエッジ・アウラ | 風 |
+| [wind-ssr-magna-reverse-tiamat-shot-aura.md](./wind/wind-ssr-magna-reverse-tiamat-shot-aura.md) | ティアマトシュート・アウラ | 風 |
+| [light-ssr-magna-reverse-chevalier-bolt-credo.md](./light/light-ssr-magna-reverse-chevalier-bolt-credo.md) | シュヴァリエボルト・クレド | 光 |
+| [light-ssr-magna-reverse-chevalier-lance-credo.md](./light/light-ssr-magna-reverse-chevalier-lance-credo.md) | シュヴァリエランス・クレド | 光 |
+| [light-ssr-magna-reverse-chevalier-saber-credo.md](./light/light-ssr-magna-reverse-chevalier-saber-credo.md) | シュヴァリエセイバー・クレド | 光 |
+| [dark-ssr-magna-reverse-celeste-dagger-aeter.md](./dark/dark-ssr-magna-reverse-celeste-dagger-aeter.md) | セレストダガー・アーテル | 闇 |
+| [dark-ssr-magna-reverse-celeste-grace-aeter.md](./dark/dark-ssr-magna-reverse-celeste-grace-aeter.md) | セレストグレース・アーテル | 闇 |
+| [dark-ssr-magna-reverse-celeste-saber-aeter.md](./dark/dark-ssr-magna-reverse-celeste-saber-aeter.md) | セレストセイバー・アーテル | 闇 |
 
 ### 禁禍武器
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-verboten-spear.md](./fire-ssr-verboten-spear.md) | 禁栄の禍槍 / Verboten Spear (Fire) | 火 |
+| [fire-ssr-verboten-spear.md](./fire/fire-ssr-verboten-spear.md) | 禁栄の禍槍 / Verboten Spear (Fire) | 火 |
 
 ### 英雄武器
 
 | ファイル | 武器名 | 属性 |
 | --- | --- | --- |
-| [fire-ssr-job-chrysaor.md](./fire-ssr-job-chrysaor.md) | ヴァッサーシュパイアー / Wasserspeier | 火 |
-| [water-ssr-job-boogeyman.md](./water-ssr-job-boogeyman.md) | ルクス・イン・デネブリス / Lux in Tenebris | 水 |
-| [earth-ssr-job-monk.md](./earth-ssr-job-monk.md) | 金砕棒 / Kanabo | 土 |
+| [fire-ssr-job-chrysaor.md](./fire/fire-ssr-job-chrysaor.md) | ヴァッサーシュパイアー / Wasserspeier | 火 |
+| [water-ssr-job-boogeyman.md](./water/water-ssr-job-boogeyman.md) | ルクス・イン・デネブリス / Lux in Tenebris | 水 |
+| [earth-ssr-job-monk.md](./earth/earth-ssr-job-monk.md) | 金砕棒 / Kanabo | 土 |
 
 ## 命名規則
+
+記事はIDの先頭区分と同名のフォルダーに置きます。テンプレートをコピーしたら、他カテゴリと画像へのリンクを記事の位置に合わせて `../../` から始めます。
 
 - ファイル名(= frontmatter `id`)は `{属性}-{レアリティ}-{識別名}` の kebab-case。例: `fire-ssr-seraphic-weapon`、`wind-ssr-tenseiki-katana`。
 - 同シリーズで全属性版がある武器(セラフィック等)は属性で区別できるため識別名にシリーズ名を使う。個体名で区別が必要な場合は識別名にローマ字名を使う。
@@ -466,6 +470,8 @@
 出典: [GameWith EXスキル記事](https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/245175) / [神ゲー攻略 EXスキル](https://kamigame.jp/%E3%82%B0%E3%83%A9%E3%83%96%E3%83%AB/%E3%82%A2%E3%83%BC%E3%82%AB%E3%83%AB%E3%83%A0%E3%81%AE%E8%BB%A2%E4%B8%96/EX%E3%82%B9%E3%82%AD%E3%83%AB.html) / [ゲーム乱舞 EXスキルの仕様](https://gameranbu.jp/granblue/dcae66ba3e5ce337dbcb) / [tkグランのグラブル攻略日記(サンプル調査)](https://tkgranblue.com/archives/13539)(いずれも 2026-09-08 参照)
 
 ## 運用ルール
+
+記事はIDの先頭区分と同名のフォルダーに置きます。テンプレートをコピーしたら、他カテゴリと画像へのリンクを記事の位置に合わせて `../../` から始めます。
 
 - 各ファイルは [_template.md](./_template.md) の形式に沿う。該当しないセクション(覚醒・超越等)は省略してよい。
 - 情報源・取得方法の詳細は [docs/history/data-collection-notes.md](../../docs/history/data-collection-notes.md)。

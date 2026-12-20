@@ -44246,7 +44246,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-magna-yggdrasil-crystal-blade.mdとgbf.wiki「Yggdrasil Crystal Blade Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-magna-yggdrasil-crystal-blade.mdとgbf.wiki「Yggdrasil Crystal Blade Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -44283,7 +44283,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/earth-ssr-magna-yggdrasil-crystal-blade.md「スキルレベル上限」"
+        "source": "knowledge/weapons/earth/earth-ssr-magna-yggdrasil-crystal-blade.md「スキルレベル上限」"
       }
     },
     {
@@ -46933,7 +46933,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-primal-ecke-sachs.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-primal-ecke-sachs.md「スキルレベル上限」"
       }
     },
     {
@@ -46998,7 +46998,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-magna-chevalier-sword.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-magna-chevalier-sword.md「スキルレベル上限」"
       }
     },
     {
@@ -47068,7 +47068,7 @@
       },
       "skillSlots": [],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-bahamut-sword.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-bahamut-sword.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 4,
@@ -48809,7 +48809,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/omega-ssr-sword.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/omega/omega-ssr-sword.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -48846,7 +48846,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/omega-ssr-sword.md「スキルレベル上限」"
+        "source": "knowledge/weapons/omega/omega-ssr-sword.md「スキルレベル上限」"
       }
     },
     {
@@ -50634,7 +50634,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-regalia-brahman-scimitar.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-regalia-brahman-scimitar.md「スキルレベル上限」"
       }
     },
     {
@@ -51649,7 +51649,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-dark-opus-sword-magna.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-dark-opus-sword-magna.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -51713,7 +51713,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-seraphic-weapon.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-seraphic-weapon.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -51745,7 +51745,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-seraphic-weapon.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-seraphic-weapon.md「スキルレベル上限」"
       }
     },
     {
@@ -52218,7 +52218,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-job-chrysaor.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-job-chrysaor.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -53043,7 +53043,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-astral-sword.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-astral-sword.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -53321,7 +53321,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-ancestral-fediel-spine.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-ancestral-fediel-spine.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -53353,7 +53353,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-ancestral-fediel-spine.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-ancestral-fediel-spine.md「スキルレベル上限」"
       }
     },
     {
@@ -53519,7 +53519,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-regalia-gokushinken.mdとgbf.wiki「Godsworn Edge」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-regalia-gokushinken.mdとgbf.wiki「Godsworn Edge」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -53551,7 +53551,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/earth-ssr-regalia-gokushinken.md「スキルレベル上限」"
+        "source": "knowledge/weapons/earth/earth-ssr-regalia-gokushinken.md「スキルレベル上限」"
       }
     },
     {
@@ -53634,7 +53634,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-nwf-rise-of-justice.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-nwf-rise-of-justice.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -55514,7 +55514,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-limited-lord-of-flames.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-limited-lord-of-flames.md「スキルレベル上限」"
       }
     },
     {
@@ -56287,7 +56287,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-revans-messhin-ken-saidan.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-revans-messhin-ken-saidan.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -56319,7 +56319,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-revans-messhin-ken-saidan.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-revans-messhin-ken-saidan.md「スキルレベル上限」"
       }
     },
     {
@@ -56346,7 +56346,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-revans-sette-di-spada-rebuild.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-revans-sette-di-spada-rebuild.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -56852,7 +56852,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-magna-reverse-colossus-buster-ira.mdとgbf.wiki「Colossus Buster Ira」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-magna-reverse-colossus-buster-ira.mdとgbf.wiki「Colossus Buster Ira」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -56884,7 +56884,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-magna-reverse-colossus-buster-ira.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-magna-reverse-colossus-buster-ira.md「スキルレベル上限」"
       }
     },
     {
@@ -56968,7 +56968,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-magna-reverse-yggdrasil-crystal-blade-arbos.mdとgbf.wiki「Yggdrasil Crystal Blade Arbos」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-magna-reverse-yggdrasil-crystal-blade-arbos.mdとgbf.wiki「Yggdrasil Crystal Blade Arbos」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -57000,7 +57000,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/earth-ssr-magna-reverse-yggdrasil-crystal-blade-arbos.md「スキルレベル上限」"
+        "source": "knowledge/weapons/earth/earth-ssr-magna-reverse-yggdrasil-crystal-blade-arbos.md「スキルレベル上限」"
       }
     },
     {
@@ -58326,7 +58326,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-versacia-sword.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-versacia-sword.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -58363,7 +58363,7 @@
       "skillLevelCap": {
         "maximum": 1,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-versacia-sword.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-versacia-sword.md「スキルレベル上限」"
       }
     },
     {
@@ -59327,7 +59327,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-magna-levian-gaze.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-magna-levian-gaze.md「スキルレベル上限」"
       }
     },
     {
@@ -62128,7 +62128,7 @@
       },
       "skillSlots": [],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-bahamut-dagger.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-bahamut-dagger.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 4,
@@ -63991,7 +63991,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-regalia-nibelung-messer.mdとgbf.wiki「Nibelung Messer」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-regalia-nibelung-messer.mdとgbf.wiki「Nibelung Messer」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -64023,7 +64023,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/earth-ssr-regalia-nibelung-messer.md「スキルレベル上限」"
+        "source": "knowledge/weapons/earth/earth-ssr-regalia-nibelung-messer.md「スキルレベル上限」"
       }
     },
     {
@@ -64051,7 +64051,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-regalia-mithra-sword.mdとgbf.wiki「Mittron's Treasured Blade」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-regalia-mithra-sword.mdとgbf.wiki「Mittron's Treasured Blade」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -64083,7 +64083,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-regalia-mithra-sword.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-regalia-mithra-sword.md「スキルレベル上限」"
       }
     },
     {
@@ -64410,7 +64410,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-malice-hatsuoi-ilhal.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-malice-hatsuoi-ilhal.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -64442,7 +64442,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-malice-hatsuoi-ilhal.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-malice-hatsuoi-ilhal.md「スキルレベル上限」"
       }
     },
     {
@@ -65213,7 +65213,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-malice-hypnos-kris.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-malice-hypnos-kris.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -65245,7 +65245,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-malice-hypnos-kris.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-malice-hypnos-kris.md「スキルレベル上限」"
       }
     },
     {
@@ -67084,7 +67084,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-ennead-abydos.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-ennead-abydos.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -67116,7 +67116,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-ennead-abydos.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-ennead-abydos.md「スキルレベル上限」"
       }
     },
     {
@@ -67365,7 +67365,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-ennead-ta-senen.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-ennead-ta-senen.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -68413,7 +68413,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-revans-concordia-rebuild.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-revans-concordia-rebuild.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -68468,7 +68468,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-revans-ryubatsu-goga-saidan.mdとgbf.wiki「Fang of the Dragonslayer Mk II」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-revans-ryubatsu-goga-saidan.mdとgbf.wiki「Fang of the Dragonslayer Mk II」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -68500,7 +68500,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/earth-ssr-revans-ryubatsu-goga-saidan.md「スキルレベル上限」"
+        "source": "knowledge/weapons/earth/earth-ssr-revans-ryubatsu-goga-saidan.md「スキルレベル上限」"
       }
     },
     {
@@ -68856,7 +68856,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-magna-reverse-tiamat-edge-aura.mdとgbf.wiki「Tiamat Edge Aura」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-magna-reverse-tiamat-edge-aura.mdとgbf.wiki「Tiamat Edge Aura」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -68888,7 +68888,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-magna-reverse-tiamat-edge-aura.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-magna-reverse-tiamat-edge-aura.md「スキルレベル上限」"
       }
     },
     {
@@ -69040,7 +69040,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-magna-reverse-celeste-dagger-aeter.mdとgbf.wiki「Celeste Dagger Ater」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-magna-reverse-celeste-dagger-aeter.mdとgbf.wiki「Celeste Dagger Ater」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -69072,7 +69072,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-magna-reverse-celeste-dagger-aeter.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-magna-reverse-celeste-dagger-aeter.md「スキルレベル上限」"
       }
     },
     {
@@ -69180,7 +69180,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-magna-reverse-levian-gaze-mare.mdとgbf.wiki「Leviathan Gaze Mare」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-magna-reverse-levian-gaze-mare.mdとgbf.wiki「Leviathan Gaze Mare」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -69212,7 +69212,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-magna-reverse-levian-gaze-mare.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-magna-reverse-levian-gaze-mare.md「スキルレベル上限」"
       }
     },
     {
@@ -70870,7 +70870,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-versacia-dagger.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-versacia-dagger.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -72172,7 +72172,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-magna-celeste-horn.mdとgbf.wiki「Celeste Horn Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-magna-celeste-horn.mdとgbf.wiki「Celeste Horn Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -72209,7 +72209,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-magna-celeste-horn.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-magna-celeste-horn.md「スキルレベル上限」"
       }
     },
     {
@@ -73840,7 +73840,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-magna-levian-spear.mdとgbf.wiki「Leviathan Spear Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-magna-levian-spear.mdとgbf.wiki「Leviathan Spear Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -73877,7 +73877,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-magna-levian-spear.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-magna-levian-spear.md「スキルレベル上限」"
       }
     },
     {
@@ -74009,7 +74009,7 @@
       },
       "skillSlots": [],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-bahamut-spear.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-bahamut-spear.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 4,
@@ -74607,7 +74607,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-erichthonius.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-erichthonius.md「スキルレベル上限」"
       }
     },
     {
@@ -76681,7 +76681,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-regalia-brahman-trident.mdとgbf.wiki「Trident of Brahman」でID・最終HP/ATKを確認。2026-09-14の実機編成でSLv15効果量を確認",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-regalia-brahman-trident.mdとgbf.wiki「Trident of Brahman」でID・最終HP/ATKを確認。2026-09-14の実機編成でSLv15効果量を確認",
       "confirmedAt": "2026-09-14",
       "uncaps": {
         "minimum": 0,
@@ -76714,7 +76714,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-regalia-brahman-trident.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-regalia-brahman-trident.md「スキルレベル上限」"
       }
     },
     {
@@ -76742,7 +76742,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-regalia-last-storm-lance.mdとgbf.wiki「Last Storm Lance」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-regalia-last-storm-lance.mdとgbf.wiki「Last Storm Lance」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -76774,7 +76774,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-regalia-last-storm-lance.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-regalia-last-storm-lance.md「スキルレベル上限」"
       }
     },
     {
@@ -77910,7 +77910,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-dark-opus-spear-magna.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-dark-opus-spear-magna.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -78583,7 +78583,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-astral-spear.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-astral-spear.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -79361,7 +79361,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-ancestral-wamdus-naidaria.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-ancestral-wamdus-naidaria.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -79393,7 +79393,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-ancestral-wamdus-naidaria.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-ancestral-wamdus-naidaria.md「スキルレベル上限」"
       }
     },
     {
@@ -79421,7 +79421,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-regalia-pillar-of-flame.mdとgbf.wiki「Pillar of Flame」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-regalia-pillar-of-flame.mdとgbf.wiki「Pillar of Flame」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -79453,7 +79453,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-regalia-pillar-of-flame.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-regalia-pillar-of-flame.md「スキルレベル上限」"
       }
     },
     {
@@ -79598,7 +79598,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-nwf-binds-of-the-hanged-man.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-nwf-binds-of-the-hanged-man.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -80999,7 +80999,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-ennead-benbenet.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-ennead-benbenet.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -81031,7 +81031,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-ennead-benbenet.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-ennead-benbenet.md「スキルレベル上限」"
       }
     },
     {
@@ -81856,7 +81856,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-magna-reverse-chevalier-lance-credo.mdとgbf.wiki「Luminiera Lance Credo」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-magna-reverse-chevalier-lance-credo.mdとgbf.wiki「Luminiera Lance Credo」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -81888,7 +81888,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-magna-reverse-chevalier-lance-credo.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-magna-reverse-chevalier-lance-credo.md「スキルレベル上限」"
       }
     },
     {
@@ -82604,7 +82604,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-versacia-spear.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-versacia-spear.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -82957,7 +82957,7 @@
       "skillLevelCap": {
         "maximum": 10,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-verboten-spear.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-verboten-spear.md「スキルレベル上限」"
       }
     },
     {
@@ -83947,7 +83947,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-magna-tiamat-amood.mdとgbf.wiki「Tiamat Amood Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-magna-tiamat-amood.mdとgbf.wiki「Tiamat Amood Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -83984,7 +83984,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-magna-tiamat-amood.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-magna-tiamat-amood.md「スキルレベル上限」"
       }
     },
     {
@@ -84055,7 +84055,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-magna-chevalier-bhuj.mdとgbf.wiki「Luminiera Bhuj Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-magna-chevalier-bhuj.mdとgbf.wiki「Luminiera Bhuj Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -84092,7 +84092,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-magna-chevalier-bhuj.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-magna-chevalier-bhuj.md「スキルレベル上限」"
       }
     },
     {
@@ -84230,7 +84230,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-magna-celeste-zaghnal.mdとgbf.wiki「Celeste Zaghnal Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-magna-celeste-zaghnal.mdとgbf.wiki「Celeste Zaghnal Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -84267,7 +84267,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-magna-celeste-zaghnal.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-magna-celeste-zaghnal.md「スキルレベル上限」"
       }
     },
     {
@@ -85711,7 +85711,7 @@
       },
       "skillSlots": [],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-bahamut-axe.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-bahamut-axe.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 4,
@@ -86225,7 +86225,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-menace-black-whirlwind.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-menace-black-whirlwind.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -86257,7 +86257,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-menace-black-whirlwind.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-menace-black-whirlwind.md「スキルレベル上限」"
       }
     },
     {
@@ -88388,7 +88388,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-regalia-nibelung-horn.mdとgbf.wiki「Nibelung Horn」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-regalia-nibelung-horn.mdとgbf.wiki「Nibelung Horn」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -88420,7 +88420,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/earth-ssr-regalia-nibelung-horn.md「スキルレベル上限」"
+        "source": "knowledge/weapons/earth/earth-ssr-regalia-nibelung-horn.md「スキルレベル上限」"
       }
     },
     {
@@ -88448,7 +88448,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-regalia-abyss-striker.mdとgbf.wiki「Abyss Striker」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-regalia-abyss-striker.mdとgbf.wiki「Abyss Striker」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -88480,7 +88480,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-regalia-abyss-striker.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-regalia-abyss-striker.md「スキルレベル上限」"
       }
     },
     {
@@ -89181,7 +89181,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-dark-opus-scythe-normal.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-dark-opus-scythe-normal.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -89223,7 +89223,7 @@
       "skillLevelCap": {
         "maximum": 25,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-dark-opus-scythe-normal.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-dark-opus-scythe-normal.md「スキルレベル上限」"
       }
     },
     {
@@ -89297,7 +89297,7 @@
       "skillLevelCap": {
         "maximum": 25,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-dark-opus-scythe-magna.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-dark-opus-scythe-magna.md「スキルレベル上限」"
       }
     },
     {
@@ -89325,7 +89325,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-seraphic-weapon.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-seraphic-weapon.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -89357,7 +89357,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-seraphic-weapon.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-seraphic-weapon.md「スキルレベル上限」"
       }
     },
     {
@@ -89916,7 +89916,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-astral-axe.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-astral-axe.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -90599,7 +90599,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-ancestral-lu-woh-horn.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-ancestral-lu-woh-horn.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -90631,7 +90631,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-ancestral-lu-woh-horn.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-ancestral-lu-woh-horn.md「スキルレベル上限」"
       }
     },
     {
@@ -90914,7 +90914,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-nwf-collapse-of-the-tower.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-nwf-collapse-of-the-tower.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -91211,7 +91211,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-malice-seyfert.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-malice-seyfert.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -91243,7 +91243,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-malice-seyfert.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-malice-seyfert.md「スキルレベル上限」"
       }
     },
     {
@@ -91805,7 +91805,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-limited-firestorm-scythe.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-limited-firestorm-scythe.md「スキルレベル上限」"
       }
     },
     {
@@ -92048,7 +92048,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-ennead-uraeus.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-ennead-uraeus.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -92080,7 +92080,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-ennead-uraeus.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-ennead-uraeus.md「スキルレベル上限」"
       }
     },
     {
@@ -92108,7 +92108,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-ennead-mandet.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-ennead-mandet.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -92140,7 +92140,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-ennead-mandet.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-ennead-mandet.md「スキルレベル上限」"
       }
     },
     {
@@ -92422,7 +92422,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-limited-crimson-scale.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-limited-crimson-scale.md「スキルレベル上限」"
       }
     },
     {
@@ -92767,7 +92767,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-draconic-origin-axe.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-draconic-origin-axe.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -92883,7 +92883,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-revans-ryubatsu-gekiso-saidan.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-revans-ryubatsu-gekiso-saidan.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -92994,7 +92994,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-revans-viento-di-spada-rebuild.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-revans-viento-di-spada-rebuild.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -93258,7 +93258,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-magna-reverse-colossus-bomber-ira.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-magna-reverse-colossus-bomber-ira.md「スキルレベル上限」"
       }
     },
     {
@@ -93598,7 +93598,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-magna-reverse-levian-head-mare.mdとgbf.wiki「Leviathan Cranium Mare」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-magna-reverse-levian-head-mare.mdとgbf.wiki「Leviathan Cranium Mare」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -93630,7 +93630,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-magna-reverse-levian-head-mare.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-magna-reverse-levian-head-mare.md「スキルレベル上限」"
       }
     },
     {
@@ -95614,7 +95614,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-magna-levian-scepter.mdとgbf.wiki「Leviathan Scepter Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-magna-levian-scepter.mdとgbf.wiki「Leviathan Scepter Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -95651,7 +95651,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-magna-levian-scepter.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-magna-levian-scepter.md「スキルレベル上限」"
       }
     },
     {
@@ -95713,7 +95713,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-magna-colossus-cane.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-magna-colossus-cane.md「スキルレベル上限」"
       }
     },
     {
@@ -98617,7 +98617,7 @@
       },
       "skillSlots": [],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-bahamut-staff.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-bahamut-staff.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 4,
@@ -99012,7 +99012,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-menace-magma-stream.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-menace-magma-stream.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -99044,7 +99044,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-menace-magma-stream.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-menace-magma-stream.md「スキルレベル上限」"
       }
     },
     {
@@ -102488,7 +102488,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-regalia-tyros-wand.mdとgbf.wiki「Tyros Scepter」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-regalia-tyros-wand.mdとgbf.wiki「Tyros Scepter」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -102520,7 +102520,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-regalia-tyros-wand.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-regalia-tyros-wand.md「スキルレベル上限」"
       }
     },
     {
@@ -102548,7 +102548,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-regalia-abyss-spine.mdとgbf.wiki「Abyss Spine」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-regalia-abyss-spine.mdとgbf.wiki「Abyss Spine」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -102580,7 +102580,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-regalia-abyss-spine.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-regalia-abyss-spine.md「スキルレベル上限」"
       }
     },
     {
@@ -102775,7 +102775,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-malice-majestas.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-malice-majestas.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -102807,7 +102807,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-malice-majestas.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-malice-majestas.md「スキルレベル上限」"
       }
     },
     {
@@ -103009,7 +103009,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-dark-opus-cane-normal.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-dark-opus-cane-normal.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -103077,7 +103077,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-dark-opus-cane-magna.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-dark-opus-cane-magna.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -103204,7 +103204,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-seraphic-weapon.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-seraphic-weapon.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -103236,7 +103236,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-seraphic-weapon.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-seraphic-weapon.md「スキルレベル上限」"
       }
     },
     {
@@ -103822,7 +103822,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-malice-karadanda.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-malice-karadanda.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -103854,7 +103854,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-malice-karadanda.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-malice-karadanda.md「スキルレベル上限」"
       }
     },
     {
@@ -104000,7 +104000,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-astral-staff.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-astral-staff.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -104490,7 +104490,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-job-monk.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-job-monk.md。効果量は未検証",
       "uncaps": {
         "minimum": 5,
         "base": 5,
@@ -104522,7 +104522,7 @@
       "skillLevelCap": {
         "maximum": 1,
         "verificationStatus": "下書き",
-        "source": "knowledge/earth-ssr-job-monk.md「スキルレベル上限」"
+        "source": "knowledge/weapons/earth/earth-ssr-job-monk.md「スキルレベル上限」"
       }
     },
     {
@@ -104721,7 +104721,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-regalia-nilakantha.mdとgbf.wiki「Nilakantha」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-regalia-nilakantha.mdとgbf.wiki「Nilakantha」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -104753,7 +104753,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-regalia-nilakantha.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-regalia-nilakantha.md「スキルレベル上限」"
       }
     },
     {
@@ -104781,7 +104781,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-regalia-kiragosensen.mdとgbf.wiki「Coruscant Crozier」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-regalia-kiragosensen.mdとgbf.wiki「Coruscant Crozier」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -104813,7 +104813,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-regalia-kiragosensen.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-regalia-kiragosensen.md「スキルレベル上限」"
       }
     },
     {
@@ -104906,7 +104906,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-nwf-theater-of-temperance.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-nwf-theater-of-temperance.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -105870,7 +105870,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-ennead-bigeh-edfu.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-ennead-bigeh-edfu.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -105902,7 +105902,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-ennead-bigeh-edfu.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-ennead-bigeh-edfu.md「スキルレベル上限」"
       }
     },
     {
@@ -106321,7 +106321,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-ennead-lelabad.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-ennead-lelabad.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -106353,7 +106353,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-ennead-lelabad.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-ennead-lelabad.md「スキルレベル上限」"
       }
     },
     {
@@ -106438,7 +106438,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-ennead-esna.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-ennead-esna.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -106470,7 +106470,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-ennead-esna.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-ennead-esna.md「スキルレベル上限」"
       }
     },
     {
@@ -107453,7 +107453,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-draconic-origin-cane.mdとgbf.wiki「Prayer of Grand Gales」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-draconic-origin-cane.mdとgbf.wiki「Prayer of Grand Gales」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -107513,7 +107513,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-revans-forbidden-agastia-rebuild.mdとgbf.wiki「Forbidden Agastia Mk II」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-revans-forbidden-agastia-rebuild.mdとgbf.wiki「Forbidden Agastia Mk II」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -107545,7 +107545,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-revans-forbidden-agastia-rebuild.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-revans-forbidden-agastia-rebuild.md「スキルレベル上限」"
       }
     },
     {
@@ -107841,7 +107841,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-limited-phoenixs-torch.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-limited-phoenixs-torch.md「スキルレベル上限」"
       }
     },
     {
@@ -108063,7 +108063,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-magna-reverse-colossus-cane-ira.mdとgbf.wiki「Colossus Cane Ira」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-magna-reverse-colossus-cane-ira.mdとgbf.wiki「Colossus Cane Ira」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -108095,7 +108095,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-magna-reverse-colossus-cane-ira.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-magna-reverse-colossus-cane-ira.md「スキルレベル上限」"
       }
     },
     {
@@ -110548,7 +110548,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-magna-colossus-carbine.mdとgbf.wiki「Colossus Carbine Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-magna-colossus-carbine.mdとgbf.wiki「Colossus Carbine Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -110585,7 +110585,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-magna-colossus-carbine.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-magna-colossus-carbine.md「スキルレベル上限」"
       }
     },
     {
@@ -110609,7 +110609,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-magna-chevalier-bolt.mdとgbf.wiki「Luminiera Bolt Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-magna-chevalier-bolt.mdとgbf.wiki「Luminiera Bolt Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -110646,7 +110646,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-magna-chevalier-bolt.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-magna-chevalier-bolt.md「スキルレベル上限」"
       }
     },
     {
@@ -111593,7 +111593,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-limited-benedia.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-limited-benedia.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -111605,7 +111605,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-limited-benedia.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-limited-benedia.md「スキルレベル上限」"
       }
     },
     {
@@ -111629,7 +111629,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-magna-tiamat-bolt.mdとgbf.wiki「Tiamat Bolt Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-magna-tiamat-bolt.mdとgbf.wiki「Tiamat Bolt Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -111666,7 +111666,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-magna-tiamat-bolt.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-magna-tiamat-bolt.md「スキルレベル上限」"
       }
     },
     {
@@ -112724,7 +112724,7 @@
       },
       "skillSlots": [],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-bahamut-gun.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-bahamut-gun.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 4,
@@ -114951,7 +114951,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-regalia-abyss-rook.mdとgbf.wiki「Abyss Gaze」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-regalia-abyss-rook.mdとgbf.wiki「Abyss Gaze」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -114983,7 +114983,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-regalia-abyss-rook.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-regalia-abyss-rook.md「スキルレベル上限」"
       }
     },
     {
@@ -117627,7 +117627,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-ancestral-galleon-jaw.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-ancestral-galleon-jaw.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -117659,7 +117659,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/earth-ssr-ancestral-galleon-jaw.md「スキルレベル上限」"
+        "source": "knowledge/weapons/earth/earth-ssr-ancestral-galleon-jaw.md「スキルレベル上限」"
       }
     },
     {
@@ -119525,7 +119525,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-draconic-origin-gun.mdとgbf.wiki「Festering of Mournful Obsequies」を2026-09-09にID照合（一覧値と実機値の差異は要検証）。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-draconic-origin-gun.mdとgbf.wiki「Festering of Mournful Obsequies」を2026-09-09にID照合（一覧値と実機値の差異は要検証）。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -119713,7 +119713,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-magna-reverse-tiamat-bolt-aura.mdとgbf.wiki「Tiamat Bolt Aura」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-magna-reverse-tiamat-bolt-aura.mdとgbf.wiki「Tiamat Bolt Aura」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -119745,7 +119745,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-magna-reverse-tiamat-bolt-aura.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-magna-reverse-tiamat-bolt-aura.md「スキルレベル上限」"
       }
     },
     {
@@ -119777,7 +119777,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-magna-reverse-chevalier-bolt-credo.mdとgbf.wiki「Luminiera Bolt Credo」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-magna-reverse-chevalier-bolt-credo.mdとgbf.wiki「Luminiera Bolt Credo」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -119809,7 +119809,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-magna-reverse-chevalier-bolt-credo.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-magna-reverse-chevalier-bolt-credo.md「スキルレベル上限」"
       }
     },
     {
@@ -120165,7 +120165,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-job-boogeyman.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-job-boogeyman.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 4,
@@ -120202,7 +120202,7 @@
       "skillLevelCap": {
         "maximum": 1,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-job-boogeyman.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-job-boogeyman.md「スキルレベル上限」"
       }
     },
     {
@@ -121163,7 +121163,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-magna-tiamat-gauntlet.mdとgbf.wiki「Tiamat Gauntlet Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-magna-tiamat-gauntlet.mdとgbf.wiki「Tiamat Gauntlet Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -121200,7 +121200,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-magna-tiamat-gauntlet.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-magna-tiamat-gauntlet.md「スキルレベル上限」"
       }
     },
     {
@@ -121291,7 +121291,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-magna-colossus-fist.mdとgbf.wiki「Colossus Fist Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-magna-colossus-fist.mdとgbf.wiki「Colossus Fist Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -121328,7 +121328,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-magna-colossus-fist.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-magna-colossus-fist.md「スキルレベル上限」"
       }
     },
     {
@@ -123190,7 +123190,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-magna-celeste-claw.mdとgbf.wiki「Celeste Claw Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-magna-celeste-claw.mdとgbf.wiki「Celeste Claw Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -123227,7 +123227,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-magna-celeste-claw.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-magna-celeste-claw.md「スキルレベル上限」"
       }
     },
     {
@@ -123245,7 +123245,7 @@
       },
       "skillSlots": [],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-bahamut-fist.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-bahamut-fist.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 4,
@@ -126096,7 +126096,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-regalia-brahman-gauntlet.mdとgbf.wiki「Hand of Brahman」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-regalia-brahman-gauntlet.mdとgbf.wiki「Hand of Brahman」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -126128,7 +126128,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-regalia-brahman-gauntlet.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-regalia-brahman-gauntlet.md「スキルレベル上限」"
       }
     },
     {
@@ -126156,7 +126156,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-regalia-mithra-gauntlet.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-regalia-mithra-gauntlet.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -126188,7 +126188,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-regalia-mithra-gauntlet.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-regalia-mithra-gauntlet.md「スキルレベル上限」"
       }
     },
     {
@@ -126805,7 +126805,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-seraphic-weapon.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-seraphic-weapon.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -126837,7 +126837,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/earth-ssr-seraphic-weapon.md「スキルレベル上限」"
+        "source": "knowledge/weapons/earth/earth-ssr-seraphic-weapon.md「スキルレベル上限」"
       }
     },
     {
@@ -127469,7 +127469,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-astral-fist.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-astral-fist.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -128243,7 +128243,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-ancestral-wilnas-finger.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-ancestral-wilnas-finger.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -128275,7 +128275,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-ancestral-wilnas-finger.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-ancestral-wilnas-finger.md「スキルレベル上限」"
       }
     },
     {
@@ -128379,7 +128379,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-regalia-spirit-of-mana.mdとgbf.wiki「Spirit of Mana」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-regalia-spirit-of-mana.mdとgbf.wiki「Spirit of Mana」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -128411,7 +128411,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-regalia-spirit-of-mana.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-regalia-spirit-of-mana.md「スキルレベル上限」"
       }
     },
     {
@@ -128499,7 +128499,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-nwf-kiss-of-the-devil.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-nwf-kiss-of-the-devil.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -128902,7 +128902,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-menace-no-face.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-menace-no-face.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -128934,7 +128934,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/earth-ssr-menace-no-face.md「スキルレベル上限」"
+        "source": "knowledge/weapons/earth/earth-ssr-menace-no-face.md「スキルレベル上限」"
       }
     },
     {
@@ -129728,7 +129728,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-ennead-abu-simbel.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-ennead-abu-simbel.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -129760,7 +129760,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-ennead-abu-simbel.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-ennead-abu-simbel.md「スキルレベル上限」"
       }
     },
     {
@@ -130534,7 +130534,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-revans-lagrange-rebuild.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-revans-lagrange-rebuild.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -131017,7 +131017,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-magna-reverse-celeste-grace-aeter.mdとgbf.wiki「Celeste Grace Ater」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-magna-reverse-celeste-grace-aeter.mdとgbf.wiki「Celeste Grace Ater」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -131049,7 +131049,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-magna-reverse-celeste-grace-aeter.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-magna-reverse-celeste-grace-aeter.md「スキルレベル上限」"
       }
     },
     {
@@ -131153,7 +131153,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-magna-reverse-yggdrasil-trunk-arbos.mdとgbf.wiki「Yggdrasil Bark Bracer Arbos」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-magna-reverse-yggdrasil-trunk-arbos.mdとgbf.wiki「Yggdrasil Bark Bracer Arbos」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -131185,7 +131185,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/earth-ssr-magna-reverse-yggdrasil-trunk-arbos.md「スキルレベル上限」"
+        "source": "knowledge/weapons/earth/earth-ssr-magna-reverse-yggdrasil-trunk-arbos.md「スキルレベル上限」"
       }
     },
     {
@@ -132559,7 +132559,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-versacia-fist.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-versacia-fist.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -133647,7 +133647,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-magna-levian-bow.mdとgbf.wiki「Leviathan Bow Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-magna-levian-bow.mdとgbf.wiki「Leviathan Bow Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -133684,7 +133684,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-magna-levian-bow.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-magna-levian-bow.md「スキルレベル上限」"
       }
     },
     {
@@ -135271,7 +135271,7 @@
       },
       "skillSlots": [],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-bahamut-bow.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-bahamut-bow.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 4,
@@ -135679,7 +135679,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-menace-ougi-nuki.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-menace-ougi-nuki.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -135711,7 +135711,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-menace-ougi-nuki.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-menace-ougi-nuki.md「スキルレベル上限」"
       }
     },
     {
@@ -137638,7 +137638,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-regalia-tyros-bow.mdとgbf.wiki「Tyros Bow」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-regalia-tyros-bow.mdとgbf.wiki「Tyros Bow」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -137670,7 +137670,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-regalia-tyros-bow.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-regalia-tyros-bow.md「スキルレベル上限」"
       }
     },
     {
@@ -137698,7 +137698,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-regalia-mithra-bow.mdとgbf.wiki「Mittron's Bow」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-regalia-mithra-bow.mdとgbf.wiki「Mittron's Bow」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -137730,7 +137730,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-regalia-mithra-bow.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-regalia-mithra-bow.md「スキルレベル上限」"
       }
     },
     {
@@ -138124,7 +138124,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-seraphic-weapon.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-seraphic-weapon.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -138156,7 +138156,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-seraphic-weapon.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-seraphic-weapon.md「スキルレベル上限」"
       }
     },
     {
@@ -139029,7 +139029,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-nwf-reflection-of-the-moon.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-nwf-reflection-of-the-moon.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -139226,7 +139226,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-malice-columba.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-malice-columba.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -139281,7 +139281,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-menace-agonize.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-menace-agonize.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -139313,7 +139313,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-menace-agonize.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-menace-agonize.md「スキルレベル上限」"
       }
     },
     {
@@ -139579,7 +139579,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-ennead-harsiesis.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-ennead-harsiesis.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -139611,7 +139611,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-ennead-harsiesis.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-ennead-harsiesis.md「スキルレベル上限」"
       }
     },
     {
@@ -139787,7 +139787,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-ennead-ished.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-ennead-ished.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -139819,7 +139819,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/earth-ssr-ennead-ished.md「スキルレベル上限」"
+        "source": "knowledge/weapons/earth/earth-ssr-ennead-ished.md「スキルレベル上限」"
       }
     },
     {
@@ -140334,7 +140334,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-draconic-origin-bow.mdとgbf.wiki「Bounty of Gracious Earth」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-draconic-origin-bow.mdとgbf.wiki「Bounty of Gracious Earth」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -140450,7 +140450,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-revans-hitsumetsu-yumi-saidan.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-revans-hitsumetsu-yumi-saidan.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -140696,7 +140696,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-magna-reverse-tiamat-shot-aura.mdとgbf.wiki「Tiamat Arc Aura」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-magna-reverse-tiamat-shot-aura.mdとgbf.wiki「Tiamat Arc Aura」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -140728,7 +140728,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-magna-reverse-tiamat-shot-aura.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-magna-reverse-tiamat-shot-aura.md「スキルレベル上限」"
       }
     },
     {
@@ -141559,7 +141559,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-versacia-bow.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-versacia-bow.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -142095,7 +142095,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-magna-chevalier-harp.mdとgbf.wiki「Luminiera Harp Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-magna-chevalier-harp.mdとgbf.wiki「Luminiera Harp Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -142132,7 +142132,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-magna-chevalier-harp.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-magna-chevalier-harp.md「スキルレベル上限」"
       }
     },
     {
@@ -142156,7 +142156,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-magna-celeste-harp.mdとgbf.wiki「Celeste Harp Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-magna-celeste-harp.mdとgbf.wiki「Celeste Harp Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -142193,7 +142193,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-magna-celeste-harp.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-magna-celeste-harp.md「スキルレベル上限」"
       }
     },
     {
@@ -144159,7 +144159,7 @@
       },
       "skillSlots": [],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-bahamut-harp.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-bahamut-harp.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 4,
@@ -146424,7 +146424,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-regalia-tyros-vignette.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-regalia-tyros-vignette.md「スキルレベル上限」"
       }
     },
     {
@@ -146452,7 +146452,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-regalia-last-storm-harp.mdとgbf.wiki「Last Storm Harp」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-regalia-last-storm-harp.mdとgbf.wiki「Last Storm Harp」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -146484,7 +146484,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-regalia-last-storm-harp.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-regalia-last-storm-harp.md「スキルレベル上限」"
       }
     },
     {
@@ -147084,7 +147084,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-dark-opus-harp-normal.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-dark-opus-harp-normal.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -147152,7 +147152,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-dark-opus-harp-magna.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-dark-opus-harp-magna.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -147217,7 +147217,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-seraphic-weapon.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-seraphic-weapon.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -147249,7 +147249,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-seraphic-weapon.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-seraphic-weapon.md「スキルレベル上限」"
       }
     },
     {
@@ -148369,7 +148369,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-astral-harp.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-astral-harp.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -149225,7 +149225,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-regalia-zechariah.mdとgbf.wiki「Zechariah」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-regalia-zechariah.mdとgbf.wiki「Zechariah」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -149257,7 +149257,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-regalia-zechariah.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-regalia-zechariah.md「スキルレベル上限」"
       }
     },
     {
@@ -149350,7 +149350,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-nwf-melody-of-judgement.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-nwf-melody-of-judgement.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -150974,7 +150974,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-draconic-origin-harp.mdとgbf.wiki「Refrain of Blazing Vigor」を2026-09-09にID照合（一覧値と実機値の差異は要検証）。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-draconic-origin-harp.mdとgbf.wiki「Refrain of Blazing Vigor」を2026-09-09にID照合（一覧値と実機値の差異は要検証）。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -151011,7 +151011,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-draconic-origin-harp.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-draconic-origin-harp.md「スキルレベル上限」"
       }
     },
     {
@@ -151095,7 +151095,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-revans-forsaken-agastia-rebuild.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-revans-forsaken-agastia-rebuild.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -151336,7 +151336,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-magna-reverse-yggdrasil-string-arbos.mdとgbf.wiki「Yggdrasil Dewdrop Harp Arbos」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-magna-reverse-yggdrasil-string-arbos.mdとgbf.wiki「Yggdrasil Dewdrop Harp Arbos」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -151368,7 +151368,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/earth-ssr-magna-reverse-yggdrasil-string-arbos.md「スキルレベル上限」"
+        "source": "knowledge/weapons/earth/earth-ssr-magna-reverse-yggdrasil-string-arbos.md「スキルレベル上限」"
       }
     },
     {
@@ -154136,7 +154136,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-magna-colossus-blade.mdとgbf.wiki「Colossus Blade Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-magna-colossus-blade.mdとgbf.wiki「Colossus Blade Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -154173,7 +154173,7 @@
       "skillLevelCap": {
         "maximum": 20,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-magna-colossus-blade.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-magna-colossus-blade.md「スキルレベル上限」"
       }
     },
     {
@@ -155108,7 +155108,7 @@
       },
       "skillSlots": [],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-bahamut-katana.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-bahamut-katana.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 4,
@@ -155503,7 +155503,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-menace-kensei-fukuro-shinai.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-menace-kensei-fukuro-shinai.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -155535,7 +155535,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/earth-ssr-menace-kensei-fukuro-shinai.md「スキルレベル上限」"
+        "source": "knowledge/weapons/earth/earth-ssr-menace-kensei-fukuro-shinai.md「スキルレベル上限」"
       }
     },
     {
@@ -157444,7 +157444,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/earth-ssr-regalia-nibelung-klinge.mdとgbf.wiki「Nibelung Klinge」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/earth/earth-ssr-regalia-nibelung-klinge.mdとgbf.wiki「Nibelung Klinge」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -157476,7 +157476,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/earth-ssr-regalia-nibelung-klinge.md「スキルレベル上限」"
+        "source": "knowledge/weapons/earth/earth-ssr-regalia-nibelung-klinge.md「スキルレベル上限」"
       }
     },
     {
@@ -157504,7 +157504,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/wind-ssr-regalia-last-storm-blade.mdとgbf.wiki「Last Storm Blade」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-regalia-last-storm-blade.mdとgbf.wiki「Last Storm Blade」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -157536,7 +157536,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-regalia-last-storm-blade.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-regalia-last-storm-blade.md「スキルレベル上限」"
       }
     },
     {
@@ -158747,7 +158747,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-dark-opus-katana-magna.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-dark-opus-katana-magna.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -159589,7 +159589,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/wind-ssr-ancestral-ewiyar-beak.md「スキルレベル上限」"
+        "source": "knowledge/weapons/wind/wind-ssr-ancestral-ewiyar-beak.md「スキルレベル上限」"
       }
     },
     {
@@ -159682,7 +159682,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/fire-ssr-nwf-heat-of-the-sun.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/fire/fire-ssr-nwf-heat-of-the-sun.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -160146,7 +160146,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-ennead-horakhty.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-ennead-horakhty.md。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -160178,7 +160178,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-ennead-horakhty.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-ennead-horakhty.md「スキルレベル上限」"
       }
     },
     {
@@ -161339,7 +161339,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/fire-ssr-solomons-accelerator.md「スキルレベル上限」"
+        "source": "knowledge/weapons/fire/fire-ssr-solomons-accelerator.md「スキルレベル上限」"
       }
     },
     {
@@ -161494,7 +161494,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-draconic-origin-katana.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-draconic-origin-katana.md。効果量は未検証",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -161662,7 +161662,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-revans-schrodinger-rebuild.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-revans-schrodinger-rebuild.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -161717,7 +161717,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-revans-simmetria-rebuild.md。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-revans-simmetria-rebuild.md。効果量は未検証",
       "uncaps": {
         "minimum": 4,
         "base": 3,
@@ -161749,7 +161749,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-revans-simmetria-rebuild.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-revans-simmetria-rebuild.md「スキルレベル上限」"
       }
     },
     {
@@ -161777,7 +161777,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/light-ssr-magna-reverse-chevalier-saber-credo.mdとgbf.wiki「Luminiera Saber Credo」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/light/light-ssr-magna-reverse-chevalier-saber-credo.mdとgbf.wiki「Luminiera Saber Credo」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -161809,7 +161809,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/light-ssr-magna-reverse-chevalier-saber-credo.md「スキルレベル上限」"
+        "source": "knowledge/weapons/light/light-ssr-magna-reverse-chevalier-saber-credo.md「スキルレベル上限」"
       }
     },
     {
@@ -161837,7 +161837,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/dark-ssr-magna-reverse-celeste-saber-aeter.mdとgbf.wiki「Celeste Saber Ater」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-magna-reverse-celeste-saber-aeter.mdとgbf.wiki「Celeste Saber Ater」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -161869,7 +161869,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/dark-ssr-magna-reverse-celeste-saber-aeter.md「スキルレベル上限」"
+        "source": "knowledge/weapons/dark/dark-ssr-magna-reverse-celeste-saber-aeter.md「スキルレベル上限」"
       }
     },
     {
@@ -161973,7 +161973,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/water-ssr-magna-reverse-levian-blade-mare.mdとgbf.wiki「Leviathan Blade Mare」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/water/water-ssr-magna-reverse-levian-blade-mare.mdとgbf.wiki「Leviathan Blade Mare」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -162005,7 +162005,7 @@
       "skillLevelCap": {
         "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/water-ssr-magna-reverse-levian-blade-mare.md「スキルレベル上限」"
+        "source": "knowledge/weapons/water/water-ssr-magna-reverse-levian-blade-mare.md「スキルレベル上限」"
       }
     },
     {

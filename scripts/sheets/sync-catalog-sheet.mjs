@@ -1,5 +1,6 @@
+import { knowledgeFiles } from "../../packages/shared/knowledgeFiles.mjs";
 import { createSign } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
@@ -116,9 +117,7 @@ async function loadCatalog(relativePath) {
 
 async function loadJapaneseWeaponKnowledge() {
   const directory = path.join(REPOSITORY_ROOT, "knowledge", "weapons");
-  const filenames = (await readdir(directory))
-    .filter((filename) => filename.endsWith(".md") && !filename.startsWith("_") && filename !== "README.md")
-    .sort();
+  const filenames = await knowledgeFiles(directory);
   const markdowns = await Promise.all(
     filenames.map((filename) => readFile(path.join(directory, filename), "utf8")),
   );
@@ -140,7 +139,7 @@ export async function buildSyncPayload() {
   const [weaponCatalog, skillCatalog, wikiCatalog, japaneseWeaponKnowledge] = await Promise.all([
     loadCatalog("data/catalog/weapons.v1.json"),
     loadCatalog("data/catalog/weapon-skills.v1.json"),
-    loadCatalog("knowledge/weapons/wiki-catalog.v1.json"),
+    loadCatalog("data/sources/weapons/wiki-catalog.v1.json"),
     loadJapaneseWeaponKnowledge(),
   ]);
   return {

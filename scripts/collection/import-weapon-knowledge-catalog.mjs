@@ -1,4 +1,5 @@
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { knowledgeFilesSync } from "../../packages/shared/knowledgeFiles.mjs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -132,7 +133,7 @@ function parseSkillLevelCap(text, file, status) {
   return {
     maximum,
     verificationStatus: status === "検証済み" ? "検証済み" : "下書き",
-    source: `knowledge/${file}「スキルレベル上限」`,
+    source: `knowledge/weapons/${file}「スキルレベル上限」`,
   };
 }
 
@@ -209,7 +210,7 @@ const report = {
   skillConflicts: [],
 };
 
-for (const file of readdirSync(KNOWLEDGE_DIR).filter((name) => name.endsWith(".md") && !["README.md", "_template.md"].includes(name))) {
+for (const file of knowledgeFilesSync(KNOWLEDGE_DIR)) {
   const path = join(KNOWLEDGE_DIR, file);
   let text = readFileSync(path, "utf8");
   let values = frontmatter(text);
@@ -257,8 +258,8 @@ for (const file of readdirSync(KNOWLEDGE_DIR).filter((name) => name.endsWith(".m
         effects: [],
         verificationStatus: "下書き",
         source: wiki
-          ? `knowledge/${file}およびgbf.wiki (${TODAY}照合)。効果量・計算枠は未検証`
-          : `knowledge/${file}。効果量・計算枠は未検証`,
+          ? `knowledge/weapons/${file}およびgbf.wiki (${TODAY}照合)。効果量・計算枠は未検証`
+          : `knowledge/weapons/${file}。効果量・計算枠は未検証`,
       });
       report.skillsAdded += 1;
     } else if (current.name !== parsed.name && current.description !== parsed.description) {
@@ -285,8 +286,8 @@ for (const file of readdirSync(KNOWLEDGE_DIR).filter((name) => name.endsWith(".m
       skillSlots: parsedSkills.map(({ sourceKey, skillId }) => ({ sourceKey, skillId })),
       verificationStatus: "下書き",
       source: wiki
-        ? `実機由来knowledge/${file}とgbf.wiki「${wiki.nameEn}」を${TODAY}に${wikiComparison === "matched" ? "ID・最終HP/ATKの一致確認" : "ID照合（一覧値と実機値の差異は要検証）"}。効果量は未検証`
-        : `実機由来knowledge/${file}。効果量は未検証`,
+        ? `実機由来knowledge/weapons/${file}とgbf.wiki「${wiki.nameEn}」を${TODAY}に${wikiComparison === "matched" ? "ID・最終HP/ATKの一致確認" : "ID照合（一覧値と実機値の差異は要検証）"}。効果量は未検証`
+        : `実機由来knowledge/weapons/${file}。効果量は未検証`,
     });
     report.weaponsAdded += 1;
   } else {
@@ -296,8 +297,8 @@ for (const file of readdirSync(KNOWLEDGE_DIR).filter((name) => name.endsWith(".m
       current.selectionDefaults = parseSelectionDefaults(text);
       current.levelStats = parseLevelStats(text);
       current.source = wiki
-        ? `実機由来knowledge/${file}とgbf.wiki「${wiki.nameEn}」を${TODAY}に${wikiComparison === "matched" ? "ID・最終HP/ATKの一致確認" : "ID照合（一覧値と実機値の差異は要検証）"}。効果量は未検証`
-        : `実機由来knowledge/${file}。効果量は未検証`;
+        ? `実機由来knowledge/weapons/${file}とgbf.wiki「${wiki.nameEn}」を${TODAY}に${wikiComparison === "matched" ? "ID・最終HP/ATKの一致確認" : "ID照合（一覧値と実機値の差異は要検証）"}。効果量は未検証`
+        : `実機由来knowledge/weapons/${file}。効果量は未検証`;
     }
   }
 }

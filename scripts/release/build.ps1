@@ -37,7 +37,7 @@ $playerFiles = @(
 )
 
 # Only tracked player data, static pages and runtime modules. Do not copy local caches.
-$files = git -C $root -c core.quotepath=false ls-files -- knowledge docs/history/notice-archive data/catalog data/examples apps/web packages
+$files = git -C $root -c core.quotepath=false ls-files -- knowledge docs/history/notice-archive data/README.md data/catalog data/examples data/sources apps/web packages
 if ($LASTEXITCODE) { throw 'Could not enumerate distribution data' }
 $runtimeFiles = $files | Where-Object {
     $_ -match '^(knowledge|docs/history/notice-archive|data)/.+\.(md|json)$' -or

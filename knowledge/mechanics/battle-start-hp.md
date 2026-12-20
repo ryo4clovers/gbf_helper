@@ -47,7 +47,7 @@
 
 - [武器スキル効果量](./weapon-skill-effect-tables.md)
 - [戦闘の流れ](./battle-flow.md)
-- [フォービドゥンアガスティ・リビルド](../weapons/dark-ssr-revans-forbidden-agastia-rebuild.md)
+- [フォービドゥンアガスティ・リビルド](../weapons/dark/dark-ssr-revans-forbidden-agastia-rebuild.md)
 
 ## 未確認・要検証事項
 

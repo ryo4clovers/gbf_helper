@@ -1,3 +1,4 @@
+import { knowledgeFilesSync } from "../../packages/shared/knowledgeFiles.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -46,13 +47,13 @@ function seasonalKind(file) {
 }
 
 function parseKnowledgeFiles() {
-  return fs.readdirSync(knowledgeRoot)
-    .filter((file) => file.endsWith(".md") && !file.startsWith("_"))
+  return knowledgeFilesSync(knowledgeRoot)
     .map((file) => {
       const markdown = fs.readFileSync(path.join(knowledgeRoot, file), "utf8");
       return {
         file,
         markdown,
+        summonId: frontmatterValue(markdown, "summon_id"),
         nameJp: frontmatterValue(markdown, "name_jp"),
         nameEn: frontmatterValue(markdown, "name_en"),
         rarity: frontmatterValue(markdown, "rarity"),
@@ -62,10 +63,13 @@ function parseKnowledgeFiles() {
 }
 
 function chooseKnowledgeFile(row, documents) {
+  const byId = documents.find(document => document.summonId === String(row.master.id));
+  if (byId) return byId;
   const manual = manualKnowledgeFiles[row.master.id];
-  if (manual) return documents.find((document) => document.file === manual);
+  if (manual) return documents.find((document) => !document.summonId && path.basename(document.file) === manual);
   const kind = seasonalKind(row.file);
   const candidates = documents.filter((document) => {
+    if (document.summonId) return false;
     if (document.rarity !== rarityNames[row.master.rarity] || document.element !== elementNames[row.master.attribute]) return false;
     if (kind === "summer" && !document.file.endsWith("-summer.md")) return false;
     if (kind === "christmas" && !document.file.endsWith("-christmas.md")) return false;
@@ -112,7 +116,8 @@ function newKnowledgeFile(row) {
   const raritySlug = rarityNames[row.master.rarity].toLowerCase();
   const kind = seasonalKind(row.file);
   const baseSlug = slug(row.master.name_en) || String(row.master.id);
-  return `${elementSlug}-${raritySlug}-${baseSlug}-${kind}.md`;
+  if (!elementSlug) throw new Error("召喚石の属性を特定できません");
+  return `${elementSlug}/${elementSlug}-${raritySlug}-${baseSlug}-${kind}.md`;
 }
 
 function renderNewKnowledge(row, file) {
@@ -122,7 +127,8 @@ function renderNewKnowledge(row, file) {
   const statsRows = stats.map((point) => `| Lv${point.level}(${point.uncapLevel}凸) | ${point.hp} | ${point.attack} |`).join("\n");
   const yaml = (value) => String(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   return `---
-id: "${file.replace(/\.md$/, "")}"
+id: "${path.basename(file, ".md")}"
+summon_id: "${row.master.id}"
 name_jp: "${yaml(nameJp)}"
 name_en: "${yaml(nameEn)}"
 rarity: ${rarityNames[row.master.rarity]}
@@ -181,8 +187,8 @@ ${statsRows}
 
 ## 関連トピック
 
-- [buffs-debuffs.md](../mechanics/buffs-debuffs.md)
-- [damage-cap-modifiers.md](../mechanics/damage-cap-modifiers.md)
+- [buffs-debuffs.md](../../mechanics/buffs-debuffs.md)
+- [damage-cap-modifiers.md](../../mechanics/damage-cap-modifiers.md)
 
 ## 未確認・要検証事項
 
@@ -210,6 +216,9 @@ function levelStats(master) {
 
 function updateKnowledge(document, row) {
   let markdown = document.markdown;
+  if (!document.summonId) {
+    markdown = markdown.replace(/^(id:.*)$/m, `$1\nsummon_id: "${row.master.id}"`);
+  }
   const masterIdRow = `| マスターID | \`${row.master.id}\` |`;
   if (!markdown.includes("| マスターID |")) {
     markdown = markdown.replace(/(\| 入手方法 \|[^\n]*\|)/, `$1\n${masterIdRow}`);
@@ -266,6 +275,9 @@ const unmatched = matches.filter((match) => !match.document);
 console.log(JSON.stringify({ files: files.length, uniqueSummons: uniqueRows.length, matchedKnowledge: matches.length - unmatched.length, unmatched: unmatched.map(({ row }) => ({ id: row.master.id, name: row.master.name, series: path.basename(path.dirname(row.file)) })) }, null, 2));
 if (!apply) process.exit(0);
 
+const targets = matches.map(({ document, row }) => document?.file ?? newKnowledgeFile(row));
+if (new Set(targets).size !== targets.length) throw new Error("複数の召喚石IDが同じ記事を指しています");
+
 const newDocuments = [];
 for (const { row, document } of matches) {
   if (document) {
@@ -274,18 +286,23 @@ for (const { row, document } of matches) {
   }
   const file = newKnowledgeFile(row);
   const target = path.join(knowledgeRoot, file);
-  if (fs.existsSync(target)) throw new Error(`生成先が既に存在しますす: ${file}`);
+  if (fs.existsSync(target)) throw new Error(`生成先が既に存在します: ${file}`);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, renderNewKnowledge(row, file));
   newDocuments.push({ file, row });
 }
 
 if (newDocuments.length) {
   const readmePath = path.join(knowledgeRoot, "README.md");
-  let readme = fs.readFileSync(readmePath, "utf8");
-  const rows = newDocuments.map(({ file, row }) =>
-    `| [${file}](./${file}) | ${displayName(row)} / ${row.master.name_en || row.master.name} | ${rarityNames[row.master.rarity]} | ${elementNames[row.master.attribute]} | 下書き |`,
-  ).join("\n");
-  readme = readme.replace("\n## 運用ルール", `\n${rows}\n\n## 運用ルール`);
+  let readme = fs.readFileSync(readmePath, "utf8").replaceAll("\r\n", "\n");
+  for (const { file, row } of newDocuments) {
+    const group = file.split("/")[0];
+    const header = readme.indexOf(`### ${group}\n`);
+    const end = readme.indexOf("\n\n##", header);
+    if (header < 0 || end < 0) throw new Error(`召喚石の属性別索引が見つかりません: ${group}`);
+    const entry = `| [${path.basename(file)}](./${file}) | ${displayName(row)} / ${row.master.name_en || row.master.name} | ${rarityNames[row.master.rarity]} | ${elementNames[row.master.attribute]} | 下書き |`;
+    readme = readme.slice(0, end) + "\n" + entry + readme.slice(end);
+  }
   fs.writeFileSync(readmePath, readme);
 }
 

@@ -1,0 +1,27 @@
+# ナレッジの探し方
+
+まず質問に合う行から一覧を開き、対象の名前と版を確認して個別記事に進みます。計算機への収録や適用範囲を調べる場合は [データの案内](../data/README.md) も参照してください。
+
+| 調べたいこと | 最初に開く資料 | さらに確認する資料 |
+| --- | --- | --- |
+| キャラの性能・別バージョン | [キャラ一覧](characters/README.md) | [成長](mechanics/character-growth.md)・[効果と減衰](abilities/damage-profiles.md) |
+| 召喚石の加護・サブ加護 | [召喚石一覧](summons/README.md) | [加護の種類](mechanics/summon-aura-types.md)・[マスターID](mechanics/summon-master-id.md) |
+| 武器の入手・性能 | [シリーズ別武器一覧](weapons/README.md) | [スキル効果量](mechanics/weapon-skill-effect-tables.md)・[覚醒](mechanics/weapon-awakening.md) |
+| ジョブ・アビリティの取得条件 | [ジョブ一覧](jobs/README.md) | [セット可能なアビリティ](mechanics/abilities.md)・[効果資料](abilities/README.md) |
+| ダメージや上限の計算 | [計算の流れ](mechanics/damage-calculation.md) | [減衰](mechanics/damage-attenuation.md)・[上限補正](mechanics/damage-cap-modifiers.md) |
+| 戦闘・編成・用語 | [仕様一覧](mechanics/README.md) | [戦闘の流れ](mechanics/battle-flow.md)・[用語集](mechanics/glossary.md) |
+| 開催時期・イベント・記念品 | [イベント](events/README.md)・[その他](misc/README.md) | [年別の告知](../docs/history/notice-archive/) |
+| 画像の識別・保存先 | [画像の案内](_image/README.md) | [画像と参照記事の対応表](_image/manifest.json) |
+
+## 名前から記事を絞る
+
+1. MCPでは名前や用語を単独で `search_characters`、`search_summons`、`search_mechanics` に渡します。複数語を空白でつなぐと一致しない場合があります。
+2. 属性、レアリティ、季節や衣装の違いを照合し、記事IDで `get_character`、`get_summon`、`get_mechanics_topic` を呼びます。例えば「火のシオン」は「シオン」で探し、[火SSRの記事](characters/fire/fire-ssr-shion-normal.md) と [闇SSRの記事](characters/dark/dark-ssr-shion-normal.md) を区別します。
+3. 武器とジョブは上の一覧から記事を探します。計算機の候補は `list_calculator_weapons`、`list_calculator_jobs`、`list_calculator_summons` で別途確認します。候補にあっても、個別記事や全効果の実装があるとは限りません。
+
+## 回答前に確認すること
+
+- 個別記事の冒頭で検証状態・出典・更新日を読み、本文の「未確認・要検証事項」を確認します。検索結果に表示されない項目は元ファイルで確認します。仕様記事では見出し直下の引用欄を使います。
+- 「下書き」「未着手」は未検証です。実機で確認した範囲、外部資料の記載、計算機の挙動を区別し、情報が食い違う場合は条件と日付を添えます。
+- 記事IDが分かる場合、キャラ・武器・召喚石・ジョブは `カテゴリ/IDの最初のハイフンより前の部分/ID.md` で開けます。属性は fire・water・earth・wind・light・dark、オメガ武器は omega、ジョブはクラスで分類しています。
+- 追加時はカテゴリ直下の `_template.md` を使い、記事の深さに合わせて相対リンクを調整し、カテゴリREADMEの該当欄に登録します。

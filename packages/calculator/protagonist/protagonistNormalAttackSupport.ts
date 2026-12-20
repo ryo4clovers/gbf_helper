@@ -28,6 +28,6 @@ export function resolveProtagonistNormalAttackSupport(deck: DeckSnapshot, curren
     criticalDamageBonusPercent: axe ? 20 : 0,
     criticalTriggerRatePercent: axe ? 100 : 0,
     verificationStatus: "下書き" as const,
-    source: fighter ? "knowledge/jobs/origin1-fighter-origin.md" : "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/537572",
+    source: fighter ? "knowledge/jobs/origin1/origin1-fighter-origin.md" : "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/537572",
   };
 }

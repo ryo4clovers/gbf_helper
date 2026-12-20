@@ -74,7 +74,7 @@
 ### オリファイ8本目：ベルセルク由来アビ併用と状態対応（2026-10-05）
 
 - ユーザー指定原本 `gbf-network-recorder-filtered-export-1791238022514.json` をローカルで全77 API/41完了ターン解析。旧7本目1791237343885とは別記録。追加ゲーム操作/ゲームAPI通信なし。原本/URL/私的ID/認証値は転記せず最小匿名fixtureへ。
-- 観測は手動WB9/ウールヴ9/アンリミ1/ファング4、自動ファング94。アビ100消費でも闘心加算、ゲージ0置換と翌ターン2行動、共存1通常行動2発、途中100%で第2行動武器奥義、期限切れ各通常1発、counter非発動を確認。共存2発の先後・複数候補・数値枠は未確認。詳細と観測範囲は `knowledge/jobs/origin1-fighter-origin.md`。
+- 観測は手動WB9/ウールヴ9/アンリミ1/ファング4、自動ファング94。アビ100消費でも闘心加算、ゲージ0置換と翌ターン2行動、共存1通常行動2発、途中100%で第2行動武器奥義、期限切れ各通常1発、counter非発動を確認。共存2発の先後・複数候補・数値枠は未確認。詳細と観測範囲は `knowledge/jobs/origin1/origin1-fighter-origin.md`。
 - ユーザー承認後にLv50の状態/行動・装備選択/手動使用・API/保存復元/巻戻しへ接続。アビによるゲージ消費は累計残余関数、WB直接加算は別経路。置換奥義の効果文に沿って全HP回復/自分の弱体全解除/敵強化全解除を接続。ファング/置換奥義のダメージ・無窮数値強化・強化/弱体/追撃の数値は未計算で、表示ダメージ/敵HPは部分計算。チャージ変換/ドーンは未実装のまま。
 - fixture `fighter-origin-beast-observations.json` とテスト `fighterOriginAbilities.test.ts` を対応づけ、41ターンの形/状態を照合。被弾ゲージは観測差分の入力、TAは観測条件の制御であり、ダメージ/抽選/一般式の独立検証ではない。公開Wiki速報の闘心/タフネス数値は本対応へ適用していない。下書きを維持。
 - 独立レビューで無窮単独のTA保証が未接続と判明し、対応済み行動仕様として保証判定へ接続。ウールヴ切れ/開始ゲージ60%/賢者コンプリートの合成条件で、下振れ・通常モードともTA→100%→武器奥義→0%/ファング1発を回帰。従来の41ターン上振れ照合ではこの欠落を検出できなかった。TA全件観測だけから保証確率を推定したものではなく、レビューで採用した保証仕様を合成分岐で検査する。
@@ -89,7 +89,7 @@
 - 接続: オリファイ専用状態/奥義消費後の闘心更新、確定DA以上、通常Lv4分割を共通計算/ターンAPI/Webへ接続。主人公と他ジョブ/味方の適用を分離。アビリティ使用UIは追加しない。追加記録は1アビで直接Lvが増えるため奥義消費と区別する設計根拠だけに使用。
 - 検証対応: `tests/unit/fighterOrigin.test.ts` と `test/fixtures/fighter-origin-observations.json`。41ターンは実測連撃と味方奥義準備を明示した行動形/状態の回帰であり、抽選・ダメージの独立検証ではない。単発/API/Web引継ぎ、他ジョブ、コンプリート空/未指定、合成Lv/消費境界を検査。
 - 保存: 原本はユーザーDownloadsにあるローカル専用資料。アカウント/所有物ID、URL、セッション値、原本レスポンスは転記せず、最小の観測要約をfixtureへ保存。Library取得は現行Windowsヘルパーのxattr非対応で失敗したため、ユーザー明示ローカルパスの読取りから再開。原本移管・独自転送なし。
-- 保留: 全ターン敵被弾なしのため、被弾ゲージ、Lv5カウンター、HP10%消費終了強化は未検証。闘心攻防/技巧/与ダメ数値、剣斧装備補正、最大HPUP、分割倍率/丸め、1アビ強化性能/消費/期限は未確定で数値を補完しない。ダメージ候補の実測一致は未達、全体の下書きを維持。観測詳細は `knowledge/jobs/origin1-fighter-origin.md`。
+- 保留: 全ターン敵被弾なしのため、被弾ゲージ、Lv5カウンター、HP10%消費終了強化は未検証。闘心攻防/技巧/与ダメ数値、剣斧装備補正、最大HPUP、分割倍率/丸め、1アビ強化性能/消費/期限は未確定で数値を補完しない。ダメージ候補の実測一致は未達、全体の下書きを維持。観測詳細は `knowledge/jobs/origin1/origin1-fighter-origin.md`。
 
 - 追加観測: 続いてユーザー提供の攻撃木人記録51 API/39ターンとコンバージョン記録41 API/26ターンを全時系列で解析。前者は主人公への34hit(HP減少0が10)、Lv5の実HP減少後カウンター1行動13回/ゲージ+5。後者は有効化1回/100ゲージ消費7回、奥義/被弾/HP消費なしでLv上昇、T16消費後Lv4の分割は次のT17から。アビ固有操作は追加しない。
 - 追加接続: `web/fighter-origin-reactions.js` をコア/API/Webで共有。バリア後の実HP減少1hitを条件にカウンター1行動/+5を返す。ダメージの2成分は成分番号0/1で通常分割と異なり、倍率/成分分類は未知のためカウンターダメージ未加算警告。被弾ゲージ+4/+8は一般式未知なので明示入力のみ、Web未入力は未加算警告。HP10%判定は診断のみ。
@@ -354,7 +354,7 @@
 - 出典・依頼: ユーザー指定の[ダメージ減衰値一覧](https://kikumarogaming.com/granbluefantasy-damegecaplist/)を取得。掲載公開2021-10-28、更新2022-05-21、取得2026-10-04を区別。公開ページの読み取りのみで、ゲームAPI通信なし。対象は指定ページの数値表であり、リンク先の個別キャラ記事は収集していない。
 - カバレッジ: 6属性302表・514件（火87、水86、土76、風84、光102、闇79）。キャラ/アビリティの掲載名、条件表記、4ライン、4通過率、掲載減衰値、hit数・再発動注記、属性セクション/キャラ記事URLを構造化。実機キャラID・action_id・減衰IDは推定しない。解説本文・画像・広告は保存対象外。
 - 品質: 全件を下書き・二次情報とし、現在の性能や計算機の確定値として自動適用しない。数値が揃う507件の第4ライン到達値を算出し、掲載減衰値との差32件を別欄へ保持（小数の表記丸め候補も含む）。残る7件は欠損・1.100,000の表記・非単調ラインがあり、原表記と問題を残して未解釈値/算出値はnull。原表の無断訂正や欠損の0埋めはしない。浴衣イルザ2アビの掲載はなく、直前の実測候補への直接照合には使えない。
-- 保存: `knowledge/abilities/_sources/kikumaro-attenuation-2026-10-04.json`へ数値、同名Markdownへ来歴・件数・差分/保留一覧・参照方法を保存。カテゴリREADMEとdamage-profilesからリンク。取得HTMLはOS一時フォルダの作業入力で、JSONに取得本文のSHA-256を保持。draft/や実機生データの処理・削除はなし。
+- 保存: `data/sources/abilities/kikumaro-attenuation-2026-10-04.json`へ数値、同名Markdownへ来歴・件数・差分/保留一覧・参照方法を保存。カテゴリREADMEとdamage-profilesからリンク。取得HTMLはOS一時フォルダの作業入力で、JSONに取得本文のSHA-256を保持。draft/や実機生データの処理・削除はなし。
 - 再現: `scripts/collection/import-kikumaro-attenuation.mjs`は保存済みHTMLだけを読むオフライン抽出。rowspanを展開し、7列・2行1組・同じ結合セル・数値形式・全6属性を検査。既定は検査のみ、`--apply`で新規保存し、既存ファイルの上書きを拒否する。
 - 検証: 全514件の4ライン/4通過率・下書き状態、算出可能507件、差分32件をassertし、6属性の先頭/末尾とイルザ各版の抽出を点検。Windows Node.jsで`pnpm run check`（502テスト）・`pnpm run build`・抽出スクリプトの構文検査・`git diff --check`を通過。
 
@@ -446,7 +446,7 @@
 
 ### 出典を訂正したキャラクター5件の性能を再照合(2026-10-04)
 
-- 対象・出典: [闇ゼタ](../../knowledge/characters/dark-ssr-zeta-dark.md)、[ツバサ](../../knowledge/characters/fire-ssr-tsubasa-normal.md)、[イベントスーテラ](../../knowledge/characters/fire-sr-sutera-event.md)、[ドレスエウロペ](../../knowledge/characters/light-ssr-europa-holiday.md)、[シフト後イングヴェイ](../../knowledge/characters/water-ssr-yngwie-shift.md)の正しい版のGameWith性能表とWiki原文（Jina経由）を照合。スーテラは神ゲー攻略も追加参照した。各ファイルに直接リンク・確認日・数値ごとの出典差を記載。
+- 対象・出典: [闇ゼタ](../../knowledge/characters/dark/dark-ssr-zeta-dark.md)、[ツバサ](../../knowledge/characters/fire/fire-ssr-tsubasa-normal.md)、[イベントスーテラ](../../knowledge/characters/fire/fire-sr-sutera-event.md)、[ドレスエウロペ](../../knowledge/characters/light/light-ssr-europa-holiday.md)、[シフト後イングヴェイ](../../knowledge/characters/water/water-ssr-yngwie-shift.md)の正しい版のGameWith性能表とWiki原文（Jina経由）を照合。スーテラは神ゲー攻略も追加参照した。各ファイルに直接リンク・確認日・数値ごとの出典差を記載。
 - カバレッジ: 5件の基本HP/ATK・実装日、アビリティ15件、奥義5件、通常サポート9件。解放段階・属性・マスターID・スタイルで対象を区別。LB全項目や計算機の行動実装は今回の対象外。既存ID・ファイル名・名前・画像対応・下書きステータスを維持し、カテゴリ索引の対象や表示名は変更なし。
 - 訂正: ツバサ1アビCTを7→Lv55で6ターンへ修正。2アビは敵チャージ玉の増加成功が味方強化の条件で、旧「行動遅延」を撤回。ギア段階別の奥義ゲージ上昇量を補完し、回避率まで最大60%と断定しない。最終上限解放の予定日は2026-10-23で、確認日時点の最終前性能を記載した。
 - 訂正: エウロペ2アビの城内効果はターン終了時の再使用可能化であり、自動発動の旧記述を撤回。舞踏Lvは1ターン50hit以上で1上昇（100hitでも1）、Lv5で城展開、城内では上昇しないことを明記。イングヴェイはスタイル2のHP1440/ATK11800を採用し、カウンターの持続は奥義使用ターンを含む2ターン、1アビ自動発動はHP50%以下のターン終了時と整理。
@@ -952,7 +952,7 @@
 
 - 出典: ユーザーが通常のゲーム内操作で取得し、チャット添付したNetwork Recorder絞り込みエクスポート。武器詳細1件のほか、編成2件・主人公LB一覧1件を含む。武器詳細は2026-09-21 00:14:09 JST取得。ゲーム内APIへのリクエストは行っていない。
 - ロード・オブ・フレイム(武器ID `1040023700`)が火属性SSR剣・リミテッドシリーズであることと、4凸Lv150・SLv15・+0のHP285/ATK3350を実機確認した。第1スキルはスカーレット・コンバージェンス(`1913`、Lv1解放)、第2スキルは火の神威(`375`、Lv150解放)。奥義「ローエンド・ヴェーク＋＋」の実機効果文も記録した。
-- 既存計算カタログには同武器と両skill_idが2026-09-13の実機データから登録済みだった。今回の再確認日と4凸ステータスの実機一致を出典へ追記し、個別ナレッジ`knowledge/weapons/fire-ssr-limited-lord-of-flames.md`を新規作成した。
+- 既存計算カタログには同武器と両skill_idが2026-09-13の実機データから登録済みだった。今回の再確認日と4凸ステータスの実機一致を出典へ追記し、個別ナレッジ`knowledge/weapons/fire/fire-ssr-limited-lord-of-flames.md`を新規作成した。
 - gbf.wikiと公開二次情報から、第1スキルの攻撃力40%・防御力25%・ダメージ上限(特殊枠)7%、奥義追加ダメージ上限約800,000を補完した。実機レスポンスだけでは効果量・枠・複数本時の扱いを確定できないため、すべて要検証として計算には未接続。
 - 生データは`captures/weapons/2026-09-21_filtered-export_lord-of-flames.json`へローカル保存し、コミット・公開対象外とした。SHA-256は`11FE749381FDDEB47C6D123C77E72AF5317868498F9E1116C27157F539C282CE`。
 - 保留: スカーレット・コンバージェンスの3効果量・計算枠・4本条件・複数本加算、火の神威SLv15の表示差分、奥義倍率・追加ダメージ、Lv1/100ステータスを実機で検証する。
@@ -1898,7 +1898,7 @@ HP 1414 / ATK 4157と、加護「火・業火・紅蓮の効果170%UP」「メ�
 武器由来のブーストと同じ修正履歴へ統合し、全対象効果へ適用できるようにした。
 
 - `data/catalog/summons.v1.json`にアグニスを検証済みで追加。
-- `knowledge/summons/fire-ssr-agni-normal.md`にLv250ステータスと6★加護を追記。
+- `knowledge/summons/fire/fire-ssr-agni-normal.md`にLv250ステータスと6★加護を追記。
 - メイン召喚石の通常スキル強化は計算対応。支援召喚石由来の通常スキル強化も同日追加対応した。
 - 5★段階、召喚効果、6★で加護対象に「赤星」が含まれない理由は未確認。
 
@@ -2197,7 +2197,7 @@ GameWith「ジョブ評価一覧」記事(`article/show/21314`)から機械的�
 2. **`level_up_bonus`がジョブLvごと(1, 5, 10, 15, 20...)にオブジェクトとして分かれており、各Lvで「新たに加算される」内容(ステータス数値、または新規習得/強化されるアビリティ・サポートスキル)が分かる**。これまでの`/party/job_equipped/`の`level_up_bonus`はフラットな配列(Lv情報なし、実質的に最大Lv到達時点の合計値の内訳)だったため、途中のジョブLvでの状態が分からなかった。
 3. **`base_job_master_bonus`フィールドにより、オリジン等に進化していても進化元ジョブ(例: ファイター・オリジンに対するファイター、ClassI)自体のマスターレベル強化が別枠で加算され続けることが判明**。これは`/party/job_equipped/`のレスポンスには存在しなかった情報。
 
-[origin1-fighter-origin.md](../../knowledge/jobs/origin1-fighter-origin.md)をこの新しいデータで全面的に作り直し、`_template.md`もこの構造(アビリティ構成からリミットアビリティを分離、ジョブLvアップボーナスをレベル別テーブル化、マスターレベル強化に進化元ジョブ分を追記)に更新した。
+[origin1-fighter-origin.md](../../knowledge/jobs/origin1/origin1-fighter-origin.md)をこの新しいデータで全面的に作り直し、`_template.md`もこの構造(アビリティ構成からリミットアビリティを分離、ジョブLvアップボーナスをレベル別テーブル化、マスターレベル強化に進化元ジョブ分を追記)に更新した。
 
 **画面遷移手順(2026-09-06、ユーザーより確認)**: 「ジョブリスト → ジョブステータス」の画面遷移先で、このジョブLv詳細レスポンスが取得できる。
 
@@ -2215,14 +2215,14 @@ GameWith「ジョブ評価一覧」記事(`article/show/21314`)から機械的�
 
 ユーザーから、ベースアビリティの具体例として「アサシン(Ex1)がジョブLv15で習得する『ダブルアサシン』が、同系列の上位Ex2ジョブ『トーメンター』でベースアビリティとして選択可能」という説明があり、裏付けとして2つのデータが提供された:
 
-1. **アサシンのジョブLv詳細レスポンス**(チャットに直接貼り付け) — ファイター・オリジンと同じ形式。`ability`配列にアサシネーション(Lv1)/バニッシュ(Lv5)/ダブルアサシン(Lv15)の3つが入っており、**基本アビリティは1つとは限らず、ジョブLv到達で段階的に複数追加されるパターンがある**ことが判明(オリジン/ClassVの例はいずれも基本アビリティ1つだったため、これまで見えていなかった)。[ex1-assassin.md](../../knowledge/jobs/ex1-assassin.md)をこの構造で作り直した。
+1. **アサシンのジョブLv詳細レスポンス**(チャットに直接貼り付け) — ファイター・オリジンと同じ形式。`ability`配列にアサシネーション(Lv1)/バニッシュ(Lv5)/ダブルアサシン(Lv15)の3つが入っており、**基本アビリティは1つとは限らず、ジョブLv到達で段階的に複数追加されるパターンがある**ことが判明(オリジン/ClassVの例はいずれも基本アビリティ1つだったため、これまで見えていなかった)。[ex1-assassin.md](../../knowledge/jobs/ex1/ex1-assassin.md)をこの構造で作り直した。
 2. **[apps/connector/](../../apps/connector)拡張機能で捕捉した、トーメンターのアビリティ候補一覧のエクスポートJSON**(ユーザーが実際にインストール・記録・エクスポートしてファイルパスを共有、**拡張機能の初の実運用**)。`/party_ability_subaction/all/{category}/{context}/{slot}/0`というエンドポイント群を記録しており、`category=1`の候補リストの中に(他の多数のジョブ由来と思われるアビリティ名に混じって)「ダブルアサシン」が1件だけ含まれるページがあり、ベースアビリティ候補として提示されていることと整合していた。ただし`category`(1/2/3)がEX/リミット/ベースアビリティのどれに正確に対応するかまでは解析しきれておらず、今後の課題として[abilities.md](../../knowledge/mechanics/abilities.md)の未確認事項に残した。
 
 拡張機能自体は問題なく動作し、記録→エクスポート→Claudeへの共有という想定していたフローが実際に機能することを確認できた。
 
 ### Network Recorder捕捉データのローカル保管ルール(2026-09-06)
 
-ユーザー指示により、今後共有されるNetwork Recorderのエクスポートデータ(JSONファイル)は [captures/](../../apps/connector/captures) に保存していく。**このディレクトリの中身(README.md以外)は`.gitignore`で除外済みで、リポジトリにはコミットされない、ローカル環境限定の保管場所**。理由: 実機レスポンスをほぼそのまま保存するため容量が大きくなりやすいこと、アカウント固有情報を含みうること。将来のDB化(構造化DB・ダメージ計算機)の際に参照する一次データとして、ローカルでは残しておく方針。運用の詳細は[受信記録の保管](../development/data-policy.md#開発用の受信記録の保管)を参照。
+ユーザー指示により、今後共有されるNetwork Recorderのエクスポートデータ(JSONファイル)は [captures/](../development/data-policy.md#開発用の受信記録の保管) に保存していく。**このディレクトリの中身(README.md以外)は`.gitignore`で除外済みで、リポジトリにはコミットされない、ローカル環境限定の保管場所**。理由: 実機レスポンスをほぼそのまま保存するため容量が大きくなりやすいこと、アカウント固有情報を含みうること。将来のDB化(構造化DB・ダメージ計算機)の際に参照する一次データとして、ローカルでは残しておく方針。運用の詳細は[受信記録の保管](../development/data-policy.md#開発用の受信記録の保管)を参照。
 
 既存の2件(アサシン関連のトーメンター候補一覧を含む、2026-09-04取得分)を`~/Downloads`から移動済み。
 
@@ -2230,10 +2230,10 @@ GameWith「ジョブ評価一覧」記事(`article/show/21314`)から機械的�
 
 リポジトリ直下に`draft/`フォルダが追加された(既存の`.gitignore`で`/draft/`は元々除外設定済み)。**ユーザーが仕様メモや取得したJSONなどを配置する作業スペース**という位置づけ。運用ルール:
 
-- `knowledge/`に反映済みの内容は、Claude側で`draft/`から削除する、または[captures/](../../apps/connector/captures)に整理・移動する。
+- `knowledge/`に反映済みの内容は、Claude側で`draft/`から削除する、または[captures/](../development/data-policy.md#開発用の受信記録の保管)に整理・移動する。
 - 当時は「チャットに直接貼り付け」と「`draft/`フォルダ経由」を受け渡し例としていた。2026-10-20整理: 入口をこの2つに限定しない。`draft/`は依頼がある場合だけ読み、無依頼の定期確認・列挙はしない（現行方針は [データ取得・保護方針](../development/data-policy.md)）。
 
-2026-09-06の実例: `draft/ジョブLv習得一覧/`に「ファイターオリジン.json」(内容は前述の貼り付け分と同一、重複のため削除)と「ナイト.json」(新規、[class1-knight.md](../../knowledge/jobs/class1-knight.md)に反映)があり、ナイトは`limit_ability`が空配列(リミットアビリティが存在しないジョブの実例として貴重、[abilities.md](../../knowledge/mechanics/abilities.md)に追記)。処理後、ナイトのJSONは`captures/`に移動、フォルダは空にして削除した。
+2026-09-06の実例: `draft/ジョブLv習得一覧/`に「ファイターオリジン.json」(内容は前述の貼り付け分と同一、重複のため削除)と「ナイト.json」(新規、[class1-knight.md](../../knowledge/jobs/class1/class1-knight.md)に反映)があり、ナイトは`limit_ability`が空配列(リミットアビリティが存在しないジョブの実例として貴重、[abilities.md](../../knowledge/mechanics/abilities.md)に追記)。処理後、ナイトのJSONは`captures/`に移動、フォルダは空にして削除した。
 
 ### アビリティアイコン画像のURLパターンが判明(2026-09-06)
 
@@ -2247,7 +2247,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 
 **サポートスキルには使えない**: サポートスキルの`class_name`は、同一ジョブ内はおろか別ジョブ間でも`"55_3"`のような共通値になっている(例: ファイター・オリジンの「ライジングハート」「プライド・オブ・ファイター」、アサシンの「キリングマシーン」「イヴェイドステップ」が全て`"55_3"`)。恐らく汎用のプレースホルダーアイコンで、個別スキルの絵柄を特定する手段としては使えない。
 
-**適用済み**: [origin1-fighter-origin.md](../../knowledge/jobs/origin1-fighter-origin.md)/[ex1-assassin.md](../../knowledge/jobs/ex1-assassin.md)/[class1-knight.md](../../knowledge/jobs/class1-knight.md)の基本/リミットアビリティ各見出しにアイコンを追加、`_template.md`にも反映。
+**適用済み**: [origin1-fighter-origin.md](../../knowledge/jobs/origin1/origin1-fighter-origin.md)/[ex1-assassin.md](../../knowledge/jobs/ex1/ex1-assassin.md)/[class1-knight.md](../../knowledge/jobs/class1/class1-knight.md)の基本/リミットアビリティ各見出しにアイコンを追加、`_template.md`にも反映。
 
 **残っている課題**: `class_name`は旧形式(`/party/job_equipped/`ベース)の一括収集時のデータには保存していなかった(77ジョブ中3ジョブのみジョブLv詳細レスポンスで作り直し済み)。残り74ジョブにアイコンを追加するには、ジョブLvアップボーナスの段階別内訳等と同様、ジョブLv詳細レスポンスを個別に取得し直す必要がある(規模の課題は既述の通り)。
 
@@ -2257,7 +2257,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 
 - 対象19ジョブ: class1-priest/thief/enhancer/grappler/ranger/harpist、class2-warrior/fortress/cleric/sorcerer/raider/arcana-swordsman/kung-fu/marksman/minstrel/dragoon、class3-weapon-master、origin1-wizard-origin/lancer-origin。
 - 各既存ファイルのfrontmatter(`job_id`/`weapon_type`/DA・TA基礎率等、未確認のまま残していた値)は温存しつつ、本文(アビリティ構成・リミットアビリティ・サポートスキル・ジョブLvアップボーナス・マスターレベル強化)をジョブLv詳細レスポンスから再生成する方式。アビリティ強化(例: 「エーテルブラストIV」→Lv50で「エーテルブラストIV＋」)やサポートスキルの強化・新規習得(`level_up_bonus`内の`kind_jp`が「アビリティ強化」「サポートアビリティ強化」「サポートアビリティ習得」のエントリ)も`class_name`または名前の`＋`接尾辞で対応付けて自動反映した。
-- 処理後、元のJSON 19件は`draft/`から[captures/](../../apps/connector/captures)へ`2026-09-06_job-detail_{slug}.json`の命名で移動(`draft/`は空に戻した)。
+- 処理後、元のJSON 19件は`draft/`から[captures/](../development/data-policy.md#開発用の受信記録の保管)へ`2026-09-06_job-detail_{slug}.json`の命名で移動(`draft/`は空に戻した)。
 - この19件により、[abilities.md](../../knowledge/mechanics/abilities.md)の未確認事項の一つ「基本アビリティの枠数がクラス内で一律か」が解消: ClassI(計7ジョブ)は基本アビリティ2枠、ClassII(計10ジョブ全て)は基本アビリティ3枠で一律だった。また新たな発見として、**ClassIII(ウェポンマスター)には`limit_ability`が2つ存在**することを確認 — それまで自由選択枠が1つのクラス(ClassI〜III、Ex1)はリミットアビリティの選択肢が無い(ナイトの例のみ)と見えていたが、これはジョブによって有無が分かれることが分かった。
 
 直後に`draft/`へ残りのClassIII 10ジョブ(オーガ/グラディエーター/サイドワインダー/スーパースター/ダークフェンサー/ハーミット/ビショップ/ホークアイ/ホーリーセイバー/ヴァルキュリア)分のジョブLv詳細JSONも見つかり、同じ手順で処理。これによりClassIIIは全11ジョブが出揃い、**基本アビリティ3枠+リミットアビリティ2枠がClassIII全体で一律のパターン**であることが確定した(ウェポンマスターだけの特徴ではなかった)。これで**ClassI/ClassII/ClassIII/オリジンの4クラス、計32ジョブ**がリッチ形式に移行済み(残りはClassIV/ClassV/エクストラ/エクストラII、計約45ジョブ)。元JSON計29件は`captures/`へ移動し、`draft/`は空に戻した。
@@ -2278,8 +2278,8 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 
 ユーザーから「Ex2もdraftに追加しました」と連絡があり、残っていたエクストラII全9ジョブ(ザ・グローリー/ソルジャー/トーメンター/ドクター/マスカレード/ライジングフォース/剣豪/魔法戦士/黒猫道士)分のジョブLv詳細JSONを処理。既存ファイルは旧来の`job_equipped`ベース簡易形式だったため全面作り直しを適用。全9ジョブで基本アビリティ1枠+`limit_ability`3個が一律であることを確認(ClassIV/V/オリジンと同じEX2枠構成)。
 
-- **[ex2-tormentor.md](../../knowledge/jobs/ex2-tormentor.md)は要注意だった**: 全面作り直しをすると、以前([ベースアビリティの仕組みを具体例で確認](#ベースアビリティの仕組みを具体例で確認--network-recorder拡張機能の初実運用2026-09-06)節参照)ユーザーが具体例として教えてくれた「アサシンの『ダブルアサシン』がトーメンターの自由選択枠でベースアビリティとして使用可能」という重要な事実への関連リンクが失われるところだった。作り直し後に手動で復元し、[abilities.md](../../knowledge/mechanics/abilities.md)への参照と合わせて`関連トピック`に再度記載した。**全面作り直しスクリプトは既存ファイルの手動追記・訂正内容を機械的に上書きしてしまうため、今後も個別に確認が必要な注意点として残る。**
-- 副次的な発見: 旧記載(job_equipped API時代)のトーメンターのアビリティ構成には「モータル・ヴェノム」「サウザンド・スライス」「エクセキュート・プロ」も含まれていたが、今回のジョブLv詳細レスポンスの`ability`/`limit_ability`にはこの3つが含まれていない。マナダイバーの「ミゼラブルミスト」と同様、ベースアビリティや汎用EXアビリティを誤ってこのジョブ固有のアビリティとして記載していた可能性が高い(未検証、[ex2-tormentor.md](../../knowledge/jobs/ex2-tormentor.md)の未確認事項に記載)。
+- **[ex2-tormentor.md](../../knowledge/jobs/ex2/ex2-tormentor.md)は要注意だった**: 全面作り直しをすると、以前([ベースアビリティの仕組みを具体例で確認](#ベースアビリティの仕組みを具体例で確認--network-recorder拡張機能の初実運用2026-09-06)節参照)ユーザーが具体例として教えてくれた「アサシンの『ダブルアサシン』がトーメンターの自由選択枠でベースアビリティとして使用可能」という重要な事実への関連リンクが失われるところだった。作り直し後に手動で復元し、[abilities.md](../../knowledge/mechanics/abilities.md)への参照と合わせて`関連トピック`に再度記載した。**全面作り直しスクリプトは既存ファイルの手動追記・訂正内容を機械的に上書きしてしまうため、今後も個別に確認が必要な注意点として残る。**
+- 副次的な発見: 旧記載(job_equipped API時代)のトーメンターのアビリティ構成には「モータル・ヴェノム」「サウザンド・スライス」「エクセキュート・プロ」も含まれていたが、今回のジョブLv詳細レスポンスの`ability`/`limit_ability`にはこの3つが含まれていない。マナダイバーの「ミゼラブルミスト」と同様、ベースアビリティや汎用EXアビリティを誤ってこのジョブ固有のアビリティとして記載していた可能性が高い(未検証、[ex2-tormentor.md](../../knowledge/jobs/ex2/ex2-tormentor.md)の未確認事項に記載)。
 
 これで**取得可能な全77ジョブがジョブLv詳細レスポンスベースの情報に更新完了**(ClassI/II/III/V/エクストラ/エクストラII/オリジンは全面作り直し、ClassIVのみ既存のGameWith記事ベース記述を温存したマージ方式)。残るのは、このアカウントでは取得不可な3ジョブ(ClassI版のファイター/ランサー/ウィザード、いずれもこのアカウントでは既にオリジンへ進化済み)のみ。元JSON計9件は`captures/`へ移動し、`draft/`は空に戻した。
 
@@ -2299,9 +2299,9 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 ユーザーがチャットに直接、ベルセルクの極致の証画面(`job/perfectionproof/index`相当)のレスポンスを貼り付けた。当初「ここには極致の証の情報は記載されていないのでは」という懸念が示されたが、確認したところ**情報は含まれていた**: マスターレベル画面と同様、専用のJSONフィールドではなく、画面内のJSポップアップテンプレート(`tpl-pop-confirm-bonus`「発動中の全ボーナス合計」、`tpl-pop-perfectionproof-info`「各段階で獲得できるボーナス」)の中に、サーバー側で実際の値が焼き込まれた状態で入っていた。
 
 - ベルセルクの段階別ボーナス(段階1〜6): 攻撃力+3500 → HP+1500 → 弱体成功率+7% → 奥義ダメージ+7% → チェインバーストダメージ上限+7% → ダメージ上限+12%。
-- これを既存の[class4-wrestler.md](../../knowledge/jobs/class4-wrestler.md)のGameWith経由データ(攻撃力→HP→弱体成功率→奥義ダメ→CBダメ→奥義ダメ上限系、の順)と比較すると、**段階ごとのボーナス種別がほぼ一致**しており、6段階の構成(数値以外の「型」)がジョブ共通パターンである可能性が高いことが分かった。2ジョブ分の一致のみでの推測のため、他ジョブのデータで要検証。
+- これを既存の[class4-wrestler.md](../../knowledge/jobs/class4/class4-wrestler.md)のGameWith経由データ(攻撃力→HP→弱体成功率→奥義ダメ→CBダメ→奥義ダメ上限系、の順)と比較すると、**段階ごとのボーナス種別がほぼ一致**しており、6段階の構成(数値以外の「型」)がジョブ共通パターンである可能性が高いことが分かった。2ジョブ分の一致のみでの推測のため、他ジョブのデータで要検証。
 - 新規習得リミットアビリティの情報(候補一覧)は、この`index`画面のレスポンスには含まれていなかった(表示用コンテナが空、別APIで取得する仕組みと思われる)。
-- [class4-berserker.md](../../knowledge/jobs/class4-berserker.md)の「極致の証」セクションを更新(`has_kokuchi`もtrueに修正)、[job-master-level-kyokuchi.md](../../knowledge/mechanics/job-master-level-kyokuchi.md)に極致の証レスポンスのデータ構造(2つのポップアップテンプレートに値が焼き込まれる形)を記録した。生データは`captures/job-master-level/2026-09-06_perfectionproof_class4-berserker.json`に、ジョブ非依存の巨大な汎用テンプレート部分を省いた抜粋形式で保存。
+- [class4-berserker.md](../../knowledge/jobs/class4/class4-berserker.md)の「極致の証」セクションを更新(`has_kokuchi`もtrueに修正)、[job-master-level-kyokuchi.md](../../knowledge/mechanics/job-master-level-kyokuchi.md)に極致の証レスポンスのデータ構造(2つのポップアップテンプレートに値が焼き込まれる形)を記録した。生データは`captures/job-master-level/2026-09-06_perfectionproof_class4-berserker.json`に、ジョブ非依存の巨大な汎用テンプレート部分を省いた抜粋形式で保存。
 
 ### 極致の証データをClass.IV/EX II全27ジョブ分まとめて取得(2026-09-06)
 
@@ -2309,7 +2309,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 
 - **段階別ボーナスの型を全27ジョブで確認**: 段階1・2は必ず攻撃力・HPの2種(順序はジョブによる、合計は多くが+5000だが6ジョブ〈セージ/ドクター/トーメンター/ライジングフォース/ランバージャック/キャバルリー〉は+4500という例外あり)。**段階6は必ず「ダメージ上限」系のステータス**(通常のダメージ上限+12%、または奥義/アビリティ/通常攻撃ダメージ上限+5%のいずれか)という型が完全に一致することが判明。段階3〜5はジョブの役割に応じた個別構成。
 - **追加リミットアビリティは全ジョブで常に3つ**、各アビリティの習得には「固有アイテム×1」+「ジョブ固有トレジャー×30(3つ共通)」が必要で、3つとも同時に習得可能(択一ではない)であることが`draft/極致の証_アビリティ/`のデータ構造(`requirements`配列)から判明。
-- **大きな副産物**: [class4-berserker.md](../../knowledge/jobs/class4-berserker.md)の「アビリティ6〜8(フェロシティロアー/ビーストファング/狂戦の血)」、[ex2-tormentor.md](../../knowledge/jobs/ex2-tormentor.md)の「モータル・ヴェノム/サウザンド・スライス/エクセキュート・プロ」が、いずれも**極致の証で段階6到達時に習得できる専用アビリティだったことが判明**。旧来のjob_equipped API由来の一括収集データは、装備中の全アビリティをフラットに返すのみで、通常のアビリティと極致の証由来アビリティを区別できていなかったことがここで確定した。両ファイルの未確認事項を解消し、正しい位置づけを追記した。
+- **大きな副産物**: [class4-berserker.md](../../knowledge/jobs/class4/class4-berserker.md)の「アビリティ6〜8(フェロシティロアー/ビーストファング/狂戦の血)」、[ex2-tormentor.md](../../knowledge/jobs/ex2/ex2-tormentor.md)の「モータル・ヴェノム/サウザンド・スライス/エクセキュート・プロ」が、いずれも**極致の証で段階6到達時に習得できる専用アビリティだったことが判明**。旧来のjob_equipped API由来の一括収集データは、装備中の全アビリティをフラットに返すのみで、通常のアビリティと極致の証由来アビリティを区別できていなかったことがここで確定した。両ファイルの未確認事項を解消し、正しい位置づけを追記した。
 - [job-master-level-kyokuchi.md](../../knowledge/mechanics/job-master-level-kyokuchi.md)に極致の証アビリティ習得エンドポイントのデータ構造(`ability_info`/`requirements`)を追記し、段階別ボーナスの型に関する記述を「2ジョブのみでの仮説」から「全27ジョブで確認済みの型」に更新した。
 - 生データは`captures/job-master-level/perfectionproof/`へ、ボーナス側は段階別データのみ抽出した簡潔な形式(生HTMLは汎用テンプレートを含み巨大なため)、アビリティ側は元のJSONのまま保存。`draft/極致の証_ボーナス/`・`draft/極致の証_アビリティ/`は空にして削除。
 
@@ -2320,7 +2320,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - **マスターレベルの上限が30であることが確定**(HELP文面には数値の明記が無かった)。
 - レベル別の型が判明: Lv2〜30の29段階(Lv1はボーナス無し)のうち26段階は「攻撃力+300」「HP+300」「ダメージ上限+1%」のいずれかが交互に付与され、Lv20でサポートアビリティ新規習得、Lv30で基本アビリティ強化。ベルセルクの合計は攻撃力+3600、HP+1500、ダメージ上限+10%。
 - HTML断片内の`<script id="tpl-pop-bonus-effect">`テンプレートに、実は該当ジョブの実際の合計値がサーバー側で埋め込まれていることに気づき(「+3600」「+1500」「+10%」という値が上記の積算と完全一致)、今後のジョブ処理での検算に使えることが分かった。
-- [job-master-level-kyokuchi.md](../../knowledge/mechanics/job-master-level-kyokuchi.md)にレスポンスのデータ構造(`job_master_level_bonus`のスキーマ)を記録し、[class4-berserker.md](../../knowledge/jobs/class4-berserker.md)のマスターレベル強化セクションをレベル別の精密な内訳に更新した。ただし「Lv20=サポート新規、Lv30=アビリティ強化」という配置がジョブ共通かはベルセルク1件のみでは未確定、EXP必要量も本レスポンスには含まれず未取得。
+- [job-master-level-kyokuchi.md](../../knowledge/mechanics/job-master-level-kyokuchi.md)にレスポンスのデータ構造(`job_master_level_bonus`のスキーマ)を記録し、[class4-berserker.md](../../knowledge/jobs/class4/class4-berserker.md)のマスターレベル強化セクションをレベル別の精密な内訳に更新した。ただし「Lv20=サポート新規、Lv30=アビリティ強化」という配置がジョブ共通かはベルセルク1件のみでは未確定、EXP必要量も本レスポンスには含まれず未取得。
 - 生データは`captures/job-master-level/2026-09-06_master-level_class4-berserker.json`に保存(汎用UI文字列辞書`option.langMsg`は容量削減のため省略、ジョブ固有データの`job_master_level_bonus`のみ保持)。
 
 ### マスターレベルデータをClass.IV全18+EX II全9、計27ジョブ分まとめて取得(2026-09-06)
@@ -2442,7 +2442,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 上記「保留」だった2件をユーザー依頼で着手。
 
 - **[knowledge/abilities/status-effects.json](../../knowledge/abilities/status-effects.json)**(新規): 実機アビリティレスポンスの`ability_detail.buff/debuff`から**302種の内部ステータスコード**を抽出。`status_id`→`base_id`/buff・debuff/暫定名/ゲーム説明文/派生バリアント(`1019_4_80`=風被ダメ80%カット等)/traits(累積・Lv制・消去不可・回復不可・回数制を説明文から機械抽出)/使用アビリティ。個別コード単位の「枠(frame)」は付与元アビリティ依存のため持たない方針(`_meta.frame_note`)。
-- **[knowledge/abilities/ability-effects.json](../../knowledge/abilities/ability-effects.json)**(新規): gbf.wiki『Class Skills』(全文を`_sources/`に保存、`r.jina.ai`プロキシ経由で取得。**gbf.wiki直fetchは403、jinaプロキシは通る**)から、英語スキル名↔実機`action_id`を名称・効果内容・EMP消費量/習得ジョブLvで照合。**ジョブアビリティ299/309件**を反映(EX 50/60、リミット159・極致の証80・ベース10は全件)。倍率・%・上限・効果時間・使用間隔を原文数値のまま、`match_confidence`(high 259/medium 39/low 1)付き。未特定EX10件は非ダメージ系の旧EX。
+- **[knowledge/abilities/ability-effects.json](../../knowledge/abilities/ability-effects.json)**(新規): gbf.wiki『Class Skills』(全文を`data/sources/abilities/`に保存、`r.jina.ai`プロキシ経由で取得。**gbf.wiki直fetchは403、jinaプロキシは通る**)から、英語スキル名↔実機`action_id`を名称・効果内容・EMP消費量/習得ジョブLvで照合。**ジョブアビリティ299/309件**を反映(EX 50/60、リミット159・極致の証80・ベース10は全件)。倍率・%・上限・効果時間・使用間隔を原文数値のまま、`match_confidence`(high 259/medium 39/low 1)付き。未特定EX10件は非ダメージ系の旧EX。
 - gbf.wiki の EMP(Extended Mastery)=リミットアビリティ、UM(Ultimate Mastery)=極致の証、Lv1〜15 base skill = EX/ベースアビリティ、という対応。
 - 保留: 未特定EX10件、medium判定の再確認、枠(frame)の付与(mechanics側と連携)、キャラクターアビリティのID化。
 
@@ -2451,7 +2451,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 ユーザーから「武器は編成・ダメージ検証をしながら追加していくが、テンプレートは先に作りたい」との依頼。代表例としてセラフィックウェポン火(赤き熾炎の剣、`master_id` 1040017200)の**実機の武器詳細レスポンス**をチャットで提供。
 
 - **[knowledge/weapons/_template.md](../../knowledge/weapons/README.md)** + **README.md** を新規作成。テンプレの軸: 基本情報 / ステータス(段階別) / 武器スキル(skill_id・**系統/カテゴリ・枠(frame)**・スキルLv別数値・発動条件) / 奥義 / 上限解放・強化(覚醒・超越・オーディアント・AUG) / 編成での役割。README に**実機レスポンスのフィールド対応表**(`master.*` / `param.*` / `skillN` / カテゴリ判定フラグ)とコード表(属性/レアリティ/武器種)を掲載。
-- **[knowledge/weapons/fire-ssr-seraphic-weapon.md](../../knowledge/weapons/fire-ssr-seraphic-weapon.md)**(初の武器ファイル): 実機レスポンスで骨格(ATK2980/HP250〈Lv150・スキル15・4凸・+0〉、スキル1「ミカエルの祝福III」skill_id 1248、スキル2「火の神威」skill_id 375、奥義「アルハンゲリスク」)を作成。倍率・効果量・スキルLv別数値・枠は**要検証**でマーク(ユーザーが検証時に埋める方針)。セラフィックは2023年に刷新されており gbf.wiki の英語版ページが旧仕様のままの可能性あり。
+- **[knowledge/weapons/fire/fire-ssr-seraphic-weapon.md](../../knowledge/weapons/fire/fire-ssr-seraphic-weapon.md)**(初の武器ファイル): 実機レスポンスで骨格(ATK2980/HP250〈Lv150・スキル15・4凸・+0〉、スキル1「ミカエルの祝福III」skill_id 1248、スキル2「火の神威」skill_id 375、奥義「アルハンゲリスク」)を作成。倍率・効果量・スキルLv別数値・枠は**要検証**でマーク(ユーザーが検証時に埋める方針)。セラフィックは2023年に刷新されており gbf.wiki の英語版ページが旧仕様のままの可能性あり。
 - `scripts/validation/validate-knowledge.mjs` に weapons の frontmatter スキーマを追加(`id`/`name_jp`/`name_en`〈空可〉/`weapon_id`/`element`/`rarity`/`weapon_type`/`series`/`status`/`last_updated`/`source`)。`pnpm run check` パス確認済み。
 - 生レスポンスは`captures/weapons/2026-09-07_weapon-detail_fire-ssr-seraphic-weapon.json`(git管理外)。所持インスタンス固有情報(instance id・skill_feed等)を含むため。
 - MCPサーバーへの`list_weapons`/`get_weapon`ツール追加は今後(charactersと同じパターン)。
@@ -2464,7 +2464,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - **奥義の ＋/＋＋**: `special_skill.name` の `＋` `＋＋` は上限解放での進化形(ナバルストライク→＋→＋＋で全体バフが10%→15%)。
 - **`skillN_display` は当てにならない**: 空スロットでも 1 が入る(セラフィック・ベネディーア両方で確認)。スキル有無は `skillN.skill_id` の null 判定で行う。
 - **コード確定**: `kind`=6 は銃(確認)。`series_id`: 1=セラフィック、2=リミテッド。
-- ファイル: [knowledge/weapons/fire-ssr-limited-benedia.md](../../knowledge/weapons/fire-ssr-limited-benedia.md)。生レスポンスは `captures/weapons/2026-09-07_weapon-detail_fire-ssr-limited-benedia.json`。
+- ファイル: [knowledge/weapons/fire/fire-ssr-limited-benedia.md](../../knowledge/weapons/fire/fire-ssr-limited-benedia.md)。生レスポンスは `captures/weapons/2026-09-07_weapon-detail_fire-ssr-limited-benedia.json`。
 
 **2026-09-07 追加: 3件目(終末の神器・絶対否定の大鎌、超越Lv250)でテンプレートをさらに拡張**:
 
@@ -2475,14 +2475,14 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - **スキルLv上限が2種**: `max_weapon_skill_level`(第1・第2、終末は25)と `max_weapon_skill_level_2`(第3、15)。
 - **`skill2_display` = 0 でも有効スキルあり**(終末の第2スキル)。`skillN_display` は完全に当てにならないと確定。
 - **確定**: `kind`=4 は斧。`series_id`=3 は終末の神器。`param.image_id` は超越後 `{weapon_id}_03` のように接尾辞付き(サムネは接尾辞なしでも可)。
-- ファイル: `knowledge/weapons/fire-ssr-dark-opus-scythe-normal.md`(下記で -normal にリネーム)。
+- ファイル: `knowledge/weapons/fire/fire-ssr-dark-opus-scythe-normal.md`(下記で -normal にリネーム)。
 
 **2026-09-07 追加: 終末の神器の「方陣(マグナ)版」で通常/方陣2バージョン制を確認**。ユーザーが同じ火終末斧の方陣版(永遠拒絶の大鎌 / `master_id` 1040310700)を提供:
 
 - **終末の神器・ドラゴニック等は、第1スキルの攻刃が「通常攻刃」か「方陣攻刃」かで別の武器(別 `weapon_id`・別名)**。効果文・奥義・第2/第3スキルの選択システムは共通で、違いは skill1 のみ:
   - 通常版「絶対否定の大鎌」skill1 = `2192`「紅蓮の神醒」(通常攻刃、image `skill_atk_hp_rise_1_3`)→ 神石グリッド向け
   - 方陣版「永遠拒絶の大鎌」skill1 = `2198`「機炎方陣・神醒III」(方陣攻刃、image `skill_atk_hp_rise_m_1_3` の `_m_`)→ マグナグリッド向け
-- ファイルを [fire-ssr-dark-opus-scythe-normal.md](../../knowledge/weapons/fire-ssr-dark-opus-scythe-normal.md) / [fire-ssr-dark-opus-scythe-magna.md](../../knowledge/weapons/fire-ssr-dark-opus-scythe-magna.md) に分割。README のスキル系統解説に「通常版/方陣版」の項を追加、テンプレの概要に注記。
+- ファイルを [fire-ssr-dark-opus-scythe-normal.md](../../knowledge/weapons/fire/fire-ssr-dark-opus-scythe-normal.md) / [fire-ssr-dark-opus-scythe-magna.md](../../knowledge/weapons/fire/fire-ssr-dark-opus-scythe-magna.md) に分割。README のスキル系統解説に「通常版/方陣版」の項を追加、テンプレの概要に注記。
 - **第3スキルのゴーフ・キー選択肢に「虚偽と詐術」(追撃、`skill_id` 1726、image `skill_job_weapon`)**: 自属性追撃効果 + 奥義ゲージ上昇量大幅DOWN(デメリット付き)。通常版の個体では「紅蓮の渾身」を選択しており、同じ第3スキル枠で別のキーを選んだ実例。
 - `skill3_display` も 0 のことがある(方陣版インスタンスで skill2/skill3 とも display=0 だが有効)。`skillN_display` は完全に無視してよい。
 - 生レスポンスは `captures/weapons/2026-09-07_weapon-detail_fire-ssr-dark-opus-scythe-{normal,magna}.json`。
@@ -2495,7 +2495,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - **発動条件付きスキル**: skill3 の `comment` に `◆スキル「機炎方陣」または「終炎禁呪」または「火」「業火」「紅蓮」の効果上昇量が合計280%以上で発動` — グリッドの火攻刃合計が一定以上で有効化。テンプレのスキル「発動条件」欄にこのパターンを追記。
 - Lv200(5凸)止まり・超越非対応(`transcendence_pu_flag` = false、`max_evolution_level` = 5)。
 - 奥義「黄泉＋＋」(火ダメージ特大/ディスペル1/火属性追撃)。
-- ファイル: [knowledge/weapons/fire-ssr-versacia-sword.md](../../knowledge/weapons/fire-ssr-versacia-sword.md)。生レスポンスは `captures/weapons/2026-09-07_weapon-detail_fire-ssr-versacia-sword.json`。英語名は gbf.wiki 未整備のため暫定。
+- ファイル: [knowledge/weapons/fire/fire-ssr-versacia-sword.md](../../knowledge/weapons/fire/fire-ssr-versacia-sword.md)。生レスポンスは `captures/weapons/2026-09-07_weapon-detail_fire-ssr-versacia-sword.json`。英語名は gbf.wiki 未整備のため暫定。
 
 **2026-09-07 追加: ドラゴニックウェポン・オリジン(ドラポン)で「進境スキル」「神威スキル」「archaic マーカー」を確認**。ユーザー提供の雄渾と灼熱の調べ(火楽器、`master_id` 1040815900):
 
@@ -2507,7 +2507,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - Lv200(5凸)止まり・超越非対応。スキルLv上限は第1・第2=20 / 第3=15。
 - 奥義「フュリアス・ブレイズ＋＋」(火ダメージ特大/全体幻影1回/再生/発動ターン弱体無効)。
 - **装備制限が重なる**: 終末⇔ドラゴニック(無印)、ドラゴニックオリジン⇔ドラゴニック(無印)。終末+ドラゴニック系で合計1本と推測(要確認)。
-- ファイル: [knowledge/weapons/fire-ssr-draconic-origin-harp.md](../../knowledge/weapons/fire-ssr-draconic-origin-harp.md)。生レスポンスは `captures/weapons/2026-09-07_weapon-detail_fire-ssr-draconic-origin-harp.json`。
+- ファイル: [knowledge/weapons/fire/fire-ssr-draconic-origin-harp.md](../../knowledge/weapons/fire/fire-ssr-draconic-origin-harp.md)。生レスポンスは `captures/weapons/2026-09-07_weapon-detail_fire-ssr-draconic-origin-harp.json`。
 
 **2026-09-07 訂正: 装備本数制限のルールをユーザー確認で修正**。[team-building-basics.md](../../knowledge/mechanics/team-building-basics.md)の「編成本数制限のある装備」を更新:
 
@@ -2523,7 +2523,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - **第1・第2・第3スキルすべて選択式**: skill1「グラディウス・プレナム」(得意武器種指定の攻刃+守護+渾身)、skill2「スカンデレ・アルカヌム」(各種ダメージ上限、現在は奥義上限)、skill3「フルゴル・エーラーティオ」(奥義ゲージ上昇量UP等)。オメガのスキルは `skillN.attribute` が全て空文字(属性非依存)。
 - **奥義「神撃＋＋＋」= 3段階＋**(無印→＋→＋＋→＋＋＋)。これまでの武器は ＋＋ 止まりだった。
 - Lv200(5凸)止まり・超越非対応。編成に1本のみ。
-- ファイル: [knowledge/weapons/omega-ssr-sword.md](../../knowledge/weapons/omega-ssr-sword.md)。生レスポンスは `captures/weapons/2026-09-07_weapon-detail_omega-ssr-sword.json`。
+- ファイル: [knowledge/weapons/omega/omega-ssr-sword.md](../../knowledge/weapons/omega/omega-ssr-sword.md)。生レスポンスは `captures/weapons/2026-09-07_weapon-detail_omega-ssr-sword.json`。
 
 **2026-09-07 追加: マグナシリーズ武器で「AUG(エレメント)」「Exスキル」を確認**。ユーザー提供のコロッサスケーン・マグナ(火杖、`master_id` 1040401500):
 
@@ -2532,7 +2532,7 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - **Exスキル**: ユーザー説明 — マグナ/アンセスタル(六竜)/プライマル/オールドプライマルの武器は、**ドロップ時に skill2 として追加スキルがランダム抽選される**(方陣HP・方陣三手・方陣背水・無属性攻刃 等)。この個体は無し。付いている個体は skill2 に skill_id が入る。テンプレのスキル節に注記。
 - スキル1つのみの武器の実例(skill2〜4 が null、`skill_id` null で判定)。
 - 奥義「次元断＋＋」(火ダメージ特大/防御DOWN)。Lv200(5凸)。
-- ファイル: [knowledge/weapons/fire-ssr-magna-colossus-cane.md](../../knowledge/weapons/fire-ssr-magna-colossus-cane.md)。生レスポンスは `captures/weapons/2026-09-07_weapon-detail_fire-ssr-magna-colossus-cane.json`。
+- ファイル: [knowledge/weapons/fire/fire-ssr-magna-colossus-cane.md](../../knowledge/weapons/fire/fire-ssr-magna-colossus-cane.md)。生レスポンスは `captures/weapons/2026-09-07_weapon-detail_fire-ssr-magna-colossus-cane.json`。
 
 **2026-09-07 追加: 禁禍武器で「退魔(オーディアント)」「デメリットスキル」を確認**。ユーザー提供の禁栄の禍槍(火槍、`master_id` 1040220800、Lv1・凸0・退魔Lv1 のドロップ直後個体):
 
@@ -2541,16 +2541,16 @@ https://prd-game-a-granbluefantasy.akamaized.net/assets/img/sp/ui/icon/ability/m
 - **デメリットスキル**: `augment_skill[0][]` に、通常AUGと同じ形式で不利効果が入る。この個体は「ターンダメージ」(`skill_id` 2881、Lv5、`8%`、**`depth` 2**、味方全体が毎ターンダメージ)。ドロップ時ランダム付与。退魔Lvで軽減され、`depth` が深いほど1回の軽減量が多い傾向(ユーザー談)。テンプレのAUGセクションを「AUG / デメリットスキル」に拡張。
 - スキル構成: skill1「終炎禁呪・神威IV」(EX攻刃+守護、image `skill_god_k_1_4` の `_k_` = 禁禍)、skill2「終炎禁呪・衝刃III」(与ダメージ上昇、image `skill_rise_k_1_3`)。ともに固定。
 - `max_weapon_skill_level` = 10(他シリーズより低い)。奥義「フルニヴァルラ」(火ダメージ特大/灼熱/火属性攻撃UP累積)。
-- ファイル: [knowledge/weapons/fire-ssr-verboten-spear.md](../../knowledge/weapons/fire-ssr-verboten-spear.md)。生レスポンスは `captures/weapons/2026-09-07_weapon-detail_fire-ssr-verboten-spear.json`。
+- ファイル: [knowledge/weapons/fire/fire-ssr-verboten-spear.md](../../knowledge/weapons/fire/fire-ssr-verboten-spear.md)。生レスポンスは `captures/weapons/2026-09-07_weapon-detail_fire-ssr-verboten-spear.json`。
 
 **2026-09-08 追加: 英雄武器(ジョブ専用武器、`series_id` 19)を3パターン確認**。gbf.wiki 英名は「Class Champion Weapons」。ユーザー提供の3個体:
 
 - **共通事項**: `job_weapon` = true、`series_id` = 19、`master.archaic` = "1"(刷新後)、`max_weapon_skill_level` = 1(スキルレベリング不可・固定値)、`can_sell`/`can_decompose` = false。Lv200(5凸)。`limit` = `[]` だが主人公メイン専用のため実質1本。`unique_weapon[]` = `{name, image}` にこの武器の特殊形態名(コンパニオンウェポン名 or ジョブ名そのまま。image 接頭辞がジョブ `job_id`)。skill は全て image `skill_job_weapon`、`◆メイン装備時` 条件付きでジョブアビリティを強化。`skillN_display` は例によって当てにならない(全部 0 でも有効)。
 - **`job_weapon_category`**: コンパニオンウェポン系(クリュサオル)のみ `["104"]` が入り、他2件は空配列。
 - **`master.change_attribute`**: "1" = 作成後も属性変更可(ブギーマン〈ClassV〉で確認)、"" = 変更不可の可能性(クリュサオル・モンク)。要検証。
-- **パターン1: 変更式スキル枠あり(コンパニオンウェポン / クリュサオル)** — ヴァッサーシュパイアー(火剣、`master_id` 1040018100、`job_weapon_category` ["104"])。skill1「双剣の賦性」(アナザーブレードII強化、固定)、skill2「双剣の資質」= **エンブレム枠**(image `skill_blank` = 未適用、`comment` は「エンブレムによって力を得る」プレースホルダー)。推奨エンブレム「魔獄」= 奥義追加ダメージ。テンプレに「ジョブ専用武器(英雄武器 / コンパニオンウェポン)」セクション新設。奥義「金碧輝煌」。→ [knowledge/weapons/fire-ssr-job-chrysaor.md](../../knowledge/weapons/fire-ssr-job-chrysaor.md)
-- **パターン2: 覚醒枠あり(ClassV 英雄武器)** — ルクス・イン・デネブリス(水銃、`master_id` 1040517500、ブギーマン専用)。skill1〜3 すべて固定のジョブアビリティ強化(変更枠なし)。代わりに **`param.arousal.is_arousal_weapon` = true で `max_level` = 15**(リミテッドの4と別)。`release_conditions` = 武器Lv200。覚醒「攻撃」の内訳: Lv2〜7 攻刃+2%/Lv8〜13 +3%/Lv14 +5%(累積+35%)、**Lv15 で固有スキル「闇冥の復讐者」習得**(`arousal.skill[].acquired_awakening_level` = 15)。他タイプ(防御/連撃等)の Lv15 スキルが同じか別かは要検証。`message` = 「特殊な最終上限解放のため育成アイテム使用不可」、`can_not_upgrade_at_item` = 1。奥義「ヴェンジェンス・ローゼズ＋」。テンプレの覚醒セクションに Lv15・解放条件・最大Lv習得スキルの項を追加。→ [knowledge/weapons/water-ssr-job-boogeyman.md](../../knowledge/weapons/water-ssr-job-boogeyman.md)
-- **パターン3: 全スキル固定(変更枠なし)** — 金砕棒(土杖、`master_id` 1040417400、モンク専用)。skill1「修めし僧兵の賦性」(修験の構え強化)、skill2「修めし僧兵の極み」(武芸百般のダメージ回数UP)。**どちらも固定**で、ユーザー曰く「第2スキルが変更可能なものもあれば変更しないものもある」。覚醒・エンブレム枠なし。奥義「涓滴岩穿」。→ [knowledge/weapons/earth-ssr-job-monk.md](../../knowledge/weapons/earth-ssr-job-monk.md)
+- **パターン1: 変更式スキル枠あり(コンパニオンウェポン / クリュサオル)** — ヴァッサーシュパイアー(火剣、`master_id` 1040018100、`job_weapon_category` ["104"])。skill1「双剣の賦性」(アナザーブレードII強化、固定)、skill2「双剣の資質」= **エンブレム枠**(image `skill_blank` = 未適用、`comment` は「エンブレムによって力を得る」プレースホルダー)。推奨エンブレム「魔獄」= 奥義追加ダメージ。テンプレに「ジョブ専用武器(英雄武器 / コンパニオンウェポン)」セクション新設。奥義「金碧輝煌」。→ [knowledge/weapons/fire/fire-ssr-job-chrysaor.md](../../knowledge/weapons/fire/fire-ssr-job-chrysaor.md)
+- **パターン2: 覚醒枠あり(ClassV 英雄武器)** — ルクス・イン・デネブリス(水銃、`master_id` 1040517500、ブギーマン専用)。skill1〜3 すべて固定のジョブアビリティ強化(変更枠なし)。代わりに **`param.arousal.is_arousal_weapon` = true で `max_level` = 15**(リミテッドの4と別)。`release_conditions` = 武器Lv200。覚醒「攻撃」の内訳: Lv2〜7 攻刃+2%/Lv8〜13 +3%/Lv14 +5%(累積+35%)、**Lv15 で固有スキル「闇冥の復讐者」習得**(`arousal.skill[].acquired_awakening_level` = 15)。他タイプ(防御/連撃等)の Lv15 スキルが同じか別かは要検証。`message` = 「特殊な最終上限解放のため育成アイテム使用不可」、`can_not_upgrade_at_item` = 1。奥義「ヴェンジェンス・ローゼズ＋」。テンプレの覚醒セクションに Lv15・解放条件・最大Lv習得スキルの項を追加。→ [knowledge/weapons/water/water-ssr-job-boogeyman.md](../../knowledge/weapons/water/water-ssr-job-boogeyman.md)
+- **パターン3: 全スキル固定(変更枠なし)** — 金砕棒(土杖、`master_id` 1040417400、モンク専用)。skill1「修めし僧兵の賦性」(修験の構え強化)、skill2「修めし僧兵の極み」(武芸百般のダメージ回数UP)。**どちらも固定**で、ユーザー曰く「第2スキルが変更可能なものもあれば変更しないものもある」。覚醒・エンブレム枠なし。奥義「涓滴岩穿」。→ [knowledge/weapons/earth/earth-ssr-job-monk.md](../../knowledge/weapons/earth/earth-ssr-job-monk.md)
 - **コード確定**: `series_id` = 19 は英雄武器。`kind` = 1 剣 / 5 杖 / 6 銃(いずれも既確認)。
 - README のフィールド対応表・コード表(`series_id` 19、`job_weapon`/`job_weapon_category`/`unique_weapon`/`change_attribute`、覚醒 Lv15)を更新。
 - 生レスポンス: `captures/weapons/2026-09-08_weapon-detail_{fire-ssr-job-chrysaor,water-ssr-job-boogeyman,earth-ssr-job-monk}.json`(git管理外)。
@@ -2725,7 +2725,7 @@ Claude in Chrome(実際にログイン済みのChrome、接続名 `for_gbf`)経�
 
 光属性SSR 121体の収集完了後、`全キャラクタデータの取得`という広いゴールに対応するため、残りの属性(火/水/土/風/闇)のSSR、その後SR/Rへと収集範囲を拡大する作業を開始した。
 
-- **収集パイプラインを汎用化**: 新規スクリプト [scripts/collection/scratch-build-list.mjs](../../scripts/collection/scratch-build-list.mjs) を追加。`node scratch-build-list.mjs <属性(漢字1文字)> <scratchディレクトリ絶対パス>` で、GameWithのSSR一覧ページ(新しい順)を取得・パースし、指定属性でフィルタした`list.json`を生成する(以前は光属性版のみ手動で作られていた)。パース対象は `<li data-attr='属性' data-kana='...'><a href='...'>...<div class='_n' rel='タグ'>名前</div>` という構造(シングルクォート、`rel`属性はタグ無しの場合省略される点に注意)。
+- **収集パイプラインを汎用化**: 新規スクリプト [scripts/collection/scratch-build-list.mjs](https://github.com/ryo4clovers/gbf_helper/blob/48e6ef6676dac98058e0fa3700f590b4a696bf77/scripts/collection/scratch-build-list.mjs) を追加。`node scratch-build-list.mjs <属性(漢字1文字)> <scratchディレクトリ絶対パス>` で、GameWithのSSR一覧ページ(新しい順)を取得・パースし、指定属性でフィルタした`list.json`を生成する(以前は光属性版のみ手動で作られていた)。パース対象は `<li data-attr='属性' data-kana='...'><a href='...'>...<div class='_n' rel='タグ'>名前</div>` という構造(シングルクォート、`rel`属性はタグ無しの場合省略される点に注意)。
 - 既存の `scratch-fetch.mjs` / `scratch-fetch-gbfwiki.sh` / `scratch-pick-and-dump.mjs` / `scratch-build-dossier.mjs` は内部の `SCRATCH` 定数を書き換えるだけで属性ごとに使い回せる(現在は `fire_ssr` を指す状態)。属性を切り替える際は該当ファイル内の `SCRATCH =`/`SCRATCH=` 行のディレクトリ名を書き換えること。
 - Node.jsの`fetch`はgbf.wikiの検索ページ(`index.php?search=...`)に対して403(Cloudflare)を返すため、gbf.wiki検索結果の取得は必ず`scratch-fetch-gbfwiki.sh`(curl経由)を使うこと。GameWith本体のページ取得は引き続きNode `fetch`で問題ない。
 - **火属性SSR 111体**の収集に着手(list.json構築・GameWith/gbf.wiki取得・候補選定・ダウジエ生成まで完了、`scratchpad/fire_ssr/`)。79/111体にgbf.wiki候補あり、32体は`candidate: null`(手動要確認)。既存の`fire-ssr-percival-normal.md`はlist.jsonのindex102「パーシヴァル」(無印)と重複するためスキップする。
@@ -3345,7 +3345,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ## gbf.wiki Cargoテーブルから全武器基本情報を収集(2026-09-09)
 
-- 出典: [gbf.wiki「Cargo table: weapons」](https://gbf.wiki/Special:CargoTables/weapons)を`r.jina.ai`経由で参照した。ゲーム内APIへのリクエストは行っていない。Cargo APIを500件ずつ取得した公開レスポンスは一時ファイルとしてのみ扱い、正規化結果を`knowledge/weapons/wiki-catalog.v1.json`へ保存した。
+- 出典: [gbf.wiki「Cargo table: weapons」](https://gbf.wiki/Special:CargoTables/weapons)を`r.jina.ai`経由で参照した。ゲーム内APIへのリクエストは行っていない。Cargo APIを500件ずつ取得した公開レスポンスは一時ファイルとしてのみ扱い、正規化結果を`data/sources/weapons/wiki-catalog.v1.json`へ保存した。
 - Cargo全3,066行を収集した。内訳はN 95、R 181、SR 679、SSR 2,111。日本語・英語名、属性、武器種、シリーズ、リリース日、上限解放境界のHP/ATK、覚醒種別、スキル名・効果文、奥義名・効果文を構造化した。コミュニティWiki由来のため全項目は`下書き`相当であり、倍率・計算枠を検証済みとはしない。
 - 3,066行のうち10桁の実マスターIDは2,976件、属性可変武器の説明用`*_note`行は90件だった。実IDのうちウェポンミラージュ、スキルシャード、スキルジュエル、ライトオープナー、アウギュステ記念晶杖、ニーベルン・グラスの6件は装備用の属性・武器種・レアリティが揃わないため、構造化ナレッジには保持するが計算機の選択候補から除外した。
 - 計算機カタログは172件から2,970件へ拡張した。既存の実機由来・個別検証済みエントリを優先し、それ以外の2,798件へWiki掲載の名称、属性、武器種、上限解放境界ステータス、表示用スキル文を`下書き`として追加した。スキルのゲーム内`skill_id`と効果量が未確認のため、追加分はダメージ倍率へ加算しない。
@@ -3451,8 +3451,8 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 ### GameWith掲載SSR武器全件を収集キュー化(2026-09-21)
 
 - 出典: [GameWith「全SSR武器一覧」](https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/74390)をChromeで通常表示し、DOM上の武器行を2026-09-21に読み取った。ヘッダーを除く1,708件を確認した。ゲーム内APIへの直接リクエストは行っていない。
-- `knowledge/weapons/gamewith-catalog.v1.json`を追加し、名称・別名・属性・武器種・個別記事URL・最終解放有無・入手区分・奥義名・スキル名と、情報源別の進捗を構造化した。第三者サイト本文の丸ごと複製を避け、説明文は保存していない。
-- 既存の`knowledge/weapons/wiki-catalog.v1.json`と名称・属性・武器種で照合し、1,672件を10桁の武器IDへ一意に接続した。コンバットサプレッション1件は属性可変の複数候補、35件は名称表記差・属性/武器種差・Wiki収集後の新規実装などにより未照合として保持した。
+- `data/sources/weapons/gamewith-catalog.v1.json`を追加し、名称・別名・属性・武器種・個別記事URL・最終解放有無・入手区分・奥義名・スキル名と、情報源別の進捗を構造化した。第三者サイト本文の丸ごと複製を避け、説明文は保存していない。
+- 既存の`data/sources/weapons/wiki-catalog.v1.json`と名称・属性・武器種で照合し、1,672件を10桁の武器IDへ一意に接続した。コンバットサプレッション1件は属性可変の複数候補、35件は名称表記差・属性/武器種差・Wiki収集後の新規実装などにより未照合として保持した。
 - 一意照合したうち1,670件は既存の計算機武器カタログに下書き登録済み。個別Markdownは152件に接続し、そのうち137件は少なくとも1個の`skill_id`を記録済み、本家図鑑確認を明記したものは6件だった。二次情報だけの武器効果は計算へ加算せず、既存の確度を維持する。
 - `scripts/collection/import-gamewith-weapon-catalog.mjs`を追加した。同じブラウザ取得JSONから決定的に索引を再生成し、GameWith本文は出力せず、gbf.wiki ID・個別ナレッジ・計算機カタログの接続状況を再計算する。`scripts/validation/validate-knowledge.mjs`へ件数・記事ID形式・照合状態・武器ID形式の検証を追加した。
 - 本家図鑑の全件自動巡回は行わない。通常の図鑑閲覧で自然に生成された`archive/weapon_detail`をNetwork Recorderで蓄積し、図鑑レスポンスに無い`skill_id`は所持品詳細または編成レスポンスから補完する。未確認1,702件とskill ID未確認1,571件は継続収集キューとして扱う。
@@ -3460,7 +3460,7 @@ SSR・SR・R全レアリティ、光・火・水・土・風・闇の全六属�
 
 ### Wiki武器レベル・上限解放情報を計算機へ接続(2026-09-21)
 
-- 出典: 既存の`knowledge/weapons/wiki-catalog.v1.json`。gbf.wiki Cargo weaponsテーブルを2026-09-09に取得した二次情報で、全2,971件について上限解放範囲とLv1・通常最大・4凸・5凸・6凸などの境界HP/ATKを保持している。
+- 出典: 既存の`data/sources/weapons/wiki-catalog.v1.json`。gbf.wiki Cargo weaponsテーブルを2026-09-09に取得した二次情報で、全2,971件について上限解放範囲とLv1・通常最大・4凸・5凸・6凸などの境界HP/ATKを保持している。
 - 計算機武器カタログ全2,971件へ`uncaps`を接続し、既存カタログで欠けていた167件の`levelStats`と54件の選択既定値をWikiカタログから補完した。Wiki由来の上限解放情報は`status: 下書き`相当として出典を分離した。
 - 武器枠に上限解放段階と任意の整数Lv入力を追加した。解放段階ごとのLv上限は、0〜3凸をレアリティ共通上限、4凸以降を収集済み境界値から解決する。境界間のHP/ATKは既存の実機検証済み成長式で算出し、+値はその後に加算する。
 - 上限解放段階を下げた際は武器Lvを新しい上限へ自動調整する。JSONから段階上限を超えるLvを読み込んだ場合はステータスを計算せず、`weapon-level-exceeds-uncap`警告を返す。

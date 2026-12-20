@@ -1,5 +1,6 @@
+import { knowledgeFilesSync } from "../../shared/knowledgeFiles.mjs";
 import { catalogPath } from "@gbf/shared/paths.mjs";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { z } from "zod";
@@ -49,8 +50,7 @@ export interface CharacterCatalogRecord {
 /** Read once per request; raw knowledge records stay server-side. */
 export function readCharacterCatalogRecords(knowledgeBasePath = KNOWLEDGE_BASE_PATH): CharacterCatalogRecord[] {
   const charactersPath = path.join(knowledgeBasePath, "characters");
-  return readdirSync(charactersPath)
-    .filter(name => name.endsWith(".md") && !name.startsWith("_") && name !== "README.md")
+  return knowledgeFilesSync(charactersPath)
     .map(name => {
       const parsed = matter(readFileSync(path.join(charactersPath, name), "utf8"));
       return { data: characterFrontmatterSchema.parse(parsed.data), content: parsed.content };

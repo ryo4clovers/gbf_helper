@@ -233,6 +233,8 @@ Claude、Gemini、GitHub Copilotなど、普段使っているAIに、手持ち�
 
 ## 🛠️ 開発に参加する
 
+[ナレッジの探し方](knowledge/README.md) から個別記事を、[計算データと収集元資料](data/README.md) からマスターと記事の対応を確認できます。
+
 - [開発・貢献ガイド](CONTRIBUTING.md) — 環境構築、動作確認、記事の更新
 - [リポジトリの構成](docs/architecture/workspace.md) — 各フォルダーの役割と開発コマンド
 - [開発資料一覧](docs/development/development-docs.md) — 仕様、検証記録、データの取り扱い

@@ -9,6 +9,12 @@
 - 下書き: 内容を記入中(未検証)
 - 検証済み: 公式情報等で内容を確認済み
 
+## よく調べる仕様
+
+- 攻撃の計算は [基本式](damage-calculation.md) → [上限補正](damage-cap-modifiers.md) → [減衰](damage-attenuation.md) の順に確認します。
+- 編成の条件は [編成ルール](team-building-basics.md)、[武器スキル](weapon-skill-effect-tables.md)、[加護](summon-aura-types.md) を照合します。
+- 戦闘の再現は [開始時HP](battle-start-hp.md)、[行動順](battle-flow.md)、[強化・弱体効果](buffs-debuffs.md) を参照します。
+
 ## トピック一覧
 
 | ファイル | トピック | ステータス |

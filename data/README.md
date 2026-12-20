@@ -1,0 +1,25 @@
+# 計算データと収集元資料
+
+ゲーム内の説明や検証条件を探す場合は [ナレッジ総合案内](../knowledge/README.md) から始めます。計算で使う値や出典を照合する場合は、次の区分から対象ファイルを選びます。
+
+| 場所 | 役割 | 参照例 |
+| --- | --- | --- |
+| [catalog](catalog/) | アプリで使うマスター・補助表 | [武器](catalog/weapons.v1.json)・[スキル](catalog/weapon-skills.v1.json)・[召喚石](catalog/summons.v1.json) |
+| [sources/weapons](sources/weapons/) | 外部資料から収集した武器の索引 | [Wiki](sources/weapons/wiki-catalog.v1.json)・[GameWith](sources/weapons/gamewith-catalog.v1.json) |
+| [sources/abilities](sources/abilities/) | アビリティの効果・減衰の調査資料 | [クラススキル](sources/abilities/gbfwiki-class-skills-2026-09-07.md)・[減衰表と注意点](sources/abilities/kikumaro-attenuation-2026-10-04.md) |
+| [examples](examples/) | 動作確認に使う入力例 | [編成](examples/calculator-deck.v1.json)・[通常攻撃](examples/normal-attack-request.v1.json) |
+
+## 記事とデータの対応
+
+記事はカテゴリと `id` の組で識別します。ファイル名の拡張子を除いた文字列が記事IDです。フォルダー名や表示名に依存せず、ゲーム内の数値IDは文字列として扱います。
+
+| 対象 | 対応方法 | 注意点 |
+| --- | --- | --- |
+| キャラ | 記事ID → [画像対応表](catalog/character-images.v1.json) の `entries[id]` | 同名の別バージョンは記事IDで区別。画像の対応は能力の検証範囲を示しません。 |
+| 武器 | `weapon_id` → `weapons[].weaponId` → スキルの `skillId` | 外部カタログには説明用の行や未照合の行もあります。GameWithの `knowledge.file` は [武器フォルダー](../knowledge/weapons/) からの相対パスです。 |
+| 召喚石 | `summon_id` → `summons[].summonId` | ID未確認の記事は項目を省略します。名前だけで対応を確定しません。 |
+| ジョブ | 記事ID → [自由枠候補](../knowledge/abilities/free-slot-candidates.json) の `jobs[id]` | ゲーム内IDは `job_id`。Class I のファイター・ランサー・ウィザードは候補を導出し、レンジャー・オリジンは最小登録です。 |
+
+キャラとジョブは計算機もMarkdownを直接読み込みます。候補や説明は [アビリティ資料](../knowledge/abilities/README.md) と併用してください。計算への適用可否は対象レコードの `verificationStatus`、出典、計算処理の対応範囲を確認します。外部資料を更新しても計算値への採用は別途判断します。
+
+将来の検索索引は元のMarkdown・JSONから再生成できるようにし、記事ID、出典、確認時点、検証状態、元ファイルの相対パスを保持します。未確認のIDは欠損として扱い、検索用の値で原資料を上書きしません。

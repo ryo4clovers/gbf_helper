@@ -79,7 +79,7 @@ test("creates a deterministic browser-safe weapon catalog", () => {
       skillLevelCap: {
         maximum: 20,
         verificationStatus: "下書き",
-        source: "knowledge/fire-ssr-magna-colossus-cane.md「スキルレベル上限」",
+        source: "knowledge/weapons/fire/fire-ssr-magna-colossus-cane.md「スキルレベル上限」",
       },
       verificationStatus: "検証済み",
       skills: [{

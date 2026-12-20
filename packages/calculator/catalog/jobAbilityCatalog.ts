@@ -20,7 +20,7 @@ export function createJobAbilityConfigs(knowledgeBasePath: string, documents: { 
   const ownIcons = new Map<string, Map<string, Set<string>>>();
   for (const doc of documents) {
     const icons = new Map<string, Set<string>>();
-    for (const match of doc.markdown.matchAll(/!\[([^\]]+)\]\(\.\.\/_image\/ability\/([A-Za-z0-9_-]+\.png)\)/g)) {
+    for (const match of doc.markdown.matchAll(/!\[([^\]]+)\]\((?:\.\.\/){1,2}_image\/ability\/([A-Za-z0-9_-]+\.png)\)/g)) {
       const name = normalizeName(match[1]);
       const url = "/images/ability/" + match[2];
       for (const map of [icons, iconsByName]) {
@@ -81,7 +81,7 @@ export function createJobAbilityConfigs(knowledgeBasePath: string, documents: { 
       ...(doc.classTier === "オリジン" ? { limitCapIncreaseLevel: doc.jobId === "130501" ? 40 : 30 } : {}),
       candidates: candidateRows, coverage: completionOnly ? "コンプ用最小登録。自由アビ候補・戦闘効果未実装（選択不可）" : derived ? "同系列リミット候補・共通EXプールから導出（候補一覧未観測）" : "既存候補一覧を収録（習得済みアカウントの観測範囲）",
       verificationStatus: "下書き", observedOn: completionOnly ? "2026-10-20" : "2026-09-07",
-      evidence: completionOnly ? "knowledge/jobs/origin1-ranger-origin.md。ユーザー提供のジョブ概要・Lv詳細から固定アビ名とLv30の枠上限増加だけ確認。自由候補・戦闘効果は未実装。" : "knowledge/abilities/free-slot-candidates.json / knowledge/mechanics/abilities.md / 各ジョブMarkdown。ClassI自由1枠は要再検証。習得・源ジョブLv/極致・武器等の追加条件は別途確認。Origin枠上限増加Lv: clover公開調査2026-10-05 https://gbf.wiki/Fighter_Origin#Level_Bonuses / https://gbf.wiki/Lancer_Origin#Level_Bonuses / https://gbf.wiki/Wizard_Origin#Level_Bonuses（実機未再検証）。",
+      evidence: completionOnly ? "knowledge/jobs/origin1/origin1-ranger-origin.md。ユーザー提供のジョブ概要・Lv詳細から固定アビ名とLv30の枠上限増加だけ確認。自由候補・戦闘効果は未実装。" : "knowledge/abilities/free-slot-candidates.json / knowledge/mechanics/abilities.md / 各ジョブMarkdown。ClassI自由1枠は要再検証。習得・源ジョブLv/極致・武器等の追加条件は別途確認。Origin枠上限増加Lv: clover公開調査2026-10-05 https://gbf.wiki/Fighter_Origin#Level_Bonuses / https://gbf.wiki/Lancer_Origin#Level_Bonuses / https://gbf.wiki/Wizard_Origin#Level_Bonuses（実機未再検証）。",
     });
   }
   return configs;

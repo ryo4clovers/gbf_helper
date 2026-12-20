@@ -22,6 +22,7 @@ export interface MechanicsFrontmatter {
 }
 
 export interface SummonFrontmatter {
+  summon_id?: string;
   id: string;
   name_jp: string;
   name_en: string;

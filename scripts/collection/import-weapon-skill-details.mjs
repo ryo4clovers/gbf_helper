@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDirectory, "../..");
-const wikiCatalogPath = path.join(repositoryRoot, "knowledge/weapons/wiki-catalog.v1.json");
+const wikiCatalogPath = path.join(repositoryRoot, "data/sources/weapons/wiki-catalog.v1.json");
 const weaponCatalogPath = path.join(repositoryRoot, "data/catalog/weapons.v1.json");
 const skillCatalogPath = path.join(repositoryRoot, "data/catalog/weapon-skills.v1.json");
 const skillKeys = ["skill1", "skill2", "skill3", "skill4"];

@@ -13,100 +13,136 @@
 
 ## ファイル一覧
 
+[Class I](#class1) ・ [Class II](#class2) ・ [Class III](#class3) ・ [Class IV](#class4) ・ [Class V](#class5) ・ [エクストラ](#ex1) ・ [エクストラII](#ex2) ・ [オリジン](#origin1)
+
+[アビリティ候補](../abilities/free-slot-candidates.json) は記事IDで照合します。進化前のClass Iとオリジンを区別します。
+
 2026-10-20: レンジャー・オリジンのコンプ用最小登録を追加し、現在のカタログは81ジョブ。2026-09の80件という記載は当時の取得履歴。新ジョブの自由アビ・固有戦闘効果は未対応。
 
 全80ジョブ分の本文を実機API(2026-09-03、詳細は[docs/history/data-collection-notes.md](../../docs/history/data-collection-notes.md)参照)から取得し下書き作成済み。
 
 **2026-09-06時点で77ジョブ(2026-09-07にClassI版ファイター/ランサー/ウィザードの3ジョブを追加し全80ジョブ)がより詳細な「ジョブLv詳細」レスポンス(基本/リミットアビリティの区別、レベル別ボーナス、アビリティアイコン等を含む)を元に更新済み**。ClassI/II/III/V/エクストラ/エクストラII/オリジンは全面的に作り直し。**ClassIV全18ジョブのみ、元々GameWith記事ベースの詳細な記述(概要・極致の証・マスターレベル30強化等、ジョブLv詳細レスポンスの範囲外の情報)を持っていたためそれらは温存し、アビリティアイコンとレベル別ボーナス内訳をマージ追記する方式**で更新(全面作り直しではない)。ClassI版ファイター/ランサー/ウィザードの3ジョブは「このアカウントでは既にオリジンへ進化済みで取得不可」と長らく後回しにしていたが、2026-09-07に進化元ClassIジョブのジョブステータス画面が引き続き参照可能と判明し、ユーザーがジョブLv詳細・ジョブ概要の両レスポンスをdraft経由で提供、これで**取得可能な全ジョブが揃った**。
 
-<details>
-<summary>全81ファイルの一覧を表示</summary>
+### class1
 
 | ファイル | 名前(日本語 / 英語) | クラス | ステータス |
 | --- | --- | --- | --- |
-| [class1-fighter.md](./class1-fighter.md) | ファイター / Fighter | ClassI | 下書き |
-| [class1-enhancer.md](./class1-enhancer.md) | エンハンサー / Enhancer | ClassI | 下書き |
-| [class1-grappler.md](./class1-grappler.md) | グラップラー / Grappler | ClassI | 下書き |
-| [class1-thief.md](./class1-thief.md) | シーフ / Thief | ClassI | 下書き |
-| [class1-knight.md](./class1-knight.md) | ナイト / Knight | ClassI | 下書き |
-| [class1-harpist.md](./class1-harpist.md) | ハーピスト / Harpist | ClassI | 下書き |
-| [class1-priest.md](./class1-priest.md) | プリースト / Priest | ClassI | 下書き |
-| [class1-lancer.md](./class1-lancer.md) | ランサー / Lancer | ClassI | 下書き |
-| [class1-ranger.md](./class1-ranger.md) | レンジャー / Ranger | ClassI | 下書き |
-| [class1-wizard.md](./class1-wizard.md) | ウィザード / Wizard | ClassI | 下書き |
-| [class2-arcana-swordsman.md](./class2-arcana-swordsman.md) | アルカナソード / Arcana Swordsman | ClassII | 下書き |
-| [class2-warrior.md](./class2-warrior.md) | ウォーリア / Warrior | ClassII | 下書き |
-| [class2-cleric.md](./class2-cleric.md) | クレリック / Cleric | ClassII | 下書き |
-| [class2-kung-fu.md](./class2-kung-fu.md) | クンフー / Kung Fu | ClassII | 下書き |
-| [class2-sorcerer.md](./class2-sorcerer.md) | ソーサラー / Sorcerer | ClassII | 下書き |
-| [class2-dragoon.md](./class2-dragoon.md) | ドラグーン / Dragoon | ClassII | 下書き |
-| [class2-fortress.md](./class2-fortress.md) | フォートレス / Fortress | ClassII | 下書き |
-| [class2-marksman.md](./class2-marksman.md) | マークスマン / Marksman | ClassII | 下書き |
-| [class2-minstrel.md](./class2-minstrel.md) | ミンストレル / Minstrel | ClassII | 下書き |
-| [class2-raider.md](./class2-raider.md) | レイダー / Raider | ClassII | 下書き |
-| [class3-valkyrie.md](./class3-valkyrie.md) | ヴァルキュリア / Valkyrie | ClassIII | 下書き |
-| [class3-weapon-master.md](./class3-weapon-master.md) | ウェポンマスター / Weapon Master | ClassIII | 下書き |
-| [class3-ogre.md](./class3-ogre.md) | オーガ / Ogre | ClassIII | 下書き |
-| [class3-gladiator.md](./class3-gladiator.md) | グラディエーター / Gladiator | ClassIII | 下書き |
-| [class3-sidewinder.md](./class3-sidewinder.md) | サイドワインダー / Sidewinder | ClassIII | 下書き |
-| [class3-superstar.md](./class3-superstar.md) | スーパースター / Superstar | ClassIII | 下書き |
-| [class3-dark-fencer.md](./class3-dark-fencer.md) | ダークフェンサー / Dark Fencer | ClassIII | 下書き |
-| [class3-hermit.md](./class3-hermit.md) | ハーミット / Hermit | ClassIII | 下書き |
-| [class3-bishop.md](./class3-bishop.md) | ビショップ / Bishop | ClassIII | 下書き |
-| [class3-hawkeye.md](./class3-hawkeye.md) | ホークアイ / Hawkeye | ClassIII | 下書き |
-| [class3-holy-saber.md](./class3-holy-saber.md) | ホーリーセイバー / Holy Saber | ClassIII | 下書き |
-| [class4-apsaras.md](./class4-apsaras.md) | アプサラス / Apsaras | ClassIV | 下書き |
-| [class4-warlock.md](./class4-warlock.md) | ウォーロック / Warlock | ClassIV | 下書き |
-| [class4-elysian.md](./class4-elysian.md) | エリュシオン / Elysian | ClassIV | 下書き |
-| [class4-chaos-ruder.md](./class4-chaos-ruder.md) | カオスルーダー / Chaos Ruder | ClassIV | 下書き |
-| [class4-cavalier.md](./class4-cavalier.md) | キャバルリー / Cavalier | ClassIV | 下書き |
-| [class4-chrysaor.md](./class4-chrysaor.md) | クリュサオル / Chrysaor | ClassIV | 下書き |
-| [class4-shieldsworn.md](./class4-shieldsworn.md) | シールドスウォーン / Shieldsworn | ClassIV | 下書き |
-| [class4-spartan.md](./class4-spartan.md) | スパルタ / Spartan | ClassIV | 下書き |
-| [class4-sage.md](./class4-sage.md) | セージ / Sage | ClassIV | 下書き |
-| [class4-hound-dog.md](./class4-hound-dog.md) | ハウンドドッグ / Hound Dog | ClassIV | 下書き |
-| [class4-berserker.md](./class4-berserker.md) | ベルセルク / Berserker | ClassIV | 下書き |
-| [class4-monk.md](./class4-monk.md) | モンク / Monk | ClassIV | 下書き |
-| [class4-yamato.md](./class4-yamato.md) | ヤマト / Yamato | ClassIV | 下書き |
-| [class4-lumberjack.md](./class4-lumberjack.md) | ランバージャック / Lumberjack | ClassIV | 下書き |
-| [class4-wrestler.md](./class4-wrestler.md) | レスラー / Wrestler | ClassIV | 下書き |
-| [class4-relic-buster.md](./class4-relic-buster.md) | レリックバスター / Relic Buster | ClassIV | 下書き |
-| [class4-robin-hood.md](./class4-robin-hood.md) | ロビンフッド / Robin Hood | ClassIV | 下書き |
-| [class4-vigilante.md](./class4-vigilante.md) | 義賊 / Vigilante | ClassIV | 下書き |
-| [class5-viking.md](./class5-viking.md) | ヴァイキング / Viking | ClassV | 下書き |
-| [class5-king.md](./class5-king.md) | キング / King | ClassV | 下書き |
-| [class5-sumahihito.md](./class5-sumahihito.md) | スマヒヒト / Sumahihito | ClassV | 下書き |
-| [class5-panacea.md](./class5-panacea.md) | パナケイア / Panacea | ClassV | 下書き |
-| [class5-paladin.md](./class5-paladin.md) | パラディン / Paladin | ClassV | 下書き |
-| [class5-boogeyman.md](./class5-boogeyman.md) | ブギーマン / Boogeyman | ClassV | 下書き |
-| [class5-manadiver.md](./class5-manadiver.md) | マナダイバー / Manadiver | ClassV | 下書き |
-| [class5-mariachi.md](./class5-mariachi.md) | マリアッチ / Mariachi | ClassV | 下書き |
-| [class5-onmyoji.md](./class5-onmyoji.md) | 陰陽師 / Onmyoji | ClassV | 下書き |
-| [ex1-assassin.md](./ex1-assassin.md) | アサシン / Assassin | エクストラ | 下書き |
-| [ex1-alchemist.md](./ex1-alchemist.md) | アルケミスト / Alchemist | エクストラ | 下書き |
-| [ex1-gunslinger.md](./ex1-gunslinger.md) | ガンスリンガー / Gunslinger | エクストラ | 下書き |
-| [ex1-dancer.md](./ex1-dancer.md) | ダンサー / Dancer | エクストラ | 下書き |
-| [ex1-drum-master.md](./ex1-drum-master.md) | ドラムマスター / Drum Master | エクストラ | 下書き |
-| [ex1-mechanic.md](./ex1-mechanic.md) | メカニック / Mechanic | エクストラ | 下書き |
-| [ex1-sword-saint.md](./ex1-sword-saint.md) | 剣聖 / Sword Saint | エクストラ | 下書き |
-| [ex1-kenja.md](./ex1-kenja.md) | 賢者 / Kenja | エクストラ | 下書き |
-| [ex1-samurai.md](./ex1-samurai.md) | 侍 / Samurai | エクストラ | 下書き |
-| [ex1-ninja.md](./ex1-ninja.md) | 忍者 / Ninja | エクストラ | 下書き |
-| [ex2-the-glory.md](./ex2-the-glory.md) | ザ・グローリー / The Glory | エクストラII | 下書き |
-| [ex2-soldier.md](./ex2-soldier.md) | ソルジャー / Soldier | エクストラII | 下書き |
-| [ex2-tormentor.md](./ex2-tormentor.md) | トーメンター / Tormentor | エクストラII | 下書き |
-| [ex2-doctor.md](./ex2-doctor.md) | ドクター / Doctor | エクストラII | 下書き |
-| [ex2-masquerade.md](./ex2-masquerade.md) | マスカレード / Masquerade | エクストラII | 下書き |
-| [ex2-rising-force.md](./ex2-rising-force.md) | ライジングフォース / Rising Force | エクストラII | 下書き |
-| [ex2-kengo.md](./ex2-kengo.md) | 剣豪 / Kengo | エクストラII | 下書き |
-| [ex2-black-cat-sorcerer.md](./ex2-black-cat-sorcerer.md) | 黒猫道士 / Black Cat Sorcerer | エクストラII | 下書き |
-| [ex2-magic-warrior.md](./ex2-magic-warrior.md) | 魔法戦士 / Magic Warrior | エクストラII | 下書き |
-| [origin1-wizard-origin.md](./origin1-wizard-origin.md) | ウィザード・オリジン / Wizard (Origin) | オリジン | 下書き |
-| [origin1-fighter-origin.md](./origin1-fighter-origin.md) | ファイター・オリジン / Fighter (Origin) | オリジン | 下書き |
-| [origin1-ranger-origin.md](./origin1-ranger-origin.md) | レンジャー・オリジン / Ranger (Origin) | オリジン | 下書き |
-| [origin1-lancer-origin.md](./origin1-lancer-origin.md) | ランサー・オリジン / Lancer (Origin) | オリジン | 下書き |
+| [class1-fighter.md](./class1/class1-fighter.md) | ファイター / Fighter | ClassI | 下書き |
+| [class1-enhancer.md](./class1/class1-enhancer.md) | エンハンサー / Enhancer | ClassI | 下書き |
+| [class1-grappler.md](./class1/class1-grappler.md) | グラップラー / Grappler | ClassI | 下書き |
+| [class1-thief.md](./class1/class1-thief.md) | シーフ / Thief | ClassI | 下書き |
+| [class1-knight.md](./class1/class1-knight.md) | ナイト / Knight | ClassI | 下書き |
+| [class1-harpist.md](./class1/class1-harpist.md) | ハーピスト / Harpist | ClassI | 下書き |
+| [class1-priest.md](./class1/class1-priest.md) | プリースト / Priest | ClassI | 下書き |
+| [class1-lancer.md](./class1/class1-lancer.md) | ランサー / Lancer | ClassI | 下書き |
+| [class1-ranger.md](./class1/class1-ranger.md) | レンジャー / Ranger | ClassI | 下書き |
+| [class1-wizard.md](./class1/class1-wizard.md) | ウィザード / Wizard | ClassI | 下書き |
 
-</details>
+### class2
+
+| ファイル | 名前(日本語 / 英語) | クラス | ステータス |
+| --- | --- | --- | --- |
+| [class2-arcana-swordsman.md](./class2/class2-arcana-swordsman.md) | アルカナソード / Arcana Swordsman | ClassII | 下書き |
+| [class2-warrior.md](./class2/class2-warrior.md) | ウォーリア / Warrior | ClassII | 下書き |
+| [class2-cleric.md](./class2/class2-cleric.md) | クレリック / Cleric | ClassII | 下書き |
+| [class2-kung-fu.md](./class2/class2-kung-fu.md) | クンフー / Kung Fu | ClassII | 下書き |
+| [class2-sorcerer.md](./class2/class2-sorcerer.md) | ソーサラー / Sorcerer | ClassII | 下書き |
+| [class2-dragoon.md](./class2/class2-dragoon.md) | ドラグーン / Dragoon | ClassII | 下書き |
+| [class2-fortress.md](./class2/class2-fortress.md) | フォートレス / Fortress | ClassII | 下書き |
+| [class2-marksman.md](./class2/class2-marksman.md) | マークスマン / Marksman | ClassII | 下書き |
+| [class2-minstrel.md](./class2/class2-minstrel.md) | ミンストレル / Minstrel | ClassII | 下書き |
+| [class2-raider.md](./class2/class2-raider.md) | レイダー / Raider | ClassII | 下書き |
+
+### class3
+
+| ファイル | 名前(日本語 / 英語) | クラス | ステータス |
+| --- | --- | --- | --- |
+| [class3-valkyrie.md](./class3/class3-valkyrie.md) | ヴァルキュリア / Valkyrie | ClassIII | 下書き |
+| [class3-weapon-master.md](./class3/class3-weapon-master.md) | ウェポンマスター / Weapon Master | ClassIII | 下書き |
+| [class3-ogre.md](./class3/class3-ogre.md) | オーガ / Ogre | ClassIII | 下書き |
+| [class3-gladiator.md](./class3/class3-gladiator.md) | グラディエーター / Gladiator | ClassIII | 下書き |
+| [class3-sidewinder.md](./class3/class3-sidewinder.md) | サイドワインダー / Sidewinder | ClassIII | 下書き |
+| [class3-superstar.md](./class3/class3-superstar.md) | スーパースター / Superstar | ClassIII | 下書き |
+| [class3-dark-fencer.md](./class3/class3-dark-fencer.md) | ダークフェンサー / Dark Fencer | ClassIII | 下書き |
+| [class3-hermit.md](./class3/class3-hermit.md) | ハーミット / Hermit | ClassIII | 下書き |
+| [class3-bishop.md](./class3/class3-bishop.md) | ビショップ / Bishop | ClassIII | 下書き |
+| [class3-hawkeye.md](./class3/class3-hawkeye.md) | ホークアイ / Hawkeye | ClassIII | 下書き |
+| [class3-holy-saber.md](./class3/class3-holy-saber.md) | ホーリーセイバー / Holy Saber | ClassIII | 下書き |
+
+### class4
+
+| ファイル | 名前(日本語 / 英語) | クラス | ステータス |
+| --- | --- | --- | --- |
+| [class4-apsaras.md](./class4/class4-apsaras.md) | アプサラス / Apsaras | ClassIV | 下書き |
+| [class4-warlock.md](./class4/class4-warlock.md) | ウォーロック / Warlock | ClassIV | 下書き |
+| [class4-elysian.md](./class4/class4-elysian.md) | エリュシオン / Elysian | ClassIV | 下書き |
+| [class4-chaos-ruder.md](./class4/class4-chaos-ruder.md) | カオスルーダー / Chaos Ruder | ClassIV | 下書き |
+| [class4-cavalier.md](./class4/class4-cavalier.md) | キャバルリー / Cavalier | ClassIV | 下書き |
+| [class4-chrysaor.md](./class4/class4-chrysaor.md) | クリュサオル / Chrysaor | ClassIV | 下書き |
+| [class4-shieldsworn.md](./class4/class4-shieldsworn.md) | シールドスウォーン / Shieldsworn | ClassIV | 下書き |
+| [class4-spartan.md](./class4/class4-spartan.md) | スパルタ / Spartan | ClassIV | 下書き |
+| [class4-sage.md](./class4/class4-sage.md) | セージ / Sage | ClassIV | 下書き |
+| [class4-hound-dog.md](./class4/class4-hound-dog.md) | ハウンドドッグ / Hound Dog | ClassIV | 下書き |
+| [class4-berserker.md](./class4/class4-berserker.md) | ベルセルク / Berserker | ClassIV | 下書き |
+| [class4-monk.md](./class4/class4-monk.md) | モンク / Monk | ClassIV | 下書き |
+| [class4-yamato.md](./class4/class4-yamato.md) | ヤマト / Yamato | ClassIV | 下書き |
+| [class4-lumberjack.md](./class4/class4-lumberjack.md) | ランバージャック / Lumberjack | ClassIV | 下書き |
+| [class4-wrestler.md](./class4/class4-wrestler.md) | レスラー / Wrestler | ClassIV | 下書き |
+| [class4-relic-buster.md](./class4/class4-relic-buster.md) | レリックバスター / Relic Buster | ClassIV | 下書き |
+| [class4-robin-hood.md](./class4/class4-robin-hood.md) | ロビンフッド / Robin Hood | ClassIV | 下書き |
+| [class4-vigilante.md](./class4/class4-vigilante.md) | 義賊 / Vigilante | ClassIV | 下書き |
+
+### class5
+
+| ファイル | 名前(日本語 / 英語) | クラス | ステータス |
+| --- | --- | --- | --- |
+| [class5-viking.md](./class5/class5-viking.md) | ヴァイキング / Viking | ClassV | 下書き |
+| [class5-king.md](./class5/class5-king.md) | キング / King | ClassV | 下書き |
+| [class5-sumahihito.md](./class5/class5-sumahihito.md) | スマヒヒト / Sumahihito | ClassV | 下書き |
+| [class5-panacea.md](./class5/class5-panacea.md) | パナケイア / Panacea | ClassV | 下書き |
+| [class5-paladin.md](./class5/class5-paladin.md) | パラディン / Paladin | ClassV | 下書き |
+| [class5-boogeyman.md](./class5/class5-boogeyman.md) | ブギーマン / Boogeyman | ClassV | 下書き |
+| [class5-manadiver.md](./class5/class5-manadiver.md) | マナダイバー / Manadiver | ClassV | 下書き |
+| [class5-mariachi.md](./class5/class5-mariachi.md) | マリアッチ / Mariachi | ClassV | 下書き |
+| [class5-onmyoji.md](./class5/class5-onmyoji.md) | 陰陽師 / Onmyoji | ClassV | 下書き |
+
+### ex1
+
+| ファイル | 名前(日本語 / 英語) | クラス | ステータス |
+| --- | --- | --- | --- |
+| [ex1-assassin.md](./ex1/ex1-assassin.md) | アサシン / Assassin | エクストラ | 下書き |
+| [ex1-alchemist.md](./ex1/ex1-alchemist.md) | アルケミスト / Alchemist | エクストラ | 下書き |
+| [ex1-gunslinger.md](./ex1/ex1-gunslinger.md) | ガンスリンガー / Gunslinger | エクストラ | 下書き |
+| [ex1-dancer.md](./ex1/ex1-dancer.md) | ダンサー / Dancer | エクストラ | 下書き |
+| [ex1-drum-master.md](./ex1/ex1-drum-master.md) | ドラムマスター / Drum Master | エクストラ | 下書き |
+| [ex1-mechanic.md](./ex1/ex1-mechanic.md) | メカニック / Mechanic | エクストラ | 下書き |
+| [ex1-sword-saint.md](./ex1/ex1-sword-saint.md) | 剣聖 / Sword Saint | エクストラ | 下書き |
+| [ex1-kenja.md](./ex1/ex1-kenja.md) | 賢者 / Kenja | エクストラ | 下書き |
+| [ex1-samurai.md](./ex1/ex1-samurai.md) | 侍 / Samurai | エクストラ | 下書き |
+| [ex1-ninja.md](./ex1/ex1-ninja.md) | 忍者 / Ninja | エクストラ | 下書き |
+
+### ex2
+
+| ファイル | 名前(日本語 / 英語) | クラス | ステータス |
+| --- | --- | --- | --- |
+| [ex2-the-glory.md](./ex2/ex2-the-glory.md) | ザ・グローリー / The Glory | エクストラII | 下書き |
+| [ex2-soldier.md](./ex2/ex2-soldier.md) | ソルジャー / Soldier | エクストラII | 下書き |
+| [ex2-tormentor.md](./ex2/ex2-tormentor.md) | トーメンター / Tormentor | エクストラII | 下書き |
+| [ex2-doctor.md](./ex2/ex2-doctor.md) | ドクター / Doctor | エクストラII | 下書き |
+| [ex2-masquerade.md](./ex2/ex2-masquerade.md) | マスカレード / Masquerade | エクストラII | 下書き |
+| [ex2-rising-force.md](./ex2/ex2-rising-force.md) | ライジングフォース / Rising Force | エクストラII | 下書き |
+| [ex2-kengo.md](./ex2/ex2-kengo.md) | 剣豪 / Kengo | エクストラII | 下書き |
+| [ex2-black-cat-sorcerer.md](./ex2/ex2-black-cat-sorcerer.md) | 黒猫道士 / Black Cat Sorcerer | エクストラII | 下書き |
+| [ex2-magic-warrior.md](./ex2/ex2-magic-warrior.md) | 魔法戦士 / Magic Warrior | エクストラII | 下書き |
+
+### origin1
+
+| ファイル | 名前(日本語 / 英語) | クラス | ステータス |
+| --- | --- | --- | --- |
+| [origin1-wizard-origin.md](./origin1/origin1-wizard-origin.md) | ウィザード・オリジン / Wizard (Origin) | オリジン | 下書き |
+| [origin1-fighter-origin.md](./origin1/origin1-fighter-origin.md) | ファイター・オリジン / Fighter (Origin) | オリジン | 下書き |
+| [origin1-ranger-origin.md](./origin1/origin1-ranger-origin.md) | レンジャー・オリジン / Ranger (Origin) | オリジン | 下書き |
+| [origin1-lancer-origin.md](./origin1/origin1-lancer-origin.md) | ランサー・オリジン / Lancer (Origin) | オリジン | 下書き |
 
 ## 全ジョブカタログ(2026-09-03時点)
 
@@ -241,6 +277,8 @@ GameWith「ジョブ評価一覧」記事([article/show/21314](https://xn--bck3a
 </details>
 
 ## 運用ルール
+
+記事はIDの先頭区分と同名のフォルダーに置きます。テンプレートをコピーしたら、他カテゴリと画像へのリンクを記事の位置に合わせて `../../` から始めます。
 
 - ファイル名(および frontmatter の `id`)は `{クラス略称}-{英語名kebab-case}.md` とする(2026-09-06変更、旧`{英語名kebab-case}-normal.md`形式から移行済み)。クラス略称は `class1`〜`class5`(ClassI〜V)、`ex1`/`ex2`(エクストラ/エクストラII)、`origin1`(オリジン)。例: `class4-apsaras.md`、`ex2-masquerade.md`、`origin1-fighter-origin.md`。
 - frontmatter の `job_id` にはゲーム内のジョブ`master_id`(数値、例: `"190301"`)を記載する。実機APIのレスポンスやサムネイル画像URLの組み立てに使う値で、`knowledge/jobs/README.md`のカタログや`docs/history/data-collection-notes.md`にジョブ名との対応が記録されている。

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const KNOWLEDGE_CATALOG = join(ROOT, "knowledge", "weapons", "wiki-catalog.v1.json");
+const KNOWLEDGE_CATALOG = join(ROOT, "data", "sources", "weapons", "wiki-catalog.v1.json");
 const CALCULATOR_CATALOG = join(ROOT, "data", "catalog", "weapons.v1.json");
 const APPLY = process.argv.includes("--apply");
 const inputDirectoryIndex = process.argv.indexOf("--input-dir");

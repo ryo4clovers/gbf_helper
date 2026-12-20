@@ -1,3 +1,4 @@
+import { knowledgeFilesSync } from "../../packages/shared/knowledgeFiles.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,6 +29,7 @@ const schemas = {
     .passthrough(),
   summons: z
     .object({
+      summon_id: z.string().regex(/^\d{10}$/).optional(),
       id: nonEmptyString,
       name_jp: nonEmptyString,
       name_en: nonEmptyString,
@@ -40,6 +42,7 @@ const schemas = {
     .passthrough(),
   jobs: z
     .object({
+      job_id: nonEmptyString,
       id: nonEmptyString,
       name_jp: nonEmptyString,
       name_en: nonEmptyString,
@@ -69,20 +72,19 @@ const errors = [];
 
 function knowledgeFiles(category) {
   const directory = path.join(knowledgeRoot, category);
-  return fs
-    .readdirSync(directory)
-    .filter((name) => name.endsWith(".md") && name !== "README.md" && !name.startsWith("_"))
-    .sort();
+  return knowledgeFilesSync(directory);
 }
 
 function validateFrontmatterCategory(category) {
   const files = knowledgeFiles(category);
   const ids = new Set();
+  const masterIds = new Set();
+  const groups = { 火: "fire", 水: "water", 土: "earth", 風: "wind", 光: "light", 闇: "dark" };
 
   for (const filename of files) {
     const filePath = path.join(knowledgeRoot, category, filename);
     const expectedId = path.basename(filename, ".md");
-    const { data } = matter(fs.readFileSync(filePath, "utf8"));
+    const { data, content } = matter(fs.readFileSync(filePath, "utf8"));
     const result = schemas[category].safeParse(data);
 
     if (!result.success) {
@@ -99,6 +101,22 @@ function validateFrontmatterCategory(category) {
       errors.push(`${category}: duplicate id "${result.data.id}"`);
     }
     ids.add(result.data.id);
+    const group = expectedId.split("-")[0];
+    if (filename !== `${group}/${expectedId}.md`) {
+      errors.push(`${category}/${filename}: expected group ${group}`);
+    }
+    if (groups[data.element] && groups[data.element] !== group && !(category === "weapons" && group === "omega")) {
+      errors.push(`${filename}: group does not match element ${data.element}`);
+    }
+    const masterId = { weapons: data.weapon_id, summons: data.summon_id, jobs: data.job_id }[category];
+    if (masterId) {
+      if (masterIds.has(masterId)) errors.push(`${category}: duplicate master ID ${masterId}`);
+      masterIds.add(masterId);
+    }
+    if (category === "summons") {
+      const observed = content.match(/^\| マスターID \| `(\d+)` \|/m)?.[1];
+      if (observed && observed !== masterId) errors.push(`${filename}: summon_id must match the recorded master ID`);
+    }
   }
 
   validateReadmeIndex(category, files);
@@ -170,7 +188,7 @@ function validateAbilityJson() {
 }
 
 function validateWeaponWikiCatalog() {
-  const relativePath = "knowledge/weapons/wiki-catalog.v1.json";
+  const relativePath = "data/sources/weapons/wiki-catalog.v1.json";
   const filePath = path.join(repositoryRoot, relativePath);
   let value;
   try {
@@ -210,7 +228,7 @@ function validateWeaponWikiCatalog() {
 }
 
 function validateWeaponGameWithCatalog() {
-  const relativePath = "knowledge/weapons/gamewith-catalog.v1.json";
+  const relativePath = "data/sources/weapons/gamewith-catalog.v1.json";
   const filePath = path.join(repositoryRoot, relativePath);
   let value;
   try {
@@ -235,6 +253,13 @@ function validateWeaponGameWithCatalog() {
       errors.push(`${label}.articleId must be a numeric string`);
     }
     articleIds.add(weapon.articleId);
+    if (weapon.knowledge) {
+      const file = weapon.knowledge.file;
+      if (typeof file !== "string" || !/^[a-z0-9]+\/[a-z0-9-]+\.md$/.test(file)
+          || !fs.existsSync(path.join(knowledgeRoot, "weapons", file))) {
+        errors.push(`${label}: unknown weapon article ${file}`);
+      }
+    }
     if (!weapon.wikiMatch || !["matched", "ambiguous", "unmatched"].includes(weapon.wikiMatch.status)) {
       errors.push(`${label}.wikiMatch.status is invalid`);
     }

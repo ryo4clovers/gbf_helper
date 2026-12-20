@@ -262,7 +262,7 @@ export function parallelValues(value: unknown): string[] {
   return value.includes("(") || value.includes("（") ? [value.trim()] : value.split(/[・/／、]/).map(part => part.trim()).filter(Boolean);
 }
 export function characterCoverage(id: string, masterId?: string, styleId?: number, record?: { data: Record<string, unknown>; content: string }): { coverage: CatalogCoverage; facets: CatalogFacets } {
-  const parsed = record ?? matter(readFileSync(path.join(KNOWLEDGE_BASE_PATH, "characters", `${id}.md`), "utf8"));
+  const parsed = record ?? matter(readFileSync(path.join(KNOWLEDGE_BASE_PATH, "characters", id.split("-")[0], `${id}.md`), "utf8"));
   const data = parsed.data;
   const facets = emptyFacets();
   facets.race = parallelValues(data.race);

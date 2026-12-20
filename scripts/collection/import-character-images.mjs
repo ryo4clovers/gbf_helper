@@ -1,4 +1,5 @@
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { knowledgeFilesSync } from "../../packages/shared/knowledgeFiles.mjs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import matter from "gray-matter";
@@ -81,8 +82,7 @@ function main() {
     if (!Array.isArray(parsed.cargoquery)) throw new Error(`Cargo rows missing: ${file}`);
     return parsed.cargoquery.map(({ title }) => title);
   });
-  const characters = readdirSync(path.join(root, "knowledge/characters")).sort()
-    .filter((name) => name.endsWith(".md") && !name.startsWith("_") && name !== "README.md")
+  const characters = knowledgeFilesSync(path.join(root, "knowledge/characters"))
     .map((name) => matter(readFileSync(path.join(root, "knowledge/characters", name), "utf8")).data);
   const resolutions = JSON.parse(readFileSync(path.join(root, "data/catalog/character-image-resolutions.v1.json"), "utf8")).entries;
   const { entries, unmatched } = resolveCharacterImages(characters, rows, resolutions);

@@ -1,11 +1,12 @@
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { knowledgeFilesSync } from "../../packages/shared/knowledgeFiles.mjs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const DEFAULT_WIKI_CATALOG = join(ROOT, "knowledge", "weapons", "wiki-catalog.v1.json");
+const DEFAULT_WIKI_CATALOG = join(ROOT, "data", "sources", "weapons", "wiki-catalog.v1.json");
 const DEFAULT_CALCULATOR_CATALOG = join(ROOT, "data", "catalog", "weapons.v1.json");
-const DEFAULT_OUTPUT = join(ROOT, "knowledge", "weapons", "gamewith-catalog.v1.json");
+const DEFAULT_OUTPUT = join(ROOT, "data", "sources", "weapons", "gamewith-catalog.v1.json");
 const WEAPON_DIRECTORY = join(ROOT, "knowledge", "weapons");
 
 const ELEMENTS = new Map([
@@ -97,8 +98,7 @@ function frontmatterValue(markdown, key) {
 
 function knowledgeByWeaponId(directory = WEAPON_DIRECTORY) {
   const entries = new Map();
-  for (const filename of readdirSync(directory)) {
-    if (!filename.endsWith(".md") || filename === "README.md" || filename === "_template.md") continue;
+  for (const filename of knowledgeFilesSync(directory)) {
     const markdown = readFileSync(join(directory, filename), "utf8");
     const weaponId = frontmatterValue(markdown, "weapon_id");
     if (!/^\d{10}$/u.test(weaponId ?? "")) continue;

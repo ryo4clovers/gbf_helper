@@ -1,7 +1,7 @@
 {
  "_meta": {
   "description": "各アビリティの倍率・効果量・効果時間を外部ソース(主にgbf.wiki)から紐付けたもの。action_id で free-slot-candidates.json と結合する。",
-  "primary_source": "gbf.wiki『Class Skills』(r.jina.ai プロキシ経由で取得、2026-09-07)。全文は knowledge/abilities/_sources/gbfwiki-class-skills-2026-09-07.md",
+  "primary_source": "gbf.wiki『Class Skills』(r.jina.ai プロキシ経由で取得、2026-09-07)。全文は data/sources/abilities/gbfwiki-class-skills-2026-09-07.md",
   "status": "ジョブアビリティ299/309件を反映(EX50/リミット159/極致の証80/ベース10)。残10件は非ダメージ系の旧EX。",
   "coverage": "EX 60件中50件 / リミット・極致 239件すべて / ベース 10件すべて。",
   "fields": {

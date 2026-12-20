@@ -1,3 +1,4 @@
+import { knowledgeFiles } from "../shared/knowledgeFiles.mjs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import matter from "gray-matter";
@@ -17,13 +18,12 @@ const SUMMONS_DIR = "summons";
 async function listMarkdownFiles(dirPath: string): Promise<string[]> {
   let entries: string[];
   try {
-    entries = await fs.readdir(dirPath);
-  } catch {
+    entries = await knowledgeFiles(dirPath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     return [];
   }
-  return entries
-    .filter((name) => name.endsWith(".md") && !name.startsWith("_") && name !== "README.md")
-    .map((name) => path.join(dirPath, name));
+  return entries.map((name) => path.join(dirPath, name));
 }
 
 function splitIntoSections(body: string): Record<string, string> {

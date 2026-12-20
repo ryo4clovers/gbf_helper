@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { knowledgeFilesSync } from "../../shared/knowledgeFiles.mjs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { z } from "zod";
@@ -135,12 +136,11 @@ export function createSelectableJobCatalog(
 ): SelectableJobCatalog {
   const jobsPath = path.join(knowledgeBasePath, "jobs");
   const documents: { slug: string; jobId: string; classTier: string; markdown: string }[] = [];
-  const jobs = readdirSync(jobsPath)
-    .filter((name) => name.endsWith(".md") && !name.startsWith("_") && name !== "README.md")
+  const jobs = knowledgeFilesSync(jobsPath)
     .map((name): SelectableJobCatalogEntry => {
       const document = matter(readFileSync(path.join(jobsPath, name), "utf8"));
       const frontmatter = jobFrontmatterSchema.parse(document.data);
-      documents.push({ slug: name.slice(0, -3), jobId: frontmatter.job_id, classTier: frontmatter.class_tier, markdown: document.content });
+      documents.push({ slug: path.basename(name, ".md"), jobId: frontmatter.job_id, classTier: frontmatter.class_tier, markdown: document.content });
       const baseRates = baseMultiattackRates(document.content);
       const jobLevelBonuses = growthBonusRows(section(document.content, "ジョブLvアップボーナス"));
       const masterLevelBonuses = growthBonusRows(section(document.content, "マスターレベル強化"));

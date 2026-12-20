@@ -1,5 +1,6 @@
 ---
 id: ""
+# summon_id: "0000000000"  # 実機などで確認したマスターIDがあるときだけ記入
 name_jp: ""
 name_en: ""
 rarity: SSR           # SSR | SR | R

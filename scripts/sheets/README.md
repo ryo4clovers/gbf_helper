@@ -36,7 +36,7 @@
 比較できるようにするため。`skill_id` はGitへの取り込み時の照合キーとして同期するが、
 一般利用者向けのシート上では列を非表示にする。
 
-シリーズは `knowledge/weapons/wiki-catalog.v1.json` を補助データとして使う。
+シリーズは `data/sources/weapons/wiki-catalog.v1.json` を補助データとして使う。
 奥義とスキル名は英語Wikiから転記・機械翻訳せず、`knowledge/weapons/*.md` と
 `data/catalog/weapon-skills.v1.json` に日本語名があるものだけ表示する。奥義は
 `knowledge/weapons/*.md` の

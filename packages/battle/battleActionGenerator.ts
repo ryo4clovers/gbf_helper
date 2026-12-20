@@ -443,9 +443,9 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
       "計算パッチはHPやアーティファクト状態を含まない。単発計算には別途条件入力が必要",
     ],
     sources: [
-      "knowledge/jobs/origin1-lancer-origin.md", "knowledge/characters/dark-ssr-cidala-valentine.md",
-      "knowledge/characters/dark-ssr-sariel-limited.md", "knowledge/characters/dark-ssr-ilsa-yukata.md",
-      "knowledge/weapons/dark-ssr-illustrious-ereshkigal.md", "knowledge/summons/fire-ssr-versusia-normal.md",
+      "knowledge/jobs/origin1/origin1-lancer-origin.md", "knowledge/characters/dark/dark-ssr-cidala-valentine.md",
+      "knowledge/characters/dark/dark-ssr-sariel-limited.md", "knowledge/characters/dark/dark-ssr-ilsa-yukata.md",
+      "knowledge/weapons/dark/dark-ssr-illustrious-ereshkigal.md", "knowledge/summons/fire/fire-ssr-versusia-normal.md",
     ],
     turns,
   };
