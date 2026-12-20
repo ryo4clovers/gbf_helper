@@ -62,7 +62,8 @@ try {
 } finally { Pop-Location }
 Push-Location $plugin
 try {
-    pnpm.cmd install --prod --frozen-lockfile --ignore-scripts --config.node-linker=hoisted
+    # The bundle stages only the root manifest, not the other projects in the shared lockfile.
+    pnpm.cmd --filter . install --prod --frozen-lockfile --ignore-scripts --config.node-linker=hoisted
     if ($LASTEXITCODE) { throw 'Production dependency installation failed' }
 } finally { Pop-Location }
 
