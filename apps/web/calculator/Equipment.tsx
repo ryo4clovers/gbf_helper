@@ -18,7 +18,7 @@ import {
 import { uncapLabel } from "@gbf/calculator/deck/equipmentUncap.js";
 import { createEquipmentLevelOptions } from "@gbf/calculator/deck/equipmentLevelOptions.js";
 import { Awakening, weaponAwakeningSummary } from "./Awakening";
-import { Art, EditorDialog, NumberField, settingsEvents, SlotSettings } from "./Controls";
+import { Art, EditorDialog, NumberField, settingsEvents, SlotSettings, ChangeHighlight } from "./Controls";
 import { formatDamage } from "./damageView";
 
 const stats = (item: Payload) => "HP " + formatDamage(item.hpOverride) + " / ATK " + formatDamage(item.attackOverride);
@@ -147,6 +147,7 @@ function EquipmentSlot({ state, slot, position }: {state:Payload;slot:number;pos
           <span>メイン装備時のみの効果なし</span>
         </div>
       )}
+      <ChangeHighlight value={[item?.weaponId ?? item?.summonId, item?.level, item?.uncapLevel, item?.skillLevel, item?.plusMark].join("/")} />
     </article>
   );
 }

@@ -3,6 +3,22 @@ import * as React from "react";
 import { closeEditor } from "./formation";
 import { Input } from "@gbf/ui/components/ui/input";
 
+// Keep the focused button and its artwork mounted when a slot changes.
+export function ChangeHighlight({ value }: { value: string }) {
+  const overlay = React.useRef<HTMLSpanElement>(null);
+  const previous = React.useRef(value);
+  React.useEffect(() => {
+    if (previous.current === value) return;
+    previous.current = value;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = overlay.current?.animate?.([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 420, easing: "ease-out",
+    });
+    return () => animation?.cancel();
+  }, [value]);
+  return <span ref={overlay} className="change-highlight" aria-hidden="true" />;
+}
+
 export function Art({ className, src, alt, fallback, children, job = false, ability = false }: {className:string;src?:string;alt?:string;fallback?:React.ReactNode;children?:React.ReactNode;job?:boolean;ability?:boolean}) {
   const [loaded, setLoaded] = React.useState<string|null>(null),
     [failed, setFailed] = React.useState<string|null>(null);

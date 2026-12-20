@@ -187,7 +187,7 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .weapon-slot-info { width: 100%; min-width: 0; padding: 10px 11px 8px; }
 .weapon-slot-name { font-size: .82rem; font-weight: 800; }
 .weapon-slot-parameters { display: block; margin-top: 4px; overflow: hidden; color: var(--primary); font-size: .69rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
-.weapon-slot.occupied { cursor: context-menu; }
+.weapon-slot.occupied { cursor: pointer; }
 .weapon-slot.empty .weapon-art { color: rgba(255,255,255,.88); background: var(--surface-high); }
 .weapon-slot.empty .weapon-symbol { color: var(--primary); text-shadow: none; }
 .weapon-slot.job-fallback { border-style: dashed; }
@@ -619,3 +619,22 @@ button.ability-slot:hover { background: var(--primary-container); }
 .delta.gain { color: light-dark(#106545, #9ce9bd); }
 .delta.loss { color: light-dark(#aa3030, #ffada4); }
 .critical-mode .delta { color: inherit; }
+
+.support-summon-card, .prediction-grid .metric-card, .primary-metrics .metric-card { position: relative; }
+.change-highlight {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
+  border-radius: inherit; box-shadow: inset 0 0 0 3px var(--focus);
+}
+:is(.job-card, .character-slot, .weapon-slot):focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.result-tab:focus-visible, .comparison-actions button:focus-visible, .slot-settings:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .slot-settings, .result-tab, .comparison-actions button { transition: background-color .15s, color .15s, scale .15s; }
+  .slot-settings:active, .comparison-actions button:active { scale: .96; }
+  .result-tab { transform-origin: right; }
+  .result-tab:hover { scale: 1.04; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #result-drawer[open], .calculate-button.loading span { animation: none; }
+}

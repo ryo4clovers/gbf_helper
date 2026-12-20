@@ -1,3 +1,4 @@
+import { ChangeHighlight } from "./Controls";
 import * as React from "react";
 import { useScreen } from "./screen";
 import { Card } from "@gbf/ui/components/ui/card";
@@ -15,11 +16,13 @@ export function Predictions() {
         <Card className="metric-card prediction-card">
           <p>等倍</p>
           <strong id="game-normal-prediction">{prediction?.normal ?? "—"}</strong>
+          <ChangeHighlight value={prediction?.normal ?? ""} />
           <small>乱数なし</small>
         </Card>
         <Card className="metric-card advantage-card">
           <p>有利属性</p>
           <strong id="game-advantage-prediction">{prediction?.advantage ?? "—"}</strong>
+          <ChangeHighlight value={prediction?.advantage ?? ""} />
           <small id="game-advantage-note">{prediction?.note ?? "—"}</small>
         </Card>
       </div>

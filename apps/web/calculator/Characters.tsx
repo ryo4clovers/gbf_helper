@@ -2,7 +2,7 @@ import { slotDrag } from "./slotDrag";
 import type { Payload } from "@gbf/ui/payload";
 import * as React from "react";
 import { useFormation, elementMeta, characterPlusBonus, editDeck, openEditor } from "./formation";
-import { Art, EditorDialog, NumberField, settingsEvents, SlotSettings } from "./Controls";
+import { Art, EditorDialog, NumberField, settingsEvents, SlotSettings, ChangeHighlight } from "./Controls";
 import { numberFormat } from "./damageView";
 
 function characterParameterSummary(character: Payload) {
@@ -56,6 +56,7 @@ export function Characters({ slots }: {slots:number[]}) {
             {characterParameterSummary(character)}
           </p>
         )}
+        <ChangeHighlight value={character?.characterId ?? ""} />
       </article>
     );
   });
