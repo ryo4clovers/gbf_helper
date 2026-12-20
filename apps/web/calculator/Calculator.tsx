@@ -3,7 +3,7 @@ import { PageNavigation } from "../shared/PageNavigation";
 import { Button } from "@gbf/ui/components/ui/button";
 import { useScreen, useFields } from "./screen";
 import { CrestToggle } from "./Environment";
-import { LocalMetrics } from "./LocalMetrics";
+import { LocalMetrics, PrimaryMetrics } from "./LocalMetrics";
 import * as React from "react";
 import { ConfirmationDialog, ProfilePicker } from "./Profiles";
 import { FormationPanel, EnvironmentPanel, BattleConditions } from "./Editors";
@@ -20,15 +20,14 @@ function Header() {
   );
 }
 
-function LocalResults() {
+function CalculationOptions() {
   const state = useScreen();
   const hp = useFields()("protagonist-hp-percent");
   return (
     <section className="surface result-group local-result-group">
       <div className="section-heading compact">
         <div>
-          <span className="step">B</span>
-          <h2>ローカル計算機結果表示</h2>
+          <h2>ダメージ計算の設定</h2>
         </div>
       </div>
       <div className="hp-slider-control">
@@ -98,13 +97,12 @@ function LocalResults() {
           <span></span>
         </span>
       </label>
-      <LocalMetrics />
     </section>
   );
 }
 
-function ResultPanel() {
-  const drawer = React.useRef<HTMLDialogElement>(null);
+function ResultPanel({ drawer }: { drawer: React.RefObject<HTMLDialogElement | null> }) {
+  const { error, message } = useScreen();
   const [compact, setCompact] = React.useState(false);
   React.useEffect(() => {
     const query = window.matchMedia?.("(max-width: 900px)");
@@ -118,7 +116,15 @@ function ResultPanel() {
   const results = (
     <aside className="result-pane" aria-label="計算結果" aria-live="polite" tabIndex={0}>
       <Predictions />
-      <LocalResults />
+      <PrimaryMetrics />
+      {error && <p className="error-text" role="alert">{message}</p>}
+      <div onInvalid={() => {
+        if (drawer.current && !drawer.current.open) drawer.current.showModal();
+      }}>
+        <BattleConditions />
+      </div>
+      <CalculationOptions />
+      <LocalMetrics />
       <Breakdown />
       <footer>ダメージはこの端末の計算機サーバーで計算します。計算結果は検証中です。ダメージ上限など一部の処理は未実装です。</footer>
     </aside>
@@ -158,6 +164,7 @@ function ResultPanel() {
 
 export function Calculator() {
   const { actions, busy } = useScreen();
+  const drawer = React.useRef<HTMLDialogElement>(null);
   return (
     <>
       <Header />
@@ -166,13 +173,13 @@ export function Calculator() {
           id="calculator-form"
           onSubmit={(e) => {
             e.preventDefault();
+            if (drawer.current && !drawer.current.open) drawer.current.showModal();
             actions?.calculate();
           }}
           className="input-pane" aria-label="編成と計算条件" tabIndex={0}
         >
           <FormationPanel />
           <EnvironmentPanel />
-          <BattleConditions />
           <Button
             disabled={!actions || busy}
             className={busy ? "calculate-button loading" : "calculate-button"}
@@ -181,7 +188,7 @@ export function Calculator() {
             <span aria-hidden="true">✦</span> ダメージを計算
           </Button>
         </form>
-        <ResultPanel />
+        <ResultPanel drawer={drawer} />
       </main>
       <ConfirmationDialog />
       <ProfilePicker kind="setting" />

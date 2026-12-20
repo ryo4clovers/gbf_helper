@@ -196,14 +196,13 @@ export function BattleConditions() {
     <section id="battle-conditions-panel" className="surface settings-surface">
       <div className="section-heading">
         <div>
-          <span className="step">03</span>
           <h2>戦闘条件</h2>
         </div>
       </div>
       <div className="field-grid modifier-grid">
         <label className="select-field">
           <span>敵プリセット</span>
-          <select id="enemy-preset" {...field("enemy-preset")}>
+          <select id="enemy-preset" form="calculator-form" {...field("enemy-preset")}>
             <option value="old-training-dummy">オールド・木人</option>
             <option value="used-training-dummy">ユーズド・木人</option>
             <option value="custom">手入力</option>
@@ -211,12 +210,12 @@ export function BattleConditions() {
         </label>
         <label className="text-field">
           <span>敵名（任意）</span>
-          <input id="enemy-name" {...field("enemy-name")} type="text" maxLength={100} />
+          <input id="enemy-name" form="calculator-form" {...field("enemy-name")} type="text" maxLength={100} />
         </label>
         <label className="number-field">
           <span>敵防御値</span>
           <input
-            id="enemy-defense"
+            id="enemy-defense" form="calculator-form"
             {...field("enemy-defense")}
             type="number"
             min="0.001"
@@ -226,7 +225,7 @@ export function BattleConditions() {
         </label>
         <label className="select-field">
           <span>敵属性</span>
-          <select id="enemy-element" {...field("enemy-element")}>
+          <select id="enemy-element" form="calculator-form" {...field("enemy-element")}>
             <option value="1">火</option>
             <option value="2">水</option>
             <option value="3">土</option>

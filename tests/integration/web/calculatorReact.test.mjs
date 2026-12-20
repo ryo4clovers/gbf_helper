@@ -99,6 +99,11 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await wait(() => find("#stage-rows tr td:nth-child(2)"));
   assert.equal(document.querySelectorAll(".weapon-slot:not(.summon-slot)").length, 10);
   assert.ok(find(".workspace > .result-pane"));
+  assert.ok(find(".result-pane .primary-metrics #body-expected"));
+  assert.equal(find(".breakdown-surface").open, false);
+  await click(".breakdown-surface summary");
+  assert.equal(find(".breakdown-surface").open, true);
+  assert.equal(find(".result-pane #enemy-defense").form, find("#calculator-form"));
   compact.matches = true;
   compact.dispatchEvent(new window.Event("change"));
   await wait(() => find(".result-tab"));
@@ -106,7 +111,14 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   assert.ok(find("#result-drawer[open] #stage-rows tr"));
   await click("#result-drawer .drawer-heading button");
   assert.equal(find("#result-drawer[open]"), null);
-  await click(".result-tab");
+  const defense = find("#result-drawer #enemy-defense");
+  defense.value = "";
+  assert.equal(find("#calculator-form").checkValidity(), false);
+  assert.ok(find("#result-drawer[open]"));
+  defense.value = "10";
+  await click("#result-drawer .drawer-heading button");
+  await click(".calculate-button");
+  assert.ok(find("#result-drawer[open]"));
   compact.matches = false;
   compact.dispatchEvent(new window.Event("change"));
   await wait(() => find(".workspace > .result-pane"));

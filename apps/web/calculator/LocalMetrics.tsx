@@ -1,33 +1,39 @@
 import * as React from "react";
 import { useScreen } from "./screen";
 
-export function LocalMetrics() {
+export function PrimaryMetrics() {
   const { values, criticalMode } = useScreen().metrics ?? { values: {}, criticalMode: false };
   return (
-    <>
+    <section className="metric-grid primary-metrics" aria-label="ダメージ計算（検証中）">
+      <article
+        id="body-card"
+        className={criticalMode ? "metric-card body-card critical-mode" : "metric-card body-card"}
+      >
+        <div id="body-icon" className="metric-icon" aria-hidden="true">
+          {values["body-icon"] ?? "◇"}
+        </div>
+        <p>通常ダメージ基準値</p>
+        <strong id="body-expected">{values["body-expected"] ?? "—"}</strong>
+        <small id="body-range">乱数範囲　{values["body-range"] ?? "—"}</small>
+        <small id="body-note" className="metric-note" hidden={!values["body-note"]}>
+          {values["body-note"] ?? "—"}
+        </small>
+      </article>
+      <article className="metric-card status-card hp-card">
+        <p>最大HP</p>
+        <strong id="protagonist-hp">{values["protagonist-hp"] ?? "—"}</strong>
+        <small id="protagonist-hp-note">{values["protagonist-hp-note"] ?? "—"}</small>
+      </article>
+    </section>
+  );
+}
+
+export function LocalMetrics() {
+  const values: Record<string, string> = useScreen().metrics?.values ?? {};
+  return (
+    <section className="surface result-group metric-details">
+      <h2>ステータス・ダメージ詳細</h2>
       <div className="metric-grid local-result-grid">
-        <article
-          id="body-card"
-          className={criticalMode ? "metric-card body-card critical-mode" : "metric-card body-card"}
-        >
-          <div id="body-icon" className="metric-icon" aria-hidden="true">
-            {values["body-icon"] ?? "◇"}
-          </div>
-          <p>通常ダメージ</p>
-          <strong id="body-expected">{values["body-expected"] ?? "—"}</strong>
-          <small id="body-range">{values["body-range"] ?? "—"}</small>
-          <small id="body-note" className="metric-note" hidden={!values["body-note"]}>
-            {values["body-note"] ?? "—"}
-          </small>
-        </article>
-        <article className="metric-card status-card hp-card">
-          <div className="metric-icon" aria-hidden="true">
-            ♥
-          </div>
-          <p>HP</p>
-          <strong id="protagonist-hp">{values["protagonist-hp"] ?? "—"}</strong>
-          <small id="protagonist-hp-note">{values["protagonist-hp-note"] ?? "—"}</small>
-        </article>
         <article className="metric-card status-card critical-rate-card">
           <div className="metric-icon" aria-hidden="true">
             ％
@@ -78,11 +84,8 @@ export function LocalMetrics() {
           </small>
         </article>
       </div>
-      <section className="other-skill-results" aria-labelledby="other-skill-results-title">
-        <div className="other-skill-heading">
-          <h3 id="other-skill-results-title">その他スキル</h3>
-          <small>補助効果と後段効果を集計</small>
-        </div>
+      <details className="other-skill-results">
+        <summary><h3 id="other-skill-results-title">その他スキル</h3></summary>
         <div className="other-skill-grid">
           <article>
             <span>防御力</span>
@@ -111,7 +114,7 @@ export function LocalMetrics() {
             </small>
           </article>
         </div>
-      </section>
-    </>
+      </details>
+    </section>
   );
 }

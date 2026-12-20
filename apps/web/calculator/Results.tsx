@@ -8,25 +8,17 @@ export function Predictions() {
     <section className="surface result-group prediction-group">
       <div className="section-heading compact">
         <div>
-          <span className="step">A</span>
-          <h2>本家予測ダメージ表示（推定）</h2>
+          <h2>本家予測ダメージ（推定）</h2>
         </div>
       </div>
-      <p className="result-group-description">本家の編成画面と照合するための、乱数を含まない代表値です。</p>
       <div className="metric-grid prediction-grid">
         <Card className="metric-card prediction-card">
-          <div className="metric-icon" aria-hidden="true">
-            ◇
-          </div>
-          <p>予測ダメージ</p>
+          <p>等倍</p>
           <strong id="game-normal-prediction">{prediction?.normal ?? "—"}</strong>
-          <small>等倍条件</small>
+          <small>乱数なし</small>
         </Card>
         <Card className="metric-card advantage-card">
-          <div className="metric-icon" aria-hidden="true">
-            ▲
-          </div>
-          <p>対有利予測ダメージ</p>
+          <p>有利属性</p>
           <strong id="game-advantage-prediction">{prediction?.advantage ?? "—"}</strong>
           <small id="game-advantage-note">{prediction?.note ?? "—"}</small>
         </Card>
@@ -39,20 +31,15 @@ export function Breakdown() {
   const { details } = useScreen();
   return (
     <>
-      <section className="surface breakdown-surface">
-        <div className="section-heading compact">
-          <div>
-            <span className="step">C</span>
-            <h2>計算内訳</h2>
-          </div>
-          <div className="breakdown-chips">
-            <span id="calculation-model" className="model-chip">
-              {details?.model ?? "計算モデル —"}
-            </span>
-            <span id="pattern-count" className="count-chip">
-              {details?.patterns ?? "— patterns"}
-            </span>
-          </div>
+      <details className="surface breakdown-surface">
+        <summary>計算内訳</summary>
+        <div className="breakdown-chips">
+          <span id="calculation-model" className="model-chip">
+            {details?.model ?? "計算モデル —"}
+          </span>
+          <span id="pattern-count" className="count-chip">
+            {details?.patterns ?? "— patterns"}
+          </span>
         </div>
         <div className="table-wrap">
           <table>
@@ -82,7 +69,7 @@ export function Breakdown() {
             </tbody>
           </table>
         </div>
-      </section>
+      </details>
       {details && details.notices.length > 0 && (
         <section id="notice-panel" className="notice-panel">
           <div className="notice-icon" aria-hidden="true">
