@@ -1,4 +1,4 @@
-import type { CharacterFrontmatter, KnowledgeDoc } from "./types.js";
+import type { CharacterFrontmatter, KnowledgeDoc, MechanicsFrontmatter, SummonFrontmatter } from "./types.js";
 
 export interface ScoredMatch<T> {
   doc: T;
@@ -7,94 +7,122 @@ export interface ScoredMatch<T> {
   snippet: string;
 }
 
+type Article = KnowledgeDoc<CharacterFrontmatter | SummonFrontmatter | MechanicsFrontmatter>;
 interface SearchOptions {
   limit: number;
   offset: number;
+  name?: string;
+  element?: SummonFrontmatter["element"];
+  rarity?: SummonFrontmatter["rarity"];
+  status?: MechanicsFrontmatter["status"];
 }
 
 const SNIPPET_RADIUS = 60;
 
-function buildSnippet(text: string, query: string): string {
-  const idx = text.toLowerCase().indexOf(query.toLowerCase());
-  if (idx === -1) return text.slice(0, SNIPPET_RADIUS * 2).trim();
-  const start = Math.max(0, idx - SNIPPET_RADIUS);
-  const end = Math.min(text.length, idx + query.length + SNIPPET_RADIUS);
-  const prefix = start > 0 ? "…" : "";
-  const suffix = end < text.length ? "…" : "";
-  return `${prefix}${text.slice(start, end).trim()}${suffix}`;
+// Parsed articles belong to one immutable snapshot. Replacing it releases these fields too.
+const fields = new WeakMap<Article, ReturnType<typeof prepare>>();
+
+function prepare(doc: Article) {
+  const fm = doc.frontmatter;
+  const names = [["id", doc.id], ["title", doc.title]];
+  if ("name_jp" in fm) names.push(["name_jp", fm.name_jp], ["name_en", fm.name_en]);
+  const sections = Object.entries(doc.sections).map(([heading, text]) => ({
+    heading, text, key: heading.toLowerCase(), lower: text.toLowerCase(),
+  }));
+  return {
+    names: names.map(([key, value]) => ({ key, lower: value.toLowerCase() })),
+    body: doc.body.toLowerCase(),
+    sections,
+  };
 }
 
-/**
- * Plain keyword/substring scoring over frontmatter name fields, section headings,
- * and body text. No embeddings — the corpus is small enough that this is sufficient;
- * if it grows large, swap the internals here for a vector search behind the same signature.
- */
-export function searchDocs<T extends KnowledgeDoc<unknown>>(
-  docs: T[],
-  query: string,
-  opts: SearchOptions,
+function buildSnippet(text: string, term: string): string {
+  const idx = Math.max(0, text.toLowerCase().indexOf(term));
+  const start = Math.max(0, idx - SNIPPET_RADIUS);
+  const end = Math.min(text.length, idx + term.length + SNIPPET_RADIUS);
+  return (start ? "…" : "") + text.slice(start, end).trim() + (end < text.length ? "…" : "");
+}
+
+export function matchesFilters(doc: Article, filters: Omit<SearchOptions, "limit" | "offset">): boolean {
+  const fm = doc.frontmatter;
+  if (filters.status && fm.status !== filters.status) return false;
+  if (!("element" in fm)) return !filters.element && !filters.rarity && !filters.name;
+  if (filters.element && fm.element !== filters.element) return false;
+  if (filters.rarity && fm.rarity !== filters.rarity) return false;
+  const name = filters.name?.toLowerCase();
+  return !name || fm.name_jp.toLowerCase() === name || fm.name_en.toLowerCase() === name;
+}
+
+export function searchDocs<T extends Article>(
+  docs: T[], query: string, opts: SearchOptions,
 ): { results: ScoredMatch<T>[]; total: number } {
-  const q = query.trim().toLowerCase();
-  const scored: ScoredMatch<T>[] = [];
+  const terms = [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))];
+  const scored: { doc: T; score: number; matchedIn: string[]; text: string; term: string }[] = [];
+  if (!terms.length) return { results: [], total: 0 };
 
-  for (const doc of docs) {
-    let score = 0;
-    const matchedIn: string[] = [];
-    let snippetSource = "";
-
-    const frontmatter = doc.frontmatter as Partial<CharacterFrontmatter>;
-    const nameFields: Array<[string, string | undefined]> = [
-      ["id", doc.id],
-      ["name_jp", frontmatter.name_jp],
-      ["name_en", frontmatter.name_en],
-      ["title", doc.title],
-    ];
-    for (const [field, value] of nameFields) {
-      if (!value) continue;
-      const v = value.toLowerCase();
-      if (v === q) {
-        score += 100;
-        matchedIn.push(field);
-        snippetSource ||= value;
-      } else if (v.includes(q)) {
-        score += 50;
-        matchedIn.push(field);
-        snippetSource ||= value;
-      }
-    }
-
-    for (const [heading, sectionBody] of Object.entries(doc.sections)) {
-      const headingHit = heading.toLowerCase().includes(q);
-      const bodyHit = sectionBody.toLowerCase().includes(q);
-      if (headingHit) {
-        score += 20;
-        matchedIn.push(`セクション: ${heading}`);
-        snippetSource ||= sectionBody;
-      } else if (bodyHit) {
-        score += 5;
-        matchedIn.push(`セクション: ${heading}`);
-        snippetSource ||= sectionBody;
-      }
-    }
-
-    if (score === 0 && doc.body.toLowerCase().includes(q)) {
-      score += 2;
-      matchedIn.push("本文");
-      snippetSource ||= doc.body;
-    }
-
-    if (score > 0) {
-      scored.push({
-        doc,
-        score,
-        matchedIn,
-        snippet: buildSnippet(snippetSource || doc.body, query),
-      });
+  // A standalone attribute in a compound query is a filter, not a hit in a skill description.
+  const named = docs.length > 0 && "element" in docs[0].frontmatter;
+  const keywords: string[] = [];
+  const filters: SearchOptions = { ...opts };
+  for (const term of terms) {
+    if (term === "下書き" || term === "検証済み" || term === "未着手") {
+      if (filters.status && filters.status !== term) return { results: [], total: 0 };
+      filters.status = term;
+    } else if (named && /^(火|水|土|風|光|闇)(属性)?$|^無属性$/.test(term)) {
+      const element = (term === "無属性" ? term : term[0]) as SearchOptions["element"];
+      if (filters.element && filters.element !== element) return { results: [], total: 0 };
+      filters.element = element;
+    } else if (named && /^(ssr|sr|r)$/.test(term)) {
+      const rarity = term.toUpperCase() as SearchOptions["rarity"];
+      if (filters.rarity && filters.rarity !== rarity) return { results: [], total: 0 };
+      filters.rarity = rarity;
+    } else {
+      keywords.push(term);
     }
   }
 
+  articles: for (const doc of docs) {
+    if (!matchesFilters(doc, filters)) continue;
+    let score = 0;
+    const matchedIn = new Set<string>();
+    let text = "";
+    let snippetTerm = keywords[0] ?? "";
+    let index = fields.get(doc);
+    if (!index) {
+      index = prepare(doc);
+      fields.set(doc, index);
+    }
+
+    for (const term of keywords) {
+      let points = 0;
+      for (const field of index.names) {
+        if (!field.lower.includes(term)) continue;
+        points += field.lower === term ? 100 : 50;
+        matchedIn.add(field.key);
+      }
+      if (!points && !index.body.includes(term)) continue articles;
+      for (const section of index.sections) {
+        const headingHit = section.key.includes(term);
+        if (!headingHit && !section.lower.includes(term)) continue;
+        points += headingHit ? 20 : 5;
+        matchedIn.add(`セクション: ${section.heading}`);
+        if (!text && section.lower.includes(term)) {
+          text = section.text;
+          snippetTerm = term;
+        }
+      }
+      if (!points) matchedIn.add("本文");
+      score += points || 2;
+    }
+    if (!keywords.length) matchedIn.add("条件");
+    scored.push({
+      doc, score, matchedIn: [...matchedIn],
+      text: text || doc.body || doc.title, term: snippetTerm,
+    });
+  }
+
   scored.sort((a, b) => b.score - a.score);
-  const total = scored.length;
-  const results = scored.slice(opts.offset, opts.offset + opts.limit);
-  return { results, total };
+  const results = scored.slice(opts.offset, opts.offset + opts.limit)
+    .map(({ text, term, ...match }) => ({ ...match, snippet: buildSnippet(text, term) }));
+  return { results, total: scored.length };
 }

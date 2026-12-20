@@ -15,13 +15,13 @@
 
 ## 名前から記事を絞る
 
-1. MCPでは名前や用語を単独で `search_characters`、`search_summons`、`search_mechanics` に渡します。複数語を空白でつなぐと一致しない場合があります。
-2. 属性、レアリティ、季節や衣装の違いを照合し、記事IDで `get_character`、`get_summon`、`get_mechanics_topic` を呼びます。例えば「火のシオン」は「シオン」で探し、[火SSRの記事](characters/fire/fire-ssr-shion-normal.md) と [闇SSRの記事](characters/dark/dark-ssr-shion-normal.md) を区別します。
+1. MCP の `search_characters`、`search_summons`、`search_mechanics` は空白区切りの全語を含む記事を探します。例は「火 SSR シオン」「闇 加護 HP」「背水 上限」です。キャラ・召喚石で名前だけを特定するには `list_characters` または `list_summons` の `name`（完全一致）と `element` を使います。
+2. 属性、レアリティ、季節や衣装の違いを照合し、記事IDで `get_character`、`get_summon`、`get_mechanics_topic` を呼びます。例えば「火のシオン」は`name="シオン"` と `element="火"` で探し、[火SSRの記事](characters/fire/fire-ssr-shion-normal.md) と [闇SSRの記事](characters/dark/dark-ssr-shion-normal.md) を区別します。
 3. 武器とジョブは上の一覧から記事を探します。計算機の候補は `list_calculator_weapons`、`list_calculator_jobs`、`list_calculator_summons` で別途確認します。候補にあっても、個別記事や全効果の実装があるとは限りません。
 
 ## 回答前に確認すること
 
-- 個別記事の冒頭で検証状態・出典・更新日を読み、本文の「未確認・要検証事項」を確認します。検索結果に表示されない項目は元ファイルで確認します。仕様記事では見出し直下の引用欄を使います。
+- 個別記事の冒頭で検証状態・出典・更新日を読み、本文の「未確認・要検証事項」を確認します。一覧・検索・詳細に検証状況、最終更新、出典を表示します。更新直後は `refresh: true` で対象カテゴリを再読込できます。仕様記事では見出し直下の引用欄を使います。
 - 「下書き」「未着手」は未検証です。実機で確認した範囲、外部資料の記載、計算機の挙動を区別し、情報が食い違う場合は条件と日付を添えます。
 - 記事IDが分かる場合、キャラ・武器・召喚石・ジョブは `カテゴリ/IDの最初のハイフンより前の部分/ID.md` で開けます。属性は fire・water・earth・wind・light・dark、オメガ武器は omega、ジョブはクラスで分類しています。
 - 追加時はカテゴリ直下の `_template.md` を使い、記事の深さに合わせて相対リンクを調整し、カテゴリREADMEの該当欄に登録します。

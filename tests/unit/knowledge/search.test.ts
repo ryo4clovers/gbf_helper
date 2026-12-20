@@ -59,3 +59,20 @@ test("searchDocs returns no results for an unmatched query", () => {
   assert.equal(results.length, 0);
   assert.equal(total, 0);
 });
+
+test("compound search matches across fields and respects exact filters and token order", () => {
+  const fire = makeDoc({ body: "背水を強化", sections: { 効果: "背水を強化" } });
+  const other = makeDoc({ body: "ダミー 火属性 背水", frontmatter: { ...fire.frontmatter, element: "水" } });
+  const options = { limit: 1, offset: 0 };
+  for (const query of ["火属性 sr ダミー 背水", "背水　ダミー 火 SR", "火 下書き 背水 背水"]) {
+    const { results, total } = searchDocs([other, fire], query, options);
+    assert.equal(total, 1);
+    assert.equal(results[0].doc, fire);
+    assert.match(results[0].snippet, /背水/);
+  }
+  assert.equal(searchDocs([fire], "背水", { ...options, name: "ダミ" }).total, 0);
+  assert.equal(searchDocs([fire], "背水", { ...options, name: "DUMMY" }).total, 1);
+  assert.equal(searchDocs([fire], "背水 HP", options).total, 0);
+  assert.equal(searchDocs([fire], "SR", { ...options, rarity: "SSR" }).total, 0);
+  assert.equal(searchDocs([fire], "  ", options).total, 0);
+});
