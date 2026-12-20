@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 $source = Join-Path $PSScriptRoot '../../apps/connector/af-images.json'
 $approved = (Get-Content -Raw -Encoding utf8 -LiteralPath $source | ConvertFrom-Json).files
 $expected = @($approved.psobject.Properties.Name | ForEach-Object { "connector/af-assets/$_" })
-$brand = @('clover-A-refined.svg', 'favicon16.png', 'favicon32.png')
+$brand = @('raziel-book.svg', 'favicon16.png', 'favicon32.png', 'icon48.png', 'icon128.png')
 $expected += @($brand | ForEach-Object { "connector/$_" })
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $Archive).Path)

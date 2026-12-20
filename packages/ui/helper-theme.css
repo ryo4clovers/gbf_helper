@@ -33,14 +33,11 @@
 
 :root[data-scheme="dark"] { color-scheme: dark; }
 
-/* https://design-system-draft.ir-iwahashi.chatgpt.site/logo.html (2026-12-14)
-   The transparent SVG supplies the same silhouette for both themes. */
-.brand-mark { display: grid; flex: none; width: 54px; height: 54px; }
-.brand-mark::before {
-  content: "";
-  background: light-dark(#000, #ccff00);
-  mask: url("./clover-A-refined.svg") center / contain no-repeat;
+.brand-mark {
+  display: grid; flex: none; width: 54px; height: 54px;
+  background: url("./raziel-book.svg#light") center / contain no-repeat;
 }
+:root[data-scheme="dark"] .brand-mark { background-image: url("./raziel-book.svg#dark"); }
 a[href]:not(.nav-action, .nav-button) { color: var(--link); text-decoration: underline; text-underline-offset: .16em; }
 :root button.theme-picker {
   display: inline-grid; place-items: center; flex: none; box-sizing: border-box;

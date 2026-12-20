@@ -9,8 +9,8 @@ const source = fileURLToPath(new URL("../../apps/connector/", import.meta.url));
 if (!process.argv[2]) throw Error("Specify an empty Connector staging path.");
 const target = path.resolve(process.argv[2]);
 const runtimeFiles = [
-  "manifest.json", "favicon16.png", "favicon32.png", "README.md", "af-images.json",
-  "background.js", "src/storage/db.js", "src/storage/inbox.js", "popup.html", "helper-theme.css", "clover-A-refined.svg", "helper-theme.js", "connector.css",
+  "manifest.json", "favicon16.png", "favicon32.png", "icon48.png", "icon128.png", "README.md", "af-images.json",
+  "background.js", "src/storage/db.js", "src/storage/inbox.js", "popup.html", "helper-theme.css", "raziel-book.svg", "helper-theme.js", "connector.css",
   "viewer.html",
   "af-panel.html", "src/artifacts/page.js", "src/artifacts/scan.js", "af-thumbnail.js", "src/artifacts/storage.js",
   "launcher/register.ps1", "launcher/host.ps1", "launcher/host.cmd",

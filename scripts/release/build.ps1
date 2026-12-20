@@ -31,7 +31,8 @@ $playerFiles = @(
     'tools/install-drive-images.ps1'
     'packages/ui/helper-theme.css'
     'packages/ui/helper-theme.js'
-    'assets/brand/clover-A-refined.svg'
+    'assets/brand/raziel-book.svg'
+    'assets/brand/favicon.ico'
     'assets/brand/favicon16.png'
     'assets/brand/favicon32.png'
 )

@@ -119,7 +119,7 @@ try {
     "artifacts.html", "battle.html", "actions.html", "progress.html",
     "app.js", "artifacts.js", "battle.js", "actions.js", "progress.js",
     "calculator.css", "helper-theme.css", "helper-theme.js", "af-thumbnail.js",
-    "clover-A-refined.svg", "favicon16.png", "favicon32.png",
+    "raziel-book.svg", "favicon.ico", "favicon16.png", "favicon32.png",
   ]) {
     const response = await fetch(url + "/" + route);
     assert.equal(response.status, 200, route);

@@ -4,6 +4,12 @@
   "version": "0.8.0",
   "minimum_chrome_version": "118",
   "description": "GBF HelperのChrome拡張です。レコーダーでゲームの受信済みJSONを記録し、ローカルの計算機を開けます。",
+  "icons": {
+    "16": "favicon16.png",
+    "32": "favicon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
   "permissions": ["debugger", "storage", "tabs", "clipboardWrite", "nativeMessaging", "sidePanel"],
   "host_permissions": [
     "https://game.granbluefantasy.jp/*"
@@ -13,6 +19,11 @@
     "type": "module"
   },
   "action": {
+    "default_icon": {
+      "16": "favicon16.png",
+      "32": "favicon32.png",
+      "48": "icon48.png"
+    },
     "default_popup": "popup.html",
     "default_title": "GBF Helper Connector"
   },
