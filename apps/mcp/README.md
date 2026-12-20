@@ -10,7 +10,7 @@ MCPではスキル情報Q&A（RAG的な検索）に加え、通常攻撃ダメ�
 ビルド後にローカル専用サーバーを起動し、ブラウザで `http://127.0.0.1:4173` を開きます。
 
 ```powershell
-# Node.js 24 + pnpm 11
+# Node.js 26.15.1 + pnpm 12.30.1
 pnpm install --frozen-lockfile
 pnpm run build
 pnpm run start:web

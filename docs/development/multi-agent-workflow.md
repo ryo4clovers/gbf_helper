@@ -4,7 +4,7 @@
 
 本書のworktree分離・専用レビュー・統合確認手順は、dot（dots）が同時並行作業を指揮する場合に必須です。
 worktreeを使った同時並行運用はdotからの利用に限り、直接指示の単独タスクを独断で並行化しません。
-単独作業は既存チェックアウトの作業ブランチで進められます。ブランチとReleaseの基準は [開発とリリースの手順](../../CONTRIBUTING.md#ブランチとリリース) を参照してください。
+単独作業は既存チェックアウトの作業ブランチで進められます。ブランチとReleaseの基準は [開発とリリースの手順](../../CONTRIBUTING.md#-ブランチとリリース) を参照してください。
 dot/cloverを経由した単独タスクも経由だけでは分離必須になりません。同じworktreeの同時編集、他人の変更の上書きは禁止です。
 単独作業でも状態・範囲・検証結果を確認し、必要なら任意に分離します。
 
@@ -62,7 +62,7 @@ dot/cloverを経由した単独タスクも経由だけでは分離必須にな�
 
 ## branchとworktreeの違い
 
-- **branch（ブランチ）** はコミット履歴につける名前です。例: `task/weapon-picker`。
+- **branch（ブランチ）** はコミット履歴につける名前です。例: `feature/weapon-picker`。
 - **worktree（ワークツリー）** はそのブランチを開いて作業する別フォルダーです。
   ファイルと未コミット変更は別ですが、Gitの履歴・ブランチ・登録情報は共有します。
 - **commit（コミット）** は変更の保存単位です。未コミット変更は別worktreeには伝わりません。
@@ -80,7 +80,7 @@ dot/cloverを経由した単独タスクも経由だけでは分離必須にな�
 タスク: 武器選択画面の表示改善
 指揮: clover / 実装担当: Codex / レビュー担当: Claude / 統合担当: cloverが調整
 基点: develop のコミットSHA（git rev-parse origin/developで取得）
-ブランチ: task/weapon-picker
+ブランチ: feature/weapon-picker
 worktree: C:\...\gbf_helper-worktrees\weapon-picker
 編集範囲: apps/web/...（具体的なファイル名）
 共通部分: 変更なし。必要になったら実装前に相談
@@ -122,8 +122,11 @@ git rev-parse origin/develop
 node scripts/development/worktree.mjs new weapon-picker --base BASE_SHA --directory 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\weapon-picker' --dry-run
 # 表示された基点・ブランチ・パスを確認後、同じコマンドから--dry-runを外す
 node scripts/development/worktree.mjs new weapon-picker --base BASE_SHA --directory 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\weapon-picker'
+# 作成成功後、新しいworktreeで作業開始前に一時名を変更する
+git -C 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\weapon-picker' branch -m task/weapon-picker feature/weapon-picker
 ```
 
+作成スクリプトは一時的に `task/<task名>` を使います。作成と改名の各段階で失敗したら停止し、既存ブランチを上書きしないでください。
 スクリプトは実行元のカレントディレクトリではなく、スクリプトがあるworktreeを対象にします。
 基点・絶対パスは必須で、既存ブランチ、既存フォルダー、worktree内部の作成先、
 未コミット変更、進行中のmerge/rebase等を検出すると停止します。clone・fetchはしません。
@@ -234,23 +237,24 @@ dot指揮の並行作業では、統合が最新依頼と有効な承認の範�
 以下は並行作業の統合例で、実装・レビュー担当への無条件の権限付与ではありません。
 
 ```powershell
-# 元フォルダーでdevelopの現在のSHAを取得し、合意した基点との差を確認
-git rev-parse origin/develop
+# 各コマンドが失敗したらその場で停止。developとorigin/developが合意したDEVELOP_SHAと一致することを確認
+git fetch origin
+git rev-parse develop origin/develop
+git merge-base --is-ancestor DEVELOP_SHA TASK_SHA
 git worktree add -b integration/weapon-picker 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\integration-weapon-picker' DEVELOP_SHA
 Set-Location 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\integration-weapon-picker'
 git status --short --branch   # 未コミット変更なしを確認
-git merge --no-ff --no-commit TASK_SHA
-git diff --cached --stat
-git diff --cached
-git diff --cached --check
+git merge --ff-only TASK_SHA
+git diff --stat DEVELOP_SHA HEAD
+git diff DEVELOP_SHA HEAD
+git diff --check DEVELOP_SHA HEAD
 pnpm.cmd install --frozen-lockfile
 pnpm.cmd run check
 pnpm.cmd run build
 ```
 
-TASK_SHAはレビュー済みの正確なSHAです。`--no-ff --no-commit`で統合内容の確認を先に行います。
-競合やテスト失敗時は後述の手順で中止します。成功したら統合内容と検証結果を報告し、
-ユーザーの許可範囲に従って統合コミットを作ります。統合担当は他タスクを混ぜません。
+TASK_SHAはレビュー済みの正確なSHAです。統合確認用ブランチだけを先に進め、差分と検証結果を報告します。
+検証に合格し、統合が許可されたら、元のクリーンなdevelopで基点を再確認し、`git merge --ff-only TASK_SHA` で同じコミットを取り込みます。統合コミットは作りません。
 
 取り込み前に最終差分と検証結果を確認します。レビュー後に `develop` が進み、統合結果に影響する場合は、最新の基点で該当する検証を再実行します。既存サーバーが生成物を使っている場合は所有者と更新時点を調整します。
 コード・ナレッジ変更の最終反映後はcheck/buildを実行し、生成物とコードが一致することを確認します。文書のみなら文書検証を行います。
@@ -259,11 +263,8 @@ push・PR作成・公開はローカル統合から権限を推定せず、最�
 ## 競合・不明な変更があったら
 
 - **開始前に未コミット変更がある**: 作業を止めて所有者へ相談。reset/stash/cleanしません。
-- **自分がクリーンな統合確認worktreeで開始したmergeが競合した**: 内容を勝手に選ばず、
-  `git status --short`で競合ファイル名を報告し、`git merge --abort`でmerge開始前へ戻します。
-  merge中は新しい無関係な編集をしません。abortが失敗したらそのまま停止して相談します。
-- **テスト失敗後に統合を取り消す**: mergeコミット前なら同じworktreeで `git merge --abort`。
-  既にコミット済みならresetせず相談します。
+- **Fast-forwardできない**: 統合を停止し、担当AIが最新の基点に変更を載せ直して、新しいSHAでレビューと検証をやり直します。共有履歴は書き換えません。
+- **テスト失敗**: developには取り込まず、統合確認用worktreeを残して失敗内容を報告します。
 - **rebase/cherry-pick等が進行中**: 今回の担当が開始したと確認できない操作は中止もせず、所有者へ相談します。
 
 `git reset --hard`、`git clean -fd`、`git worktree remove --force`、強制pushは使いません。
@@ -277,7 +278,7 @@ cloverへ: この依頼を調査・実装・レビューへ分けて指揮して
 Wiki等はcloverのクラウドで調査し、必要な実測資料や仕様判断は私に具体的に依頼してください。
 調査から出た新しい機能案は提案してください。採用前に実装しないでください。
 
-実装担当へ: 指定worktreeとtaskブランチで、この1タスクだけを実装してください。
+実装担当へ: 指定worktreeと作業ブランチで、この1タスクだけを実装してください。
 最初にパス・ブランチ・基点・担当ファイルを報告し、他人の変更や共通部分との衝突は相談してください。
 対象に応じた検証と差分確認の結果を報告し、コミットや統合は今回の依頼と有効な承認の範囲で進めてください。
 

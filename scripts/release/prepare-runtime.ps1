@@ -5,12 +5,12 @@ param(
     [string]$NodeArchive
 )
 $ErrorActionPreference = 'Stop'
-$nodeRelease = 'node-v24.15.0-win-x64'
-$nodeHash = 'cc5149eabd53779ce1e7bdc5401643622d0c7e6800ade18928a767e940bb0e62'
+$nodeRelease = 'node-v26.15.1-win-x64'
+$nodeHash = 'd2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e'
 if (!$NodeArchive) {
     $NodeArchive = Join-Path ([IO.Path]::GetTempPath()) "$nodeRelease.zip"
     if (!(Test-Path -LiteralPath $NodeArchive)) {
-        Invoke-WebRequest -UseBasicParsing "https://nodejs.org/dist/v24.15.0/$nodeRelease.zip" -OutFile $NodeArchive
+        Invoke-WebRequest -UseBasicParsing "https://nodejs.org/dist/v26.15.1/$nodeRelease.zip" -OutFile $NodeArchive
     }
 }
 if ((Get-FileHash -LiteralPath $NodeArchive -Algorithm SHA256).Hash -ne $nodeHash) { throw 'Unexpected Node.js release checksum' }

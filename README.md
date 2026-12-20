@@ -11,11 +11,181 @@
   <a href="https://x.com/games_ryo"><img src="assets/brand/x.svg" alt="Xで @games_ryo を見る" width="148"></a>
 </p>
 
-『グランブルーファンタジー』の知識をAIで検索し、編成やダメージを検証できる非公式のファンプロジェクトです。
+<p align="center">
+  あなたのAIをグラブル博士にする。<br>
+  騎空士のための非公式ファンメイドツールです。<br>
+  ※AIの回答には誤情報や古い情報が含まれる場合があります。
+</p>
 
-## 利用早見表（案）
+<p align="center">
+  <a href="https://github.com/ryo4clovers/gbf_helper/releases">Windows版</a> ·
+  <a href="#start">導入手順</a> ·
+  <a href="#examples">質問例</a> ·
+  <a href="#terms">利用早見表</a>
+</p>
 
-**個人利用は無料。結果の共有は非営利に限ります。**
+## 📖 ラジエルの書（GBF Helper）とは
+
+- 「ダメージ計算をしたい」
+- 「リソースを使う前に確認したい」
+- 「このキャラクターっていつ登場した？」
+- 「AF管理手伝ってほしい」
+
+そんな願いを叶えるツールを目指して開発しています。
+
+AIに、あなたの騎空士ライフをサポートするための「知識」と「道具」を与えます。
+
+## 🧰 主な機能
+
+以下は**開発版**の機能です。ダウンロードできる版の機能は[リリース一覧](https://github.com/ryo4clovers/gbf_helper/releases)で確認できます。
+
+| 機能 | 使い方 |
+| --- | --- |
+| AIアシスタント | AIに装備の役割や代用候補を相談 |
+| ナレッジ検索 | 物語・キャラクター・ゲームの仕組みを出典付きで確認 |
+| ダメージ計算機 | 敵の防御値などをそろえて編成を比較 |
+| 戦闘シミュレータ | 攻撃やアビリティの順番を変えてターンごとの結果を確認 |
+| アーティファクト（AF）管理 | 記録済みのAFを絞り込み、スコアや評価を確認 |
+| Chrome拡張機能 | プレイ中に受信した編成やAFのデータを記録 |
+
+<details>
+<summary>ダメージ計算機の画面</summary>
+
+編成を編集すると、予測ダメージと計算結果を見比べられます。
+
+![編成欄と予測ダメージが並ぶ計算機](docs/images/readme/calculator.png)
+
+</details>
+
+<details>
+<summary>戦闘シミュレータの画面</summary>
+
+計算機の「戦闘シミュレート」から、現在の編成で試せます。
+
+![敵の残りHPと奥義のオン・オフを選べる攻撃ボタン](docs/images/readme/battle.png)
+
+</details>
+
+<details>
+<summary>アーティファクト管理の画面</summary>
+
+計算機の「AFデータ一覧」から開きます。画像はサンプルデータです。
+
+![AFのスキル、スコア、評価の一覧](docs/images/readme/af.png)
+
+</details>
+
+<details>
+<summary>Chrome拡張機能の画面</summary>
+
+「GBF Helper Connector」の操作例です。[初期設定と記録方法](apps/connector/README.md)
+
+<img src="docs/images/readme/connector.png" width="320" alt="AF管理、計算機、レコーダーを開く拡張機能のメニュー">
+
+</details>
+
+<a id="examples"></a>
+
+## 💡 こんな使い方ができます
+
+ラジエルの書と連携したAIに、次のように聞いてみてください。
+
+**物語を振り返る**
+
+> GBF Helperで、第2章までの情報からラカムが仲間になった理由を教えて。出典も見せて。
+
+**過去の告知を探す**
+
+> グラブルの正式サービス開始の告知はいつ？ 元の告知も教えて。
+
+**武器の効果を比べる**
+
+> 同梱の通常攻撃のサンプルで、2枠目の武器を外すとダメージはどれくらい変わる？
+
+<a id="start"></a>
+
+## 🔰 はじめかた
+
+> [!TIP]
+> **インストール方法がわからないときは、いつものAIに聞いてみましょう。**
+> 次の一文をそのままチャットに貼り付けてください。
+>
+> 「これをインストールしたいです。手順を教えてください。 https://github.com/ryo4clovers/gbf_helper 」
+
+現在はCodexを中心に開発しています。Claude、Gemini、GitHub Copilotなど、普段使っているAIでも同じように相談できることを目指しています。
+
+Claude Desktopで試す方は、[開発版の接続手順](apps/mcp/README.md#claude-desktop-への登録)をご覧ください。
+
+以下は**Windows x64向けのCodex版**の導入手順です。プラグインを利用できるCodexをご用意ください。配布版には実行環境が含まれています。
+
+1. [リリース一覧](https://github.com/ryo4clovers/gbf_helper/releases)の「Assets」から、名前が `-win-x64.zip` で終わるファイルをダウンロードします。
+2. ZIPを任意のフォルダーに展開します。**登録後も展開先を移動・削除しないでください。**
+3. 展開先でPowerShellを開き、以下を順番に実行します。
+
+```powershell
+codex plugin marketplace add .
+codex plugin add gbf-helper@gbf-helper-players
+codex plugin list --marketplace gbf-helper-players
+```
+
+一覧に `gbf-helper` が表示されたら、Codexの新しいチャットで[質問例](#examples)を試してください。
+
+**更新方法**　[リリース一覧](https://github.com/ryo4clovers/gbf_helper/releases)で新しい版の案内を確認してください。更新機能を含む版では「GBF Helperの更新ある？」と聞いて正式版を確認できます。
+
+[導入・更新ガイド](docs/development/codex-player-plugin.md)
+
+## ⚠️ 利用上の注意
+
+- **計算結果は推定値です。** 未対応のスキルや仕様変更により、ゲーム内の表示と異なる場合があります。[計算の対応範囲](docs/specifications/calculator-current-spec.md)
+- **記録したJSONをそのまま公開しないでください。** プレイヤーIDや他の参加者の情報が含まれる場合があります。
+- **AIに渡す内容を確認してください。** 相談内容やツールの結果が、利用中のAIサービスに送られる場合があります。[個人データの取り扱い](PRIVACY.md)
+
+## ❓ よくある質問
+
+<details>
+<summary>無料で使えますか？</summary>
+
+個人利用は無料とする方針です。Codexなど外部サービスの利用料は別途かかる場合があります。
+
+</details>
+
+<details>
+<summary>ゲームの画像が表示されません</summary>
+
+公式ゲーム画像はZIPに含まれません。画像がなくても編成の選択や計算はできます。[画像の導入方法](user/README.md)
+
+</details>
+
+<details>
+<summary>編成はどこに保存されますか？</summary>
+
+開発版の名前付き編成は、Windowsの `%LOCALAPPDATA%\GBFHelper\user\formations\` に保存されます。編集中の自動保存はブラウザごとに残ります。[保存先と削除方法](PRIVACY.md)
+
+</details>
+
+<details>
+<summary>計算結果がゲーム内の値と違うときは？</summary>
+
+敵の防御値、残りHP、強化効果などをそろえて比較してください。差が残る場合は、比較した条件と両方の数値を添えてお知らせください。
+
+</details>
+
+## 💬 コミュニティ・お問い合わせ
+
+| 目的 | 窓口 |
+| --- | --- |
+| 質問・交流 | [Discordに参加](https://discord.gg/SCrZAs7CBX) |
+| お知らせ | [X（@games_ryo）](https://x.com/games_ryo) |
+| 不具合・改善要望・記事の訂正 | [GitHub Issues](https://github.com/ryo4clovers/gbf_helper/issues) |
+| 脆弱性・個人データの漏えい | [非公開の報告手順](SECURITY.md) |
+
+記事の訂正には、記事名・訂正案・根拠・確認日を添えてください。公開Issueには個人情報を載せないでください。
+
+<a id="terms"></a>
+
+## 📜 ライセンス・利用規約
+
+**個人利用は無料です。商用利用は禁止です。**
 
 | 利用内容 | 許可 |
 | --- | :---: |
@@ -38,92 +208,40 @@
 | 計算結果やナレッジデータの販売 | ❌ |
 | ソースコードを非公開にしたWebサービスの提供 | ❌ |
 
-**結果の共有だけならソース公開は不要です。** アプリの配布やWeb・API・Botでの機能提供には、無料・団内限定でもソース公開を含む第3条の条件が適用されます。
+結果の共有だけならソース公開は不要です。アプリの配布やBotなどでの機能提供には、無料・団内限定でも[ライセンス第3条](LICENSE)の条件が適用されます。
 
-[ライセンス本文](LICENSE) · [利用規約と収益化の例](TERMS.md)（いずれも正式適用前の案）
+[ライセンス本文](LICENSE) · [License (English)](LICENSE.en.md) · [利用規約と収益化の例](TERMS.md)
 
-[権利表記](NOTICE.md) · [個人データの保存と削除](PRIVACY.md) · [開発への参加](CONTRIBUTING.md) · [脆弱性の非公開報告](SECURITY.md)
+## 🗺️ ロードマップ
 
-## 作成背景
+**今後の取り組み**
 
-GBF Helperの中心は、AIがグラブルについての質問に答えるためのナレッジです。「ラカムはどんな経緯で仲間になったの？」「このイベントが初めて開催されたのはいつ？」といった、ストーリーやキャラクター、ゲームの歴史に関する疑問も扱います。ナレッジの主な読み手はAIです。プレイヤーが自分の言葉で質問できるように、AIが人物や出来事のつながりをたどり、回答の根拠を見つけられる形で知識を蓄積します。
+- **ダメージ計算・戦闘シミュレータ** — 計算に反映できる武器スキルやキャラクターのアビリティを増やします。
+- **ナレッジ検索** — キャラクターの登場シーンやイベントの記録を充実させ、出典をたどりやすくします。
 
-攻略では、上級者が公開した編成を参考にしても、同じ武器やキャラクターを持っていないために挑戦を見送ってしまうことがあります。身近に相談相手がいないと、その装備が火力を出すために必要なのか、敵の攻撃を耐えるために必要なのかも判断しづらいものです。AIが編成の意図を説明し、手持ちで同じ役割を担える候補を一緒に探すことで、初心者やライトユーザーにも攻略の選択肢を広げたいと考えています。
+**将来の構想**
 
-グラブルのダメージ計算は複雑で、編成を比較するには、敵の防御値や強化効果などの条件をそろえる必要があります。計算機の主な利用者はAIです。たとえば「この武器の代わりに何を使える？」という相談を受けたAIが、ナレッジと手持ちから候補を選び、武器を1本入れ替えたときのダメージを計算して提案の根拠を示します。
+Claude、Gemini、GitHub Copilotなど、普段使っているAIに、手持ちの装備やAFを踏まえて相談できることを目指しています。
 
-上級者には、自分で仮説を立て、条件を変えながら検証したい場面もあります。そのため、AIはMCPツールから、プレイヤーはローカルWeb画面から同じ計算コアを使えるように設計します。AIが比較に使った条件をプレイヤーが画面で再現し、敵の防御値だけを変えて結果を確かめる、といった使い方を想定しています。
+> 「この武器にダマスカス鋼を使うと、今の編成でどれくらいダメージが伸びる？」
+>
+> 「手持ちのAFのうち、このキャラ用に残しておくならどれ？」
 
-## 目的
+実装時期や順番は未定です。
 
-- グラブルに関する知識(キャラクター、召喚石、武器、イベント、ゲームシステムなど)を構造化して蓄積する
-- 蓄積したデータを生成AI(Claude等)のコンテキスト/RAGソースとして利用し、グラブルに特化した回答を可能にする
-- AIによる編成候補の数値検証を主用途とし、プレイヤーも条件を指定して直接検証できるよう、MCPツールとローカルWeb画面で計算コアを共有する
+## 🛠️ 開発に参加する
 
-## プラグインの構成と配布
+- [開発・貢献ガイド](CONTRIBUTING.md) — 環境構築、動作確認、記事の更新
+- [リポジトリの構成](docs/architecture/workspace.md) — 各フォルダーの役割と開発コマンド
+- [開発資料一覧](docs/development/development-docs.md) — 仕様、検証記録、データの取り扱い
+- [AI連携の設定](apps/mcp/README.md) — MCPサーバーの使い方
 
-利用者がインストールする単位は、GBF Helperプラグインひとつです。開発リポジトリのルートが、そのままプラグインのルートに対応します。たとえば、開発者が編集する `knowledge/mechanics/new-player-tutorial.md` は、インストール後も同じパスでAIが参照します。
+## ⚖️ 著作権・商標・免責事項
 
-```text
-./                               開発リポジトリのルート
-├─ knowledge/                    AIが参照するグラブルの知識集
-├─ docs/history/notice-archive/  年別のゲーム内告知
-├─ apps/                         Web・API・MCP・Chrome拡張
-├─ packages/                     計算・戦闘・AF・保存・UIなどの共通処理
-├─ data/                         計算用マスター・入力例
-├─ dist/                         ビルド済みコード
-├─ tools/                        notices.mjs（告知検索）、convert-deck.mjs（編成解析）
-├─ skills/gbf-helper/SKILL.md    AI向けの利用手順
-├─ user/README.md                Windowsでの個人データの保存先と形式
-├─ .codex-plugin/plugin.json     プラグインの名前・バージョン・入口
-├─ .mcp.json                     MCPサーバーの起動設定
-└─ runtime/                      実行用Node.js（開発時は初回準備で生成、配布時は同梱）
-```
+GBF Helperは株式会社Cygamesおよび関係各社の公認・提携・協賛を受けていないファンプロジェクトです。
 
-- **ナレッジ**：ストーリー、人物、歴史、攻略、ゲーム仕様を、AIが出典とともに参照できる知識集。
-- **計算機**：計算コアとカタログ、AIが計算を呼び出すMCPツール、プレイヤーが直接検証に使うローカルWeb画面。
-- **AI用ツールと使い方**：質問に関係する記事を探す検索ツールや、利用者が渡した編成データを読み解く解析スクリプト、その使いどころを示すスキル。
+『グランブルーファンタジー』（GRANBLUE FANTASY）に関する商標権や、ゲームのキャラクター・画像などの著作権は、株式会社Cygamesまたは各権利者に帰属します。
 
-ナレッジ・計算機・ツールを一緒に動作確認し、一つのバージョンとしてGitHubから配布します。「GBF Helperの更新ある？」で正式版を確認し、「GBF Helperを更新して」でプラグインを更新できます。確認は依頼時だけ実行します。利用者の保存編成やプレイ記録は更新対象の外に置きます。開発者が実機の受信データを収集・照合するためのスキルは、非公開の開発者用プラグインで管理します。
+GBF Helperのロゴには生成AIを用いた二次創作が含まれます。[権利表記](NOTICE.md)
 
-Windows x64向けの一式ZIPには、ナレッジ、年別告知、検索・編成解析ツール、計算機、実行用Node.jsとChrome拡張「GBF Helper Connector」が含まれます。Chrome拡張を使う場合は、展開先の `connector` フォルダーを読み込みます。AF表示用の自作画像も同梱しています。[初回導入と動作確認](docs/development/codex-player-plugin.md)
-
-ナレッジは人物（`characters/`）、召喚石（`summons/`）、武器（`weapons/`）、ジョブ（`jobs/`）、アビリティ（`abilities/`）、ゲーム仕様（`mechanics/`）、イベント（`events/`）、その他（`misc/`）などに分け、各カテゴリの記事をMarkdownで管理します。
-
-開発リポジトリには、配布物を作る `scripts/release/`、Chrome拡張「GBF Helper Connector」の `apps/connector/` もあります。ビルド時に利用者向けファイルだけを選び、実行に必要な配置でZIPに収めます。
-
-## プレイヤーの個人データ
-
-チャットの引き継ぎメモ、所持状況、保存編成の実体は `%LOCALAPPDATA%\GBFHelper\user\` に置きます。開発時も配布版も同じWindowsユーザーの保存先を使い、最初の保存時に必要なフォルダーを作ります。リポジトリ直下の `user/` から配布するのは保存方法の説明書だけです。[個人データの構成](user/README.md)
-
-GBF Helper Connectorのレコーダーは、初期設定では受信したJSONをブラウザー内に記録し、ユーザーが選んだときにファイルへ書き出します。「お任せ収集」を有効にすると、記録中のJSONを専用の一時フォルダーへ自動保存します。チャットで「今開いた編成を保存して」と頼むと、AIは該当する記録を読み、計算機用に変換して個人フォルダーに整理します。[レコーダーの初回設定](apps/connector/README.md#使い方)
-
-## ローカル計算画面
-
-```powershell
-# Node.js 24 + pnpm 11
-pnpm install --frozen-lockfile
-pnpm run build
-pnpm run start:web
-```
-
-起動後に `http://127.0.0.1:4173` を開く。詳しい入力形式とAI向けMCP設定は
-`apps/mcp/README.md`を参照する。
-
-開発時の構成とコマンドは[ワークスペース構成](docs/architecture/workspace.md)にまとめています。
-
-## ナレッジの訂正を報告する
-
-記事の誤りや仕様変更に気づいたら、お使いのAIに「この記事の訂正をGBF HelperのGitHubに報告して」と頼めます。記事名、現在の記述、訂正案、根拠や確認日が分かると調査しやすくなります。公開されるため、プレイヤーIDや生の通信記録は含めずに報告してください。本人からも送れます。[GitHub Issues](https://github.com/ryo4clovers/gbf_helper/issues)
-
-## 関連ドキュメント
-
-- [.codex/README.md](.codex/README.md) — Codexのプロジェクト権限設定と安全上の注意
-- [CONTRIBUTING.md](CONTRIBUTING.md) — 開発環境、検証コマンド、ナレッジ更新ルール
-- [docs/development/development-docs.md](docs/development/development-docs.md) — 恒久ルール・暫定仕様・実装状況・履歴・将来案の案内
-- [docs/development/data-policy.md](docs/development/data-policy.md) — 現行の情報源・取得制約・ローカルデータ保護
-- [docs/specifications/calculator-current-spec.md](docs/specifications/calculator-current-spec.md) — 計算機の現行仕様・対応範囲・未検証事項
-- [docs/ideas/future-ideas.md](docs/ideas/future-ideas.md) — 過去の将来案・優先順位（未採用の実装許可ではない）
-- [docs/history/data-collection-notes.md](docs/history/data-collection-notes.md) — 日付付きの取得・観測・検証履歴
-- [apps/mcp/README.md](apps/mcp/README.md) — ナレッジベースをMCPサーバーとして公開する仕組みのセットアップ手順
-- [apps/connector/README.md](apps/connector/README.md) — GBF Helper Connectorの使い方（レコーダー・計算機の起動）
+本ツールが提供する情報や計算結果の正確性は保証していません。

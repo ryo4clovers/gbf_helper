@@ -24,7 +24,7 @@ Chrome拡張も使う場合は、同じZIPの展開先にある `connector` フ�
 
 ## 開発リポジトリで使う（Windows x64）
 
-リポジトリ直下がプラグインのルート。Windows版Node.js 24・pnpm 11とPowerShellで、次のコマンドをルートから実行する。初回準備で配布版と同じ `runtime/node.exe` と `dist/` がそろう。
+リポジトリ直下がプラグインのルート。Windows版Node.js 26.15.1・pnpm 12.30.1とPowerShellで、次のコマンドをルートから実行する。初回準備で配布版と同じ `runtime/node.exe` と `dist/` がそろう。
 
 ```powershell
 pnpm.cmd install --frozen-lockfile
@@ -55,9 +55,11 @@ pnpm.cmd run build
 
 ## GitHub Release の公開
 
-普段の変更は作業ブランチから `develop` に直接マージする。公開する時点で `.codex-plugin/plugin.json` の `version` を配布バージョンに設定し、`develop` から `master` 宛てにリリースPRを開く。既存タグと同じ版や、現在のリリースブランチ以下の版はPRの検証でエラーになる。
+[Git Flowの運用方針](../../CONTRIBUTING.md#-ブランチとリリース)に従い、通常版は `develop` から `release/<version>`、緊急修正版は `master` から `hotfix/<version>` を作成する。そのブランチで `.codex-plugin/plugin.json` の `version` を配布バージョンに設定し、`master` 宛てにリリースPRを開く。既存タグと同じ版や、現在のリリースブランチ以下の版はPRの検証でエラーになる。
 
-`Verify Windows plugin` はWindowsでテスト、配布ZIPのビルド、空のCodex環境へのインストール、MCP・CLI・Web計算機の動作確認を行う。`develop` へのpushでも検証を実行する。リリースPRの検証が通ったらマージする。個人開発のため第三者の承認数は0とし、`master` はPRと検証を必須にする。
+`Verify Windows plugin` はWindowsでテスト、配布ZIPのビルド、空のCodex環境へのインストール、MCP・CLI・Web計算機の動作確認を行う。`develop` へのpushでも検証を実行する。`master` はPRと検証を必須とし、第三者の承認数は0とする。検証済みの `release/*` または `hotfix/*` のコミットをFast-forwardのみで取り込む。PRの検証時とSHAが異なる場合は再検証する。ブランチ保護とFast-forwardを両立できない場合は公開を止め、管理者に相談する。保護の回避や別方式での統合は行わない。
+
+公開時の変更は上記の運用方針に沿って `develop` にも反映する。
 
 マージ後のActionsは `master` の実際のコミットで再度ビルドと検証を行い、合格したZIPを引き継ぐ。そのコミットに `v<version>` タグを付け、ZIPを添付したGitHub Releaseを公開する。例として `0.1.4` の添付名は `gbf-helper-0.1.4-win-x64.zip` と `gbf-helper-connector-0.1.4.zip`。プレリリース版（例 `0.2.0-beta.1`）はGitHubでもPre-releaseになる。
 

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="300" viewBox="0 0 1080 300" role="img"><title>ラジエルの書 | GBF Helper</title>
+ <style>.cover{fill:#281923}.edge{stroke:#281923}.line{stroke:#e9a932}.paper{fill:#fff6e3}.trim{fill:#e9a932}.accent{fill:#e9a932}</style>
+ <g transform="translate(158,0)">
+ <g transform="translate(0 32) scale(.265)">
+    <g class="book" stroke-linejoin="round" stroke-linecap="round">
+      <!-- Binding, page block and ribbon silhouette -->
+      <path class="cover edge" stroke-width="36" paint-order="stroke fill" d="M110 513 200 221Q183 208 194 179L219 113Q257 32 356 99L748 156Q791 162 775 211L768 235Q814 249 800 297L774 382Q788 400 779 430L756 510Q752 526 738 531L671 738Q662 787 610 779L310 754 306 830 256 796 205 830 211 767 157 762Q65 755 89 654Q60 641 74 602L94 541Q99 522 110 513Z"/>
+      <path class="paper" d="M757 246Q794 259 781 297L760 365 731 343ZM737 506 663 723Q656 759 619 755L175 722Q132 720 151 670Q163 642 188 645L598 684Q659 694 674 641L718 485Z"/>
+      <path class="trim" d="M149 637Q119 668 129 705Q139 734 202 735L201 748Q93 748 104 686Q109 641 149 637Z"/>
+      <path class="accent" stroke="#281923" stroke-width="16" d="M218 699 310 705 302 817 256 785 209 817Z"/>
+      <!-- Spine bands and inset border -->
+      <path class="trim" d="M237 135Q271 61 338 111L316 146Q269 111 237 135ZM207 201Q232 123 309 163L300 200Q246 162 207 201ZM113 550Q128 488 194 520L182 555Q138 532 113 550ZM88 628Q110 544 176 575L166 611Q112 587 88 628Z"/>
+      <path class="line" fill="none" stroke-width="17" stroke-linecap="butt" d="M700 335 745 192Q749 178 730 175L373 127Q352 124 344 148L199 585Q193 606 214 608L601 646Q616 648 622 628L671 478"/>
+      <!-- Crescent, star and clasp -->
+      <path class="accent" d="M591 291A160 160 0 1 0 591 458C521 529 383 490 383 377S516 229 591 291Z"/>
+      <path class="paper" d="M496 316Q506 366 552 377Q506 388 496 437Q486 388 440 377Q486 366 496 316Z"/>
+      <path class="cover line" stroke-width="16" stroke-linecap="butt" d="M765 420Q755 366 693 358L650 353A50 50 0 0 0 638 452L680 457Q727 464 737 510"/>
+      <circle class="accent" cx="643" cy="402" r="27"/>
+    </g>
+  </g>
+
+ <g fill="#281923" text-anchor="middle">
+ <text x="512" y="170" font-family="Yu Mincho" font-weight="bold" font-size="81" letter-spacing="2">ラジエルの書</text>
+ <text x="512" y="232" font-family="Georgia" font-weight="bold" font-size="34" letter-spacing="6">GBF Helper</text></g>
+ <g fill="#e9a932"><path d="M277 218h49v3h-49zM698 218h49v3h-49z"/><path id="star" d="M331 219q14-2 16-17q2 15 16 17q-14 2-16 17q-2-15-16-17Z"/><use xlink:href="#star" x="330"/></g></g>
+ </svg>

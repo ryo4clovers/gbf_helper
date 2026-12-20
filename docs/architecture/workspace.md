@@ -1,6 +1,6 @@
 # GBF Helper の開発構成
 
-Windows 版 Node.js 24 と pnpm 11 を使い、リポジトリ直下で操作します。依存関係は利用する各ワークスペースの `package.json` に宣言し、ルートの `pnpm-lock.yaml` で固定します。
+Windows 版 Node.js 26.15.1 と pnpm 12.30.1 を使い、リポジトリ直下で操作します。依存関係は利用する各ワークスペースの `package.json` に宣言し、ルートの `pnpm-lock.yaml` で固定します。
 
 | 場所 | 責務 |
 | --- | --- |
