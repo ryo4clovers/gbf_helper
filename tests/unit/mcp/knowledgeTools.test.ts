@@ -45,12 +45,34 @@ test("knowledge tools filter, cite evidence and refresh one server's snapshot", 
   assert.match(await call("list_characters", { name: "test character" }), /1件中/);
   assert.match(await call("search_mechanics", { query: "渾身", status: "下書き" }), /見つかりません/);
 
+  const cross = {
+    query: "ファイアボール", categories: ["abilities", "characters", "abilities"], status: "検証済み", limit: 1,
+  };
+  const first = await call("search_knowledge", cross);
+  assert.match(first, /全2件.*\nキャラ 1件 \/ アビリティ 1件/);
+  assert.match(first, /get_ability .*character:test-char-no-ex:1/);
+  assert.doesNotMatch(first, /get_character/);
+  const next = await call("search_knowledge", { ...cross, offset: 1 });
+  assert.match(next, /get_character .*test-char-no-ex/);
+  assert.doesNotMatch(next, /get_ability/);
+  assert.match(await call("search_knowledge", { ...cross, offset: 2 }), /範囲外/);
+  assert.match(await call("search_knowledge", { ...cross, status: "下書き" }), /全0件/);
+  const filtered = await call("search_knowledge", { query: "テスト", element: "火", rarity: "SSR" });
+  assert.match(filtered, /全1件.*\nキャラ 0件 \/ 召喚石 1件/);
+  assert.match(await call("search_knowledge", { query: "渾身", categories: ["mechanics"] }),
+    /get_mechanics_topic .*"id":"test-topic"/);
+
   const file = path.join(root, "characters", "test-char-no-ex.md");
   await writeFile(file, (await readFile(file, "utf8")) + "\n追記キーワード");
   const query = { query: "追記キーワード" };
   assert.match(await call("search_characters", query), /見つかりません/);
   assert.match(await call("search_characters", { ...query, refresh: true }), /test-char-no-ex/);
   assert.match(await call("get_character", { id_or_name: "test-char-no-ex" }), /追記キーワード/);
+  assert.match(await call("search_knowledge", { ...query, categories: ["abilities"] }), /character:test-char-no-ex:1/);
+  await writeFile(file, (await readFile(file, "utf8")) + "\n再読込キーワード");
+  const updated = { query: "再読込キーワード" };
+  assert.match(await call("search_knowledge", { ...updated, refresh: true }), /全2件/);
+  assert.match(await call("search_abilities", updated), /character:test-char-no-ex:1/);
 });
 
 test("weapon, job and ability tools search the shipped knowledge and keep evidence separate", async t => {
@@ -72,6 +94,14 @@ test("weapon, job and ability tools search the shipped knowledge and keep eviden
     assert.doesNotMatch(text, /undefined|\[object Object\]/);
     return text;
   }
+
+  const query = "防御DOWN";
+  let total = 0;
+  for (const category of ["characters", "summons", "weapons", "jobs", "abilities", "mechanics"]) {
+    const result = await call("search_" + category, { query, limit: 1 });
+    total += Number(result.match(/検索結果 (\d+)件/)![1]);
+  }
+  assert.ok((await call("search_knowledge", { query })).includes("全" + total + "件"));
 
   const weapon = "dark-ssr-illustrious-ereshkigal";
   assert.match(await call("list_weapons", { series: "ルミナスシリーズ", weapon_type: "斧" }), /エレシュキガル/);

@@ -13,6 +13,12 @@
 | 開催時期・イベント・記念品 | [イベント](events/README.md)・[その他](misc/README.md) | [年別の告知](../docs/history/notice-archive/) |
 | 画像の識別・保存先 | [画像の案内](_image/README.md) | [画像と参照記事の対応表](_image/manifest.json) |
 
+## カテゴリが分からないとき
+
+MCP の `search_knowledge` に `{"query":"防御DOWN"}` を渡すと、キャラ・召喚石・武器・ジョブ・アビリティ・ゲーム仕様をまとめて探せます。内訳を見てから、例えば `{"query":"防御DOWN","categories":["jobs","abilities"]}` で絞ります。イベントや画像は上の表から探してください。
+
+各候補の検証状況と出典を確認し、表示された `get_*` と引数で詳細を開きます。元記事とそこから抽出したアビリティは別々に数えるため、同じ記述を複数の根拠として扱わないでください。
+
 ## 名前から記事を絞る
 
 1. MCP の `search_characters`、`search_summons`、`search_mechanics` は空白区切りの全語を含む記事を探します。例は「火 SSR シオン」「闇 加護 HP」「背水 上限」です。キャラ・召喚石で名前だけを特定するには `list_characters` または `list_summons` の `name`（完全一致）と `element` を使います。

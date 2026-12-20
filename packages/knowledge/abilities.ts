@@ -1,3 +1,4 @@
+import { cachedLoader } from "./cache.js";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { loadCharacters, loadJobs } from "./knowledgeStore.js";
@@ -119,7 +120,27 @@ function fromArticle(doc: CharacterDoc | JobDoc): AbilityDoc[] {
   return abilities;
 }
 
-export async function loadAbilities(root: string): Promise<AbilityDoc[]> {
-  const [free, jobs, characters] = await Promise.all([freeSlotAbilities(root), loadJobs(root), loadCharacters(root)]);
-  return [...free, ...jobs.flatMap(fromArticle), ...characters.flatMap(fromArticle)];
+// Reuse the parsed owner articles. A refresh from either tool invalidates derived entries.
+export function createAbilityReader(
+  root: string,
+  readJobs: (refresh?: boolean) => Promise<JobDoc[]>,
+  readCharacters: (refresh?: boolean) => Promise<CharacterDoc[]>,
+) {
+  const readFree = cachedLoader(() => freeSlotAbilities(root));
+  let previous: { free: AbilityDoc[]; jobs: JobDoc[]; characters: CharacterDoc[]; entries: AbilityDoc[] } | undefined;
+  return async (refresh = false) => {
+    const [free, jobs, characters] = await Promise.all([
+      readFree(refresh), readJobs(refresh), readCharacters(refresh),
+    ]);
+    if (previous?.free === free && previous.jobs === jobs && previous.characters === characters) {
+      return previous.entries;
+    }
+    const entries = [...free, ...jobs.flatMap(fromArticle), ...characters.flatMap(fromArticle)];
+    previous = { free, jobs, characters, entries };
+    return entries;
+  };
+}
+
+export function loadAbilities(root: string): Promise<AbilityDoc[]> {
+  return createAbilityReader(root, () => loadJobs(root), () => loadCharacters(root))();
 }

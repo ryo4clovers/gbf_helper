@@ -1,6 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { cachedLoader } from "@gbf/knowledge/cache.js";
 import { matchesFilters, searchDocs } from "@gbf/knowledge/search.js";
 import { masterId, type MechanicsDoc, type NamedArticle } from "@gbf/knowledge/types.js";
 import { READ_ONLY_ANNOTATIONS, textResult } from "./common.js";
@@ -26,8 +25,9 @@ export function evidence(doc: NamedArticle | MechanicsDoc): string {
   return `検証状況: ${fm.status || "不明"}${note} / 最終更新: ${date || "不明"}\n  出典: ${fm.source || "未記載"}`;
 }
 
-function summary(doc: NamedArticle): string {
+export function summary(doc: NamedArticle | MechanicsDoc): string {
   const fm = doc.frontmatter;
+  if (!("name_jp" in fm)) return `- ${doc.title || doc.id} [id: ${doc.id}]\n  ${evidence(doc)}`;
   const name = fm.name_en ? `${fm.name_jp}(${fm.name_en})` : fm.name_jp;
   const tags: string[] = [];
   if ("rarity" in fm) tags.push(fm.rarity, fm.element);
@@ -51,11 +51,10 @@ function detail(doc: NamedArticle) {
 export function registerNamedArticles(
   server: McpServer,
   kind: keyof typeof categories,
-  load: () => Promise<NamedArticle[]>,
+  read: (refresh?: boolean) => Promise<NamedArticle[]>,
 ): void {
   const [label, plural, example] = categories[kind];
   const field = z.string().trim().min(1).max(200).optional();
-  const read = cachedLoader(load);
   const filters = {
     name: z.string().trim().min(1).max(200).optional().describe("日本語名または英語名に完全一致。本文だけの一致を除く"),
     ...(kind === "job" || kind === "ability" ? {} : {

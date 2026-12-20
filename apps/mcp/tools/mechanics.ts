@@ -6,7 +6,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { loadMechanicsTopics } from "@gbf/knowledge/knowledgeStore.js";
 import { searchDocs } from "@gbf/knowledge/search.js";
 
-export function registerMechanicsTools(server: McpServer, knowledgeBasePath: string): void {
+export function registerMechanicsTools(server: McpServer, knowledgeBasePath: string) {
   const read = cachedLoader(() => loadMechanicsTopics(knowledgeBasePath));
   server.registerTool(
     "search_mechanics",
@@ -53,4 +53,5 @@ export function registerMechanicsTools(server: McpServer, knowledgeBasePath: str
       return textResult(`[id: ${topic.id}] ${evidence(topic)}\n\n${topic.body.trim()}`);
     },
   );
+  return read;
 }

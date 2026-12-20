@@ -340,6 +340,7 @@ createDamageCalculationInput(deckJson, startJson, 1, {
 
 | ツール名 | 概要 |
 | --- | --- |
+| `search_knowledge` | 6カテゴリを横断検索し、カテゴリ別件数と各候補の出典・詳細取得先を表示 |
 | `list_characters` | キャラクター一覧を取得(属性・レアリティで絞り込み可) |
 | `search_characters` | キャラ名・スキル名・効果キーワードで検索(部分一致) |
 | `get_character` | id または名前を指定してキャラクター全文を取得 |
@@ -365,6 +366,8 @@ createDamageCalculationInput(deckJson, startJson, 1, {
 
 | 目的 | ツール | 引数例 |
 | --- | --- | --- |
+| 全カテゴリから関連する候補を探す | `search_knowledge` | `{"query":"背水 上限"}` |
+| 武器と召喚石から闇属性に絞る | `search_knowledge` | `{"query":"背水","categories":["weapons","summons"],"element":"闇"}` |
 | 火SSRのシオンを本文も含めて検索 | `search_characters` | `{"query":"火 SSR シオン"}` |
 | 本文にだけ名前が出る記事を除外 | `list_characters` | `{"name":"シオン","element":"火"}` |
 | 召喚石の効果を複数条件で調査 | `search_summons` | `{"query":"加護 HP","element":"闇","rarity":"SSR"}` |
@@ -375,11 +378,13 @@ createDamageCalculationInput(deckJson, startJson, 1, {
 | キャラ記事のアビリティに限定 | `search_abilities` | `{"query":"攻防ダウン","origin":"character","owner":"fire-ssr-shion-normal"}` |
 | 自由枠候補を action_id で取得 | `get_ability` | `{"id_or_name":"10"}` |
 
+横断検索の `categories` は `characters`、`summons`、`weapons`、`jobs`、`abilities`、`mechanics` から選びます。省略時は全6カテゴリを対象に、一致度順（同点はこのカテゴリ順）で全体に `offset` と `limit`（既定10、最大50）を適用します。元記事と抽出したアビリティは別の候補です。`status` は全カテゴリで使えます。引数で `element` または `rarity` を指定すると対象はキャラ・召喚石・武器に限られます。カテゴリ別検索とキャッシュを共有し、`refresh: true` で検索対象とその参照元を再読込します。
+
 武器・ジョブの詳細取得は記事ID、マスターID、名前を受け付けます。計算機で選択できる対象は `list_calculator_weapons` と `list_calculator_jobs` で別途確認します。
 
 アビリティの `origin` は `free_slot`、`job`、`character` のいずれかです。自由枠候補は観測時の習得状況に依存します。記事由来の `owner` は日本語名か記事IDです。照合例は[ナレッジの案内](../../knowledge/README.md#アビリティの探し方)を参照してください。
 
-一覧と検索は `status`（未着手・下書き・検証済み）、`limit`、`offset` に対応します。仕様以外は `name`（日英の完全一致）、キャラ・武器・召喚石は `element`、`rarity` も使用できます。属性・レアリティ・検証状況を独立した語として入力すると絞り込み条件になり、引数と矛盾する場合は0件です。仕様検索では属性・レアリティを通常の検索語として扱います。
+一覧と検索は `status`（未着手・下書き・検証済み）、`limit`、`offset` に対応します。仕様と横断検索以外は `name`（日英の完全一致）、キャラ・武器・召喚石は `element`、`rarity` も使用できます。属性・レアリティ・検証状況を独立した語として入力すると絞り込み条件になり、引数と矛盾する場合は0件です。仕様検索では属性・レアリティを通常の検索語として扱います。
 
 一覧・検索・詳細の検証状況と出典は記事の記録を表示します。最終更新日は実機の確認日と異なる場合があります。未着手と下書きは未検証です。
 
