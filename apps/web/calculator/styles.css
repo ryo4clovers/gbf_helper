@@ -17,7 +17,7 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .input-pane { container-name: inputs; }
 .result-pane { container-name: results; }
 .input-pane > *, .result-pane > * { min-width: 0; }
-.result-pane { position: sticky; top: 18px; }
+.result-pane { position: sticky; top: calc(var(--header-height, 92px) + 8px); }
 .surface { padding: clamp(20px, 3vw, 30px); }
 .section-heading, .section-heading > div { display: flex; align-items: center; gap: 12px; }
 .section-heading { justify-content: space-between; flex-wrap: wrap; margin-bottom: 20px; }
@@ -447,8 +447,14 @@ footer { padding: 0 20px 30px; text-align: center; color: var(--ink-soft); font-
   .input-pane { grid-row: 2; }
 }
 @media (max-width: 680px) {
-  .top-app-bar { padding: 14px 16px; }
-  .brand-mark { width: 46px; height: 46px; }
+  .top-app-bar { min-height: 0; padding: 6px 12px; gap: 6px 10px; }
+  .top-app-bar a.brand-wordmark { width: clamp(142px, 44vw, 216px); }
+  .top-app-bar h1:not(.brand-wordmark) { font-size: 1rem; }
+  .header-actions { gap: 6px; }
+  #calculator .header-actions { display: contents; }
+  #calculator .theme-picker { margin-left: auto; }
+  #calculator .top-app-bar { justify-content: space-between; gap: 6px; }
+  .header-actions .nav-button, .header-actions #open-battle { font-size: .8rem; padding-inline: 8px; }
   .privacy-chip { font-size: 0; padding: 11px; }
   .privacy-chip span { margin: 0; font-size: .85rem; }
   .other-skill-grid { grid-template-columns: 1fr; }

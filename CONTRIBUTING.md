@@ -55,7 +55,10 @@ WindowsとWSLで `node_modules/` を共有しないでください。
 
 ### アプリのロゴとアイコン
 
-Web・拡張機能や今後追加する画面では、[ラジエルの書](assets/brand/raziel-book.svg) を共通のロゴとして使います。画面内では `.brand-mark` でテーマに合わせ、Clover ロゴはアプリのロゴに使用しません。
+Web・拡張機能や今後追加する画面では、[ラジエルの書](assets/brand/raziel-book.svg) を共通のロゴとして使います。Web の見出しは `.brand-wordmark`、拡張機能の書籍アイコンは `.brand-mark` でテーマに合わせます。Clover ロゴはアプリのロゴに使用しません。
+
+[ブランド素材一覧](assets/brand/manifest.json) の `web` は公開URLと素材の相対パスの対応表です。ロゴのURLは `/brand/logo-light.svg` と `/brand/logo-dark.svg` に固定し、デザイン変更時は対応するSVGか参照先だけを更新します。開発版はページの再読み込みで反映されます。配布版は再ビルドしてください。`connector` には拡張機能に同梱する画像のファイル名だけを記載します。
+
 拡張機能のアイコンとファビコンは同じSVGのライト版から書き出します。更新時は `assets/brand/` の PNG（16・32・48・128px）と `favicon.ico`（16・32・48px）をそろえてください。
 
 ## 🌱 ブランチとリリース

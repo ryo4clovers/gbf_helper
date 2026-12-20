@@ -12,11 +12,7 @@ function Header() {
   const { actions, openingBattle } = useScreen();
   return (
     <header className="top-app-bar">
-      <div className="brand-mark" aria-hidden="true"></div>
-      <div>
-        <p className="eyebrow">GBF Helper</p>
-        <h1>GBF Damage Lab</h1>
-      </div>
+      <h1 className="brand-wordmark" aria-label="ラジエルの書（GBF Helper）ダメージ計算機" />
       <div className="header-actions">
         <button type="button" className="theme-picker" aria-label="表示テーマを切り替え"></button>
         <span className="privacy-chip">

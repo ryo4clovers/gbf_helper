@@ -1,6 +1,4 @@
 .battle-page { min-height: 100vh; background: var(--canvas); }
-.battle-app-bar { position: relative; z-index: 2; }
-.battle-brand { text-decoration: none; }
 .battle-workspace { width: min(1580px, calc(100% - 40px)); margin: 6px auto 56px; display: grid; gap: 20px; }
 .battle-stage { position: relative; overflow: hidden; padding: 0; color: var(--ink); }
 .turn-strip, .enemy-card, .battle-actions, .simulation-controls, .action-guidance { position: relative; z-index: 1; }

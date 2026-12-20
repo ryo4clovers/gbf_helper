@@ -33,6 +33,20 @@
 
 :root[data-scheme="dark"] { color-scheme: dark; }
 
+:root:has(.top-app-bar) { scroll-padding-top: calc(var(--header-height, 92px) + 8px); }
+.top-app-bar {
+  position: sticky; top: 0; z-index: 10; background: var(--canvas);
+  border-bottom: 1px solid var(--outline-soft);
+}
+.brand-wordmark {
+  flex: none; width: min(100%, 288px); aspect-ratio: 1080 / 300; margin: -10px 0;
+  background: url("./brand/logo-light.svg") center / contain no-repeat;
+}
+:root[data-scheme="dark"] .brand-wordmark { background-image: url("./brand/logo-dark.svg"); }
+@media (max-width: 680px) {
+  .brand-wordmark { width: min(100%, 216px); margin-block: 0; }
+}
+
 .brand-mark {
   display: grid; flex: none; width: 54px; height: 54px;
   background: url("./raziel-book.svg#light") center / contain no-repeat;

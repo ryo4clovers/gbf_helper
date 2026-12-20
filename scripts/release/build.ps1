@@ -31,11 +31,13 @@ $playerFiles = @(
     'tools/install-drive-images.ps1'
     'packages/ui/helper-theme.css'
     'packages/ui/helper-theme.js'
-    'assets/brand/raziel-book.svg'
-    'assets/brand/favicon.ico'
-    'assets/brand/favicon16.png'
-    'assets/brand/favicon32.png'
+    'assets/brand/manifest.json'
 )
+$brand = Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path $root 'assets/brand/manifest.json') | ConvertFrom-Json
+foreach ($file in ($brand.web.psobject.Properties.Value | Sort-Object -Unique)) {
+    if ($file -cnotmatch '^(?:[\w-]+/)*[\w-]+\.(svg|png|ico)$') { throw "Invalid brand asset: $file" }
+    $playerFiles += "assets/brand/$file"
+}
 
 # Only tracked player data, static pages and runtime modules. Do not copy local caches.
 $files = git -C $root -c core.quotepath=false ls-files -- knowledge docs/history/notice-archive data/README.md data/catalog data/examples data/sources apps/web packages

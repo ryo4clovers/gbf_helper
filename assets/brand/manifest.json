@@ -1,0 +1,17 @@
+{
+  "web": {
+    "/brand/logo-light.svg": "wordmarks/silhouette-light.svg",
+    "/brand/logo-dark.svg": "wordmarks/silhouette-dark.svg",
+    "/raziel-book.svg": "raziel-book.svg",
+    "/favicon.ico": "favicon.ico",
+    "/favicon16.png": "favicon16.png",
+    "/favicon32.png": "favicon32.png"
+  },
+  "connector": [
+    "raziel-book.svg",
+    "favicon16.png",
+    "favicon32.png",
+    "icon48.png",
+    "icon128.png"
+  ]
+}

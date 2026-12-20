@@ -115,11 +115,12 @@ try {
   assert.match((await webReady)[0].toString(), /GBF Calculator/);
   const url = "http://127.0.0.1:" + port;
   assert.match(await (await fetch(url)).text(), /計算/);
+  const brand = JSON.parse(await readFile(path.join(plugin, "assets/brand/manifest.json"), "utf8"));
   for (const route of [
     "artifacts.html", "battle.html", "actions.html", "progress.html",
     "app.js", "artifacts.js", "battle.js", "actions.js", "progress.js",
     "calculator.css", "helper-theme.css", "helper-theme.js", "af-thumbnail.js",
-    "raziel-book.svg", "favicon.ico", "favicon16.png", "favicon32.png",
+    ...Object.keys(brand.web).map(route => route.slice(1)),
   ]) {
     const response = await fetch(url + "/" + route);
     assert.equal(response.status, 200, route);

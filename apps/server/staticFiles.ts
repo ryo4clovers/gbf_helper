@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { projectRoot } from "@gbf/shared/paths.mjs";
+import { readBrandAsset } from "./brandAssets.js";
 import { json, securityHeaders } from "./http.js";
 
 const WEB_ROOT = path.join(projectRoot, "apps/web");
@@ -39,10 +40,6 @@ const staticFiles: Record<string, { file: string; contentType: string }> = {
   "/catalog-picker-filter.js": { file: "../../dist/calculator-ui/catalog-picker-filter.js", contentType: "text/javascript; charset=utf-8" },
   "/styles.css": { file: "calculator/styles.css", contentType: "text/css; charset=utf-8" },
   "/helper-theme.css": { file: "../../packages/ui/helper-theme.css", contentType: "text/css; charset=utf-8" },
-  "/raziel-book.svg": { file: "../../assets/brand/raziel-book.svg", contentType: "image/svg+xml" },
-  "/favicon.ico": { file: "../../assets/brand/favicon.ico", contentType: "image/x-icon" },
-  "/favicon16.png": { file: "../../assets/brand/favicon16.png", contentType: "image/png" },
-  "/favicon32.png": { file: "../../assets/brand/favicon32.png", contentType: "image/png" },
   "/helper-theme.js": { file: "../../packages/ui/helper-theme.js", contentType: "text/javascript; charset=utf-8" },
   "/af-thumbnail.js": { file: "../connector/af-thumbnail.js", contentType: "text/javascript; charset=utf-8" },
   "/battle.html": { file: "battle/index.html", contentType: "text/html; charset=utf-8" },
@@ -61,15 +58,18 @@ export async function serveStatic(request: IncomingMessage, response: ServerResp
   const target = /^\/ui\/[\w-]+\.js$/.test(url.pathname)
     ? { file: "../../dist/calculator-ui" + url.pathname, contentType: "text/javascript; charset=utf-8" }
     : staticFiles[url.pathname];
-  if (target === undefined) {
+  const asset = target
+    ? { contentType: target.contentType, content: await readFile(path.join(WEB_ROOT, target.file)) }
+    : await readBrandAsset(url.pathname);
+  if (!asset) {
     json(response, 404, { error: "ページが見つかりません" });
     return;
   }
-  const content = await readFile(path.join(WEB_ROOT, target.file));
+  const { content, contentType } = asset;
   if (url.pathname === "/artifacts.html") response.setHeader("X-Frame-Options", "DENY");
-  securityHeaders(response, target.contentType);
+  securityHeaders(response, contentType);
   response.writeHead(200, {
-    "Content-Type": target.contentType,
+    "Content-Type": contentType,
     "Cache-Control": "no-cache",
   });
   response.end(request.method === "HEAD" ? undefined : content);

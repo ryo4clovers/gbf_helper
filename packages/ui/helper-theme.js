@@ -21,6 +21,13 @@
     if (event.key === key || event.key === null) apply(event.newValue);
   });
   document.addEventListener("DOMContentLoaded", () => {
+    const header = document.querySelector(".top-app-bar");
+    if (header) {
+      // Navigation wraps at narrow widths and when the browser zoom changes.
+      new ResizeObserver(() => {
+        root.style.setProperty("--header-height", header.offsetHeight + "px");
+      }).observe(header);
+    }
     button = document.querySelector(".theme-picker");
     if (!button) return;
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");

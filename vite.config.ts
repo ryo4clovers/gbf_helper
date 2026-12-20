@@ -1,3 +1,4 @@
+import { connector as connectorAssets } from "./assets/brand/manifest.json";
 import { copyFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
@@ -37,7 +38,7 @@ export default defineConfig(({ mode }) => {
         for (const asset of ["af-thumbnail.js", "helper-theme.js", "helper-theme.css"]) {
           copyFileSync(local("./packages/ui/" + asset), local("./apps/connector/" + asset));
         }
-        for (const asset of ["favicon16.png", "favicon32.png", "icon48.png", "icon128.png", "raziel-book.svg"]) {
+        for (const asset of connectorAssets) {
           copyFileSync(local("./assets/brand/" + asset), local("./apps/connector/" + asset));
         }
       },

@@ -1,6 +1,4 @@
 .progress-page { min-height: 100vh; background: var(--canvas); }
-.progress-app-bar { position: relative; z-index: 1; }
-.progress-brand { text-decoration: none; }
 .progress-workspace { width: min(1320px, calc(100% - 40px)); margin: 8px auto 56px; display: grid; gap: 20px; }
 .progress-intro { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .progress-intro > div { display: flex; align-items: center; gap: 14px; }
