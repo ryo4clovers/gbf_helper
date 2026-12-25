@@ -175,8 +175,9 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .context-click-hint { display: inline-flex; align-items: center; gap: 5px; }
 .context-click-hint svg { flex: none; }
 .job-card > .job-growth-summary { padding: 0 12px 12px; }
+.job-results { grid-auto-rows: max-content; }
 .catalog-weapon-card.catalog-job-card { grid-template-columns: 140px minmax(0, 1fr) auto; }
-.job-catalog-art { align-self: center; width: 140px; height: 80px; min-height: 0; aspect-ratio: 7 / 4; color: var(--on-primary); background: var(--primary); font-size: 1.65rem; font-weight: 900; }
+.catalog-art.job-catalog-art { align-self: center; width: 140px; height: 80px; min-height: 0; aspect-ratio: 7 / 4; color: var(--on-primary); background: var(--primary); font-size: 1.65rem; font-weight: 900; }
 .job-catalog-art::after { pointer-events: none; }
 .catalog-job-card .catalog-skill-list { color: var(--secondary); }
 .compatibility-warning { margin-top: 12px; padding: 12px 14px; border: 1px solid #f0b8b3; border-radius: var(--radius-xl); color: #7d2020; background: #ffdad6; font-size: .82rem; font-weight: 750; line-height: 1.5; }
@@ -556,7 +557,7 @@ footer { padding: 0 20px 30px; text-align: center; color: var(--ink-soft); font-
   .catalog-weapon-card.catalog-equipment-card { grid-template-columns: 98px minmax(0, 1fr); }
   .catalog-equipment-card .catalog-art { width: 98px; height: 56px; }
   .catalog-weapon-card.catalog-job-card { grid-template-columns: 112px minmax(0, 1fr); }
-  .job-catalog-art { width: 112px; height: 64px; }
+  .catalog-art.job-catalog-art { width: 112px; height: 64px; }
   .catalog-weapon-card .verification-chip { display: none; }
   .weapon-results { padding: 0 16px; }
   .picker-header, .picker-footer { padding-left: 18px; padding-right: 18px; }
