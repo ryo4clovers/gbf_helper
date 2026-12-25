@@ -1,7 +1,7 @@
 import { useScreen } from "./screen";
 import { profiles } from "./namedProfiles.js";
 import * as React from "react";
-import { Download, FolderOpen, Save, SquarePlus, Trash2, Upload } from "lucide-react";
+import { Download, FolderOpen, Pencil, Save, SquarePlus, Trash2, Upload } from "lucide-react";
 import { createRef, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@gbf/ui/components/ui/button";
 import { Input } from "@gbf/ui/components/ui/input";
@@ -65,15 +65,18 @@ export function ProfileToolbar({ kind }: ProfileProps) {
         </div>
       </div>
       <div className="formation-controls">
-        <Input
-          id={kind + "-name"}
-          value={state.name}
-          onChange={(e) => set({ name: e.target.value })}
-          type="text"
-          maxLength={80}
-          aria-label={label + "名"}
-          placeholder={label + "名"}
-        />
+        <div className="profile-name-field">
+          <Pencil size={16} aria-hidden="true" />
+          <Input
+            id={kind + "-name"}
+            value={state.name}
+            onChange={(e) => set({ name: e.target.value })}
+            type="text"
+            maxLength={80}
+            aria-label={label + "名"}
+            placeholder={label + "名"}
+          />
+        </div>
         <Button
           type="button"
           onClick={state.save}

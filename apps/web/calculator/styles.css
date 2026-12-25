@@ -33,17 +33,21 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .supporting-text { color: var(--ink-soft); font-size: .79rem; }
 .error-text { color: var(--error); font-weight: 700; }
 .formation-controls, .profile-controls, .formation-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.formation-controls input, .profile-controls select {
+.profile-name-field, .profile-controls select {
   flex: 1 1 160px; min-width: 0;
 }
-.formation-controls input { text-align: center; }
+.profile-name-field { position: relative; }
+.profile-name-field input { width: 100%; text-align: center; }
+.profile-name-field svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-soft); pointer-events: none; }
+.profile-name-field:focus-within svg { color: var(--focus); }
+.profile-name-field svg + input { padding-inline: 36px; }
 .formation-status { justify-content: space-between; margin: 8px 0 20px; gap: 4px 12px; overflow-wrap: anywhere; }
 .profile-controls { margin: 16px 0; }
 #formation-confirm { max-width: 440px; }
 #formation-confirm-message { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 #formation-confirm .profile-controls { justify-content: flex-end; margin-bottom: 0; }
 @container inputs (max-width: 545px) {
-  .formation-controls input { flex-basis: 100%; }
+  .profile-name-field { flex-basis: 100%; }
   .formation-controls button { flex: 1; padding-inline: 6px; }
 }
 
@@ -63,7 +67,7 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .job-name { font-size: 1rem; font-weight: 850; }
 .job-meta { margin-top: 4px; color: var(--ink-soft); font-size: .82rem; }
 .protagonist-element-chip {
-  position: absolute; left: 5px; bottom: 4px; display: grid; place-items: center;
+  position: absolute; z-index: 1; left: 5px; bottom: 4px; display: grid; place-items: center;
   width: 22px; height: 22px; border-radius: var(--radius-full); font-size: 14px; line-height: 1; font-weight: 900;
 }
 .protagonist-element-chip.fire { color: #7f1d16; background: #ffdad4; }

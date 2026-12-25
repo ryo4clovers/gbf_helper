@@ -201,6 +201,11 @@ test("occupied equipment opens settings on click or context menu and supports re
   assert.match(styles, /\.equipment-strengthening-fields \.weapon-slot-controls \{/u);
 });
 
+test("the protagonist element badge stays above the loaded job thumbnail", async () => {
+  const styles = await readFile(new URL("../../../apps/web/calculator/styles.css", import.meta.url), "utf8");
+  assert.match(styles, /\.protagonist-element-chip \{[^}]*z-index: [1-9]\d*;/u);
+});
+
 test("job thumbnails retain the source image aspect ratio at larger sizes", async () => {
   const styles = await readFile(new URL("../../../apps/web/calculator/styles.css", import.meta.url), "utf8");
   assert.match(styles, /\.job-symbol \{[^}]*width: 140px;[^}]*height: 80px;[^}]*aspect-ratio: 7 \/ 4;/u);
