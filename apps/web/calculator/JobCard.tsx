@@ -1,6 +1,8 @@
 import type { Payload } from "@gbf/ui/payload";
 import * as React from "react";
 import { CircleHelp, Shuffle } from "lucide-react";
+import { CardStats } from "./CardStats";
+import { useScreen } from "./screen";
 import { elementIcons } from "./elementIcons";
 import { useFormation, elementMeta, openEditor } from "./formation";
 import { Art, settingsEvents, SlotSettings, ChangeHighlight } from "./Controls";
@@ -67,6 +69,12 @@ function summary(config: Payload) {
   const otherLimitBonusSummary = configuredOtherLimitBonusCount(config.protagonist);
   return `Lv ${config.protagonist.jobLevel ?? "—"} / ML ${config.protagonist.masterLevel ?? 0} / 極致 ${config.protagonist.perfectionProofLevel ?? 0} / 攻撃LB ★${config.protagonist.attackLimitBonusLevel ?? 0} / HP LB ★${config.protagonist.hpLimitBonusLevel ?? 0}/${config.protagonist.hp2LimitBonusLevel ?? 0} / 全体HP LB ★${partyHpSummary} / クリLB ★${criticalSummary} / 得意1 ★${proficiency1Summary}・得意2 ★${proficiency2Summary}・1・2 ★${proficiencyBothSummary} / ${multiattackSummary} / ${elementAttackSummary} / その他LB ${otherLimitBonusSummary}項目`;
 }
+function JobStats() {
+  const { metrics, error } = useScreen();
+  const values = error ? undefined : metrics?.values;
+  return <CardStats hp={values?.["display-hp"]} attack={values?.["display-attack"]} />;
+}
+
 export function JobCard() {
   const { deck, actions, catalogs } = useFormation();
   if (!catalogs) return null;
@@ -98,8 +106,11 @@ export function JobCard() {
           </span>
         </Art>
         <span className="job-details">
-          <span className="job-name">
-            {job?.name ?? p.jobNameHint ?? (p.jobId ? "ジョブ " + p.jobId : "ジョブを選択")}
+          <span className="job-title">
+            <span className="job-name">
+              {job?.name ?? p.jobNameHint ?? (p.jobId ? "ジョブ " + p.jobId : "ジョブを選択")}
+            </span>
+            {p.jobId && <span className="job-level">Lv{p.jobLevel ?? "—"}</span>}
           </span>
           <span className="job-meta">
             {job
@@ -109,10 +120,16 @@ export function JobCard() {
                 : "主人公のジョブを設定"}
           </span>
         </span>
+        {p.jobId && <JobStats />}
       </button>
       {p.jobId && <SlotSettings label="主人公" open={() => openEditor("job-settings")} />}
       <Abilities protagonist={p} config={job?.abilities} />
-      {p.jobId && <span className="job-growth-summary">{summary(deck)}</span>}
+      {p.jobId && (
+        <details className="job-growth-summary">
+          <summary>強化状況・LB</summary>
+          {summary(deck)}
+        </details>
+      )}
       <ChangeHighlight value={p.jobId ?? ""} />
     </article>
   );

@@ -1,7 +1,13 @@
 import { Settings } from "lucide-react";
+import { weaponKindIcons } from "../shared/weaponKindIcons";
 import * as React from "react";
 import { closeEditor } from "./formation";
 import { Input } from "@gbf/ui/components/ui/input";
+
+export function WeaponKindIcon({ code }: { code?: string }) {
+  const Icon = weaponKindIcons[code ?? ""];
+  return Icon ? <Icon size="1em" aria-hidden="true" /> : <>◆</>;
+}
 
 // Keep the focused button and its artwork mounted when a slot changes.
 export function ChangeHighlight({ value }: { value: string }) {

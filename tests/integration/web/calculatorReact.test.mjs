@@ -97,44 +97,103 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   }
   await import("../../../dist/calculator-ui/app.js");
   await wait(() => find("#stage-rows tr td:nth-child(2)"));
+  const checkJobStats = () => {
+    const { protagonistHp, attackPower } = calculateNormalAttackFromRequest(request).result;
+    assert.equal(find(".job-level").textContent, "Lv" + request.deckConfig.protagonist.jobLevel);
+    assert.equal(find(".job-card .card-hp").textContent, protagonistHp.baseHp.toLocaleString("ja-JP"));
+    assert.equal(find(".job-card .card-attack").textContent, attackPower.baseAttack.toLocaleString("ja-JP"));
+  };
+  checkJobStats();
+  function checkEquipmentCard(selector, item) {
+    const card = find(selector);
+    const fmt = value => value == null ? "—" : value.toLocaleString("ja-JP");
+    assert.equal(card.querySelector(".equipment-level").textContent, "Lv" + (item.level ?? "—"));
+    assert.equal(card.querySelector(".card-hp").textContent, fmt(item.hpOverride));
+    assert.equal(card.querySelector(".card-attack").textContent, fmt(item.attackOverride));
+  }
+  checkEquipmentCard("#main-weapon-slot", request.deckConfig.weapons.find(w => w.slot === 1));
+  checkEquipmentCard("#main-summon-slot", request.deckConfig.summons.find(s => s.position === "main"));
+  assert.equal(find("#main-summon-slot .uncap-stars").textContent, "★★★");
+  assert.equal(find("#weapon-grid .card-stats"), null);
+  assert.equal(find(".job-card details").open, false);
+  await click(".job-card summary");
+  assert.ok(find(".job-card details").open);
+  assert.match(find(".job-card details").textContent, /攻撃LB/);
+  await click(".job-card summary");
+  assert.equal(find(".job-card details").open, false);
   assert.equal(document.querySelectorAll(".weapon-slot:not(.summon-slot)").length, 10);
   assert.ok(find(".workspace > .result-pane"));
+  assert.equal(find(".input-pane .calculate-button"), null);
+  assert.equal(find(".result-pane .result-heading .calculate-button").form, find("#calculator-form"));
+  const beforeRecalculate = request;
+  await click(".calculate-button");
+  await wait(() => request !== beforeRecalculate);
   assert.ok(find(".result-pane .primary-metrics #body-expected"));
   assert.equal(find(".breakdown-surface").open, false);
   await click(".breakdown-surface summary");
   assert.equal(find(".breakdown-surface").open, true);
   assert.equal(find(".result-pane #enemy-defense").form, find("#calculator-form"));
-  await click(".comparison-actions button");
-  assert.equal(find("#body-card .delta").textContent, "変化なし");
+  assert.equal(find(".comparison"), null);
+  const [battle, damage] = document.querySelectorAll(".result-pane > details.condition-panel");
+  assert.equal(battle.open, false);
+  assert.equal(damage.open, false);
+  await click("#battle-conditions-panel summary");
+  assert.equal(battle.open, true);
+  const initialDamage = find("#body-expected").textContent;
   const setDefense = async (value) => {
     const input = find("#enemy-defense");
     Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(input, value);
     input.dispatchEvent(new window.Event("input", { bubbles: true }));
     input.dispatchEvent(new window.FocusEvent("focusout", { bubbles: true }));
-    await wait(() => request.enemy.defense === Number(value) && find("#body-card .delta")?.textContent !== "変化なし");
+    await wait(() => request.enemy.defense === Number(value));
   };
   await setDefense("20");
-  assert.match(find("#body-card .loss").textContent, /^-/);
-  await click(".comparison-actions button");
+  await wait(() => find("#body-expected").textContent !== initialDamage);
+  const enemyElement = find("#enemy-element");
+  enemyElement.value = "2";
+  enemyElement.dispatchEvent(new window.Event("change", { bubbles: true }));
+  await click("#battle-conditions-panel summary");
+  assert.equal(battle.open, false);
+  assert.equal(battle.querySelector(".condition-values").textContent, "敵属性 水・防御値 20");
+  await click(".condition-panel + .condition-panel summary");
+  assert.equal(damage.open, true);
+  assert.equal(battle.open, false);
+  const hpSlider = find("#protagonist-hp-percent");
+  const setHp = (value) => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(hpSlider, value);
+    hpSlider.dispatchEvent(new window.Event("input", { bubbles: true }));
+  };
+  setHp("65");
+  await click(".condition-panel + .condition-panel summary");
+  assert.equal(damage.querySelector(".condition-values").textContent, "現在HP 65%");
+  await click(".condition-panel + .condition-panel summary");
+  setHp("100");
+  await click("#battle-conditions-panel summary");
+  enemyElement.value = "1";
+  enemyElement.dispatchEvent(new window.Event("change", { bubbles: true }));
+  assert.equal(find("#enemy-defense").value, "20");
   await setDefense("10");
-  assert.match(find("#body-card .gain").textContent, /^\+/);
+  await wait(() => find("#body-expected").textContent === initialDamage);
   compact.matches = true;
   compact.dispatchEvent(new window.Event("change"));
   await wait(() => find(".result-tab"));
   await click(".result-tab");
   assert.ok(find("#result-drawer[open] #stage-rows tr"));
-  assert.ok(find("#result-drawer #body-card .gain"));
-  await click(".comparison-actions button:last-child");
-  assert.equal(find(".comparison dl"), null);
-  await click("#result-drawer .drawer-heading button");
+  assert.equal(find("#result-drawer #battle-conditions-panel").open, false);
+  const beforeDrawerRecalculate = request;
+  await click("#result-drawer .result-heading .calculate-button");
+  await wait(() => request !== beforeDrawerRecalculate);
+  assert.ok(find("#result-drawer[open]"));
+  await click("#result-drawer .drawer-close");
   assert.equal(find("#result-drawer[open]"), null);
   const defense = find("#result-drawer #enemy-defense");
   defense.value = "";
   assert.equal(find("#calculator-form").checkValidity(), false);
   assert.ok(find("#result-drawer[open]"));
+  assert.equal(find("#battle-conditions-panel").open, true);
   defense.value = "10";
-  await click("#result-drawer .drawer-heading button");
-  await click(".calculate-button");
+  await click("#result-drawer .drawer-close");
+  find("#calculator-form").requestSubmit();
   assert.ok(find("#result-drawer[open]"));
   compact.matches = false;
   compact.dispatchEvent(new window.Event("change"));
@@ -187,6 +246,7 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   lb.dispatchEvent(new window.Event("change", { bubbles: true }));
   await click("dialog[open] .icon-button");
   assert.equal(request.deckConfig.protagonist.attackLimitBonusLevel, 1);
+  checkJobStats();
   await click("#weapon-grid button");
   await click("#weapon-element-filters button");
   await click("#weapon-picker .clear-filters");
@@ -210,10 +270,34 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await click("#close-summon-picker");
   await click("#front-character-grid button");
   await click("#character-results button");
+  assert.equal(find("#front-character-grid .character-level").textContent, "Lv80");
+  assert.equal(find("#front-character-grid .uncap-stars").title, "上限解放未設定");
+  assert.equal(find("#front-character-grid .card-hp").textContent, "—");
   await click("#front-character-grid button", true);
   assert.ok(find("#character-strengthening[open]"));
+  for (const [selector, value] of [
+    ['input[aria-label$="のLv"]', "75"],
+    ['input[data-character-field="uncapLevel"]', "0"],
+    ['input[data-character-field="uncapLevel"]', "4"],
+    ['input[data-character-field="hpOverride"]', "4321"],
+    ['input[data-character-field="attackOverride"]', "23456"],
+  ]) {
+    const input = find("#character-strengthening " + selector);
+    assert.equal(input.readOnly, false);
+    input.value = value;
+    input.dispatchEvent(new window.FocusEvent("focusout", { bubbles: true }));
+    await wait(() => input.value === value && request.deckConfig.characters[0][input.dataset.characterField ?? "level"] === Number(value));
+  }
   await click("dialog[open] .icon-button");
+  function checkCharacterCard(grid) {
+    assert.equal(find(grid + " .character-level").textContent, "Lv75");
+    assert.equal(find(grid + " .uncap-stars").textContent, "★★★★");
+    assert.equal(find(grid + " .card-hp").textContent, "4,321");
+    assert.equal(find(grid + " .card-attack").textContent, "23,456");
+  }
+  checkCharacterCard("#front-character-grid");
   assert.equal(request.deckConfig.weapons.find((w) => w.slot === 2).plusMark, 7);
+  checkEquipmentCard("#weapon-grid article", request.deckConfig.weapons.find(w => w.slot === 2));
   function drag(from, to) {
     const dataTransfer = { setData() {} };
     for (const [target, type] of [[from, "dragstart"], [to, "dragover"], [to, "drop"], [from, "dragend"]]) {
@@ -226,6 +310,9 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await wait(() => request.deckConfig.weapons.some((w) => w.slot === 3 && w.plusMark === 7));
   drag("#front-character-grid article", "#back-character-grid article");
   await wait(() => request.deckConfig.characters.some((c) => c.slot === 4 && c.position === "back"));
+  await wait(() => find("#back-character-grid .card-hp"));
+  checkCharacterCard("#back-character-grid");
+  assert.equal(find("#front-character-grid .card-stats"), null);
   drag("#main-summon-slot article", "#summon-grid article");
   assert.ok(find("#main-summon-slot .occupied"));
   await click("#reset-formation");
@@ -248,6 +335,8 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await click("#open-profiles");
   await click("#load-profile");
   assert.equal(request.deckConfig.characters.length, 1);
+  assert.equal(request.deckConfig.characters[0].uncapLevel, 4);
+  assert.equal(find("#back-character-grid .uncap-stars").textContent, "★★★★");
   await click("#complete-all-jobs");
   assert.ok(request.deckConfig.protagonist.completedJobIds.length > 0);
   await click("#clear-completed-jobs");
@@ -268,9 +357,11 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await click("#sub-summon-grid button");
   await click("#summon-results button");
   assert.ok(request.deckConfig.summons.some((s) => s.position === "sub"));
+  checkEquipmentCard("#sub-summon-grid article", request.deckConfig.summons.find(s => s.position === "sub"));
   await click("#support-summon-slot button");
   await click("#summon-results button");
   assert.ok(request.supportSummon.summonId);
+  assert.equal(find("#support-summon-slot .card-stats"), null);
   assert.equal(find("#deck-state").classList.contains("error-text"), false, find("#deck-state").textContent);
   assert.deepEqual(errors, []);
 });

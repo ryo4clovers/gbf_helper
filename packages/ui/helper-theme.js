@@ -24,9 +24,15 @@
     const header = document.querySelector(".top-app-bar");
     if (header) {
       // Navigation wraps at narrow widths and when the browser zoom changes.
-      new ResizeObserver(() => {
-        root.style.setProperty("--header-height", header.offsetHeight + "px");
-      }).observe(header);
+      // Write outside the observer cycle because the workspace can change the scrollbar width.
+      function syncHeaderHeight() {
+        const height = header.offsetHeight + "px";
+        if (root.style.getPropertyValue("--header-height") !== height) {
+          root.style.setProperty("--header-height", height);
+        }
+      }
+      syncHeaderHeight();
+      new ResizeObserver(() => requestAnimationFrame(syncHeaderHeight)).observe(header);
     }
     button = document.querySelector(".theme-picker");
     if (!button) return;

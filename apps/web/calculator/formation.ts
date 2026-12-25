@@ -22,18 +22,6 @@ export const elementMeta: Record<string, { name: string; className: string }> = 
   5: { name: "光", className: "light" },
   6: { name: "闇", className: "dark" },
 };
-export const weaponKindSymbols: Record<string, string> = {
-  1: "⚔",
-  2: "⌁",
-  3: "♜",
-  4: "⌁",
-  5: "✣",
-  6: "⌖",
-  7: "◈",
-  8: "✧",
-  9: "♩",
-  10: "◒",
-};
 export const rarityLabels: Record<string, string> = { 1: "N", 2: "R", 3: "SR", 4: "SSR" };
 export const equipmentPlusBonus = { maximum: 99, attackPerMark: 5, hpPerMark: 1 };
 export const characterPlusBonus = { maximum: 99, attackPerMark: 3, hpPerMark: 1 };

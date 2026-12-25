@@ -1,9 +1,8 @@
 import { ChangeHighlight } from "./Controls";
-import { Delta, type Snapshot } from "./Comparison";
 import * as React from "react";
 import { useScreen } from "./screen";
 
-export function PrimaryMetrics({ baseline }: { baseline?: Snapshot }) {
+export function PrimaryMetrics() {
   const { metrics } = useScreen();
   const values: Record<string, string> = metrics?.values ?? {};
   const criticalMode = metrics?.criticalMode;
@@ -19,7 +18,6 @@ export function PrimaryMetrics({ baseline }: { baseline?: Snapshot }) {
         <p>通常ダメージ基準値</p>
         <strong id="body-expected">{values["body-expected"] ?? "—"}</strong>
         <ChangeHighlight value={values["body-expected"] ?? ""} />
-        {baseline && <Delta current={metrics?.comparison.damage} base={baseline.damage} />}
         <small id="body-range">乱数範囲　{values["body-range"] ?? "—"}</small>
         <small id="body-note" className="metric-note" hidden={!values["body-note"]}>
           {values["body-note"] ?? "—"}
@@ -29,7 +27,6 @@ export function PrimaryMetrics({ baseline }: { baseline?: Snapshot }) {
         <p>最大HP</p>
         <strong id="protagonist-hp">{values["protagonist-hp"] ?? "—"}</strong>
         <ChangeHighlight value={values["protagonist-hp"] ?? ""} />
-        {baseline && <Delta current={metrics?.comparison.hp} base={baseline.hp} />}
         <small id="protagonist-hp-note">{values["protagonist-hp-note"] ?? "—"}</small>
       </article>
     </section>

@@ -7,7 +7,6 @@ import {
   useFormation,
   elementMeta,
   rarityLabels,
-  weaponKindSymbols,
   editEquipment,
   normalizeWeapon,
   openEditor,
@@ -18,8 +17,9 @@ import {
 import { uncapLabel } from "@gbf/calculator/deck/equipmentUncap.js";
 import { createEquipmentLevelOptions } from "@gbf/calculator/deck/equipmentLevelOptions.js";
 import { Awakening, weaponAwakeningSummary } from "./Awakening";
-import { Art, EditorDialog, NumberField, settingsEvents, SlotSettings, ChangeHighlight } from "./Controls";
+import { Art, EditorDialog, NumberField, settingsEvents, SlotSettings, ChangeHighlight, WeaponKindIcon } from "./Controls";
 import { formatDamage } from "./damageView";
+import { CardStats, UncapStars } from "./CardStats";
 
 const stats = (item: Payload) => "HP " + formatDamage(item.hpOverride) + " / ATK " + formatDamage(item.attackOverride);
 function equipment(state: Payload, slot: number, position: string) {
@@ -66,6 +66,7 @@ function EquipmentSlot({ state, slot, position }: {state:Payload;slot:number;pos
         ? "main-slot"
         : "grid-slot";
   const target = position ? "summon" : "weapon";
+  const rarity = fallback ? undefined : rarityLabels[master?.rarityCode];
   const pick = () => openEditor(target, slot, position);
   const settings = occupied && !support ? () => openEditor("equipment", slot, position) : null;
   const title = occupied ? name : (support ? "サポート召喚石" : position ? "召喚石" : "武器") + "を選択";
@@ -100,15 +101,18 @@ function EquipmentSlot({ state, slot, position }: {state:Payload;slot:number;pos
           }
           src={occupied ? master?.imageUrl : null}
           alt={title + (position ? "の召喚石画像" : "の武器画像")}
-          fallback={!occupied ? "+" : position ? "✦" : (weaponKindSymbols[master?.weaponKindCode] ?? "◆")}
+          fallback={!occupied ? "+" : position ? "✦" : <WeaponKindIcon code={master?.weaponKindCode} />}
         >
           <span className="slot-badge">{badge}</span>
-          <span className="rarity-badge">
-            {fallback ? "未選択" : (rarityLabels[master?.rarityCode] ?? "—")}
+          <span className="rarity-badge" data-rarity={rarity}>
+            {fallback ? "未選択" : (rarity ?? "—")}
           </span>
         </Art>
         <span className="weapon-slot-info">
-          <span className="weapon-slot-name">{title}</span>
+          <span className="equipment-title">
+            <span className="weapon-slot-name" title={title}>{title}</span>
+            {item && !support && <span className="equipment-level">Lv{item.level ?? "—"}</span>}
+          </span>
           {item && (
             <span className="weapon-slot-meta">
               {fallback
@@ -119,10 +123,11 @@ function EquipmentSlot({ state, slot, position }: {state:Payload;slot:number;pos
             </span>
           )}
           {settings && (
-            <span className="weapon-slot-parameters" title={stats(item)}>
+            <span className="weapon-slot-parameters">
+              <UncapStars level={item.uncapLevel} maximum={position
+                ? master?.levelStats?.points.reduce((max: number, point: Payload) => Math.max(max, point.uncapLevel), 0)
+                : master?.uncaps?.maximum} />
               {[
-                item.level != null && "Lv" + item.level,
-                item.uncapLevel != null && uncapLabel(item.uncapLevel),
                 item.skillLevel != null && "SLv" + item.skillLevel,
                 !position && weaponAwakeningSummary(item, master?.awakening),
                 "+" + (item.plusMark ?? 0),
@@ -131,13 +136,15 @@ function EquipmentSlot({ state, slot, position }: {state:Payload;slot:number;pos
                 .join("・")}
             </span>
           )}
+          {item && !support && (
+            <CardStats hp={formatDamage(item.hpOverride)} attack={formatDamage(item.attackOverride)} />
+          )}
         </span>
       </button>
       {settings && <SlotSettings label={label} open={settings} />}
       {fallback && (
         <div className="weapon-slot-controls fallback-summary">
           <span className="fallback-label">仮武器を計算に反映</span>
-          <span className="weapon-attack">{stats(item)}</span>
         </div>
       )}
       {support && master && (

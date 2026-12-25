@@ -1,7 +1,7 @@
 import { bonusGroups } from "../../../apps/web/calculator/bonusGroups.ts";
 import { Delta } from "../../../apps/web/calculator/Comparison.tsx";
 import {normalizeWeapon,publish,currentFormation} from "../../../apps/web/calculator/formation.js";
-import {WeaponFields,EquipmentDialog} from "../../../apps/web/calculator/Equipment.tsx";
+import {WeaponFields,EquipmentDialog,EquipmentSlots} from "../../../apps/web/calculator/Equipment.tsx";
 import {CatalogCard} from "../../../apps/web/calculator/Catalog.tsx";
 import {Art} from "../../../apps/web/calculator/Controls.tsx";
 import { JobCard } from "../../../apps/web/calculator/JobCard.tsx";
@@ -120,7 +120,11 @@ test("local result area exposes HP, critical rate, DA/TA, and the crest toggle",
   assert.match(metrics, /召喚石固定HP \+\$\{formatDamage\(hp\.summonAuraFlatHp\)\}/u);
   assert.match(metrics, /基礎HPの基準は要検証/u);
   const hpSliderPosition = html.indexOf('id="protagonist-hp-percent"');
-  assert.ok(html.indexOf('class="surface result-group local-result-group"') < hpSliderPosition);
+  assert.match(html, /<summary><h2>戦闘条件<\/h2><span class="condition-values">敵属性 火・防御値 10<\/span><\/summary>/u);
+  assert.match(html, /<summary><h2>ダメージ計算条件<\/h2><span class="condition-values">現在HP 100%<\/span><\/summary>/u);
+  assert.ok(html.indexOf('id="enemy-defense"') < hpSliderPosition);
+  assert.ok(hpSliderPosition < html.indexOf('class="surface result-group prediction-group"'));
+  assert.doesNotMatch(html, /編成比較|現在の結果を基準にする/u);
   assert.ok(hpSliderPosition < html.indexOf('id="weapon-critical-toggle"'));
   assert.match(html, /id="protagonist-hp-percent" type="range"(?=[^>]*value="100")(?=[^>]*min="1")(?=[^>]*max="100")(?=[^>]*step="1")/u);
   assert.match(html, /id="protagonist-hp-percent-value" for="protagonist-hp-percent">100%<\/output>/u);
@@ -181,6 +185,40 @@ test("weapon slots link uncap to integer equipment and skill level controls", as
  assert.match(html,/解放/u);
  assert.match(html,/type="number"[^>]*step="1"[^>]*max="100"/);
  assert.match(html,/<input[^>]*max="1"[^>]*disabled/);
+});
+
+test("summon stars use the highest catalog stage for main, grid and sub slots", () => {
+  const previous = currentFormation();
+  try {
+    const master = { levelStats: { points: [{ uncapLevel: 0 }, { uncapLevel: 5 }, { uncapLevel: 3 }] } };
+    for (const [position, slot] of [["main", 1], ["grid", 2], ["sub", 1]]) {
+      const deck = structuredClone(DEFAULT_CALCULATOR_DECK);
+      deck.summons = [{ position, slot, summonId: "test", uncapLevel: 3 }];
+      publish({ deck, catalogs: {}, actions: { catalogSummon: () => master } });
+      const html = renderToStaticMarkup(createElement(EquipmentSlots, { position, slots: [slot] }));
+      assert.match(html.replace(/<[^>]+>/g, ""), /★★★☆☆/);
+    }
+  } finally {
+    publish(previous);
+  }
+});
+
+test("weapon cards render the weapon kind and stars up to the catalog limit", () => {
+  const previous = currentFormation();
+  try {
+    for (const [level, maximum, stars] of [[0, 3, "☆☆☆"], [1, 3, "★☆☆"], [3, 3, "★★★"], [4, 5, "★★★★☆"]]) {
+      const deck = structuredClone(DEFAULT_CALCULATOR_DECK);
+      deck.weapons = [{ position: "main", slot: 1, weaponId: "test", uncapLevel: level }];
+      const master = { name: "剣", weaponKindCode: "1", uncaps: { maximum } };
+      publish({ deck, catalogs: {}, actions: { catalogWeapon: () => master } });
+      const html = renderToStaticMarkup(createElement(EquipmentSlots, { slots: [1] }));
+      assert.match(html, /lucide-broad-sword/);
+      assert.ok(html.includes(`aria-label="${level}凸（最大${maximum}凸）"`));
+      assert.ok(html.replace(/<[^>]+>/g, "").includes(stars));
+    }
+  } finally {
+    publish(previous);
+  }
 });
 
 test("occupied equipment opens settings on click or context menu and supports replacement", async () => {
@@ -374,14 +412,14 @@ test("weapon picker exposes weapon kind filters after rarity", async () => {
 
 test("separates personal environment inputs from enemy battle conditions", async () => {
   const html = calculatorHtml;
-  const section = (id) => {
+  const section = (id, tag) => {
     const start = html.indexOf(`id="${id}"`);
-    const end = html.indexOf("</section>", start);
+    const end = html.indexOf(`</${tag}>`, start);
     assert.ok(start >= 0 && end > start);
     return html.slice(start, end);
   };
-  const environment = section("personal-environment-panel");
-  const battle = section("battle-conditions-panel");
+  const environment = section("personal-environment-panel", "section");
+  const battle = section("battle-conditions-panel", "details");
 
   assert.match(environment, /<h2>環境設定<\/h2>/u);
   for (const id of [

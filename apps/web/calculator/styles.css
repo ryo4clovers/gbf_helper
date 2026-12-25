@@ -59,7 +59,18 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .job-card.empty .job-symbol { color: var(--primary); background: var(--surface-high); }
 .job-thumbnail { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .image-loaded .job-art-fallback { visibility: hidden; }
+.job-card { container: job / inline-size; }
 .job-details { min-width: 0; }
+.job-title { display: flex; align-items: baseline; gap: 6px; }
+.job-level { flex: none; font-size: .94rem; font-weight: 500; }
+.card-stats { display: grid; gap: 5px; font-size: 1rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.card-stats > span { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card-hp { color: light-dark(#31751c, #a2e67f); }
+.card-attack { color: light-dark(#b4440c, #ffa46b); }
+.card-attack svg { transform: scaleX(-1); }
+.job-choice .card-stats { margin-left: auto; flex: none; }
+.job-card > details > summary { cursor: pointer; width: fit-content; color: var(--ink); font-size: .78rem; font-weight: 650; }
+.job-card > details[open] > summary { margin-bottom: 6px; }
 .job-name, .job-meta,
 .character-slot-name, .character-slot-meta,
 .weapon-slot-name, .weapon-slot-meta,
@@ -197,7 +208,12 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .character-slot-name { font-size: .84rem; font-weight: 800; }
 .character-slot-meta,
 .weapon-slot-meta { margin-top: 2px; color: var(--ink-soft); font-size: .75rem; }
-.character-parameter-summary { margin: 0; padding: 8px 11px; border-top: 1px solid var(--outline-soft); color: var(--ink-soft); font-size: .75rem; white-space: pre-line; }
+.character-title, .equipment-title { display: flex; align-items: baseline; gap: 6px; }
+.character-level, .equipment-level { flex: none; font-size: .8rem; font-weight: 500; }
+.character-parameter-summary { margin: 0; padding: 8px 11px; border-top: 1px solid var(--outline-soft); color: var(--ink-soft); font-size: .75rem; }
+:is(.character-slot, .weapon-slot) .card-stats { grid-template-columns: 1fr; gap: 2px; margin-top: 6px; font-size: .88rem; }
+:is(.character-slot, .weapon-slot) .card-stats > span { gap: 4px; justify-content: flex-start; }
+:is(.character-slot, .weapon-slot) .card-stats svg { width: 16px; height: 16px; }
 .character-slot-controls { padding: 8px; border-top: 1px solid var(--outline-soft); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; background: var(--card-fill); }
 .character-slot-controls label { min-width: 0; color: var(--ink-soft); font-size: .68rem; font-weight: 800; }
 .character-slot-controls input { min-height: 30px; margin-top: 3px; padding: 4px 6px; font-size: .72rem; }
@@ -230,14 +246,27 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .weapon-art.unknown, .catalog-art.unknown { background: linear-gradient(145deg, #8c8793, #55515b); }
 .slot-badge, .rarity-badge { position: absolute; z-index: 1; top: 8px; padding: 3px 7px; border-radius: var(--radius-full); color: white; background: rgba(18,15,28,.7); font-size: .75rem; font-weight: 900; letter-spacing: .04em; }
 .slot-badge { left: 8px; }
-.rarity-badge { right: 8px; color: #4e3100; background: #ffe18a; }
+.rarity-badge { right: 8px; color: var(--rarity-fg, var(--ink-soft)); background: var(--rarity-bg, var(--card-fill)); }
 .weapon-symbol { position: relative; z-index: 1; font-size: 2.15rem; font-weight: 900; text-shadow: 0 3px 12px rgba(0,0,0,.25); }
 .equipment-thumbnail { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .image-loaded .equipment-art-fallback { visibility: hidden; }
 .main-slot .weapon-symbol { font-size: 4rem; }
-.weapon-slot-info { width: 100%; min-width: 0; padding: 10px 11px 8px; }
+.weapon-symbol svg { display: block; filter: drop-shadow(0 2px 4px #0003); }
+.grid-slot .weapon-art:not(.summon-art) .weapon-symbol:has(svg) { margin: 14px 22px 0 0; }
+.character-enhancements, .weapon-slot-parameters { display: flex; align-items: center; flex-wrap: wrap; column-gap: 5px; overflow-wrap: anywhere; }
+.uncap-stars { white-space: nowrap; color: light-dark(#855600, #ffdc74); font-size: .8rem; }
+.uncap-stars span { color: var(--ink-soft); }
+.weapon-slot-info { container: equipment / inline-size; width: 100%; min-width: 0; padding: 10px 11px 8px; }
+@container equipment (max-width: 130px) {
+  .equipment-title { flex-direction: column; gap: 2px; }
+  .weapon-slot-name { max-width: 100%; }
+  .weapon-slot .card-stats { gap: 2px; font-size: .8rem; }
+}
+@container inputs (max-width: 390px) {
+  .weapon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .weapon-slot-name { font-size: .82rem; font-weight: 800; }
-.weapon-slot-parameters { display: block; margin-top: 4px; overflow: hidden; color: var(--primary); font-size: .69rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.weapon-slot-parameters { margin-top: 4px; color: var(--primary); font-size: .69rem; font-weight: 800; }
 .weapon-slot.occupied { cursor: pointer; }
 .weapon-slot.empty .weapon-art { color: rgba(255,255,255,.88); background: var(--surface-high); }
 .weapon-slot.empty .weapon-symbol { color: var(--primary); text-shadow: none; }
@@ -312,9 +341,11 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .element-filter-button.wind { --filter-accent: #197044; --filter-bg: #c7ead4; }
 .element-filter-button.light { --filter-accent: #806300; --filter-bg: #ffeb9d; }
 .element-filter-button.dark { --filter-accent: #613496; --filter-bg: #ecd9ff; }
-.rarity-filter-button[data-rarity="R"] { --filter-accent: #421e0d; --filter-bg: #e8a472; --rarity-ink: light-dark(#89451f, #efae80); }
-.rarity-filter-button[data-rarity="SR"] { --filter-accent: #202a37; --filter-bg: #cbd2dd; --rarity-ink: light-dark(#505d70, #cbd2dd); }
-.rarity-filter-button[data-rarity="SSR"] { --filter-accent: #493100; --filter-bg: #f6ce54; --rarity-ink: light-dark(#805900, #f6ce54); }
+.rarity-filter-button[data-rarity] { --filter-accent: var(--rarity-fg, var(--on-selection)); --filter-bg: var(--rarity-bg, var(--selection)); }
+[data-rarity="N"] { --rarity-fg: #fff; --rarity-bg: #575961; }
+[data-rarity="R"] { --rarity-fg: #421e0d; --rarity-bg: #e8a472; --rarity-ink: light-dark(#89451f, #efae80); }
+[data-rarity="SR"] { --rarity-fg: #202a37; --rarity-bg: #cbd2dd; --rarity-ink: light-dark(#505d70, #cbd2dd); }
+[data-rarity="SSR"] { --rarity-fg: #493100; --rarity-bg: #f6ce54; --rarity-ink: light-dark(#805900, #f6ce54); }
 .rarity-filter-button[aria-pressed="false"]:not(:hover) { color: var(--rarity-ink, var(--ink-soft)); border-color: var(--rarity-ink, var(--outline-soft)); }
 .weapon-results { min-height: 0; max-height: 430px; padding: 0 28px; display: grid; flex: 1 1 430px; gap: 10px; overflow-y: auto; }
 .catalog-weapon-card { width: 100%; min-height: 92px; padding: 10px; border: 1px solid var(--outline-soft); border-radius: var(--radius-xl); display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 13px; color: inherit; background: var(--card-fill); text-align: left; transition: border-color .16s, background .16s; }
@@ -394,8 +425,7 @@ h3 { margin: 26px 0 13px; font-size: .9rem; color: var(--ink-soft); }
 .memorial-note { display: block; margin-top: 3px; color: var(--ink-soft); font-size: .68rem; font-weight: 500; }
 .local-result-group > .critical-switch + .critical-switch { margin-top: -6px; }
 
-.calculate-button { width: 100%; min-height: 44px; }
-.calculate-button.loading span { display: inline-block; animation: spin 1s linear infinite; }
+.calculate-button[aria-busy="true"] svg { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .result-group { display: grid; gap: 16px; }
@@ -479,7 +509,9 @@ footer { padding: 0 20px 30px; text-align: center; color: var(--ink-soft); font-
   .job-card { grid-template-columns: minmax(0, 1fr); }
   .weapon-layout, .summon-layout { grid-template-columns: minmax(0, 1fr); }
   .main-slot .weapon-choice { display: grid; grid-template-columns: 42% minmax(0, 1fr); align-items: center; }
+  .main-slot .slot-settings { top: auto; right: calc(58% + 6px); bottom: 6px; }
   .main-slot .weapon-art { min-height: 118px; }
+  .main-slot .weapon-art:not(.summon-art) .weapon-symbol:has(svg) { font-size: 2.75rem; }
   .back-character-grid, .sub-summon-grid { max-width: none; }
   .three-columns, .modifier-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field-grid label { min-width: 0; }
@@ -601,11 +633,11 @@ button.ability-slot:hover { background: var(--primary-container); }
 #result-drawer[open] { display: flex; flex-direction: column; animation: slide-results .2s ease-out; }
 @keyframes slide-results { from { transform: translateX(100%); } }
 #result-drawer::backdrop { background: rgb(0 0 0 / .4); }
-.drawer-heading {
-  display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 6px 18px;
-  font-weight: 700; border-bottom: 1px solid var(--outline-soft);
-}
-.drawer-heading button { display: grid; place-items: center; width: 40px; height: 40px; color: inherit; background: transparent; border: 0; }
+.result-heading { display: flex; align-items: center; gap: 8px; padding-inline-start: 4px; }
+.result-heading > h2 { margin: 0; font-size: 1.05rem; font-weight: 750; }
+.result-heading .calculate-button { margin-inline-start: auto; }
+#result-drawer .result-heading { padding: 6px 12px 6px 18px; border-bottom: 1px solid var(--outline-soft); }
+.drawer-close { display: grid; place-items: center; width: 40px; height: 40px; color: inherit; background: transparent; border: 0; }
 #result-drawer .result-pane { overflow-y: auto; overscroll-behavior: contain; padding: 12px; gap: 12px; grid-auto-rows: max-content; }
 
 /* Result cards share the same layout in the second column and in the drawer. */
@@ -628,7 +660,13 @@ button.ability-slot:hover { background: var(--primary-container); }
   .primary-metrics { position: sticky; top: 0; z-index: 2; }
   .result-pane { scroll-padding-top: 180px; }
 }
-#battle-conditions-panel .modifier-grid { margin-top: 12px; gap: 10px; }
+.result-pane .condition-panel { padding-block: 0; }
+.condition-panel > summary { padding-block: 14px; }
+.condition-panel > summary h2 { display: inline; }
+.condition-values { display: inline-block; margin-inline-start: 12px; color: var(--ink-soft); font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.condition-panel[open] .condition-values { display: none; }
+.condition-panel > div { padding-bottom: 16px; }
+#battle-conditions-panel .modifier-grid { gap: 10px; }
 #battle-conditions-panel :is(label, select, input) { min-width: 0; width: 100%; }
 .result-pane .local-result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .metric-details .metric-icon { float: right; width: 24px; height: 24px; font-size: .75rem; }
@@ -650,6 +688,15 @@ button.ability-slot:hover { background: var(--primary-container); }
 }
 .job-card .slot-settings { top: 8px; right: 8px; }
 .job-card.occupied .job-choice { padding-right: 48px; }
+@container job (max-width: 480px) {
+  .job-card.occupied .job-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; padding-right: 12px; }
+  .job-choice .job-symbol { width: 105px; height: 60px; }
+  .job-details { padding-right: 36px; }
+  .job-details :is(.job-name, .job-meta) { white-space: normal; overflow-wrap: anywhere; }
+  .job-title { flex-wrap: wrap; gap: 0 5px; }
+  .job-choice .card-stats { grid-column: 1 / -1; margin: 0; grid-template-columns: 1fr 1fr; }
+  .job-choice .card-stats > span { justify-content: center; }
+}
 .slot-settings:hover, .slot-settings:focus-visible { background: var(--primary); color: var(--on-primary); }
 .visual-editor .drop-target { outline: 3px solid var(--focus); outline-offset: -3px; }
 .visual-editor [draggable="true"] { user-select: none; -webkit-touch-callout: none; }
@@ -687,5 +734,5 @@ button.ability-slot:hover { background: var(--primary-container); }
   .result-tab:hover { scale: 1.04; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #result-drawer[open], .calculate-button.loading span { animation: none; }
+  #result-drawer[open], .calculate-button[aria-busy="true"] svg { animation: none; }
 }

@@ -42,6 +42,8 @@ export function localMetrics(result: Payload, weaponCritical: boolean, lbCritica
   values["body-note"] = bodyNotes.join("・");
 
   const hp = result.protagonistHp;
+  values["display-hp"] = formatDamage(hp?.baseHp);
+  values["display-attack"] = formatDamage(result.attackPower?.baseAttack);
   values["protagonist-hp"] = hp === undefined ? "—" : formatDamage(hp.hp);
   if (hp === undefined) {
     values["protagonist-hp-note"] = "主人公HPが未設定です";

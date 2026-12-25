@@ -4,10 +4,7 @@ import * as React from "react";
 import { useFormation, elementMeta, characterPlusBonus, editDeck, openEditor } from "./formation";
 import { Art, EditorDialog, NumberField, settingsEvents, SlotSettings, ChangeHighlight } from "./Controls";
 import { numberFormat } from "./damageView";
-
-function characterParameterSummary(character: Payload) {
-  return `Lv${character.level ?? "—"}・+${character.plusMark ?? 0}・${character.displayedStatMode === "auto" ? "自動算出" : "直接入力"}\nHP ${character.hpOverride == null ? "—" : numberFormat.format(character.hpOverride)} / ATK ${character.attackOverride == null ? "—" : numberFormat.format(character.attackOverride)}`;
-}
+import { CardStats, UncapStars } from "./CardStats";
 
 export function Characters({ slots }: {slots:number[]}) {
   const { catalogs, deck, actions } = useFormation();
@@ -39,10 +36,13 @@ export function Characters({ slots }: {slots:number[]}) {
             fallback={character ? "♟" : "+"}
           >
             <span className="slot-badge">{front ? "FRONT " + slot : "SUB " + (slot - 3)}</span>
-            <span className="rarity-badge">{master?.rarity ?? "—"}</span>
+            <span className="rarity-badge" data-rarity={master?.rarity}>{master?.rarity ?? "—"}</span>
           </Art>
           <span className="character-slot-info">
-            <span className="character-slot-name">{name}</span>
+            <span className="character-title">
+              <span className="character-slot-name" title={name}>{name}</span>
+              {character && <span className="character-level">Lv{character.level ?? "—"}</span>}
+            </span>
             {character && (
               <span className="character-slot-meta">
                 {element?.name ?? "属性不明"}・{master?.rarity ?? "未登録"}
@@ -53,7 +53,14 @@ export function Characters({ slots }: {slots:number[]}) {
         {character && <SlotSettings label={name} open={() => openEditor("character-settings", slot)} />}
         {character && (
           <p className="character-parameter-summary" data-character-summary-slot={slot}>
-            {characterParameterSummary(character)}
+            <span className="character-enhancements">
+              <UncapStars level={character.uncapLevel} />
+              <span>+{character.plusMark ?? 0}・{character.displayedStatMode === "auto" ? "自動算出" : "直接入力"}</span>
+            </span>
+            <CardStats
+              hp={character.hpOverride == null ? undefined : numberFormat.format(character.hpOverride)}
+              attack={character.attackOverride == null ? undefined : numberFormat.format(character.attackOverride)}
+            />
           </p>
         )}
         <ChangeHighlight value={character?.characterId ?? ""} />
@@ -215,6 +222,14 @@ export function CharacterDialog() {
                 if (c.hpOverride != null) c.hpOverride += delta * characterPlusBonus.hpPerMark;
               })
             }
+          />
+          <NumberField
+            label="上限解放（凸・表示用）"
+            aria-label={name + "の上限解放段階"}
+            data-character-field="uncapLevel"
+            value={character.uncapLevel}
+            nullable
+            onValue={(v) => update((c: Payload) => (c.uncapLevel = v))}
           />
           {[
             ["hpOverride", "表示HP"],

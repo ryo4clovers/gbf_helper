@@ -1,8 +1,8 @@
-import { Comparison, type Snapshot } from "./Comparison";
-import { ChartColumn, X } from "lucide-react";
+import { ChartColumn, RefreshCw, X } from "lucide-react";
 import { PageNavigation } from "../shared/PageNavigation";
 import { Button } from "@gbf/ui/components/ui/button";
 import { useScreen, useFields } from "./screen";
+import { elementMeta } from "./formation";
 import { CrestToggle } from "./Environment";
 import { LocalMetrics, PrimaryMetrics } from "./LocalMetrics";
 import * as React from "react";
@@ -25,12 +25,7 @@ function CalculationOptions() {
   const state = useScreen();
   const hp = useFields()("protagonist-hp-percent");
   return (
-    <section className="surface result-group local-result-group">
-      <div className="section-heading compact">
-        <div>
-          <h2>ダメージ計算の設定</h2>
-        </div>
-      </div>
+    <div className="result-group local-result-group">
       <div className="hp-slider-control">
         <div className="hp-slider-heading">
           <label htmlFor="protagonist-hp-percent">主人公の現在HP</label>
@@ -98,13 +93,12 @@ function CalculationOptions() {
           <span></span>
         </span>
       </label>
-    </section>
+    </div>
   );
 }
 
 function ResultPanel({ drawer }: { drawer: React.RefObject<HTMLDialogElement | null> }) {
-  const { error, message } = useScreen();
-  const [baseline, setBaseline] = React.useState<Snapshot>();
+  const { error, message, fields, actions, busy } = useScreen();
   const [compact, setCompact] = React.useState(false);
   React.useEffect(() => {
     const query = window.matchMedia?.("(max-width: 900px)");
@@ -115,18 +109,51 @@ function ResultPanel({ drawer }: { drawer: React.RefObject<HTMLDialogElement | n
     return () => query.removeEventListener("change", update);
   }, []);
 
+  const heading = (
+    <div className="result-heading">
+      <h2>計算結果</h2>
+      <Button
+        type="submit"
+        form="calculator-form"
+        variant="outline"
+        className="calculate-button"
+        disabled={!actions || busy}
+        aria-busy={busy}
+      >
+        <RefreshCw size={16} aria-hidden="true" />{busy ? "計算中" : "再計算"}
+      </Button>
+      {compact && (
+        <button className="drawer-close" type="button" aria-label="計算結果を閉じる" onClick={() => drawer.current?.close()}>
+          <X size={20} />
+        </button>
+      )}
+    </div>
+  );
   const results = (
     <aside className="result-pane" aria-label="計算結果" aria-live="polite" tabIndex={0}>
-      <Predictions />
-      <PrimaryMetrics baseline={baseline} />
-      <Comparison baseline={baseline} setBaseline={setBaseline} />
-      {error && <p className="error-text" role="alert">{message}</p>}
-      <div onInvalid={() => {
+      {!compact && heading}
+      <details id="battle-conditions-panel" className="surface condition-panel" onInvalid={(event) => {
+        event.currentTarget.open = true;
         if (drawer.current && !drawer.current.open) drawer.current.showModal();
       }}>
+        <summary>
+          <h2>戦闘条件</h2>
+          <span className="condition-values">
+            敵属性 {elementMeta[fields["enemy-element"]]?.name ?? "—"}・防御値 {fields["enemy-defense"] || "—"}
+          </span>
+        </summary>
         <BattleConditions />
-      </div>
-      <CalculationOptions />
+      </details>
+      <details className="surface condition-panel">
+        <summary>
+          <h2>ダメージ計算条件</h2>
+          <span className="condition-values">現在HP {fields["protagonist-hp-percent"]}%</span>
+        </summary>
+        <CalculationOptions />
+      </details>
+      {error && <p className="error-text" role="alert">{message}</p>}
+      <Predictions />
+      <PrimaryMetrics />
       <LocalMetrics />
       <Breakdown />
       <footer>ダメージはこの端末の計算機サーバーで計算します。計算結果は検証中です。ダメージ上限など一部の処理は未実装です。</footer>
@@ -153,12 +180,7 @@ function ResultPanel({ drawer }: { drawer: React.RefObject<HTMLDialogElement | n
             event.currentTarget.close();
         }}
       >
-        <div className="drawer-heading">
-          計算結果
-          <button type="button" aria-label="計算結果を閉じる" onClick={() => drawer.current?.close()}>
-            <X size={20} />
-          </button>
-        </div>
+        {heading}
         {results}
       </dialog>
     </>
@@ -166,7 +188,7 @@ function ResultPanel({ drawer }: { drawer: React.RefObject<HTMLDialogElement | n
 }
 
 export function Calculator() {
-  const { actions, busy } = useScreen();
+  const { actions } = useScreen();
   const drawer = React.useRef<HTMLDialogElement>(null);
   return (
     <>
@@ -183,13 +205,6 @@ export function Calculator() {
         >
           <FormationPanel />
           <EnvironmentPanel />
-          <Button
-            disabled={!actions || busy}
-            className={busy ? "calculate-button loading" : "calculate-button"}
-            type="submit"
-          >
-            <span aria-hidden="true">✦</span> ダメージを計算
-          </Button>
         </form>
         <ResultPanel drawer={drawer} />
       </main>

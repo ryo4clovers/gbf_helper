@@ -6,13 +6,12 @@ import {
   useFormation,
   closeEditor,
   elementMeta,
-  weaponKindSymbols,
   rarityLabels,
   weaponForSlot,
   summonForSlot,
   summonSlotLabel,
 } from "./formation";
-import { Art } from "./Controls";
+import { Art, WeaponKindIcon } from "./Controls";
 import { JOB_CLASS_FILTER_ORDER, filterAndSortJobs } from "./jobPickerFilter.js";
 import {
   CATALOG_ELEMENT_ORDER,
@@ -60,7 +59,7 @@ export function CatalogCard({ kind, item, onSelect }: {kind:CatalogKind;item:Pay
         job={job}
         className={"catalog-art " + art}
         fallback={
-          job ? "◆" : character ? "♟" : weapon ? (weaponKindSymbols[item.weaponKindCode] ?? "◆") : "✦"
+          job ? "◆" : character ? "♟" : weapon ? <WeaponKindIcon code={item.weaponKindCode} /> : "✦"
         }
         src={item.imageUrl}
         alt={item.name + "の" + labels[kind] + "画像"}
