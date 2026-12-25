@@ -141,6 +141,24 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await wait(() => find(".workspace > .result-pane"));
   assert.equal(find("#result-drawer"), null);
   assert.equal(document.querySelectorAll("#stage-rows").length, 1);
+  const checkProficiency = (first, second) => {
+    for (const id of [22, 30, 64]) assert.ok(find(`[data-lb-id="${id}"] .lucide-${first}`));
+    for (const id of [23, 31, 65]) assert.ok(find(`[data-lb-id="${id}"] .lucide-${second}`));
+    for (const id of [83, 97]) {
+      const icons = document.querySelectorAll(`[data-lb-id="${id}"] .lb-weapon-pair > svg`);
+      assert.equal(icons.length, 2);
+      assert.ok(icons[0].classList.contains("lucide-" + first));
+      assert.ok(icons[1].classList.contains("lucide-" + second));
+    }
+  };
+  await click(".job-choice");
+  const assassin = [...document.querySelectorAll("#job-results .catalog-weapon-name")]
+    .findIndex(node => node.textContent === "アサシン");
+  assert.ok(assassin >= 0);
+  await click(`#job-results button:nth-child(${assassin + 1})`);
+  await click(".job-choice", true);
+  checkProficiency("dagger", "dagger");
+  await click("dialog[open] .icon-button");
   await click(".job-choice");
   await click("#reset-job");
   assert.equal(request.deckConfig.protagonist.jobId, "100001");
@@ -151,6 +169,19 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await click(".ability-choice:enabled");
   assert.ok(request.deckConfig.protagonist.abilityIds.some(Boolean));
   await click(".job-choice", true);
+  assert.equal(document.querySelectorAll(".limit-bonus-group").length, 10);
+  assert.equal(document.querySelectorAll(".limit-bonus-field select").length, 88);
+  checkProficiency("broad-sword", "battle-axe");
+  assert.match(find('[data-lb-id="83"]').title, /剣 \/ 斧/);
+  const mixedGroup = '[data-limit-bonus-group="5"]';
+  await click(mixedGroup + " .lb-heading button");
+  await click(mixedGroup + " .lb-confirm button");
+  assert.equal(find(mixedGroup + " select").value, "0");
+  await click(mixedGroup + " .lb-heading button");
+  await click(mixedGroup + " .lb-confirm button:last-child");
+  assert.equal(request.deckConfig.protagonist.doubleAttackRateLimitBonusLevel, 3);
+  assert.equal(request.deckConfig.protagonist.otherLimitBonusLevels["92"], 3);
+  assert.equal(find(mixedGroup + " .lb-heading button").disabled, true);
   const lb = find(".limit-bonus-field select");
   lb.value = "1";
   lb.dispatchEvent(new window.Event("change", { bubbles: true }));

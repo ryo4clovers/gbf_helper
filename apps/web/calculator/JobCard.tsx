@@ -1,5 +1,7 @@
 import type { Payload } from "@gbf/ui/payload";
 import * as React from "react";
+import { CircleHelp, Shuffle } from "lucide-react";
+import { elementIcons } from "./elementIcons";
 import { useFormation, elementMeta, openEditor } from "./formation";
 import { Art, settingsEvents, SlotSettings, ChangeHighlight } from "./Controls";
 import { Abilities } from "./Abilities";
@@ -71,6 +73,8 @@ export function JobCard() {
   const p = deck.protagonist,
     job = actions!.catalogJob(p.jobId),
     element = elementMeta[p.elementCode ?? ""];
+  const ElementIcon = elementIcons[element?.name] ?? (element ? Shuffle : CircleHelp);
+  const elementLabel = "現在の主人公属性: " + (element?.name ?? "不明");
   return (
     <article
       className={"job-card " + (p.jobId ? "occupied" : "empty")}
@@ -86,9 +90,11 @@ export function JobCard() {
         >
           <span
             className={"protagonist-element-chip " + (element?.className ?? "unknown")}
-            aria-label={"現在の主人公属性: " + (element?.name ?? "不明")}
+            role="img"
+            aria-label={elementLabel}
+            title={elementLabel}
           >
-            {element?.name ?? "？"}
+            <ElementIcon size={16} strokeWidth={2.4} aria-hidden="true" />
           </span>
         </Art>
         <span className="job-details">

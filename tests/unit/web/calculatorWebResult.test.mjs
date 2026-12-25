@@ -1,9 +1,11 @@
+import { bonusGroups } from "../../../apps/web/calculator/bonusGroups.ts";
 import { Delta } from "../../../apps/web/calculator/Comparison.tsx";
 import {normalizeWeapon,publish,currentFormation} from "../../../apps/web/calculator/formation.js";
 import {WeaponFields,EquipmentDialog} from "../../../apps/web/calculator/Equipment.tsx";
 import {CatalogCard} from "../../../apps/web/calculator/Catalog.tsx";
 import {Art} from "../../../apps/web/calculator/Controls.tsx";
-import {JobDialog} from "../../../apps/web/calculator/Jobs.tsx";
+import { JobCard } from "../../../apps/web/calculator/JobCard.tsx";
+import { BonusField } from "../../../apps/web/calculator/Jobs.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Calculator } from "../../../apps/web/calculator/Calculator.tsx";
@@ -201,6 +203,25 @@ test("occupied equipment opens settings on click or context menu and supports re
   assert.match(styles, /\.equipment-strengthening-fields \.weapon-slot-controls \{/u);
 });
 
+test("the protagonist thumbnail renders the LB icon and accessible name for each element", () => {
+  const previous = currentFormation();
+  try {
+    for (const [code, name, icon] of [
+      ["1", "火", "flame"], ["2", "水", "droplet"], ["3", "土", "mountain"],
+      ["4", "風", "wind"], ["5", "光", "sun"], ["6", "闇", "moon"],
+    ]) {
+      const deck = structuredClone(DEFAULT_CALCULATOR_DECK);
+      deck.protagonist.elementCode = code;
+      publish({ deck, catalogs: {}, actions: { catalogJob: () => null } });
+      const html = renderToStaticMarkup(createElement(JobCard));
+      assert.ok(html.includes('aria-label="現在の主人公属性: ' + name + '"'));
+      assert.ok(html.includes("lucide-" + icon));
+    }
+  } finally {
+    publish(previous);
+  }
+});
+
 test("the protagonist element badge stays above the loaded job thumbnail", async () => {
   const styles = await readFile(new URL("../../../apps/web/calculator/styles.css", import.meta.url), "utf8");
   assert.match(styles, /\.protagonist-element-chip \{[^}]*z-index: [1-9]\d*;/u);
@@ -264,30 +285,66 @@ test("job picker exposes class filter controls below search", async () => {
   assert.match(html, /id="reset-job"[^>]*>リセット<\/button>/u);
 });
 
-test("protagonist LB editor groups inputs with icons and connection status", async () => {
-  const [app, styles] = await Promise.all([
-    readFile(new URL("../../../apps/web/calculator/Jobs.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../../../apps/web/calculator/styles.css", import.meta.url), "utf8"),
-  ]);
-  for (const label of ["基礎ステータス", "クリティカル", "得意武器攻撃", "連続攻撃", "属性攻撃"]) {
-    assert.match(app, new RegExp(`label: ["']${label}["']`, "u"));
+test("LB damage caps pair chevrons with the corresponding attack icon", () => {
+  const icons = { 118: "sword", 84: "parallel-swords", 89: "parallel-swords", 85: "link-2", 105: "link-2" };
+  const caps = bonusGroups.flatMap(group => group.entries).filter(entry => entry.label.includes("上限"));
+  assert.equal(caps.length, 7);
+  for (const definition of caps) {
+    const html = renderToStaticMarkup(createElement(BonusField, { definition, value: 0, update() {} }));
+    assert.ok(html.includes("lucide-chevrons-up"), definition.label);
+    const icon = icons[definition.id];
+    if (icon) assert.ok(html.includes("lucide-" + icon), definition.label);
+    else assert.ok(!html.includes("lb-cap-icon"), definition.label);
   }
-  assert.match(app, /PROTAGONIST_ELEMENT_ATTACK_LIMIT_BONUS_DEFINITIONS\s*\.map/u);
-  assert.match(app, /\["hp2LimitBonusLevel", "hp", "HP II", ""\]/u);
-  assert.match(app,/className="limit-bonus-group-icon"/u);
-  assert.match(styles, /\.limit-bonus-group > summary/u);
-  assert.match(styles, /\.limit-bonus-status\.connected/u);
-  assert.match(styles, /\.limit-bonus-status\.unconnected/u);
-  const orderStart = app.indexOf("const PROTAGONIST_LIMIT_BONUS_GROUP_ORDER");
-  const orderSource = app.slice(orderStart, app.indexOf("]);", orderStart) + 3);
-  assert.deepEqual(
-    [...orderSource.matchAll(/"([^"]+)"/gu)].map((match) => match[1]),
-    [
-      "base-stats", "proficiency", "element-attack", "multiattack",
-      "damage-multiplier", "damage-cap", "critical", "defense-evasion",
-      "healing", "element-reduction", "debuff", "special",
-    ],
-  );
+});
+
+test("LB elemental reductions wrap each element in a shield only on defense", () => {
+  const entries = bonusGroups.flatMap(group => group.entries);
+  for (const [element, icon] of Object.entries({ 火: "flame", 水: "droplet", 土: "mountain", 風: "wind", 光: "sun", 闇: "moon" })) {
+    const bonuses = entries.filter(entry => entry.label.startsWith(element + "属性"));
+    assert.equal(bonuses.length, 6);
+    for (const definition of bonuses) {
+      const html = renderToStaticMarkup(createElement(BonusField, { definition, value: 0, update() {} }));
+      assert.ok(html.includes("lucide-" + icon), definition.label);
+      assert.equal(html.includes("lucide-shield"), definition.label.includes("軽減"), definition.label);
+    }
+  }
+});
+
+test("LB attack icons distinguish DA, TA and ability damage by blade count and angle", () => {
+  const entries = bonusGroups.flatMap(group => group.entries);
+  for (const [ids, count, angle] of [
+    [["24", "33", "102"], 2, 0],
+    [["34", "88"], 3, 0],
+    [["5", "32"], 2, -45],
+  ]) {
+    for (const id of ids) {
+      const definition = entries.find(entry => entry.id === id);
+      const html = renderToStaticMarkup(createElement(BonusField, { definition, value: 0, update() {} }));
+      assert.equal(html.split(`rotate(${angle} 12 12)`).length - 1, count, definition.label);
+    }
+  }
+});
+
+test("protagonist LB editor follows the ten in-game groups and preserves each unique save target", () => {
+  const expected = [
+    ["攻撃力・属性攻撃", "1,9,67,106,10,68,107,11,69,108,12,70,109,13,71,110,14,72,111"],
+    ["アビリティ・奥義・チェインバースト", "5,32,21,35,41,91,37,74"],
+    ["ダメージ上限", "36,39,118,84,89,85,105"],
+    ["得意武器攻撃", "22,30,64,23,31,65,83,97"],
+    ["連続攻撃確率・弱体成功率", "24,33,102,34,88,8,92"],
+    ["クリティカル確率", "27,38,99"],
+    ["防御力・属性軽減", "2,29,81,98,15,75,112,16,76,113,17,77,114,18,78,115,19,79,116,20,80,117"],
+    ["HP", "3,103,28,40,73"],
+    ["回復性能・弱体耐性", "4,90,101,7,104"],
+    ["その他", "6,59,87,100"],
+  ];
+  assert.deepEqual(bonusGroups.map(({ label, entries }) => [label, entries.map(d => d.id).join(",")]), expected);
+  const entries = bonusGroups.flatMap(g => g.entries);
+  assert.equal(new Set(entries.map(d => d.field ?? d.id)).size, 88);
+  assert.ok(entries.every(d => d.values.length === 4));
+  assert.equal(entries.find(d => d.id === "103").field, "hp2LimitBonusLevel");
+  assert.equal(entries.find(d => d.id === "87").connected, false);
 });
 
 test("catalog pickers expose element and rarity filters below search", async () => {
