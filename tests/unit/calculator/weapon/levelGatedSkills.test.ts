@@ -210,3 +210,20 @@ test("Vivification counts weapons once per matching prefix, applies to all allie
   assert.equal(result.bodyDamageAttenuation.normalFrameDamageCapRawPercent, 25);
   assert.equal(result.bodyDamageAttenuation.normalFrameDamageCapPercent, 20);
 });
+
+test("Pact and Voltage II start at Lv1 and the third skill unlocks at Lv150", () => {
+  for (const [id, pact, voltage, cap] of [
+    ["1040315900", "1788", "1794", "1780"], ["1040117800", "1789", "1842", "1781"],
+    ["1040618200", "1790", "1846", "1782"], ["1040116800", "1791", "1842", "1783"],
+    ["1040814500", "1792", "1848", "1784"], ["1040314300", "1793", "1794", "1785"],
+  ]) {
+    const base = resolve(config(weapon(id, 1, 1)));
+    assert.equal(effects(base, pact)[0]?.effectiveAmountFlat, 50000, id);
+    assert.deepEqual(amounts(base, voltage), [8], id);
+    assert.deepEqual(amounts(resolve(config(weapon(id, 15, 149))), cap), [], id);
+    assert.deepEqual(amounts(resolve(config(weapon(id))), cap), [7], id);
+  }
+  const daggers = resolve(config(weapon("1040117800"), weapon("1040116800")));
+  assert.deepEqual(amounts(daggers, "1842"), [16, 16]);
+  assert.equal(calculateOtherWeaponSkills(daggers, 240_000).supplementalDamage.effectiveAmount, 2400);
+});

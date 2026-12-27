@@ -102,6 +102,7 @@ export const normalAttackCalculationRequestSchema = z
         targetElementDamagePercent: optionalPercent,
         damageCapPercent: optionalPercent,
         normalAttackDamageCapPercent: optionalPercent,
+        extinctionCrestElementAttackPercent: optionalPercent,
         extinctionCrestDoubleAttackRatePercent: optionalPercent,
         extinctionCrestTripleAttackRatePercent: optionalPercent,
         chainBurstPerformancePercent: optionalPercent,
@@ -227,6 +228,13 @@ export function resolveDamageCalculationRequest(input: unknown) {
       request.modifiers.elementAttackPercent,
       "manual-element-attack",
       "属性攻撃力（手入力）",
+      protagonistElementCode,
+    ),
+    ...modifier(
+      "elemental-attack",
+      protagonistElementCode === resolution.deck.protagonist.elementCode ? request.modifiers.extinctionCrestElementAttackPercent : undefined,
+      "memorial-item-extinction-crest",
+      "神滅の印章",
       protagonistElementCode,
     ),
     ...modifier(

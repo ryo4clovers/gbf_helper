@@ -67931,7 +67931,8 @@
         "level": 150,
         "uncapLevel": 4,
         "attack": 3185,
-        "hp": 317
+        "hp": 317,
+        "skillLevel": 15
       },
       "levelStats": {
         "maximumLevel": 150,
@@ -67953,7 +67954,20 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "1791"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1842"
+        },
+        {
+          "sourceKey": "skill3",
+          "skillId": "1783"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -67972,7 +67986,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。2026-12-27提供の武器詳細でID・名称・属性・武器種、4凸Lv150の攻撃力・HP、SLv上限15、3スキルのID・名称・効果文・解放Lv（1・1・150）を確認。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -67980,6 +67994,11 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
+      },
+      "skillLevelCap": {
+        "maximum": 15,
+        "verificationStatus": "検証済み",
+        "source": "ユーザー提供の武器詳細 master.max_weapon_skill_level（2026-12-27）"
       }
     },
     {
@@ -68512,7 +68531,8 @@
         "level": 150,
         "uncapLevel": 4,
         "attack": 3002,
-        "hp": 354
+        "hp": 354,
+        "skillLevel": 15
       },
       "levelStats": {
         "maximumLevel": 150,
@@ -68534,7 +68554,20 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "1789"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1842"
+        },
+        {
+          "sourceKey": "skill3",
+          "skillId": "1781"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -68553,7 +68586,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。2026-12-27提供の武器詳細でID・名称・属性・武器種、4凸Lv150の攻撃力・HP、SLv上限15、3スキルのID・名称・効果文・解放Lv（1・1・150）を確認。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -68561,6 +68594,11 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
+      },
+      "skillLevelCap": {
+        "maximum": 15,
+        "verificationStatus": "検証済み",
+        "source": "ユーザー提供の武器詳細 master.max_weapon_skill_level（2026-12-27）"
       }
     },
     {
@@ -130659,7 +130697,8 @@
         "level": 150,
         "uncapLevel": 4,
         "attack": 3086,
-        "hp": 337
+        "hp": 337,
+        "skillLevel": 15
       },
       "levelStats": {
         "maximumLevel": 150,
@@ -130681,7 +130720,20 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "1790"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1846"
+        },
+        {
+          "sourceKey": "skill3",
+          "skillId": "1782"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -130700,7 +130752,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。2026-12-27提供の武器詳細でID・名称・属性・武器種、4凸Lv150の攻撃力・HP、SLv上限15、3スキルのID・名称・効果文・解放Lv（1・1・150）を確認。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -130708,6 +130760,11 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
+      },
+      "skillLevelCap": {
+        "maximum": 15,
+        "verificationStatus": "検証済み",
+        "source": "ユーザー提供の武器詳細 master.max_weapon_skill_level（2026-12-27）"
       }
     },
     {
@@ -150157,7 +150214,8 @@
         "level": 150,
         "uncapLevel": 4,
         "attack": 2870,
-        "hp": 381
+        "hp": 381,
+        "skillLevel": 15
       },
       "levelStats": {
         "maximumLevel": 150,
@@ -150179,7 +150237,20 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "1792"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1848"
+        },
+        {
+          "sourceKey": "skill3",
+          "skillId": "1784"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -150198,7 +150269,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。2026-12-27提供の武器詳細でID・名称・属性・武器種、4凸Lv150の攻撃力・HP、SLv上限15、3スキルのID・名称・効果文・解放Lv（1・1・150）を確認。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -150206,6 +150277,11 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
+      },
+      "skillLevelCap": {
+        "maximum": 15,
+        "verificationStatus": "検証済み",
+        "source": "ユーザー提供の武器詳細 master.max_weapon_skill_level（2026-12-27）"
       }
     },
     {

@@ -103,6 +103,41 @@ test("caps combined healing cap at 100 percent", () => {
   assert.equal(result.healingCap.effectivePercent, 100);
 });
 
+test("Pact limits each weapon by foe max HP before sharing the 100000 cap", () => {
+  for (const weaponId of ["1040315900", "1040117800", "1040618200", "1040116800", "1040814500", "1040314300"]) {
+    const deck = resolveCalculatorDeckConfig({
+      schemaVersion: 1, format: "gbf-helper-calculator-deck",
+      protagonist: { attackOverride: 1, hpOverride: 1 },
+      weapons: [1, 2, 3].map(slot => ({ slot, position: slot === 1 ? "main" : "grid", weaponId, level: 150, skillLevel: 15 })),
+      summons: [],
+    }).deck;
+    const summary = (hp?: number) => calculateOtherWeaponSkills(deck, hp).supplementalDamage;
+    assert.deepEqual(summary(240_000).contributions.map(e => e.effectiveAmountFlat), [2400, 2400, 2400]);
+    assert.equal(summary(240_001).effectiveAmount, 7203);
+    assert.equal(summary(3_333_300).effectiveAmount, 99_999);
+    assert.equal(summary(3_333_301).effectiveAmount, 100_000);
+    assert.equal(summary(4_999_900).uncappedAmount, 149_997);
+    assert.equal(summary(5_000_000).uncappedAmount, 150_000);
+    assert.equal(summary(5_000_100).uncappedAmount, 150_000);
+    assert.equal(summary().effectiveAmount, 100_000);
+  }
+});
+
+test("Pact and Persistence share the flat cap without consuming each other's HP allowance", () => {
+  const deck = resolveCalculatorDeckConfig({
+    schemaVersion: 1, format: "gbf-helper-calculator-deck",
+    protagonist: { attackOverride: 1, hpOverride: 1 },
+    weapons: ["1040315900", "1040315900", "1040217700"].map((weaponId, index) => ({
+      slot: index + 1, position: index === 0 ? "main" : "grid", weaponId, level: 150, skillLevel: 15,
+    })),
+    summons: [],
+  }).deck;
+  assert.equal(calculateOtherWeaponSkills(deck, 240_000).supplementalDamage.effectiveAmount, 7200);
+  const capped = calculateOtherWeaponSkills(deck, 4_000_000).supplementalDamage;
+  assert.equal(capped.uncappedAmount, 110_000);
+  assert.equal(capped.effectiveAmount, 100_000);
+});
+
 test("caps Pact-style supplemental damage at 100000", () => {
   const resolution = resolveCalculatorDeckConfig({
     schemaVersion: 1,

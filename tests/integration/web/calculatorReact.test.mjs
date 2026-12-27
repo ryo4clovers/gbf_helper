@@ -341,6 +341,18 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   assert.ok(request.deckConfig.protagonist.completedJobIds.length > 0);
   await click("#clear-completed-jobs");
   assert.equal(request.deckConfig.protagonist.completedJobIds.length, 0);
+  for (const [id, max] of [["9006", "25"], ["9011", "20"]]) {
+    const input = find("#memorial-level-" + id);
+    assert.equal(input.max, max);
+    assert.equal(input.value, max);
+  }
+  const windLevel = find("#memorial-level-9006");
+  const effect = () => find("#memorial-level-9006").closest(".memorial-item-row").querySelector(".memorial-effect").textContent;
+  assert.match(effect(), /風属性攻撃力\+5%/);
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(windLevel, "24");
+  windLevel.dispatchEvent(new window.Event("input", { bubbles: true }));
+  await wait(() => request.deckConfig.protagonist.memorialItems.items["9006"].level === 24);
+  assert.doesNotMatch(effect(), /風属性攻撃力/);
   const crest = find("#include-extinction-crest-local");
   const before = crest.checked;
   await click("#include-extinction-crest-local");
@@ -348,6 +360,7 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await click("#open-settings");
   await click("#load-setting");
   assert.equal(find("#include-extinction-crest-local").checked, before);
+  assert.equal(find("#memorial-level-9006").value, "25");
   await click("#open-settings");
   await click("#delete-setting");
   await click("#formation-confirm-action");

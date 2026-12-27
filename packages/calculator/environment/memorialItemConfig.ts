@@ -14,9 +14,9 @@ export const MEMORIAL_ITEM_DEFINITIONS = [
   { id: "9009", name: "赫焔灯す菩薩の印章", group: "神滅の印章", kind: "extinction-crest" as const, effect: "火属性キャラの防御・連撃率などをLvに応じて強化", elementCode: "1", defaultLevel: 20, maxLevel: 20 },
   { id: "9008", name: "冥府座す獄帝の印章", group: "神滅の印章", kind: "extinction-crest" as const, effect: "水属性キャラの防御・連撃率などをLvに応じて強化", elementCode: "2", defaultLevel: 20, maxLevel: 20 },
   { id: "9007", name: "罪咎裁く善神の印章", group: "神滅の印章", kind: "extinction-crest" as const, effect: "土属性キャラの防御・連撃率などをLvに応じて強化", elementCode: "3", defaultLevel: 20, maxLevel: 20 },
-  { id: "9006", name: "天翔ける射手の印章", group: "神滅の印章", kind: "extinction-crest" as const, effect: "風属性キャラの防御・連撃率などをLvに応じて強化", elementCode: "4", defaultLevel: 20, maxLevel: 20 },
+  { id: "9006", name: "天翔ける射手の印章", group: "神滅の印章", kind: "extinction-crest" as const, effect: "風属性キャラの防御・連撃率などをLvに応じて強化", elementCode: "4", defaultLevel: 25, maxLevel: 25 },
   { id: "9010", name: "燦輝祝く煌后の印章", group: "神滅の印章", kind: "extinction-crest" as const, effect: "光属性キャラの防御・連撃率などをLvに応じて強化", elementCode: "5", defaultLevel: 20, maxLevel: 20 },
-  { id: "9011", name: "暗翳禍つ悪鬼の印章", group: "神滅の印章", kind: "extinction-crest" as const, effect: "闇属性キャラの防御・連撃率などをLvに応じて強化", elementCode: "6", defaultLevel: 15, maxLevel: 15 },
+  { id: "9011", name: "暗翳禍つ悪鬼の印章", group: "神滅の印章", kind: "extinction-crest" as const, effect: "闇属性キャラの防御・連撃率などをLvに応じて強化", elementCode: "6", defaultLevel: 20, maxLevel: 20 },
   { id: "29", name: "父からの手紙", group: "メインクエスト", kind: "character-deferred", effect: "ルリアなどメインクエスト加入キャラ6人のステータスUP" },
   { id: "9003", name: "十天光輝の楯", group: "その他", kind: "character-deferred", effect: "バトル開始時に十天衆のステータスと奥義ゲージUP" },
   { id: "9013", name: "シグナム・へレディス", group: "その他", kind: "all-element-attack", effect: "全属性攻撃力+3%", amountPercent: 3 },
@@ -26,7 +26,19 @@ export const MEMORIAL_ITEM_DEFINITIONS = [
   { id: "9017", name: "三界の繋環", group: "その他", kind: "chain-burst", effect: "チェインバースト性能+5%", amountPercent: 5 },
 ];
 
-const healingThresholds = [4, 8, 12, 18];
+function crestBonuses(level: number) {
+  const count = (...levels: number[]) => levels.filter(threshold => level >= threshold).length;
+  return {
+    reductionSteps: count(1, 20, 24),
+    defense: 3 * count(2, 6, 11, 17, 21),
+    doubleAttack: 3 * count(3, 13, 22),
+    healingCap: 3 * count(4, 8, 12, 18, 23),
+    resistance: 3 * count(5, 9, 14) + count(16),
+    tripleAttack: 3 * count(7) + 2 * count(15, 19),
+    debuffSuccess: 5 * count(10),
+    elementAttack: 5 * count(25),
+  };
+}
 
 // A missing record is not evidence that the crest was obtained.
 export function extinctionHealingCap(settings: MemorialSettings | undefined, element?: string) {
@@ -34,7 +46,7 @@ export function extinctionHealingCap(settings: MemorialSettings | undefined, ele
   const crest = MEMORIAL_ITEM_DEFINITIONS.find(d => d.kind === "extinction-crest" && d.elementCode === element);
   if (!crest || !settings.items[crest.id]) return 0;
   const state = activeSetting(settings, crest);
-  return state.enabled ? 3 * healingThresholds.filter(level => state.level >= level).length : 0;
+  return state.enabled ? crestBonuses(state.level).healingCap : 0;
 }
 
 export function defaultMemorialItemSettings() {
@@ -66,16 +78,17 @@ export function describeMemorialItemEffect(definition: MemorialItem, savedState:
     if (state.level >= 10) effects.push("奥義ダメージ上限+5%");
     return effects.length === 0 ? "Lv0：効果なし" : `Lv${state.level}：${effects.join("、")}`;
   }
-  if (definition.kind === "extinction-crest") {
-    const count = (thresholds: [number, number][]) => thresholds.filter(([level]) => state.level >= level).reduce((sum, [, amount]) => sum + amount, 0);
+  if (definition.kind === "extinction-crest" && definition.elementCode) {
+    const bonus = crestBonuses(state.level);
     const effects = ([
-      [`${ELEMENT_NAMES[ADVANTAGE_TARGETS[definition.elementCode ?? ""]]}属性ダメージ軽減`, count([[1, 5], [20, 5]])],
-      ["防御", count([[2, 3], [6, 3], [11, 3], [17, 3]])],
-      ["DA率", count([[3, 3], [13, 3]])],
-      ["回復上限", 3 * healingThresholds.filter(level => state.level >= level).length],
-      ["弱体耐性", count([[5, 3], [9, 3], [14, 3], [16, 1]])],
-      ["TA率", count([[7, 3], [15, 2], [19, 2]])],
-      ["弱体成功率", count([[10, 5]])],
+      [`${ELEMENT_NAMES[ADVANTAGE_TARGETS[definition.elementCode]]}属性ダメージ軽減`, 5 * bonus.reductionSteps],
+      ["防御", bonus.defense],
+      ["DA率", bonus.doubleAttack],
+      ["回復上限", bonus.healingCap],
+      ["弱体耐性", bonus.resistance],
+      ["TA率", bonus.tripleAttack],
+      ["弱体成功率", bonus.debuffSuccess],
+      [`${ELEMENT_NAMES[definition.elementCode]}属性攻撃力`, bonus.elementAttack],
     ] as [string, number][]).filter(([, amount]) => amount > 0).map(([name, amount]) => `${name}+${amount}%`);
     return effects.length === 0 ? "Lv0：効果なし" : `Lv${state.level}：${effects.join("、")}`;
   }
@@ -99,6 +112,7 @@ export function calculateMemorialItemModifiers(settings: MemorialSettings | unde
     targetElementDamagePercent: 0,
     damageCapPercent: 0,
     normalAttackDamageCapPercent: 0,
+    extinctionCrestElementAttackPercent: 0,
     extinctionCrestDoubleAttackRatePercent: 0,
     extinctionCrestTripleAttackRatePercent: 0,
     chainBurstPerformancePercent: 0,
@@ -131,19 +145,14 @@ export function calculateMemorialItemModifiers(settings: MemorialSettings | unde
       definition.elementCode === protagonistElementCode &&
       (settings?.includeExtinctionCrestInLocalResults ?? true)
     ) {
-      if (state.level >= 2) result.defensePercent += 3;
-      if (state.level >= 6) result.defensePercent += 3;
-      if (state.level >= 11) result.defensePercent += 3;
-      if (state.level >= 17) result.defensePercent += 3;
-      if (ADVANTAGE_TARGETS[definition.elementCode ?? ""] === enemyElementCode) {
-        if (state.level >= 1) result.incomingElementalDamageReductionPercents.push(5);
-        if (state.level >= 20) result.incomingElementalDamageReductionPercents.push(5);
+      const bonus = crestBonuses(state.level);
+      result.defensePercent += bonus.defense;
+      result.extinctionCrestDoubleAttackRatePercent += bonus.doubleAttack;
+      result.extinctionCrestTripleAttackRatePercent += bonus.tripleAttack;
+      result.extinctionCrestElementAttackPercent += bonus.elementAttack;
+      if (ADVANTAGE_TARGETS[definition.elementCode] === enemyElementCode) {
+        for (let i = 0; i < bonus.reductionSteps; i++) result.incomingElementalDamageReductionPercents.push(5);
       }
-      if (state.level >= 3) result.extinctionCrestDoubleAttackRatePercent += 3;
-      if (state.level >= 13) result.extinctionCrestDoubleAttackRatePercent += 3;
-      if (state.level >= 7) result.extinctionCrestTripleAttackRatePercent += 3;
-      if (state.level >= 15) result.extinctionCrestTripleAttackRatePercent += 2;
-      if (state.level >= 19) result.extinctionCrestTripleAttackRatePercent += 2;
     }
     if (definition.kind === "all-element-attack") result.allElementAttackPercent += definition.amountPercent ?? 0;
     if (definition.kind === "damage-cap") result.damageCapPercent += definition.amountPercent ?? 0;

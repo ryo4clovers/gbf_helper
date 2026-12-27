@@ -6,6 +6,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { calculateNormalAttackFromRequest } from "../../../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
 import { calculateChainBurst } from "../../../../packages/calculator/damage/common/chainBurst.ts";
+import { calculateOtherWeaponSkills } from "../../../../packages/calculator/weapon/otherWeaponSkillCalculator.ts";
 import { calculateBattleTurn } from "../../../../packages/battle/battleTurn.ts";
 import { createInitialBattleState } from "../../../../packages/battle/battleState.ts";
 import { simulateTurn } from "../../../../apps/web/battle/simulation.ts";
@@ -165,11 +166,53 @@ test("Huanglong Spear is main only, unboosted and protects against seal", () => 
   assert.equal(calc(config("1040609900", "1040207900")).otherWeaponSkills.chargeSealImmune, false);
 });
 
+test("two Crimson Scales fit the 22 low-HP normal hits with one 1% contribution per weapon", () => {
+  const input = request(config("1040017200", "1040315900", "1040315900")).calculation;
+  // One feasible pre-roll damage per actor and foe type, not measured base stats.
+  for (const [hp, expected, base, hits] of [
+    [240000, 4800, 16989, [22537, 21178, 21908, 21569, 21569, 22095, 21076, 21637]],
+    [240000, 4800, 10005.5, [14506, 15226, 14516, 15016, 14766]],
+    [4000, 80, 13068.3, [13698, 13410, 13149, 13057, 12600]],
+    [4000, 80, 7689, [8000, 7554, 7385]],
+    [6000, 120, 13068.3, [13359]],
+  ]) {
+    input.enemy.maxHp = hp;
+    const result = calculateNormalAttackFromRequest(input).result;
+    const addition = result.bodyDamageAttenuation.supplementalDamagePerHit;
+    assert.equal(addition, expected);
+    assert.equal(result.abilityDamage.supplementalDamagePerHit, expected);
+    const rolls = new Set(Array.from({ length: 101 }, (_, i) => Math.ceil(base * (950 + i) / 1000) + addition));
+    for (const hit of hits) assert.ok(rolls.has(hit), String(hit));
+  }
+});
+
+test("1788 reproduces all three recorded fire two-chains with an inferred 5% CB bonus", () => {
+  const records = [
+    [0, [90_575, 36_779], 50_147],
+    [1, [196_403, 120_942], 174_956],
+    [2, [317_056, 222_522], 312_460],
+  ];
+  const predicted = records.map(([copies, parents]) => {
+    const deck = config("1040017200", ...Array(copies).fill("1040315900"));
+    const skills = calculateOtherWeaponSkills(resolveCalculatorDeckConfig(deck).deck, 1_000_000_000);
+    const supplementalDamage = skills.supplementalDamage.effectiveAmount;
+    assert.equal(supplementalDamage, copies * 50_000);
+    // Both parent rolls already include their own supplemental damage.
+    return calculateChainBurst(parents, {
+      elementCode: "1", superiorityPercent: 50, damagePercent: 5, capPercent: 5, supplementalDamage,
+    }).damage;
+  });
+  assert.deepEqual(predicted, records.map(([, , damage]) => damage));
+});
+
 test("Chain Burst uses only the first four actual parents and applies its own cap", () => {
   const modifiers = { elementCode: "3", superiorityPercent: 50, damagePercent: 0, capPercent: 0 };
   const burst = (...values) => calculateChainBurst(values, modifiers);
   assert.equal(burst(10), undefined);
   assert.equal(burst(100, 100).damage, 75);
+  assert.equal(burst(100, 101).raw, 76.5);
+  assert.equal(burst(100, 100, 101).raw, 150.5);
+  assert.equal(burst(100, 100, 100, 101).raw, 300.75);
   for (const parents of [[100,100], [1e8,1e8,1e8,1e8]]) {
     const result = calculateChainBurst(parents, {...modifiers, supplementalDamage:50000});
     assert.equal(result.raw, burst(...parents).raw);
@@ -358,5 +401,5 @@ test("Web rolls both CA parents once and emits exactly one burst, never on a sin
   assert.equal(burst.length, 1);
   const sum = charges.reduce((n, e) => n + e.amount, 0);
   // The example party boosts normal skills by 20%. Chain Force remains unboosted.
-  assert.equal(burst[0].amount, Math.ceil(sum / 4 * 1.5 * (1 + (50 + 14.5 * 1.2) / 100)));
+  assert.equal(burst[0].amount, Math.ceil(Math.ceil(sum / 4) * 1.5 * (1 + (50 + 14.5 * 1.2) / 100)));
 });

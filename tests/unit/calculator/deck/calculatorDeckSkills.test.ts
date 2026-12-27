@@ -329,8 +329,8 @@ test("connects Crimson Scale Pact, Voltage II, and normal-frame damage cap effec
     format: "gbf-helper-calculator-deck",
     protagonist: { elementCode: "1", attackOverride: 1000, hpOverride: 1000 },
     weapons: [
-      weapon(1, "1040315900", 15),
-      weapon(2, "1040315900", 15),
+      { ...weapon(1, "1040315900", 15), level: 150 },
+      { ...weapon(2, "1040315900", 15), level: 150 },
       weapon(3, "1040314900", 15),
       weapon(4, "1040314900", 15),
       weapon(5, "1040312800", 15),

@@ -92,24 +92,34 @@ function matchingEffects(
   );
 }
 
-/** Evaluate the attacker's HP curve before applying the shared cap and foe HP limit. */
-export function weaponSupplementalLimit(cap: number, enemyMaxHp?: number, charge = false) {
-  return enemyMaxHp === undefined ? cap : Math.min(cap, Math.ceil(enemyMaxHp / (charge ? 20 : 100)));
+const pactSkillIds = new Set(["1788", "1789", "1790", "1791", "1792", "1793"]);
+
+function isPact(effect: EffectiveWeaponSkillEffect) {
+  return effect.kind === "supplemental-damage" && pactSkillIds.has(effect.sourceSkillId);
+}
+
+/** Pact contributions already have individual HP limits. Only the flat cap is shared with other sources. */
+export function weaponSupplementalLimit(cap: number, enemyMaxHp: number | undefined, contributions: EffectiveWeaponSkillEffect[]) {
+  if (enemyMaxHp === undefined) return cap;
+  const pact = contributions.reduce((sum, effect) => sum + (isPact(effect) ? effect.effectiveAmountFlat ?? 0 : 0), 0);
+  const divisor = contributions[0]?.kind === "charge-supplemental-damage" ? 20
+    : contributions.some(e => e.combatCondition === "break") ? 50 : 100;
+  return Math.min(cap, pact + Math.ceil(enemyMaxHp / divisor));
 }
 
 export function summarizeWeaponSupplemental(
   effects: EffectiveWeaponSkillEffect[], capAmount: number, enemyMaxHp?: number, hpPercent = 100,
 ): OtherWeaponSkillFlatSummary {
   const contributions = effects.map(effect => {
+    if (isPact(effect) && enemyMaxHp !== undefined) {
+      return { ...effect, effectiveAmountFlat: Math.min(effect.effectiveAmountFlat ?? 0, Math.ceil(enemyMaxHp / 100)) };
+    }
     const zero = effect.amountFlatAtZeroHp;
     if (zero === undefined) return effect;
     const full = effect.effectiveAmountFlat ?? 0;
     return { ...effect, effectiveAmountFlat: Math.ceil(zero + (full - zero) * hpPercent / 100) };
   });
-  // Golden Advent II alone fills Weapon Skill A up to 2% HP (100k); Pact/Craft cannot exceed that.
-  const limit = effects.some(e => e.combatCondition === "break") && enemyMaxHp !== undefined
-    ? Math.min(capAmount, Math.ceil(enemyMaxHp / 50))
-    : weaponSupplementalLimit(capAmount, enemyMaxHp, effects[0]?.kind === "charge-supplemental-damage");
+  const limit = weaponSupplementalLimit(capAmount, enemyMaxHp, contributions);
   const uncappedAmount = contributions.reduce(
     (sum, effect) => sum + (effect.effectiveAmountFlat ?? 0),
     0,

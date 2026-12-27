@@ -721,7 +721,7 @@ test("913 compares the measured HP with current HP at the actual CA", () => {
 test("1788 applies once to a fire-led CB with real parents, constrained by enemy max HP", () => {
   const t = withDefender(withAbilities(battle(1276,1788,1788),"300301"));
   for (const member of t.state.party) member.charge = 100;
-  for (const [hp,amount] of [[100000000,100000],[1234567,12346]]) {
+  for (const [hp,amount] of [[100000000,100000],[1234567,24692],[240000,4800]]) {
     t.state.enemy.maxHp = hp;
     const result = calculateBattleTurn(buildBattleTurnRequest(t.setup,t.state,"downside",settings,undefined,true));
     assert.equal(result.chainBurst.count,2);

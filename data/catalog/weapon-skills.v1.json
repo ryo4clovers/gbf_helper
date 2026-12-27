@@ -11211,12 +11211,151 @@
           "skillLevel": 15,
           "verificationStatus": "検証済み",
           "source": "実機編成表示（2026-09-21）",
-          "confirmedAt": "2026-09-21"
+          "confirmedAt": "2026-09-21",
+          "activationCondition": {
+            "kind": "minimum-weapon-level",
+            "level": 150
+          }
         }
       ],
       "verificationStatus": "検証済み",
-      "source": "ユーザー提供のゲーム内武器詳細・編成レスポンス（2026-09-21）でskill_id・名称・効果文・SLv15の1本7%/2本14%表示、南朱の真髄との合算、通常枠20%上限と超過量算入を確認。SLv1 3%・SLv10 5.5%はGameWith由来で要検証",
+      "source": "ユーザー提供のゲーム内武器詳細・編成レスポンス（2026-09-21）でskill_id・名称・効果文・SLv15の1本7%/2本14%表示、南朱の真髄との合算、通常枠20%上限と超過量算入を確認。SLv1 3%・SLv10 5.5%はGameWith由来で要検証。2026-12-27提供の武器詳細でLv150解放を確認。",
       "confirmedAt": "2026-09-21"
+    },
+    {
+      "skillId": "1781",
+      "name": "雪の真髄",
+      "description": "水属性キャラのダメージ上限上昇",
+      "effects": [
+        {
+          "kind": "normal-frame-damage-cap-up",
+          "elementCode": "2",
+          "skillLevel": 1,
+          "amountPercent": 3,
+          "activationCondition": {
+            "kind": "minimum-weapon-level",
+            "level": 150
+          },
+          "verificationStatus": "下書き",
+          "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/425969 （2026-12-27参照、実測未確認）"
+        },
+        {
+          "kind": "normal-frame-damage-cap-up",
+          "elementCode": "2",
+          "skillLevel": 10,
+          "amountPercent": 5.5,
+          "activationCondition": {
+            "kind": "minimum-weapon-level",
+            "level": 150
+          },
+          "verificationStatus": "下書き",
+          "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/425969 （2026-12-27参照、実測未確認）"
+        },
+        {
+          "kind": "normal-frame-damage-cap-up",
+          "elementCode": "2",
+          "skillLevel": 15,
+          "amountPercent": 7,
+          "activationCondition": {
+            "kind": "minimum-weapon-level",
+            "level": 150
+          },
+          "verificationStatus": "下書き",
+          "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/425969 （2026-12-27参照、実測未確認）"
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "ユーザー提供の水天の福音の武器詳細（2026-12-27）でID・名称・効果文・Lv150解放を確認。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/425969 （2026-12-27参照、実測未確認）"
+    },
+    {
+      "skillId": "1782",
+      "name": "界の真髄",
+      "description": "土属性キャラのダメージ上限上昇",
+      "effects": [
+        {
+          "kind": "normal-frame-damage-cap-up",
+          "elementCode": "3",
+          "skillLevel": 1,
+          "amountPercent": 3,
+          "activationCondition": {
+            "kind": "minimum-weapon-level",
+            "level": 150
+          },
+          "verificationStatus": "下書き",
+          "source": "同系統の雪の真髄から推定。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/425969 （2026-12-27参照、実測未確認）"
+        },
+        {
+          "kind": "normal-frame-damage-cap-up",
+          "elementCode": "3",
+          "skillLevel": 10,
+          "amountPercent": 5.5,
+          "activationCondition": {
+            "kind": "minimum-weapon-level",
+            "level": 150
+          },
+          "verificationStatus": "下書き",
+          "source": "同系統の雪の真髄から推定。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/425969 （2026-12-27参照、実測未確認）"
+        },
+        {
+          "kind": "normal-frame-damage-cap-up",
+          "elementCode": "3",
+          "skillLevel": 15,
+          "amountPercent": 7,
+          "activationCondition": {
+            "kind": "minimum-weapon-level",
+            "level": 150
+          },
+          "verificationStatus": "下書き",
+          "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/431922 （2026-12-27参照、実測未確認）"
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "ユーザー提供のパイルスマッシュの武器詳細（2026-12-27）でID・名称・効果文・Lv150解放を確認。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/431922 （2026-12-27参照、実測未確認）"
+    },
+    {
+      "skillId": "1783",
+      "name": "凪の真髄",
+      "description": "風属性キャラのダメージ上限上昇",
+      "effects": [
+        {
+          "kind": "normal-frame-damage-cap-up",
+          "elementCode": "4",
+          "skillLevel": 1,
+          "amountPercent": 3,
+          "activationCondition": {
+            "kind": "minimum-weapon-level",
+            "level": 150
+          },
+          "verificationStatus": "下書き",
+          "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/392372 （2026-12-27参照、実測未確認）"
+        },
+        {
+          "kind": "normal-frame-damage-cap-up",
+          "elementCode": "4",
+          "skillLevel": 10,
+          "amountPercent": 5.5,
+          "activationCondition": {
+            "kind": "minimum-weapon-level",
+            "level": 150
+          },
+          "verificationStatus": "下書き",
+          "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/392372 （2026-12-27参照、実測未確認）"
+        },
+        {
+          "kind": "normal-frame-damage-cap-up",
+          "elementCode": "4",
+          "skillLevel": 15,
+          "amountPercent": 7,
+          "activationCondition": {
+            "kind": "minimum-weapon-level",
+            "level": 150
+          },
+          "verificationStatus": "下書き",
+          "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/392372 （2026-12-27参照、実測未確認）"
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "ユーザー提供の劫風の翼鋭の武器詳細（2026-12-27）でID・名称・効果文・Lv150解放を確認。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/392372 （2026-12-27参照、実測未確認）"
     },
     {
       "skillId": "1784",
@@ -11230,7 +11369,10 @@
           "skillLevel": 1,
           "activationCondition": {
             "kind": "minimum-weapon-level",
-            "level": 120
+            "level": 120,
+            "levelByWeaponId": {
+              "1040814500": 150
+            }
           },
           "verificationStatus": "下書き",
           "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/324709 （2026-12-26参照、武器Lvはgbf.wiki武器表と照合、実測未確認）"
@@ -11242,7 +11384,10 @@
           "skillLevel": 10,
           "activationCondition": {
             "kind": "minimum-weapon-level",
-            "level": 120
+            "level": 120,
+            "levelByWeaponId": {
+              "1040814500": 150
+            }
           },
           "verificationStatus": "下書き",
           "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/324709 （2026-12-26参照、武器Lvはgbf.wiki武器表と照合、実測未確認）"
@@ -11254,14 +11399,17 @@
           "skillLevel": 15,
           "activationCondition": {
             "kind": "minimum-weapon-level",
-            "level": 120
+            "level": 120,
+            "levelByWeaponId": {
+              "1040814500": 150
+            }
           },
           "verificationStatus": "下書き",
           "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/324709 （2026-12-26参照、武器Lvはgbf.wiki武器表と照合、実測未確認）"
         }
       ],
       "verificationStatus": "下書き",
-      "source": "ユーザー提供のゲーム内武器詳細レスポンス（2026-09-13）。skill_id・名称・効果文を実機確認、効果量・計算枠は未検証",
+      "source": "ユーザー提供のゲーム内武器詳細レスポンス（2026-09-13）。skill_id・名称・効果文を実機確認、効果量・計算枠は未検証。2026-12-27提供の武器詳細でハルモニアはLv150解放を確認。天干地支刀・卯之飾は従来のLv120を維持。",
       "confirmedAt": "2026-09-13"
     },
     {
@@ -11302,8 +11450,72 @@
         }
       ],
       "verificationStatus": "検証済み",
-      "source": "ユーザー提供のゲーム内武器詳細・編成・バトルレスポンス（2026-09-21）でskill_id・名称・効果文、1本時+50,000、2本時+100,000かつ上限表示、通常攻撃/アビリティ/2hit奥義の実測整合を確認。敵最大HP1%制限はGameWith由来で要検証。CBは減衰後に1回加算する下書き（2026-12-27参照 https://gbf.wiki/Supplemental_Damage ）。",
+      "source": "ユーザー提供のゲーム内武器詳細・編成・バトルレスポンス（2026-09-21）でskill_id・名称・効果文、1本時+50,000、2本時+100,000かつ上限表示、通常攻撃/アビリティ/2hit奥義の実測整合を確認。2026-12-27提供の低HP戦で2本編成の通常攻撃22hitは1本ごとに敵最大HPの1%（最大5万）、合計上限10万と整合。端数切り上げは暫定。2026-12-27提供の編成・戦闘応答で、風の木人に火属性2チェイン、0・1・2本でCBに0・5万・10万を1回加算するモデルと整合（CB補正+5%と途中切り上げを仮定）。CBは減衰後に1回加算する暫定実装（2026-12-27参照 https://gbf.wiki/Supplemental_Damage ）。減衰域での加算順は未確認。",
       "confirmedAt": "2026-09-21"
+    },
+    {
+      "skillId": "1789",
+      "name": "雪の約定",
+      "description": "水属性キャラの与ダメージ上昇",
+      "effects": [
+        {
+          "kind": "supplemental-damage",
+          "elementCode": "2",
+          "amountFlat": 50000,
+          "verificationStatus": "下書き",
+          "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/425969 （2026-12-27参照、実測未確認）"
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "ユーザー提供の水天の福音の武器詳細（2026-12-27）でID・名称・効果文・Lv1解放を確認。焔の約定の1本ごとの敵最大HP1%制限・共通上限10万を暫定適用。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/425969 （2026-12-27参照、実測未確認）"
+    },
+    {
+      "skillId": "1790",
+      "name": "界の約定",
+      "description": "土属性キャラの与ダメージ上昇",
+      "effects": [
+        {
+          "kind": "supplemental-damage",
+          "elementCode": "3",
+          "amountFlat": 50000,
+          "verificationStatus": "下書き",
+          "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/431922 （2026-12-27参照、実測未確認）"
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "ユーザー提供のパイルスマッシュの武器詳細（2026-12-27）でID・名称・効果文・Lv1解放を確認。焔の約定の1本ごとの敵最大HP1%制限・共通上限10万を暫定適用。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/431922 （2026-12-27参照、実測未確認）"
+    },
+    {
+      "skillId": "1791",
+      "name": "凪の約定",
+      "description": "風属性キャラの与ダメージ上昇",
+      "effects": [
+        {
+          "kind": "supplemental-damage",
+          "elementCode": "4",
+          "amountFlat": 50000,
+          "verificationStatus": "下書き",
+          "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/392372 （2026-12-27参照、実測未確認）"
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "ユーザー提供の劫風の翼鋭の武器詳細（2026-12-27）でID・名称・効果文・Lv1解放を確認。焔の約定の1本ごとの敵最大HP1%制限・共通上限10万を暫定適用。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/392372 （2026-12-27参照、実測未確認）"
+    },
+    {
+      "skillId": "1792",
+      "name": "煌の約定",
+      "description": "光属性キャラの与ダメージ上昇",
+      "effects": [
+        {
+          "kind": "supplemental-damage",
+          "elementCode": "5",
+          "amountFlat": 50000,
+          "verificationStatus": "下書き",
+          "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/324709 （2026-12-27参照、実測未確認）"
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "ユーザー提供のハルモニアの武器詳細（2026-12-27）でID・名称・効果文・Lv1解放を確認。焔の約定の1本ごとの敵最大HP1%制限・共通上限10万を暫定適用。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/324709 （2026-12-27参照、実測未確認）"
     },
     {
       "skillId": "1793",
@@ -11320,7 +11532,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "ユーザー提供のゲーム内武器詳細レスポンス（2026-10-02）。skill_id・名称・効果文を実機確認、効果量・計算枠は未検証",
+      "source": "ユーザー提供のゲーム内武器詳細レスポンス（2026-10-02）。skill_id・名称・効果文を実機確認。2026-12-27に焔の約定（1788）と同じ1本ごとの敵最大HP1%制限を暫定適用。闇は未実測。",
       "confirmedAt": "2026-10-02"
     },
     {
@@ -11845,6 +12057,24 @@
       }
     },
     {
+      "skillId": "1842",
+      "name": "ボルテージ・オブ・ダガーII",
+      "description": "装備している「短剣」の数が多いほど攻撃力上昇",
+      "effects": [
+        {
+          "kind": "special-ex-attack-up",
+          "amountPercent": 8,
+          "gridScaling": {
+            "kind": "same-weapon-kind-count"
+          },
+          "verificationStatus": "下書き",
+          "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/392372 （2026-12-27参照、実測未確認）"
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "ユーザー提供の劫風の翼鋭の武器詳細（2026-12-27）でID・名称・効果文・Lv1解放を確認。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/392372 （2026-12-27参照、実測未確認）。水天の福音でも同一ID・効果文・解放Lvを確認。"
+    },
+    {
       "skillId": "1844",
       "name": "ボルテージ・オブ・スタッフII",
       "description": "装備している「杖」の数が多いほど攻撃力上昇",
@@ -11861,6 +12091,42 @@
       "verificationStatus": "下書き",
       "source": "ユーザー提供のゲーム内武器詳細レスポンス（2026-09-13）。skill_id・名称・効果文を実機確認、効果量・計算枠は未検証。https://gbf.wiki/Weapon_Skills#Voltage と https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/512134 （2026-12-26参照）。同武器種の本数に比例し同名加算。特殊EX合算80%。",
       "confirmedAt": "2026-09-13"
+    },
+    {
+      "skillId": "1846",
+      "name": "ボルテージ・オブ・ガントレットII",
+      "description": "装備している「格闘」の数が多いほど攻撃力上昇",
+      "effects": [
+        {
+          "kind": "special-ex-attack-up",
+          "amountPercent": 8,
+          "gridScaling": {
+            "kind": "same-weapon-kind-count"
+          },
+          "verificationStatus": "下書き",
+          "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/431922 （2026-12-27参照、実測未確認）"
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "ユーザー提供のパイルスマッシュの武器詳細（2026-12-27）でID・名称・効果文・Lv1解放を確認。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/431922 （2026-12-27参照、実測未確認）"
+    },
+    {
+      "skillId": "1848",
+      "name": "ボルテージ・オブ・ハープII",
+      "description": "装備している「楽器」の数が多いほど攻撃力上昇",
+      "effects": [
+        {
+          "kind": "special-ex-attack-up",
+          "amountPercent": 8,
+          "gridScaling": {
+            "kind": "same-weapon-kind-count"
+          },
+          "verificationStatus": "下書き",
+          "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/324709 （2026-12-27参照、実測未確認）"
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "ユーザー提供のハルモニアの武器詳細（2026-12-27）でID・名称・効果文・Lv1解放を確認。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/324709 （2026-12-27参照、実測未確認）"
     },
     {
       "skillId": "1852",

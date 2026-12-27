@@ -47,6 +47,7 @@ export function predictionRequests(request: Payload) {
       modifiers: {
         ...request.modifiers,
         targetElementDamagePercent: 0,
+        extinctionCrestElementAttackPercent: 0,
         extinctionCrestDoubleAttackRatePercent: 0,
         extinctionCrestTripleAttackRatePercent: 0,
       },
@@ -57,6 +58,7 @@ export function predictionRequests(request: Payload) {
       modifiers: {
         ...request.modifiers,
         targetElementDamagePercent: advantageMemorial.targetElementDamagePercent,
+        extinctionCrestElementAttackPercent: 0,
         extinctionCrestDoubleAttackRatePercent: 0,
         extinctionCrestTripleAttackRatePercent: 0,
       },

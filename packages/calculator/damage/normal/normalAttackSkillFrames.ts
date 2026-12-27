@@ -44,7 +44,7 @@ export function multiattackSupplements(deck: DeckSnapshot, weapons: OtherWeaponS
   if (!effects?.length) return undefined;
   const base = weapons.supplementalDamage;
   const critical = weapons.criticalHit?.combinedSupplemental ?? base;
-  const limit = weaponSupplementalLimit(base.capAmount ?? 100_000, maxHp);
+  const limit = weaponSupplementalLimit(base.capAmount ?? 100_000, maxHp, base.contributions);
   return [2, 3, 4].map(hitNumber => {
     const contributions = effects.filter(e => e.hitNumber === hitNumber);
     const raw = contributions.reduce((sum, e) => sum + (e.effectiveAmountFlat ?? 0), 0);
