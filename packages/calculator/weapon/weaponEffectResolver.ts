@@ -1,5 +1,6 @@
 import type {
   AppliedWeaponSkillModifier,
+  DeckSnapshot,
   DeckSummon,
   DeckWeapon,
   EffectiveWeaponSkillEffect,
@@ -7,12 +8,14 @@ import type {
   ResolvedSupportSummon,
   WeaponSkillEffectDefinition,
 } from "../types/index.js";
+import { matchesWeaponSkillActor } from "./weaponSkillTarget.js";
 import type { CharacterSkillBoost } from "../character/characterSkillBoosts.js";
 import { resolveWeaponAwakenings, type WeaponAwakeningIssueCode } from "./weaponAwakening.js";
 
 export type WeaponEffectResolutionIssueCode =
   | WeaponAwakeningIssueCode
   | "weapon-skill-level-unresolved"
+  | "exorcism-level-assumed"
   | "multiple-weapon-skill-boosts-assumed-additive";
 
 export interface WeaponEffectResolutionIssue {
@@ -22,6 +25,7 @@ export interface WeaponEffectResolutionIssue {
 }
 
 export interface WeaponEffectResolution {
+  activeWeaponSkillTypes?: DeckSnapshot["activeWeaponSkillTypes"];
   effects: EffectiveWeaponSkillEffect[];
   issues: WeaponEffectResolutionIssue[];
 }
@@ -47,6 +51,19 @@ function roundPercentage(value: number): number {
   return Math.round(value * 1_000_000) / 1_000_000;
 }
 
+function observedRate(source: EffectSource) {
+  if (!source.effect.requiresMultiattackObservation) return undefined;
+  const value = source.weapon.multiattackObservation;
+  if (!value || value.skillId !== source.skill.id || value.skillLevel !== source.weapon.skillLevel) return undefined;
+  return source.effect.kind === "double-attack-rate-up" ? value.doubleAttackRatePercent : value.tripleAttackRatePercent;
+}
+
+function observedEvent(source: EffectSource) {
+  const value = source.weapon.skillObservation;
+  if (source.effect.kind === "weapon-event" && value && value.skillId === source.skill.id && value.skillLevel === source.weapon.skillLevel)
+    return value;
+}
+
 function effectAppliesAtConfiguredLevel(source: EffectSource): boolean {
   return source.effect.skillLevel === undefined || source.weapon.skillLevel === source.effect.skillLevel;
 }
@@ -55,10 +72,25 @@ function effectMeetsActivationCondition(source: EffectSource, weapons: DeckWeapo
   if (source.effect.mainWeaponOnly && source.weapon.position !== "main") return false;
   const condition = source.effect.activationCondition;
   if (condition === undefined) return true;
+  // Valuables counts itself. Test the threshold only after resolving the other skill gates.
+  if (condition.kind === "minimum-active-skill-types") return true;
   // Boost ranges are checked after boost sources have been resolved.
-  if (condition.kind === "skill-boost-range") return true;
+  if (condition.kind === "skill-boost-range") {
+    if (!condition.requiresTranscendence) return true;
+    // Stage 1 raises the level limit to 210. Lv200 alone cannot establish transcendence.
+    const { level, uncapLevel } = source.weapon;
+    return uncapLevel === undefined ? (level ?? 0) > 200 : uncapLevel >= 6 && (level ?? 200) >= 200;
+  }
+  if (condition.kind === "maximum-weapon-level") {
+    return source.weapon.level !== undefined && source.weapon.level <= condition.level;
+  }
   if (condition.kind === "minimum-weapon-level") {
-    return source.weapon.level !== undefined && source.weapon.level >= condition.level;
+    if (condition.allowMainWeapon && source.weapon.position === "main") return true;
+    if (condition.weaponIds && !condition.weaponIds.includes(source.weapon.masterId)) return true;
+    if (condition.minimumUncapLevel !== undefined && source.weapon.uncapLevel !== undefined &&
+        source.weapon.uncapLevel < condition.minimumUncapLevel) return false;
+    const level = condition.levelByWeaponId?.[source.weapon.masterId] ?? condition.level;
+    return source.weapon.level !== undefined && source.weapon.level >= level;
   }
   if (condition.kind === "minimum-same-weapon-kind-count") {
     const weaponKindCode = source.weapon.weaponKindCode;
@@ -77,7 +109,8 @@ function gridScaleMultiplier(source: EffectSource, weapons: DeckWeapon[]): numbe
   if (source.effect.gridScaling.kind === "same-weapon-kind-count") {
     const weaponKindCode = source.weapon.weaponKindCode;
     if (weaponKindCode === undefined) return 0;
-    return weapons.filter((weapon) => weapon.weaponKindCode === weaponKindCode).length;
+    const count = weapons.filter((weapon) => weapon.weaponKindCode === weaponKindCode).length;
+    return Math.min(count, source.effect.gridScaling.maximumCount ?? count);
   }
   return 1;
 }
@@ -136,12 +169,36 @@ function selectStrongestSubAuraBoosts(boosts: SummonBoostSource[]): SummonBoostS
   );
 }
 
+/** Approximate the in-game Boosts list. A compound skill is one entry; equal descriptions share it. */
+function activeTypes(weapons: DeckWeapon[], effects: EffectiveWeaponSkillEffect[],
+  actor: DeckSnapshot["protagonist"] | undefined, observedCount?: number) {
+  const descriptions = new Map<string, string>();
+  for (const weapon of weapons) {
+    for (const skill of weapon.skills) {
+      if (skill.id && skill.description) descriptions.set(skill.id, skill.description.normalize("NFKC").replace(/\s+/g, ""));
+    }
+  }
+  const element = actor?.elementCode ?? effects.find(e => e.activationCondition?.kind === "minimum-active-skill-types")?.elementCode;
+  const representatives = new Map<string, string>();
+  for (const effect of effects) {
+    if (effect.elementCode && effect.elementCode !== "0" && effect.elementCode !== element) continue;
+    if (!matchesWeaponSkillActor(actor, effect)) continue;
+    const key = descriptions.get(effect.sourceSkillId) ?? effect.sourceSkillId;
+    if (!representatives.has(key)) representatives.set(key, effect.sourceSkillId);
+  }
+  return { count: observedCount ?? representatives.size, estimated: observedCount === undefined,
+    representativeSkillIds: [...representatives.values()] };
+}
+
 /** Resolves catalogued base effects and records every modifier used to boost them. */
 export function resolveEffectiveWeaponSkillEffects(
   weapons: DeckWeapon[],
   summons: DeckSummon[] = [],
   supportSummon?: ResolvedSupportSummon,
   characterSkillBoosts: CharacterSkillBoost[] = [],
+  battleAt?: string,
+  actor?: DeckSnapshot["protagonist"],
+  observedTypeCount?: number,
 ): WeaponEffectResolution {
   const issues: WeaponEffectResolutionIssue[] = [];
   const reportedLevelIssues = new Set<string>();
@@ -186,9 +243,38 @@ export function resolveEffectiveWeaponSkillEffects(
       ),
     );
   }
-  const levelApplicableSources = sources.filter((source) => {
-    if (effectAppliesAtConfiguredLevel(source)) return true;
-    const hasApplicableAlternative = sources.some(
+  // Each matching weapon contributes once, even when Majesty generates both ATK and HP.
+  for (const boost of summonBoosts) {
+    if (boost.effect.boostGroup !== "evil") continue;
+    const { elementCode, amountPercent, targetSkillNamePrefixes } = boost.effect;
+    const levels = weapons.reduce((sum, weapon) => {
+      // Verboten weapons count even when their individual skill IDs are not catalogued.
+      if (weapon.elementCode !== elementCode || (weapon.seriesId !== "45" && !weapon.skills.some(skill =>
+        targetSkillNamePrefixes.some(prefix => skill.name?.startsWith(prefix))))) return sum;
+      if (weapon.exorcisionLevel === undefined && !issues.some(i => i.code === "exorcism-level-assumed")) {
+        issues.push({ code: "exorcism-level-assumed", path: "weapons",
+          message: "退魔Lv未指定の禁禍武器はLv1として加護を計算しました。" });
+      }
+      return sum + (weapon.exorcisionLevel ?? 1);
+    }, 0);
+    boost.effect = { ...boost.effect, amountPercent: amountPercent * (1 + Math.min(20, levels) / 40) };
+  }
+  const activeSources = sources.filter(source => effectMeetsActivationCondition(source, weapons));
+  const jst = new Date((battleAt ? Date.parse(battleAt) : Date.now()) + 9 * 3600_000);
+  const fridayAfternoon = jst.getUTCDay() === 5 && jst.getUTCHours() >= 15;
+  const applicableSources = activeSources.filter((source) => {
+    // Select before resolving SLv: an unknown earlier shield must not promote a later one.
+    if (source.effect.kind === "battle-start-shield" && activeSources.some(other =>
+      other.effect.kind === "battle-start-shield" && other.effect.elementCode === source.effect.elementCode
+      && other.weapon.slot < source.weapon.slot)) return false;
+    if (source.effect.requiresMultiattackObservation) return observedRate(source) !== undefined;
+    if (source.effect.requiresHpObservation) {
+      const observation = source.weapon.chargeDamageObservation;
+      return observation !== undefined && observation.skillId === source.skill.id && observation.skillLevel === source.weapon.skillLevel;
+    }
+    if (source.effect.fridayAfternoonOnly && !fridayAfternoon) return false;
+    if (observedEvent(source) || effectAppliesAtConfiguredLevel(source)) return true;
+    const hasApplicableAlternative = activeSources.some(
       (candidate) =>
         candidate.weaponIndex === source.weaponIndex &&
         candidate.skill === source.skill &&
@@ -207,31 +293,31 @@ export function resolveEffectiveWeaponSkillEffects(
     }
     return false;
   });
-  const applicableSources = levelApplicableSources.filter(
-    (source) => effectMeetsActivationCondition(source, weapons),
-  );
-  // Magna Boost's 100% ceiling is independent of summon/character aura boosts.
-  const magnaBoostUsed = new Map<string, number>();
-  const boosts = applicableSources.filter((source) => source.effect.kind === "normal-skill-boost").map(source => {
-    if (source.skill.id !== "2297") return source;
-    const key = source.effect.elementCode ?? "";
-    const used = magnaBoostUsed.get(key) ?? 0;
-    const amountPercent = Math.min(source.effect.amountPercent ?? 0, Math.max(0, 100 - used));
-    magnaBoostUsed.set(key, used + amountPercent);
-    return { ...source, effect: { ...source.effect, amountPercent } };
-  });
+  // Weapon boost limits apply before adding summon and character boosts.
+  const weaponBoostUsed = new Map<string, number>();
+  const boosts = applicableSources.filter((source) => source.effect.kind === "normal-skill-boost");
+  const cappedBoosts = new Map<EffectSource, number>();
+  for (const source of boosts) {
+    const limit = source.effect.stackingCapPercent;
+    const key = source.skill.id;
+    if (limit === undefined || key === undefined) continue;
+    const used = weaponBoostUsed.get(key) ?? 0;
+    const amountPercent = Math.min(source.effect.amountPercent ?? 0, Math.max(0, limit - used));
+    weaponBoostUsed.set(key, used + amountPercent);
+    cappedBoosts.set(source, amountPercent);
+  }
+  const amountAfterBoostCap = (source: EffectSource) => cappedBoosts.get(source) ?? source.effect.amountPercent ?? 0;
 
   const effects = applicableSources.filter((source) => {
     const condition = source.effect.activationCondition;
     if (condition?.kind !== "skill-boost-range") return true;
-    // Check each named skill family independently; normal and magna boosts must
-    // never be added together to satisfy the 280% activation requirement.
+    // Each family must reach the threshold on its own. Do not pool enhancement groups.
     const percentages = condition.targetSkillNamePrefixes.flatMap((prefix) =>
-      (condition.boostGroup === "any" ? ["normal", "magna"] as const : [condition.boostGroup]).map((group) => {
+      (condition.boostGroup === "any" ? ["normal", "magna", "evil"] as const : [condition.boostGroup]).map((group) => {
       const target: EffectSource = { ...source, skill: { ...source.skill, name: prefix },
         effect: { kind: "normal-attack-up", boostGroup: group, elementCode: source.effect.elementCode } };
       const percent = boosts.filter((boost) => matchesBoost(target, boost))
-        .reduce((sum, boost) => sum + (boost.effect.amountPercent ?? 0), 0)
+        .reduce((sum, boost) => sum + amountAfterBoostCap(boost), 0)
         + selectStrongestSubAuraBoosts(summonBoosts.filter((boost) => matchesSummonBoost(target, boost)))
           .reduce((sum, boost) => sum + boost.effect.amountPercent, 0)
         + characterSkillBoosts.filter((boost) => boost.boostGroup === group
@@ -252,7 +338,8 @@ export function resolveEffectiveWeaponSkillEffects(
       (source.effect.elementCode === undefined || source.effect.elementCode === boost.elementCode) &&
       boost.prefixes.some((prefix) => source.skill.name?.startsWith(prefix)),
     );
-    if (matchingBoosts.length > 1) {
+    if (matchingBoosts.length > 1 && !matchingBoosts.every(boost =>
+      cappedBoosts.has(boost) && boost.skill.id === matchingBoosts[0].skill.id)) {
       issues.push({
         code: "multiple-weapon-skill-boosts-assumed-additive",
         path: `weapons.${source.weaponIndex}.skills`,
@@ -278,7 +365,7 @@ export function resolveEffectiveWeaponSkillEffects(
           sourceWeaponSlot: boost.weapon.slot,
           sourceSkillId: boost.skill.id ?? "unknown",
           sourceSkillName: boost.skill.name ?? "unknown",
-          amountPercent: boost.effect.amountPercent ?? 0,
+          amountPercent: amountAfterBoostCap(boost),
           verificationStatus: boost.effect.verificationStatus ?? boost.skill.verificationStatus ?? "下書き",
         }),
       ),
@@ -297,7 +384,10 @@ export function resolveEffectiveWeaponSkillEffects(
       ),
     ];
     const boostPercent = appliedModifiers.reduce((sum, modifier) => sum + modifier.amountPercent, 0);
-    const baseAmountPercent = source.effect.amountPercent ?? 0;
+    const observation = source.effect.requiresHpObservation ? source.weapon.chargeDamageObservation : undefined;
+    const eventValue = observedEvent(source);
+    const observedPercent = observation?.amountPercent ?? eventValue?.amountPercent ?? observedRate(source);
+    const baseAmountPercent = observedPercent ?? source.effect.amountPercent ?? 0;
     const baseAmountFlat = source.effect.amountFlat;
     const scaleMultiplier = gridScaleMultiplier(source, weapons);
 
@@ -307,26 +397,57 @@ export function resolveEffectiveWeaponSkillEffects(
       sourceSkillId: source.skill.id ?? "unknown",
       sourceSkillName: source.skill.name ?? "unknown",
       kind: source.effect.kind,
+      ...(source.effect.combatCondition ? { combatCondition: source.effect.combatCondition } : {}),
+      ...(source.effect.target ? { target: source.effect.target } : {}),
+      ...(source.effect.protagonistOnly ? { protagonistOnly: true } : {}),
+      ...(source.effect.pendulumCondition ? { pendulumCondition: source.effect.pendulumCondition } : {}),
+      ...(source.effect.pursuitCondition ? { pursuitCondition: source.effect.pursuitCondition } : {}),
+      ...(source.effect.amountPercentAtZeroHp === undefined ? {} : { amountPercentAtZeroHp: source.effect.amountPercentAtZeroHp }),
+      ...(source.effect.turnGrowthCapPercent === undefined ? {} : {
+        turnGrowthCapPercent: roundPercentage(source.effect.turnGrowthCapPercent * (1 + boostPercent / 100)),
+      }),
+      ...(source.effect.activeThroughTurn !== undefined ? { activeThroughTurn: source.effect.activeThroughTurn } : {}),
+      ...(source.effect.exclusiveGroup ? { exclusiveGroup: source.effect.exclusiveGroup } : {}),
       elementCode: source.effect.elementCode,
+      ...(source.effect.hitNumber !== undefined ? { hitNumber: source.effect.hitNumber } : {}),
+      ...(source.effect.targetElementCode !== undefined ? { targetElementCode: source.effect.targetElementCode } : {}),
+      ...(source.effect.incomingElementCode !== undefined ? { incomingElementCode: source.effect.incomingElementCode } : {}),
       baseAmountPercent,
-      effectiveAmountPercent: roundPercentage(baseAmountPercent * scaleMultiplier * (1 + boostPercent / 100)),
+      ...(observation ? { observedHpPercent: observation.hpPercent } : {}),
+      effectiveAmountPercent: roundPercentage((observedPercent ?? amountAfterBoostCap(source)) * scaleMultiplier * (1 + boostPercent / 100)),
       ...(source.effect.stackingCapPercent === undefined ? {} : { stackingCapPercent: source.effect.stackingCapPercent }),
       ...(baseAmountFlat === undefined
         ? {}
         : {
             baseAmountFlat,
+            ...(source.effect.amountFlatAtZeroHp === undefined ? {} : { amountFlatAtZeroHp: source.effect.amountFlatAtZeroHp }),
             effectiveAmountFlat: roundPercentage(baseAmountFlat * scaleMultiplier * (1 + boostPercent / 100)),
           }),
       hpDependentCurve: source.effect.hpDependentCurve,
       activationCondition: source.effect.activationCondition,
       gridScaling: source.effect.gridScaling,
       ...(source.effect.gridScaling === undefined ? {} : { gridScaleMultiplier: scaleMultiplier }),
-      skillLevel: source.effect.skillLevel,
+      skillLevel: observation?.skillLevel ?? eventValue?.skillLevel ?? source.effect.skillLevel,
       verificationStatus: source.effect.verificationStatus ?? source.skill.verificationStatus ?? "下書き",
       appliedModifiers,
     };
   });
 
+  // Select per element before the attacker is known. Party-wide gamma keys share one group.
+  const strongest = new Map<string, EffectiveWeaponSkillEffect>();
+  const groupKey = (effect: EffectiveWeaponSkillEffect) => `${effect.kind}:${effect.elementCode ?? ""}:${effect.exclusiveGroup}`;
+  for (const effect of effects) {
+    if (!effect.exclusiveGroup) continue;
+    const key = groupKey(effect);
+    const current = strongest.get(key);
+    if (!current || effect.effectiveAmountPercent > current.effectiveAmountPercent) strongest.set(key, effect);
+  }
+  const selected = effects.filter(effect => !effect.exclusiveGroup || strongest.get(groupKey(effect)) === effect);
+  // Awakening and AX enhancements are not weapon skill types.
+  const needsTypes = selected.some(e => e.activationCondition?.kind === "minimum-active-skill-types");
+  const types = needsTypes ? activeTypes(weapons, selected, actor, observedTypeCount) : undefined;
+  const active = types ? selected.filter(e => e.activationCondition?.kind !== "minimum-active-skill-types"
+    || types.count >= e.activationCondition.count) : selected;
   const awakening = resolveWeaponAwakenings(weapons);
-  return { effects: [...effects, ...awakening.effects], issues: [...issues, ...awakening.issues] };
+  return { ...(types ? { activeWeaponSkillTypes: types } : {}), effects: [...active, ...awakening.effects], issues: [...issues, ...awakening.issues] };
 }

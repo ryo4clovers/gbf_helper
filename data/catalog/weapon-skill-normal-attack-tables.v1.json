@@ -996,6 +996,135 @@
       ],
       "verificationStatus": "下書き",
       "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/448535（2026-10-05参照、二次情報。SLv中間値・上限境界は要検証）"
+    },
+    {
+      "tableId": "magna-celere-medium",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 3
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 12
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 14.5
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "GameWithの方陣刹那中（2026-12-26参照）。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/71701 および https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/158278 。実測未確認。"
+    },
+    {
+      "tableId": "ex-sovereign",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 12
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 25
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 33
+        },
+        {
+          "skillLevel": 20,
+          "amountPercent": 37
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "GameWith 187435・187440・187442・187434・187441（2026-12-26参照）。SLv1はgbf.wiki/Weapon_Skills#Sovereignの16%と相違。実測未確認。"
+    },
+    {
+      "tableId": "ex-massive",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 9
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 10
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 11
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 12
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 13
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 14
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 15
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 16
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 17
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 18
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 19
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 20
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 21
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 22
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 23
+        },
+        {
+          "skillLevel": 16,
+          "amountPercent": 23.5
+        },
+        {
+          "skillLevel": 17,
+          "amountPercent": 24
+        },
+        {
+          "skillLevel": 18,
+          "amountPercent": 24.5
+        },
+        {
+          "skillLevel": 19,
+          "amountPercent": 25
+        },
+        {
+          "skillLevel": 20,
+          "amountPercent": 25.5
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "EX攻刃（特大）。https://kamigame.jp/グラブル/ゲーム知識/スキル-攻刃.html / https://gbf.wiki/Melody_of_Judgement（2026-12-26参照）。SLv1・10・15・20は9・18・23・25.5%。個別の実機未照合。"
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { useFields } from "./screen";
 import { slotDrag } from "./slotDrag";
 import type { Payload } from "@gbf/ui/payload";
 type EquipmentProps = {item:Payload;master:Payload;name:string;update:(patch:Payload)=>void};
@@ -227,6 +228,107 @@ function SummonFields({ item, master, name, update }: EquipmentProps) {
     </label>
   );
 }
+const measuredSkills: Record<string, [string, string]> = {
+  "1040304200": ["321", "熱狂の弾音・OD減少率の増分"],
+  "1040802100": ["826", "未完の錬金術・OD減少率の増分"],
+  "1040400300": ["37", "癒しの力・回復量"],
+  "1040300700": ["497", "暁の結界・発動率"],
+  "1040003100": ["579", "血啜りの一閃・発動率"],
+  "1040000300": ["808", "竜穿の一撃"],
+  "1040001000": ["825", "雷迅卿の剣技"],
+  "1040210300": ["833", "叛逆の烽火・暗闇時"],
+  "1040802600": ["1064", "夢へのトビラ・魅了時"],
+  "1040406800": ["1127", "日輪の御導き・フレア中"],
+  "1040908800": ["913", "シャル・ウイ・デュエル"],
+};
+
+function SkillObservation({ item, update }: Pick<EquipmentProps, "item" | "update">) {
+  const fields = useFields();
+  const hpPercent = Number(fields("protagonist-hp-percent").value);
+  const main = item.position === "main";
+  const emblem = item.weaponId === "1040018100";
+  if (emblem || ["1040621200", "1040714700"].includes(item.weaponId)) {
+    const key = emblem ? "emblem" : "anklet";
+    const choices = emblem ? ["英勇","天聖","魔獄"] : ["神撃","神技","神奥"];
+    const imported = emblem ? item.skill2Id : item.skill3Id;
+    const unknown = imported && imported !== (emblem ? "1275" : "2654");
+    return <div>
+      <label>{emblem ? "エンブレム" : "アンクレット"}
+        <select id={"weapon-" + key} value={item[key] ?? ""} onChange={e => update({ [key]: e.target.value || undefined })}>
+          <option value="">{unknown ? "未照合・加算なし" : "未装着"}</option>
+          {choices.map(value => <option key={value}>{value}</option>)}
+        </select>
+      </label>
+      <p className="settings-help">{unknown && "取込ID " + imported + " は保持し、手動選択を優先します。"}
+        {emblem ? "クリュサオルのメイン装備時のみ。天聖はディプティクの装備が必要です。"
+          : "加護280%以上で、Lv150から主人公、Lv200から同属性全員。奥義の追加効果は未反映。"}
+      </p>
+    </div>;
+  }
+  if (item.weaponId === "1040606200" && main && item.skillLevel) {
+    const sample = item.feralObservation?.skillLevel === item.skillLevel ? item.feralObservation : undefined;
+    return <div>
+      <p className="settings-help">半獣の咆哮（SLv{item.skillLevel}）。狙われた後5ターン。DAは増分・上限の両方を指定。敵対心は基準100に加算。</p>
+      <div className="weapon-slot-controls equipment-parameter-controls">
+        {([["da","DA増分（%）"],["cap","DA上限（%）"],["hostility","敵対心加算"]] as const).map(([key,label]) =>
+          <NumberField key={key} label={label} nullable step="any" max={key === "hostility" ? 10000 : 100} value={sample?.[key]}
+            onValue={value => update({ feralObservation: { ...sample, skillLevel: item.skillLevel, [key]: value } })} />)}
+      </div>
+    </div>;
+  }
+  const da = item.weaponId === "1040508700";
+  if ((da && main && item.level >= 120 || item.weaponId === "1040425700") && item.skillLevel) {
+    const level = Number(fields("enemyBountyLevel").value);
+    const skillId = da ? "859" : "2882";
+    const old = item.bountyObservation;
+    const sample = old?.skillId === skillId && old.skillLevel === item.skillLevel && old.level === level ? old : undefined;
+    return <div>
+      <p className="settings-help">{da ? "トレジャートリック" : "極金の輝き"}（SLv{item.skillLevel}）。
+        {level ? "トレハンLv" + level + "の実測値を1件保存。入力時に以前の値を置き換えます。" : "戦闘条件で敵トレハンLvを指定してください。"}
+      </p>
+      {!!level && <div className="weapon-slot-controls equipment-parameter-controls">
+        <NumberField label={da ? "DA差分（%）" : "攻撃差分（%）"} nullable step="any" max={100} value={sample?.amountPercent}
+          onValue={value => update({ bountyObservation: value === undefined ? undefined :
+            { ...sample, skillId, skillLevel: item.skillLevel, level, amountPercent: value } })} />
+        {!da && <label>攻撃枠
+          <select value={sample?.frame ?? ""} disabled={!sample}
+            onChange={e => update({ bountyObservation: { ...sample, frame: e.target.value || undefined } })}>
+            <option value="">未指定・加算なし</option><option value="normal-attack-up">通常攻刃</option><option value="ex-attack-up">EX攻刃</option>
+          </select>
+        </label>}
+      </div>}
+    </div>;
+  }
+  const entry = measuredSkills[item.weaponId];
+  if (!entry || !item.skillLevel) return null;
+  const [skillId, name] = entry;
+  if (skillId === "37" && item.level > 100) return null;
+  if (!["37","321"].includes(skillId) && (item.level < 120 || (skillId !== "497" && !main))) return null;
+  const charge = skillId === "913";
+  const multi = !charge && !["37","497","579","321","826"].includes(skillId);
+  const key = charge ? "chargeDamageObservation" : multi ? "multiattackObservation" : "skillObservation";
+  const skillLevel = item.skillLevel;
+  const previous = item[key];
+  const sample = previous?.skillId === skillId && previous.skillLevel === skillLevel && (!charge || previous.hpPercent === hpPercent)
+    ? previous : undefined;
+  const amount = multi ? "doubleAttackRatePercent" : "amountPercent";
+  return <div>
+    <p className="settings-help">{name}の実測値（SLv{skillLevel}{charge && "・HP" + hpPercent + "%"}）。
+      武器ごとに1件保存。条件が違う値は使いません。{previous && !sample && "入力すると保存済みの値を置き換えます。"}
+      {["833","1064","1127"].includes(skillId) && "敵の状態は戦闘条件で指定します。"}
+    </p>
+    <div className="weapon-slot-controls equipment-parameter-controls">
+      <NumberField label={multi ? "DA差分（%）" : charge ? "奥義ダメージ差分（%）" : "効果量（%）"}
+        nullable step="any" value={sample?.[amount]} max={charge ? 9999 : 100}
+        onValue={value => update({ [key]: value === undefined ? undefined :
+          { ...sample, skillId, skillLevel, ...(charge ? { hpPercent } : {}), [amount]: value } })} />
+      {skillId === "825" && <NumberField label="TA差分（%）" nullable step="any" max={100} disabled={!sample}
+        value={sample?.tripleAttackRatePercent}
+        onValue={value => update({ [key]: { ...sample, tripleAttackRatePercent: value } })} />}
+    </div>
+  </div>;
+}
+
 export function EquipmentDialog() {
   const state = useFormation();
   const { slot, position } = state.dialog!;
@@ -267,6 +369,7 @@ export function EquipmentDialog() {
           <span className="weapon-attack">{stats(item)}</span>
           {!position && <Awakening weapon={item} options={master?.awakening} update={update} />}
         </div>
+        {!position && <SkillObservation item={item} update={update} />}
       </div>
     </EditorDialog>
   );

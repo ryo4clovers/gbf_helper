@@ -48,6 +48,7 @@ const staticFiles: Record<string, { file: string; contentType: string }> = {
   "/battle-turn-client.js": { file: "../../dist/calculator-ui/battle-turn-client.js", contentType: "text/javascript; charset=utf-8" },
   "/normal-attack-rounding.js": { file: "../../dist/packages/calculator/damage/normal/normalAttackRounding.js", contentType: "text/javascript; charset=utf-8" },
   "/battle.css": { file: "battle/styles.css", contentType: "text/css; charset=utf-8" },
+  "/measurements.html": { file: "progress/measurements.html", contentType: "text/html; charset=utf-8" },
   "/progress.html": { file: "progress/index.html", contentType: "text/html; charset=utf-8" },
   "/catalog-progress-filter.js": { file: "../../dist/calculator-ui/catalog-progress-filter.js", contentType: "text/javascript; charset=utf-8" },
   "/progress.js": { file: "../../dist/calculator-ui/progress.js", contentType: "text/javascript; charset=utf-8" },

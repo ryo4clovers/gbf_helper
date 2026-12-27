@@ -91,3 +91,35 @@
 
 .coverage-matrix th, .coverage-matrix td { white-space: normal; }
 .coverage-matrix tbody tr:last-child td { border-bottom: 1px solid var(--outline-soft); font-weight: 400; }
+.skill-search { display:flex; flex-wrap:wrap; gap:12px; align-items:end; margin-top:12px; }
+.skill-search label { display:grid; gap:6px; color:var(--ink-soft); font-size:.8rem; font-weight:700; }
+.skill-search label:first-child { flex:1 1 280px; }
+.skill-search select { font:inherit; color:var(--ink); background:var(--surface-container); border:1px solid var(--outline-soft); border-radius:var(--radius-md); padding:9px; }
+.skill-row, .request-target { border-top:1px solid var(--outline-soft); }
+.skill-row summary { display:grid; grid-template-columns:1fr 1.45fr auto; gap:16px; align-items:center; cursor:pointer; padding:16px 4px; font-size:.86rem; }
+.skill-row summary::before { content:""; display:none; }
+.skill-row summary strong::before { content:"＋ "; color:var(--primary); }
+.skill-row[open] summary strong::before { content:"− "; }
+.skill-row summary:hover, .skill-body, .request-item { background:var(--surface-container); border-radius:var(--radius-md); }
+.skill-body { padding:18px; font-size:.85rem; line-height:1.65; overflow-wrap:anywhere; margin-bottom:14px; }
+.skill-weapons { display:flex; flex-wrap:wrap; gap:6px 14px; margin:8px 0; }
+.skill-weapon { display:inline-flex; gap:6px; align-items:center; font-size:.82rem; }
+.skill-row small, .request-item small, .request-meta { color:var(--ink-soft); font-size:.76rem; }
+.skill-connected { background:#d2f2e8; color:#115247; }
+.skill-partial { background:#ffe8bd; color:#70410a; }
+.skill-unconnected { background:#ffddda; color:#8b3228; }
+.request-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; }
+.request-item { padding:20px; font-size:.88rem; line-height:1.6; }
+.request-item h3 { margin:6px 0; font-size:1.1rem; }
+.request-item dl { display:grid; gap:8px; grid-template-columns:4.5em 1fr; }
+.request-item dt { font-weight:700; color:var(--ink-soft); }
+.request-item dd { margin:0; }
+.request-target { padding:12px 0 4px; }
+.request-target a { color:var(--primary); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+@media(max-width:820px) {
+ .request-list, .skill-row summary { grid-template-columns:1fr; gap:10px; }
+ .skill-weapon { flex-wrap:wrap; }
+ .skill-search label:first-child { flex-basis:100%; }
+ .catalog-tabs { flex-wrap:wrap; }
+ .catalog-tab { min-width:0; }
+}

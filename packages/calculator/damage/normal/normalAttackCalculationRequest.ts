@@ -1,5 +1,6 @@
 import { resolveRingOfDeathSettings, ringOfDeathDamageModifiers, RING_OF_DEATH_WARNING } from "../../environment/ringOfDeath.js";
 import { z } from "zod";
+import { resolveWeaponEvents, weaponSkillStateSchema } from "../../weapon/weaponSkillEvents.js";
 import { calculateBattleHp } from "../common/battleHpCalculator.js";
 import { resolveCalculatorDeckConfig } from "../../deck/calculatorDeckResolver.js";
 import { parseCalculatorDeckConfig } from "../../deck/calculatorDeckConfig.js";
@@ -16,6 +17,7 @@ import type {
   AccountBonusSnapshot,
   BattleSnapshot,
   DamageCalculationInput,
+  EffectiveWeaponSkillEffect,
   DamageModifier,
 } from "../../types/index.js";
 
@@ -24,6 +26,7 @@ const optionalPercent = z.number().finite().min(0).max(1000).optional();
 export const normalAttackCalculationRequestSchema = z
   .object({
     schemaVersion: z.literal(1),
+    turn: z.number().int().positive().optional().describe("戦闘ターン。省略時は1ターン目として計算"),
     calculationModel: z
       .enum(["article-2026-07", "defense-first-provisional", "article-2026-07-experimental"])
       .optional(),
@@ -38,11 +41,29 @@ export const normalAttackCalculationRequestSchema = z
     mythicalLancerLevel: z.number().int().min(0).max(5).optional().describe("攻撃時点の神伝の槍手Lv。省略時は開始時の槍/斧本数"),
     fighterSpiritLevel: z.number().int().min(0).max(5).optional().describe("攻撃時点の闘心Lv。省略時0。現在は通常分割のみ接続、攻防・技巧・与ダメ数値は未接続"),
     beastFangDebuffHit: z.boolean().optional().describe("Fang攻防DOWNの命中観測/シナリオ。未指定は命中不明で新規数値付与なし"),
+    weaponSkillState: weaponSkillStateSchema.optional(),
     battleEffects: z.object({
       elementAttackPercent: optionalPercent,
       criticalDamageBonusPercent: optionalPercent,
       damageCapPercent: optionalPercent,
       abilityNormalPursuitPercent: optionalPercent,
+      bloodOath: z.boolean().optional(),
+      enemyPetrified: z.boolean().optional(),
+      enemyCharmed: z.boolean().optional(),
+      enemyRedHeat: z.boolean().optional(),
+      divinity: z.boolean().optional(),
+      activeWeaponSkillTypeCount: z.number().int().nonnegative().optional(),
+      enemyBlinded: z.boolean().optional(),
+      enemyInBreak: z.boolean().optional(),
+      enemyOnslaught: z.boolean().optional(),
+      flare: z.boolean().optional(),
+      waterDamageCut: z.boolean().optional(),
+      arcarum: z.boolean().optional(),
+      buffCount: z.number().int().nonnegative().optional(),
+      enemyDebuffCount: z.number().int().nonnegative().optional(),
+      attackActionNumber: z.number().int().positive().optional(),
+      normalAttackCount: z.number().int().min(1).max(3).optional(),
+      enemyBountyLevel: z.number().int().min(0).max(10).optional(),
       enemyDefenseDownPercent: z.number().finite().min(0).max(100).optional(),
       enemyDefenseDownBeyondCapPercent: z.number().finite().min(0).max(99).optional(),
       enemySupplementalDamage: z.number().finite().min(0).max(1_000_000).optional(),
@@ -61,7 +82,7 @@ export const normalAttackCalculationRequestSchema = z
       .object({
         id: z.string().min(1).max(100).optional(),
         name: z.string().min(1).max(100).optional(),
-        elementCode: z.enum(["1", "2", "3", "4", "5", "6"]),
+        elementCode: z.enum(["1", "2", "3", "4", "5", "6", "7"]),
         defense: z.number().finite().positive().max(10000),
         attack: z.number().finite().nonnegative().max(1_000_000_000).default(10_000),
         maxHp: z.number().int().positive().optional(),
@@ -115,7 +136,10 @@ export interface NormalAttackCalculationResponse {
   schemaVersion: 1;
   warnings?: string[];
   battleHp: ReturnType<typeof calculateBattleHp>;
+  weaponEvents?: ReturnType<typeof resolveWeaponEvents>;
   characterStats: ReturnType<typeof resolveCalculatorDeckConfig>["characterStats"];
+  /** Resolved formation bonuses, including allies without a normal attack model. */
+  positionWeaponEffects?: EffectiveWeaponSkillEffect[];
   deckResolutionIssues: ReturnType<typeof resolveCalculatorDeckConfig>["issues"];
   result: NormalAttackDamageResult;
   supportSummon?: {
@@ -157,6 +181,7 @@ function modifier(
 export function resolveDamageCalculationRequest(input: unknown) {
   const request = normalAttackCalculationRequestSchema.parse(input);
   const battle: BattleSnapshot = {
+    turn: request.turn,
     schemaVersion: 1,
     enemies: [
       {
@@ -180,10 +205,14 @@ export function resolveDamageCalculationRequest(input: unknown) {
           },
   };
   const supportSummon = resolveBattleSupportSummon(battle);
-  const resolution = resolveCalculatorDeckConfig(request.deckConfig, supportSummon);
+  const resolution = resolveCalculatorDeckConfig(request.deckConfig, supportSummon, {
+    characterSlot: request.attacker?.characterSlot,
+    activeWeaponSkillTypeCount: request.battleEffects?.activeWeaponSkillTypeCount,
+  });
   const protagonistElementCode = request.attacker
     ? resolution.deck.characters.find((character) => character.slot === request.attacker!.characterSlot)?.elementCode ?? "6"
     : resolution.deck.protagonist.elementCode;
+  const weaponEvents = resolveWeaponEvents(resolution.deck, request, protagonistElementCode, resolution.healing);
   const ringOfDeath = resolveRingOfDeathSettings(parseCalculatorDeckConfig(request.deckConfig).protagonist.memorialItems, request.modifiers);
   const accountModifiers: DamageModifier[] = [
     ...ringOfDeathDamageModifiers(ringOfDeath.damageEnabled),
@@ -282,17 +311,25 @@ export function resolveDamageCalculationRequest(input: unknown) {
       resolution.protagonistAbilityCompletion, request.modifiers, request.attacker !== undefined),
   };
 
-  return { request, calculationInput, resolution, supportSummon };
+  return { request, calculationInput, resolution, supportSummon, weaponEvents };
 }
 
 export function calculateNormalAttackFromRequest(input: unknown,
   diagnostics: Pick<NormalAttackDamageOptions, "compareDestructionPursuitRounding"> = {}): NormalAttackCalculationResponse {
-  const { request, calculationInput, resolution, supportSummon } = resolveDamageCalculationRequest(input);
+  const { request, calculationInput, resolution, supportSummon, weaponEvents } = resolveDamageCalculationRequest(input);
+  const positionWeaponEffects = resolution.deck.effectiveWeaponSkillEffects?.filter(effect => {
+    const { target } = effect;
+    return typeof target === "object" && "characterSlot" in target && resolution.deck.characters.some(
+      ally => ally.position === "front" && ally.slot === target.characterSlot && ally.elementCode === effect.elementCode,
+    );
+  });
   return {
     schemaVersion: 1,
+    ...(weaponEvents.length ? { weaponEvents } : {}),
     deckResolutionIssues: resolution.issues,
     warnings: [...(resolution.deck.protagonist.job?.masterId === FIGHTER_ORIGIN_ID ? [FIGHTER_ORIGIN_UNRESOLVED] : []), ...(calculationInput.accountBonuses?.issues ?? [])],
     characterStats: resolution.characterStats,
+    ...(positionWeaponEffects?.length ? { positionWeaponEffects } : {}),
     battleHp: calculateBattleHp(resolution.deck, supportSummon, request.modifiers.divineStampBookEnabled, calculationInput.accountBonuses?.ringOfDeath?.hpEnabled),
     result: calculateNormalAttackDamage(calculationInput, {
       ...diagnostics,

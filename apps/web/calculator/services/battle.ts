@@ -31,6 +31,10 @@ export async function openBattle() {
         request: { ...request, attacker: undefined },
         protagonistMaxHp: response.battleHp.protagonist?.hp,
         initialHpResolved: true,
+        initialShields: Object.fromEntries([
+          [0, response.battleHp.protagonistStart?.shield],
+          ...response.battleHp.characters.map((entry: Payload) => [entry.slot, entry.start?.shield]),
+        ]),
         protagonistInitialHp: response.battleHp.protagonistStart?.hp,
         characterInitialHp: Object.fromEntries(
           response.battleHp.characters.map((entry: Payload) => [entry.slot, entry.start?.hp]),

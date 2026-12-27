@@ -10,6 +10,7 @@ import {
   PROTAGONIST_PARTY_HP_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS,
 } from "../../protagonist/protagonistDisplayedStats.js";
+import { conflictsWithThirdSkillSelection, selectedWeaponSkillId } from "../../weapon/weaponCatalog.js";
 import type { DeckContext } from "./catalog.js";
 import type { DeckStatsResult } from "./stats.js";
 
@@ -28,6 +29,7 @@ export type CalculatorDeckResolutionIssueCode =
   | "weapon-level-exceeds-uncap"
   | "weapon-skill-level-exceeds-uncap"
   | "weapon-skill-level-unresolved"
+  | "exorcism-level-assumed"
   | "multiple-weapon-skill-boosts-assumed-additive"
   | "summon-aura-unresolved"
   | "character-passives-unresolved"
@@ -115,8 +117,13 @@ export function collectIssues(context: DeckContext, stats: DeckStatsResult): Cal
         });
       }
     }
-    if (master && weapon.uncapLevel !== undefined && weapon.skillLevel !== undefined) {
+    const stage = context.weaponSkillStages.get(weapon.slot);
+    if (master && weapon.skillLevel !== undefined) {
       const maximumSkillLevel = maximumSkillLevelForUncap(weapon.uncapLevel, master.skillLevelCap?.maximum);
+      if (stage?.maximumSkillLevel && weapon.skillLevel > stage.maximumSkillLevel && (maximumSkillLevel ?? 25) > stage.maximumSkillLevel) {
+        issues.push({ severity: "warning", code: "weapon-skill-level-exceeds-uncap", path: `weapons.${index}.skillLevel`,
+          message: "終末の神器の超越最終段階に到達できない武器Lvのため、SLv20を上限とします。" });
+      }
       if (maximumSkillLevel !== undefined && weapon.skillLevel > maximumSkillLevel) {
         issues.push({
           severity: "warning",
@@ -139,14 +146,68 @@ export function collectIssues(context: DeckContext, stats: DeckStatsResult): Cal
       });
       return;
     }
+    if (stage?.excludedSkillsReason) {
+      issues.push({ severity: "warning", code: "weapon-skill-data-unresolved",
+        path: `weapons.${index}.weaponId`, message: stage.excludedSkillsReason });
+      return;
+    }
     master?.skillSlots.forEach((slot) => {
-      const skill = catalog.skills.get(slot.skillId);
+      if (slot.sourceKey === "skill2" && stage?.telumaWarning) {
+        issues.push({ severity: "warning", code: "weapon-skill-data-unresolved",
+          path: `weapons.${index}.skill2Id`, message: stage.telumaWarning });
+        return;
+      }
+      if (slot.sourceKey === "skill3" && stage?.godstrikeWarning) {
+        issues.push({ severity: "warning", code: "weapon-skill-data-unresolved",
+          path: `weapons.${index}.skill3Id`, message: stage.godstrikeWarning });
+        return;
+      }
+      if (slot.sourceKey === "skill1" && stage?.warning) {
+        issues.push({ severity: "warning", code: "weapon-skill-data-unresolved",
+          path: `weapons.${index}.weaponId`, message: stage.warning });
+        return;
+      }
+      if (slot.skillId === "1275" || slot.skillId === "2654") {
+        const emblem = slot.skillId === "1275";
+        const imported = emblem ? weapon.skill2Id : weapon.skill3Id;
+        const selected = emblem ? weapon.emblem : weapon.anklet;
+        if (!selected) {
+          if (imported && imported !== slot.skillId) issues.push({ severity: "warning", code: "weapon-skill-data-unresolved",
+            path: `weapons.${index}.${slot.sourceKey}Id`, message: `選択済みスキル（${imported}）は未照合です。武器設定で種類を指定してください。` });
+          return;
+        }
+      }
+      const opusThird = slot.sourceKey === "skill3" ? stage?.opusThirdId : undefined;
+      if (!opusThird && conflictsWithThirdSkillSelection(master.seriesId, slot, weapon.skill3Id)) {
+        issues.push({
+          severity: "warning",
+          code: "weapon-skill-data-unresolved",
+          path: `weapons.${index}.skill3Id`,
+          message: `${slot.skillId === "1810" ? "オメガ武器" : "終末の神器"}の第3スキル（${weapon.skill3Id}）は登録構成と異なるため計算から除外しました。`,
+        });
+        return;
+      }
+      const skillId = slot.sourceKey === "skill2" && stage?.telumaId
+        ? stage.telumaId : opusThird ?? selectedWeaponSkillId(slot, weapon);
+      if (skillId === null && slot.sourceKey === "skill1") {
+        issues.push({ severity: "warning", code: "weapon-skill-data-unresolved", path: `weapons.${index}.skill1Id`,
+          message: `オメガ武器の第1スキル（${weapon.skill1Id}）が登録例と異なるためプレナムを除外しました。` });
+        return;
+      }
+      if (skillId === null) {
+        issues.push({ severity: "warning", code: "weapon-skill-data-unresolved", path: `weapons.${index}.skill2Id`,
+          message: `終末の神器の第2スキル（${weapon.skill2Id}）は未対応のため計算から除外しました。` });
+        return;
+      }
+      const skill = catalog.skills.get(skillId);
+      if (skill?.godstrike && stage?.godstrike === null) return;
+      if (skill?.godshield && stage?.godshield !== undefined) return;
       if (skill === undefined) {
         issues.push({
           severity: "warning",
           code: "weapon-skill-data-unresolved",
           path: `weapons.${index}.weaponId`,
-          message: `Weapon skill ${slot.skillId} is not registered in the incremental catalog.`,
+          message: `Weapon skill ${skillId} is not registered in the incremental catalog.`,
         });
       } else {
         if (skill.verificationStatus !== "検証済み") {
@@ -173,7 +234,10 @@ export function collectIssues(context: DeckContext, stats: DeckStatsResult): Cal
           });
         }
       }
-      if (skill?.unsupportedEffects !== undefined) {
+      const mainLevel = skill?.unsupportedMainWeaponMinLevel;
+      if (skill?.unsupportedEffects !== undefined && (skill.unsupportedMinLevel === undefined ||
+          (weapon.level !== undefined && weapon.level >= skill.unsupportedMinLevel)) && (mainLevel === undefined ||
+          (weapon.position === "main" && weapon.level !== undefined && weapon.level >= mainLevel))) {
         issues.push({
           severity: "warning",
           code: "weapon-skill-partially-supported",

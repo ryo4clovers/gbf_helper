@@ -1,3 +1,4 @@
+import { matchesWeaponSkillActor } from "../weapon/weaponSkillTarget.js";
 import type {
   DeckSnapshot,
   EffectiveCharacterHpAura,
@@ -32,6 +33,7 @@ function roundPercentage(value: number): number {
 /** Applies resolved weapon HP skills, then de-duplicated passive summon HP auras. */
 export function calculateProtagonistHp(deck: DeckSnapshot, ringOfDeathHpEnabled = false): ProtagonistHpResult | undefined {
   return calculateCombatHp({
+    actor: deck.protagonist,
     baseHp: deck.protagonist.hp, elementCode: deck.protagonist.elementCode,
     effects: deck.effectiveWeaponSkillEffects,
     otherHpPercent: ringOfDeathHpEnabled && deck.protagonist.elementCode === "6" ? 30 : 0,
@@ -41,6 +43,7 @@ export function calculateProtagonistHp(deck: DeckSnapshot, ringOfDeathHpEnabled 
 
 /** Shared starting-HP stage. Flat LB/awakening/ring stats already belong to baseHp. */
 export function calculateCombatHp(input: {
+  actor?: DeckSnapshot["protagonist"];
   baseHp?: number; elementCode?: string; effects?: EffectiveWeaponSkillEffect[];
   auras?: EffectiveCharacterHpAura[]; flatAuras?: EffectiveCharacterHpFlatAura[];
   otherHpPercent?: number;
@@ -50,7 +53,8 @@ export function calculateCombatHp(input: {
 
   const appliedWeaponSkillEffects = (input.effects ?? []).filter(
     (effect) =>
-      (effect.kind === "normal-hp-up" || effect.kind === "magna-hp-up") &&
+      (effect.kind === "normal-hp-up" || effect.kind === "magna-hp-up" || effect.kind === "evil-hp-up") &&
+      matchesWeaponSkillActor(input.actor, effect) &&
       (effect.elementCode === undefined || effect.elementCode === "0" || effect.elementCode === input.elementCode),
   );
   const weaponSkillHpPercent = roundPercentage(

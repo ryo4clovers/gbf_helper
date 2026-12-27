@@ -1,5 +1,6 @@
+import { characterWeaponTraits } from "./characterDisplayedStats.js";
 import { resolveProtagonistNormalAttackSupport } from "../protagonist/protagonistNormalAttackSupport.js";
-import type { CharacterLimitBonuses, DamageCalculationInput } from "../types/index.js";
+import type { CharacterLimitBonuses, DamageCalculationInput, DeckCharacter, DeckSnapshot } from "../types/index.js";
 import { normalStaminaLimitBonusPercent, resolveCharacterMastery } from "./characterMastery.js";
 
 const SOURCES: Record<string, string> = {
@@ -78,6 +79,16 @@ export function selectedCharacter(input: DamageCalculationInput) {
   return character;
 }
 
+/** Keep formation slots even when the preceding ally is knocked out. */
+export function characterWeaponActor(character: DeckCharacter): DeckSnapshot["protagonist"] {
+  return {
+    attack: character.attack, hp: character.hp,
+    // Older snapshots may omit the element. Only the registered dark models supply a fallback.
+    elementCode: character.elementCode ?? (hasCharacterNormalAttackModel(character.masterId) ? "6" : undefined),
+    allyTraits: { ...characterWeaponTraits(character.masterId), characterSlot: character.slot },
+  };
+}
+
 /** An immutable actor view lets the shared weapon/crew/element calculations use displayed character ATK. */
 export function prepareNormalAttackActor(input: DamageCalculationInput): DamageCalculationInput {
   const character = selectedCharacter(input);
@@ -86,7 +97,8 @@ export function prepareNormalAttackActor(input: DamageCalculationInput): DamageC
     + resolveCharacterArtifact(input).elementalAttackPercent;
   return { ...input, protagonistCurrentHpPercent: input.attacker?.currentHpPercent ?? 100,
     incomingDamage: undefined, abilityDamage: undefined,
-    deck: { ...input.deck, protagonist: { attack: character.attack, hp: character.hp, elementCode: character.elementCode ?? "6" } },
+    deck: { ...input.deck, protagonist: characterWeaponActor(character),
+      effectiveWeaponSkillEffects: input.deck.effectiveWeaponSkillEffects?.filter(effect => !effect.protagonistOnly) },
     accountBonuses: { schemaVersion: 1, issues: input.accountBonuses?.issues ?? [], modifiers: [
       ...(input.accountBonuses?.modifiers ?? []),
       ...(elementalPercent === 0 ? [] : [{ stage: "elemental-attack" as const, amountPercent: elementalPercent,

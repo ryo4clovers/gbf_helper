@@ -12,6 +12,7 @@ import { calculateOtherWeaponSkills } from "../../weapon/otherWeaponSkillCalcula
 import { calculateNormalAttackSkillFrames } from "../normal/normalAttackSkillFrames.js";
 import { resolveBattleDamageEffects } from "../common/battleDamageEffects.js";
 import { resolveSummonDamageEffects } from "../../summon/summonDamageEffects.js";
+import { sharpChargeCap } from "../../weapon/weaponEventRules.js";
 import { calculateDamageAttenuation, type DamageAttenuationProfile } from "../common/damageAttenuationCalculator.js";
 import { elementalSuperiorityPercent } from "../common/baseDamageCalculator.js";
 import { characterAwakeningBonuses } from "../../character/characterDisplayedStats.js";
@@ -61,21 +62,25 @@ export interface SkillDamageProfile {
   attenuationTableId?: string; actionId?: string; attenuation: DamageAttenuationProfile;
   source: string; multiplierStatus: string;
   fixedChargeDamage?: number;
+  bladeSwap?: boolean;
 }
 
 /** Shared outgoing skill stages; charge attacks deliberately exclude ability-only bonuses. */
 export function calculateProfileDamage(input: NormalAttackCalculationRequest, abilityId: string,
-  profile: SkillDamageProfile, criticalDamageBonusPercent = 0, kind: "ability" | "charge" = "ability", fixedHitCount?: number) {
-  const calculation = normalAttackCalculationRequestSchema.parse(input);
-  const { calculationInput: original, resolution } = resolveDamageCalculationRequest(calculation);
+  profile: SkillDamageProfile, criticalDamageBonusPercent = 0, kind: "ability" | "charge" | "weapon-ability" = "ability", fixedHitCount?: number) {
+  const { request: calculation, calculationInput: original, resolution, weaponEvents } = resolveDamageCalculationRequest(input);
   const charge = kind === "charge";
   const character = selectedCharacter(original);
   if (profile.characterId !== character?.masterId) throw new Error("アビリティと攻撃者が一致しません");
   if (character && (character.level ?? 0) < 80) throw new Error("自動アビリティはキャラクターLv80以上に対応しています");
+  const weapon = kind === "weapon-ability";
+  const job = original.deck.protagonist.job;
+  const lancerBonus = job?.masterId === "190501" && (job.level ?? 0) >= 40;
+  const fighterBonus = job?.masterId === "100501" && job.level === 50;
   const fang = abilityId === "beast-fang";
   if (fang && (character || original.deck.protagonist.job?.masterId !== "100501" || original.deck.protagonist.job.level !== 50)) throw new Error("ビーストファングはLv50ファイター・オリジン専用です");
-  if (!fang && !character && original.deck.protagonist.elementCode !== "6") throw new Error("自動アビリティ計算は闇属性の主人公に対応しています");
-  if (!fang && !charge && !character && (original.deck.protagonist.job?.masterId !== "190501" || (original.deck.protagonist.job.level ?? 0) < 40)) {
+  if (!weapon && !charge && !fang && !character && original.deck.protagonist.elementCode !== "6") throw new Error("自動アビリティ計算は闇属性の主人公に対応しています");
+  if (!weapon && !fang && !charge && !character && (original.deck.protagonist.job?.masterId !== "190501" || (original.deck.protagonist.job.level ?? 0) < 40)) {
     throw new Error("主人公の自動アビリティはランサー・オリジンLv40以上に対応しています");
   }
   if (abilityId === "other-self" && !original.deck.summons.some((summon) =>
@@ -85,17 +90,19 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
   // Impalement reduces enemy defense for damage in general; only the other
   // Executioner effects are normal-attack-only.
   const actor = prepareNormalAttackActor(original);
+  const sharpCharge = charge && actor.deck.weaponAssassinPercent;
+  if (sharpCharge) actor.deck = { ...actor.deck, weaponAssassinPercent: sharpCharge * 2 / 3 };
   const support = resolveNormalAttackSupport(actor);
   const level = character ? 0 : support.mythicalLancerLevel;
-  const hitCount = fixedHitCount ?? (abilityId === "mythical-arms" ? level : abilityId === "scythe-of-execution" ? 1 : 2);
+  const hitCount = fixedHitCount ?? (charge ? 1 : abilityId === "mythical-arms" ? level : abilityId === "scythe-of-execution" ? 1 : 2);
   if (hitCount < 1) throw new Error("神伝の槍手Lv1以上が必要です");
   const target = actor.battle.enemies[0];
   const base = calculateArticleBaseDamage(actor, calculateBattleNormalAttackPower(actor.deck, actor.battle),
     calculateHpDependentAttack(actor.deck, actor.protagonistCurrentHpPercent ?? 100), profile.element);
   const artifact = resolveCharacterArtifact(actor);
   const mastery = resolveCharacterMastery(character, actor.protagonistCurrentHpPercent ?? 100, target.maxHp);
-  const weapons = calculateOtherWeaponSkills(actor.deck);
-  const frames = calculateNormalAttackSkillFrames(actor.deck);
+  const weapons = calculateOtherWeaponSkills(actor.deck, target.maxHp, actor.protagonistCurrentHpPercent, original.battleEffects);
+  const frames = calculateNormalAttackSkillFrames(actor.deck, target.elementCode);
   const summons = resolveSummonDamageEffects(actor.deck, profile.element === "destruction" ? "5" : target.elementCode,
     target.maxHp, actor.protagonistCurrentHpPercent ?? 100);
   const effects = resolveBattleDamageEffects(actor.battleEffects, character ? 0 : support.supplementalDamage);
@@ -115,9 +122,16 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
   const awakening = characterAwakeningBonuses(character?.awakening?.level, character?.awakening?.formCode);
   const caLevels = (calculation.deckConfig.protagonist as { otherLimitBonusLevels?: Record<string, number> })?.otherLimitBonusLevels ?? {};
   const caLb = ["21", "35", "41", "91"].reduce((sum, id) => sum + (id === "91" ? [0, 2, 4, 8] : [0, 1, 3, 5])[caLevels[id] ?? 0], 0);
-  const damageContributions = { account: (charge ? calculation.modifiers.chargeDamagePercent : calculation.modifiers.abilityDamagePercent) ?? 0,
+  const jobLevel = job?.level ?? 1;
+  const skillJobBonus = job?.masterId === "430301" ? [5, 15].filter(n => jobLevel >= n).length * 15 :
+    job?.masterId === "130401" ? [1, 10, 20].filter(n => jobLevel >= n).length * 10 :
+    job?.masterId === "170401" ? (jobLevel >= 20 ? 10 : 0) : undefined;
+  const jobDamage = character || charge || fang ? 0 : weapon && !lancerBonus ? skillJobBonus ?? 0 : 40;
+  const jobCap = character || charge ? 0 : fang || (weapon && fighterBonus) ? 25 : weapon && !lancerBonus ? 0 : 20;
+  const oath = !charge && original.battleEffects?.bloodOath;
+  const damageContributions = { ...(charge && profile.bladeSwap ? { bladeSwap: 30 } : {}), ...(oath ? { bloodOath: 40 } : {}), account: (charge ? calculation.modifiers.chargeDamagePercent : calculation.modifiers.abilityDamagePercent) ?? 0,
     weapon: charge ? weapons.chargeDamage.effectivePercent : weapons.abilityDamage.effectivePercent,
-    artifact: artifactAbilityPercent, jobLevel: character || charge || fang ? 0 : 40,
+    artifact: artifactAbilityPercent, jobLevel: jobDamage,
     limitBonus: charge ? (character ? 0 : caLb) : bonuses.limitBonusPercent ?? 0,
     completion: character || charge ? 0 : resolution.protagonistAbilityCompletion.damagePercent,
     ...(charge ? { awakening: awakening.chargeDamagePercent, ringChargeDamage: (character?.mastery?.ring ?? []).filter((bonus) => bonus.name === "奥義ダメージ")
@@ -131,23 +145,21 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
     .reduce((sum, effect) => sum + effect.effectiveAmountPercent, 0));
   const actorCap = character ? (character.perpetuityRing ? 5 : 0)
     + (original.attacker?.artifactStartBuffs?.damageCapUp && character.artifact?.skills.some((skill) => skill.skillId === "50211") ? 10 : 0) : support.damageCapPercent - (original.battleEffects?.damageCapPercent ?? 0);
-  const capContributions = { generalCap, battleBuffCap: original.battleEffects?.damageCapPercent ?? 0, weaponGeneralCap: weaponCap("normal-frame-damage-cap-up"),
-    awakeningChargeCap: charge ? awakening.chargeCapPercent : 0,
-    weaponChargeCap: charge ? weapons.chargeDamageCap.effectivePercent : 0,
-    weaponSpecialGeneralCap: weaponCap("special-frame-damage-cap-up"), weaponAbilityCap: charge ? 0 : weapons.abilityDamageCap.effectivePercent,
-    weaponSpecialAbilityCap: charge ? 0 : weaponCap("special-ability-damage-cap-up", 30), actorCap, summonCap: summons.capPercent,
-    ringCap: ringCapPercent, jobLevelCap: character || charge ? 0 : fang ? 25 : 20, accountAbilityCap: (charge ? calculation.modifiers.chargeDamageCapPercent : calculation.modifiers.abilityDamageCapPercent) ?? 0,
-    limitBonusCap: charge ? 0 : bonuses.limitBonusDamageCapUpPercent ?? 0,
-    completionCap: character || charge ? 0 : resolution.protagonistAbilityCompletion.capPercent };
-  const capPercent = Object.values(capContributions).reduce((sum, value) => sum + value, 0);
   const advantageous = profile.element === "destruction" || elementalSuperiorityPercent(actor.deck.protagonist.elementCode, target.elementCode) > 0;
+  const canCrit = advantageous || target.elementCode === "7";
   const ringDamagePercent = ringOfDeathDamagePercent(original.accountBonuses?.modifiers, actor.deck.protagonist.elementCode, target.elementCode);
-  const amplificationPercent = ringDamagePercent + (calculation.modifiers.damageDealtPercent ?? 0) + (advantageous ? calculation.modifiers.targetElementDamagePercent ?? 0 : 0)
-    + (charge ? 0 : weaponCap("special-ability-damage-dealt-up", 10)) + weapons.damageDealt.effectivePercent + summons.amplificationPercent + artifact.fullHpAmplificationPercent
-    + (advantageous ? frames.elementalSuperiority.effectivePercent : 0) + level * 2;
-  const supplementalDamage = weapons.supplementalDamage.effectiveAmount + (charge ? weapons.chargeSupplementalDamage.effectiveAmount : weapons.abilitySupplementalDamage.effectiveAmount)
+  const baseAmplificationPercent = ringDamagePercent + (calculation.modifiers.damageDealtPercent ?? 0) + (advantageous ? calculation.modifiers.targetElementDamagePercent ?? 0 : 0)
+    + (charge ? 0 : weapons.specialAbilityDamageDealt.effectivePercent) + weapons.damageDealt.effectivePercent + summons.amplificationPercent + artifact.fullHpAmplificationPercent
+    + (advantageous ? frames.elementalSuperiority.effectivePercent : 0) + (frames.neutralFoe?.effectivePercent ?? 0) + level * 2;
+  const selectedSupplemental = weaponEvents.reduce((sum, event) => {
+    const values = event.values;
+    if (event.skillId === "1275" && !charge) return sum + Number(values.abilitySupplemental ?? 0);
+    if (event.skillId === "2654" && values.anklet === (charge ? "神奥" : "神技")) return sum + Number(values.separateSupplemental);
+    return sum;
+  }, 0);
+  const baseSupplementalDamage = selectedSupplemental + weapons.supplementalDamage.effectiveAmount + (charge ? weapons.chargeSupplementalDamage.effectiveAmount : weapons.abilitySupplementalDamage.effectiveAmount)
     + effects.supportSkillSupplementalDamage + effects.enemySupplementalDamage + summons.supplementalDamage + mastery.supplementalDamage;
-  criticalDamageBonusPercent += advantageous ? original.battleEffects?.criticalDamageBonusPercent ?? 0 : 0;
+  criticalDamageBonusPercent += canCrit ? original.battleEffects?.criticalDamageBonusPercent ?? 0 : 0;
   const criticalProfile = calculateWeaponSkillCriticalProfile(weaponCap("critical-rate-up", Infinity));
   // Fang's six 101.4% observations match +50%. Keep this provisional exception scoped
   // to Fang: the exact low-surplus activation boundary is not independently measured.
@@ -155,10 +167,36 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
     ? { ...criticalProfile, overcriticalDamageDisplayPercent: 0, criticalDamageBonusPercent: 50, criticalDamageMultiplier: 1.5 }
     : criticalProfile;
   // Only guaranteed weapon criticals can be selected without a separate random branch.
-  if (advantageous && weaponCritical.effectiveRatePercent === 100) criticalDamageBonusPercent += weaponCritical.criticalDamageBonusPercent;
-  const weaponOverskills = calculateWeaponOverskills(actor.deck);
-  const attenuationProfile = applyDamageCapPenetration(profile.attenuation, weaponOverskills.damageCapPenetrationPercent);
+  if (canCrit && weaponCritical.effectiveRatePercent === 100) criticalDamageBonusPercent += weaponCritical.criticalDamageBonusPercent;
+  const criticalHit = criticalDamageBonusPercent > 0 ? weapons.criticalHit : undefined;
+  const capContributions = {
+    ...(oath ? { bloodOath: 20 } : {}),
+    ...(weapons.arcarumDamageCap.effectivePercent ? { arcarumCap: weapons.arcarumDamageCap.effectivePercent } : {}),
+    ...(criticalHit?.damageCap ? { weaponCriticalCap: criticalHit.damageCap.effectivePercent } : {}),
+    generalCap, battleBuffCap: original.battleEffects?.damageCapPercent ?? 0, weaponGeneralCap: weaponCap("normal-frame-damage-cap-up"),
+    ...(charge && profile.bladeSwap ? { bladeSwap: 15 } : {}),
+    awakeningChargeCap: charge ? awakening.chargeCapPercent : 0,
+    weaponChargeCap: charge ? weapons.chargeDamageCap.effectivePercent : 0,
+    weaponSpecialChargeCap: charge ? weaponCap("special-charge-damage-cap-up", 30) : 0,
+    weaponSpecialGeneralCap: weaponCap("special-frame-damage-cap-up"), weaponAbilityCap: charge ? 0 : weapons.abilityDamageCap.effectivePercent,
+    weaponSpecialAbilityCap: charge ? 0 : weapons.specialAbilityDamageCap.effectivePercent, actorCap, summonCap: summons.capPercent,
+    ringCap: ringCapPercent, jobLevelCap: jobCap, accountAbilityCap: (charge ? calculation.modifiers.chargeDamageCapPercent : calculation.modifiers.abilityDamageCapPercent) ?? 0,
+    limitBonusCap: charge ? 0 : bonuses.limitBonusDamageCapUpPercent ?? 0,
+    completionCap: character || charge ? 0 : resolution.protagonistAbilityCompletion.capPercent };
+  const capPercent = Object.values(capContributions).reduce((sum, value) => sum + value, 0);
+  const authority = !charge && calculation.weaponSkillState?.authority && actor.deck.protagonist.elementCode === "5"
+    && resolution.deck.effectiveWeaponSkillEffects?.some(e => e.sourceSkillId === "3015" && e.kind === "weapon-event");
+  const supplementalDamage = baseSupplementalDamage + (criticalHit?.supplementalDamage ?? 0) + (authority ? 30000 : 0);
+  const amplificationPercent = baseAmplificationPercent + (criticalHit?.damageDealt.effectivePercent ?? 0);
+  const weaponOverskills = calculateWeaponOverskills(actor.deck, actor.battle.turn, actor.protagonistCurrentHpPercent, original.battleEffects);
+  const attenuationProfile = applyDamageCapPenetration(sharpCharge ? { ...profile.attenuation,
+    lines: profile.attenuation.lines.map(line => ({ ...line, threshold: line.threshold + sharpChargeCap })) }
+    : profile.attenuation, weaponOverskills.damageCapPenetrationPercent);
   const fixedChargeDamage = charge ? profile.fixedChargeDamage ?? 0 : 0;
+  // One Destroyer per grid. Share the parent's roll and do not reapply CA boosts or supplements.
+  const pursuit = charge && actor.deck.effectiveWeaponSkillEffects?.find(effect =>
+    effect.kind === "destruction-charge-pursuit" && effect.elementCode === actor.deck.protagonist.elementCode);
+  const pursuitDamage = (damage: number) => pursuit ? Math.floor(damage * pursuit.effectiveAmountPercent / 100) : 0;
   const predictions = Array.from({ length: 101 }, (_, index) => {
     const randomMultiplier = (950 + index) / 1000;
     const rawDamage = (base.articleTrace!.prePostCapDamage * effectiveMultiplier * randomMultiplier + fixedChargeDamage)
@@ -170,14 +208,18 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
     }).damage;
     const damage = Math.ceil((attenuated * (1 + effects.enemyDamageTakenAmplificationPercent / 100) + supplementalDamage)
       * (1 + amplificationPercent / 100));
-    return { randomMultiplier, damage };
+    return { randomMultiplier, damage, ...(authority ? { abilityEchoDamage: Math.floor(damage / 10) } : {}), ...(pursuit ? { destructionChargePursuitDamage: pursuitDamage(damage) } : {}) };
   });
   const minimum = predictions[0].damage, maximum = predictions[100].damage;
   return {
     schemaVersion: 1 as const, verificationStatus: "下書き" as const, modelVersion: "automatic-ability-candidate-v4", abilityId, abilityName: profile.name, hitCount,
     element: profile.element, criticalDamageBonusPercent,
     perHit: { minimum, maximum, mean: predictions.reduce((sum, p) => sum + p.damage, 0) / predictions.length },
-    total: { minimum: minimum * hitCount, maximum: maximum * hitCount },
+    total: { minimum: (minimum + pursuitDamage(minimum) + (predictions[0].abilityEchoDamage ?? 0)) * hitCount,
+      maximum: (maximum + pursuitDamage(maximum) + (predictions[100].abilityEchoDamage ?? 0)) * hitCount },
+    ...(pursuit ? { destructionChargePursuit: {
+      effect: pursuit, element: "destruction" as const, minimum: pursuitDamage(minimum), maximum: pursuitDamage(maximum),
+    } } : {}),
     predictions,
     trace: { commonPreAbilityDamage: base.articleTrace!.prePostCapDamage, intrinsicMultiplier: profile.multiplier,
       damageUpPercent, damageContributions, effectiveMultiplier, fixedChargeDamage, capPercent, capContributions, amplificationPercent, supplementalDamage,
@@ -191,16 +233,19 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
     issues: [profile.attenuationTableId
       ? "減衰ID・4ライン・通過率はキャラ詳細の実機設定を確認済み。倍率・編成補正・境界実測・丸めは未検証"
       : "減衰ラインは同概算上限の別アビリティからの候補で、対象ごとの実機検証が必要",
+      ...(pursuit ? ["破壊属性奥義追撃は奥義本体の最終値に対する割合で計算。小数点以下の切り捨ては暫定"] : []),
       "上限増加分の切り上げはイルザ2アビ・奥義と主人公奥義の照合で支持。対象・編成ごとの倍率・補正範囲・丸めは引き続き要検証",
       "減衰→被ダメージUP→固定加算→与ダメージ増幅→切り上げの順は下書き。通常専用補正は適用しない",
       "有利属性の武器技巧100%以上は自動適用。100%未満の武器技巧抽選とキャラLBクリティカルは未接続。追加のバフクリティカルは入力条件",
-      fang ? "オリジンファイターLv50のアビ倍率補正0%・全上限25%を接続（二次情報）。他Lvは要検証" : "主人公のジョブLv補正40%/20%・LB・選択済みジョブのコンプリート補正は主人公だけに自動加算（二次情報）",
+      weapon && !lancerBonus && !fighterBonus ? (skillJobBonus === undefined
+        ? "このジョブ・Lvのアビリティ補正は未反映" : "ジョブLvのアビダメ補正を適用。マスターLv・ジョブ固有の補正は一部未対応") :
+      fang || (weapon && fighterBonus) ? "オリジンファイターLv50のアビ倍率補正0%・全上限25%を接続（二次情報）。他Lvは要検証" : "主人公のジョブLv補正40%/20%・LB・選択済みジョブのコンプリート補正は主人公だけに自動加算（二次情報）",
       ...(!character && !resolution.protagonistAbilityCompletion.specified
         ? ["completedJobIds未入力のためアビリティのコンプリート補正は未反映（全取得を仮定しない）"] : []),
       ...(ringDamagePercent ? [RING_OF_DEATH_WARNING] : []),
       ...(abilityId === "mythical-arms" ? [profile.multiplierStatus] : []),
-      ...(weapons.supplementalDamage.effectiveAmount > 0 ? ["武器の敵最大HP依存与ダメージは加算上限値で計算（低HP敵は未検証）"] : []),
-      ...(summons.enemyHpCapUnresolved || mastery.enemyHpCapUnresolved ? ["敵最大HP未入力のためHP依存の固定与ダメージは上限値で計算"] : []),
+      ...(summons.enemyHpCapUnresolved || mastery.enemyHpCapUnresolved || (target.maxHp === undefined &&
+        (weapons.supplementalDamage.effectiveAmount || criticalHit?.supplementalDamage || (charge ? weapons.chargeSupplementalDamage : weapons.abilitySupplementalDamage).effectiveAmount)) ? ["敵最大HP未入力のためHP依存の固定与ダメージは上限値で計算"] : []),
       ...artifact.unsupportedSkills.map((id) => `未接続アーティファクト: ${id}`),
       ...mastery.unsupportedBonuses.map((id) => `未接続強化: ${id}`)],
     sources: [profile.source,

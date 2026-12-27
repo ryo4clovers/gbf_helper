@@ -151,6 +151,9 @@ export function buildRequest() {
     schemaVersion: 1,
     deckConfig,
     protagonistCurrentHpPercent: currentHpPercent,
+    ...(numberValue("enemyBountyLevel") || screenState().fields.enemyBlinded || screenState().fields.enemyCharmed || screenState().fields.flare
+      ? { battleEffects: { enemyBountyLevel: numberValue("enemyBountyLevel"), enemyBlinded: !!screenState().fields.enemyBlinded, enemyCharmed: !!screenState().fields.enemyCharmed,
+          flare: !!screenState().fields.flare } } : {}),
     supportSummon: currentFormation().support ?? undefined,
     enemy: {
       name: screenState().fields["enemy-name"].trim() || undefined,
@@ -196,7 +199,10 @@ export function applyRequestToForm(request: ReturnType<typeof buildRequest>) {
   normalizeFormation();
 
   renderEnvironment(createCalculatorEnvironment(request));
-  setFields({ "enemy-element": request.enemy.elementCode });
+  setFields({ "enemy-element": request.enemy.elementCode,
+    enemyBountyLevel: String(request.battleEffects?.enemyBountyLevel ?? 0),
+    enemyBlinded: request.battleEffects?.enemyBlinded ? "1" : "", enemyCharmed: request.battleEffects?.enemyCharmed ? "1" : "",
+    flare: request.battleEffects?.flare ? "1" : "" });
   setFields({ "enemy-defense": String(request.enemy.defense) });
   setFields({ "enemy-name": request.enemy.name || "" });
   setFields({

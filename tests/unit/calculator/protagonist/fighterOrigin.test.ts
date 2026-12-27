@@ -144,6 +144,35 @@ test("39 incoming turns reproduce HP gating and 13 counter actions/+5; observed 
   assert.equal(threshold.turnEndThresholdReached,true);assert.ok(threshold.warnings.some(w=>w.includes("未適用")));
 });
 
+test("Gugalanna suppresses counter gain in API and Web while preserving observed incoming gain", () => {
+  const config = deck();
+  config.characters = [];
+  config.protagonist.completedJobIds = [];
+  config.weapons[0].weaponId = "1040315100";
+  config.weapons[0].skillLevel = 1;
+  const calculation = { schemaVersion: 1, deckConfig: config, enemy: { elementCode: "5", defense: 10 } };
+  const state = { ...calculateBattleTurn({ calculation, protagonistCharge: { enabled: false, gauge: 0 },
+    mode: "downside", secondsPerTurn: 15, characters: [] }).endState,
+    fighterOrigin: { level: 5, consumedGaugeRemainder: 0 } };
+  const base = { calculation, state, protagonistCharge: { enabled: false, gauge: 20 },
+    mode: "downside", secondsPerTurn: 15, characters: [] };
+  const api = calculateBattleTurn({ ...base, protagonistIncoming: {
+    hpBefore: 10000, hpAfter: 9900, maxHp: 10000, incomingChargeGain: 4 } });
+  assert.equal(api.incomingReaction!.counterActions, 1);
+  assert.equal(api.incomingReaction!.chargeAfterIncoming, 24);
+  assert.equal(api.incomingReaction!.chargeAfterCounter, 24);
+  const turn = calculateBattleTurn(base);
+  const web = createInitialBattleState({ enemyMaxHp: 1e9, protagonistMaxHp: 10000, request: calculation });
+  web.actionState = state;
+  web.turn = state.turn;
+  web.enemy.attacks = true;
+  web.party[0].charge = 20;
+  const after = applyGeneratedTurn(web, turn, turn.events.filter(e => e.kind === "effect"),
+    { enemyAttack: { damage: 100, incomingChargeGain: 4 } });
+  assert.equal(after.party[0].charge, 24);
+  assert.ok(after.events.some((e: any) => e.note?.includes("闘心Lv5カウンター1行動・ゲージ+0")));
+});
+
 test("API and Web share partial barrier-aware incoming reactions and never manufacture counter damage", () => {
   const config=deck();config.characters=[];
   const actionState={turn:24,protagonistHitCount:0,mythicalLancerLevel:0,otherSelfReady:false,chocolateStacks:0,chocolateExpiresAt:0,deathSentenceExpiresOnTurn:0,

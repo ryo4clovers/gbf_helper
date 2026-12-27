@@ -1,5 +1,6 @@
 import type { calculateCharacterDisplayedStats } from "../character/characterDisplayedStats.js";
 import type { DeckSnapshot, ResolvedSupportSummon } from "../types/index.js";
+import { resolveHealingBonuses } from "../weapon/weaponRecovery.js";
 import { loadDeckContext } from "./resolution/catalog.js";
 import { resolveDeckStats } from "./resolution/stats.js";
 import { collectIssues } from "./resolution/issues.js";
@@ -14,6 +15,7 @@ export interface CalculatorDeckResolution {
   schemaVersion: 1;
   mode: "catalog-derived" | "catalog-with-overrides";
   deck: DeckSnapshot;
+  healing: ReturnType<typeof resolveHealingBonuses>;
   issues: CalculatorDeckResolutionIssue[];
   protagonistAbilityCompletion: { damagePercent: number; capPercent: number; specified: boolean };
   protagonistNormalAttackChargeGain: { amountPerAttack: number; specified: boolean };
@@ -26,6 +28,7 @@ export interface CalculatorDeckResolution {
 export function resolveCalculatorDeckConfig(
   input: unknown,
   supportSummon?: ResolvedSupportSummon,
+  contextForSkills?: { characterSlot?: number; activeWeaponSkillTypeCount?: number },
 ): CalculatorDeckResolution {
   const context = loadDeckContext(input);
   const { config, completion } = context;
@@ -33,13 +36,14 @@ export function resolveCalculatorDeckConfig(
   const { characterStats, displayedStats } = stats;
   const issues = collectIssues(context, stats);
   const deck = buildSnapshot(context, stats);
-  applyEffects(deck, issues, supportSummon);
+  applyEffects(deck, issues, supportSummon, contextForSkills);
 
   return {
     schemaVersion: 1,
     mode: displayedStats === undefined ? "catalog-with-overrides" : "catalog-derived",
     deck,
     characterStats,
+    healing: resolveHealingBonuses(context),
     issues,
     protagonistAbilityCompletion: {
       damagePercent: completion.totals.abilityDamage ?? 0,

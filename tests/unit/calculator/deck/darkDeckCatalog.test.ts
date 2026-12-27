@@ -35,9 +35,9 @@ test("calculates a two-copy dark pursuit grid without treating unimplemented ski
   // Without Sariel equipped, his passive must not be used to reach 35.1%.
   assert.equal(result.result.pursuitDamage?.effectivePursuitPercentage, 33.3);
   assert.equal(result.result.pursuitDamage?.pursuitEffects.length, 2);
-  assert.ok(result.deckResolutionIssues.some((issue) =>
+  assert.equal(result.deckResolutionIssues.some((issue) =>
     issue.code === "weapon-skill-partially-supported" && issue.message.includes("1936"),
-  ));
+  ), false);
   assert.equal(result.result.status, "provisional");
 });
 

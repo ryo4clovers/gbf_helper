@@ -9,7 +9,7 @@ weapon_type: "銃"
 series: "英雄武器"
 obtain: "ジョブ「ブギーマン」の英雄武器。ジョブ武器解放 → 属性選択 → ジョブトレジャーで上限解放・強化。作成後も属性変更可"
 status: 下書き
-last_updated: 2026-09-08
+last_updated: 2026-12-27
 source: "実機の武器詳細レスポンス(ユーザー提供、2026-09-08。水属性・Lv200・5凸・覚醒『攻撃』Lv15 の個体)。英語名は gbf.wiki『Lux in Tenebris』(2026-09-08 参照)。数値は未検証。"
 ---
 
@@ -54,8 +54,9 @@ ClassV ジョブ「[ブギーマン](../../jobs/class5/class5-boogeyman.md)」�
 - 解放レベル: 武器Lv1
 - 選択式: いいえ(固定)
 - 効果(実機 comment): 「血の誓印効果中、トリプルアタック発動時に敵に自属性ダメージ ◆メイン装備時」
-- 系統/カテゴリ: TA時追撃(条件付きダメージ)
+- 系統/カテゴリ: TA後の追加アビリティダメージ
 - 発動条件: メイン装備時 / 血の誓印効果中 / TA発動時
+- 計算用の下書き（2026-12-27参照）では、[ブギーマン](../../jobs/class5/class5-boogeyman.md)のブラッド・オウス・マーカー（`203651`）で付与する強化 `6268_5` を枠別に追跡。[海外Wikiの武器説明](https://gbf.wiki/Lux_in_Tenebris)に従い、誓印を持つ行動者がTAを行うたびに自属性2倍1hit、概算上限47万としている。
 - スキルレベル別の数値: 要検証
 - 出典: 実機レスポンス
 - ステータス: 未検証
@@ -146,6 +147,8 @@ ClassV ジョブ「[ブギーマン](../../jobs/class5/class5-boogeyman.md)」�
 - [team-building-basics.md](../../mechanics/team-building-basics.md)
 
 ## 未確認・要検証事項
+
+- 2588の発動者と再攻撃時の回数、複数契約時の無属性ダメージ。[海外Wiki](https://gbf.wiki/Boogeyman)の現在HP50%と[GameWith](https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/489318)の最大HP40%に差がある（2026-12-27参照）。
 
 - 覚醒の他タイプ(防御/連撃/回復 等)の Lv別内訳と各 Lv15 固有スキル。
 - 覚醒「攻刃 +35%」の乗算枠(覚醒/EX 枠か)。ステータス実測値に覚醒ATK加算が含まれるか。

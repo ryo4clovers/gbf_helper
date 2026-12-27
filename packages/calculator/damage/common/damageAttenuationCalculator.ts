@@ -196,6 +196,8 @@ export const PROVISIONAL_STANDARD_DAMAGE_ATTENUATION_PROFILES = {
 			{ threshold: 600_000, passRate: 0.01 },
 		],
 	},
+	assassin: standardProfile("normal-attack-assassin", "通常攻撃・攻撃大幅UP（候補）",
+		[1_000_000, 1_200_000, 1_300_000, 1_500_000]),
 	chargeAttackMassive: standardProfile(
 		"charge-attack-massive-standard",
 		"奥義・特大（標準）",

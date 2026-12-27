@@ -340,13 +340,34 @@
       "auraDescription": "スキル「嵐竜方陣」の効果が170%UP / サブ加護: 風属性キャラの攻防10%UP",
       "auraEffects": [
         {
-          "kind": "utility",
-          "description": "効果文は確認済み。数値計算への構造化は未対応: スキル「嵐竜方陣」の効果が170%UP / サブ加護: 風属性キャラの攻防10%UP"
+          "kind": "normal-skill-boost",
+          "elementCode": "4",
+          "amountPercent": 170,
+          "boostGroup": "magna",
+          "targetSkillNamePrefixes": [
+            "嵐竜方陣"
+          ],
+          "activation": "always",
+          "description": "スキル「嵐竜方陣」の効果が170%UP"
+        },
+        {
+          "kind": "character-attack-up",
+          "elementCode": "4",
+          "amountPercent": 10,
+          "activation": "sub-only",
+          "description": "サブ装備時、風属性キャラの攻撃力が10%UP"
+        },
+        {
+          "kind": "character-defense-up",
+          "elementCode": "4",
+          "amountPercent": 10,
+          "activation": "sub-only",
+          "description": "サブ装備時、風属性キャラの防御力が10%UP"
         }
       ],
       "verificationStatus": "下書き",
       "supportSelectable": true,
-      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認",
+      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認。段階別加護・サブ防御はGameWith記事431313参照（2026-12-26、実測未確認）",
       "confirmedAt": "2026-09-09",
       "levelStats": {
         "maximumLevel": 250,
@@ -389,7 +410,8 @@
         "plusMark": 0,
         "attack": 2660,
         "hp": 1066
-      }
+      },
+      "auraMinimumLevel": 250
     },
     {
       "summonId": "2040027000",
@@ -400,13 +422,34 @@
       "auraDescription": "スキル「創樹方陣」の効果が170%UP / サブ加護: 土属性キャラの攻防10%UP",
       "auraEffects": [
         {
-          "kind": "utility",
-          "description": "効果文は確認済み。数値計算への構造化は未対応: スキル「創樹方陣」の効果が170%UP / サブ加護: 土属性キャラの攻防10%UP"
+          "kind": "normal-skill-boost",
+          "elementCode": "3",
+          "amountPercent": 170,
+          "boostGroup": "magna",
+          "targetSkillNamePrefixes": [
+            "創樹方陣"
+          ],
+          "activation": "always",
+          "description": "スキル「創樹方陣」の効果が170%UP"
+        },
+        {
+          "kind": "character-attack-up",
+          "elementCode": "3",
+          "amountPercent": 10,
+          "activation": "sub-only",
+          "description": "サブ装備時、土属性キャラの攻撃力が10%UP"
+        },
+        {
+          "kind": "character-defense-up",
+          "elementCode": "3",
+          "amountPercent": 10,
+          "activation": "sub-only",
+          "description": "サブ装備時、土属性キャラの防御力が10%UP"
         }
       ],
       "verificationStatus": "下書き",
       "supportSelectable": true,
-      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認",
+      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認。段階別加護・サブ防御はGameWith記事431313参照（2026-12-26、実測未確認）",
       "confirmedAt": "2026-09-09",
       "levelStats": {
         "maximumLevel": 250,
@@ -449,7 +492,8 @@
         "plusMark": 0,
         "attack": 2650,
         "hp": 1067
-      }
+      },
+      "auraMinimumLevel": 250
     },
     {
       "summonId": "2040028000",
@@ -460,13 +504,34 @@
       "auraDescription": "スキル「海神方陣」の効果が170%UP / サブ加護: 水属性キャラの攻防10%UP",
       "auraEffects": [
         {
-          "kind": "utility",
-          "description": "効果文は確認済み。数値計算への構造化は未対応: スキル「海神方陣」の効果が170%UP / サブ加護: 水属性キャラの攻防10%UP"
+          "kind": "normal-skill-boost",
+          "elementCode": "2",
+          "amountPercent": 170,
+          "boostGroup": "magna",
+          "targetSkillNamePrefixes": [
+            "海神方陣"
+          ],
+          "activation": "always",
+          "description": "スキル「海神方陣」の効果が170%UP"
+        },
+        {
+          "kind": "character-attack-up",
+          "elementCode": "2",
+          "amountPercent": 10,
+          "activation": "sub-only",
+          "description": "サブ装備時、水属性キャラの攻撃力が10%UP"
+        },
+        {
+          "kind": "character-defense-up",
+          "elementCode": "2",
+          "amountPercent": 10,
+          "activation": "sub-only",
+          "description": "サブ装備時、水属性キャラの防御力が10%UP"
         }
       ],
       "verificationStatus": "下書き",
       "supportSelectable": true,
-      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認",
+      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認。段階別加護・サブ防御はGameWith記事431313参照（2026-12-26、実測未確認）",
       "confirmedAt": "2026-09-09",
       "levelStats": {
         "maximumLevel": 250,
@@ -509,7 +574,8 @@
         "plusMark": 0,
         "attack": 2645,
         "hp": 1068
-      }
+      },
+      "auraMinimumLevel": 250
     },
     {
       "summonId": "2040034000",
@@ -538,13 +604,16 @@
           "description": "サブ装備時、火属性キャラの攻撃力が10%UP"
         },
         {
-          "kind": "utility",
-          "description": "サブ装備時、火属性キャラの防御力が10%UP（防御計算は未対応）"
+          "kind": "character-defense-up",
+          "elementCode": "1",
+          "amountPercent": 10,
+          "activation": "sub-only",
+          "description": "サブ装備時、火属性キャラの防御力が10%UP"
         }
       ],
       "verificationStatus": "検証済み",
       "supportSelectable": true,
-      "source": "ユーザー提供のゲーム内所持召喚石詳細・ニーラカンタ編成レスポンス（2026-09-14）。Lv250メイン加護170%と、サブ配置時の火属性キャラ攻撃10%を実機確認",
+      "source": "ユーザー提供のゲーム内所持召喚石詳細・ニーラカンタ編成レスポンス（2026-09-14）。Lv250メイン加護170%と、サブ配置時の火属性キャラ攻撃10%を実機確認。段階別加護・サブ防御はGameWith記事431313参照（2026-12-26、実測未確認）",
       "confirmedAt": "2026-09-14",
       "levelStats": {
         "maximumLevel": 250,
@@ -587,7 +656,8 @@
         "plusMark": 0,
         "attack": 2665,
         "hp": 1064
-      }
+      },
+      "auraMinimumLevel": 250
     },
     {
       "summonId": "2040046000",
@@ -600,22 +670,32 @@
         {
           "kind": "normal-skill-boost",
           "elementCode": "6",
-          "boostGroup": "magna",
           "amountPercent": 170,
+          "boostGroup": "magna",
           "targetSkillNamePrefixes": [
             "黒霧方陣"
           ],
           "activation": "always",
-          "description": "Lv250のメイン・サポート加護：黒霧方陣170%（ユーザー提供実機で確認）"
+          "description": "スキル「黒霧方陣」の効果が170%UP"
         },
         {
-          "kind": "utility",
-          "description": "サブ加護の攻防10%は未接続"
+          "kind": "character-attack-up",
+          "elementCode": "6",
+          "amountPercent": 10,
+          "activation": "sub-only",
+          "description": "サブ装備時、闇属性キャラの攻撃力が10%UP"
+        },
+        {
+          "kind": "character-defense-up",
+          "elementCode": "6",
+          "amountPercent": 10,
+          "activation": "sub-only",
+          "description": "サブ装備時、闇属性キャラの防御力が10%UP"
         }
       ],
       "verificationStatus": "下書き",
       "supportSelectable": true,
-      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認。2026-10-05提供のLv250編成・戦闘開始時の加護文170%を構造化。超越途中のLv差は未対応",
+      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認。2026-10-05提供のLv250編成・戦闘開始時の加護文170%を構造化。段階別加護・サブ防御はGameWith記事431313参照（2026-12-26、実測未確認）",
       "confirmedAt": "2026-10-05",
       "levelStats": {
         "maximumLevel": 250,
@@ -670,13 +750,34 @@
       "auraDescription": "スキル「騎解方陣」の効果が170%UP / サブ加護: 光属性キャラの攻防10%UP",
       "auraEffects": [
         {
-          "kind": "utility",
-          "description": "効果文は確認済み。数値計算への構造化は未対応: スキル「騎解方陣」の効果が170%UP / サブ加護: 光属性キャラの攻防10%UP"
+          "kind": "normal-skill-boost",
+          "elementCode": "5",
+          "amountPercent": 170,
+          "boostGroup": "magna",
+          "targetSkillNamePrefixes": [
+            "騎解方陣"
+          ],
+          "activation": "always",
+          "description": "スキル「騎解方陣」の効果が170%UP"
+        },
+        {
+          "kind": "character-attack-up",
+          "elementCode": "5",
+          "amountPercent": 10,
+          "activation": "sub-only",
+          "description": "サブ装備時、光属性キャラの攻撃力が10%UP"
+        },
+        {
+          "kind": "character-defense-up",
+          "elementCode": "5",
+          "amountPercent": 10,
+          "activation": "sub-only",
+          "description": "サブ装備時、光属性キャラの防御力が10%UP"
         }
       ],
       "verificationStatus": "下書き",
       "supportSelectable": true,
-      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認",
+      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認。段階別加護・サブ防御はGameWith記事431313参照（2026-12-26、実測未確認）",
       "confirmedAt": "2026-09-09",
       "levelStats": {
         "maximumLevel": 250,
@@ -719,7 +820,8 @@
         "plusMark": 0,
         "attack": 2655,
         "hp": 1066
-      }
+      },
+      "auraMinimumLevel": 250
     },
     {
       "summonId": "2040056000",
@@ -8595,16 +8697,23 @@
       "auraDescription": "スキル「終炎禁呪」の効果が100%UP / ◆装備している火属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)",
       "auraEffects": [
         {
-          "kind": "utility",
-          "description": "効果文は確認済み。数値計算への構造化は未対応: スキル「終炎禁呪」の効果が100%UP / ◆装備している火属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)"
+          "kind": "normal-skill-boost",
+          "elementCode": "1",
+          "amountPercent": 100,
+          "boostGroup": "evil",
+          "targetSkillNamePrefixes": [
+            "終炎禁呪"
+          ],
+          "activation": "always",
+          "description": "スキル「終炎禁呪」の効果が100%UP / 火属性の禁禍武器の退魔Lv合計1につき+2.5%（最大150%）"
         }
       ],
       "verificationStatus": "下書き",
       "supportSelectable": true,
-      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認",
+      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認。加護の段階と退魔Lv別効果はgbf.wiki/BelmervolkとGameWith 537537（2026-12-26参照）。",
       "confirmedAt": "2026-09-09",
       "levelStats": {
-        "maximumLevel": 150,
+        "maximumLevel": 200,
         "points": [
           {
             "level": 1,
@@ -8623,6 +8732,12 @@
             "uncapLevel": 4,
             "attack": 2058,
             "hp": 765
+          },
+          {
+            "level": 200,
+            "uncapLevel": 5,
+            "attack": 2229,
+            "hp": 833
           }
         ]
       },
@@ -8632,7 +8747,123 @@
         "plusMark": 0,
         "attack": 2058,
         "hp": 765
-      }
+      },
+      "auraOverrides": [
+        {
+          "uncapLevel": 0,
+          "auraDescription": "スキル「終炎禁呪」の効果が40%UP / 火属性の禁禍武器の退魔Lv合計1につき+1%（最大60%）",
+          "auraEffects": [
+            {
+              "kind": "normal-skill-boost",
+              "elementCode": "1",
+              "amountPercent": 40,
+              "boostGroup": "evil",
+              "targetSkillNamePrefixes": [
+                "終炎禁呪"
+              ],
+              "activation": "always",
+              "description": "スキル「終炎禁呪」の効果が40%UP / 火属性の禁禍武器の退魔Lv合計1につき+1%（最大60%）"
+            }
+          ],
+          "verificationStatus": "下書き",
+          "source": "https://gbf.wiki/Belmervolk ・ GameWith 537537（2026-12-26参照）。退魔Lvによる加算は実測未確認。"
+        },
+        {
+          "uncapLevel": 1,
+          "auraDescription": "スキル「終炎禁呪」の効果が40%UP / 火属性の禁禍武器の退魔Lv合計1につき+1%（最大60%）",
+          "auraEffects": [
+            {
+              "kind": "normal-skill-boost",
+              "elementCode": "1",
+              "amountPercent": 40,
+              "boostGroup": "evil",
+              "targetSkillNamePrefixes": [
+                "終炎禁呪"
+              ],
+              "activation": "always",
+              "description": "スキル「終炎禁呪」の効果が40%UP / 火属性の禁禍武器の退魔Lv合計1につき+1%（最大60%）"
+            }
+          ],
+          "verificationStatus": "下書き",
+          "source": "https://gbf.wiki/Belmervolk ・ GameWith 537537（2026-12-26参照）。退魔Lvによる加算は実測未確認。"
+        },
+        {
+          "uncapLevel": 2,
+          "auraDescription": "スキル「終炎禁呪」の効果が40%UP / 火属性の禁禍武器の退魔Lv合計1につき+1%（最大60%）",
+          "auraEffects": [
+            {
+              "kind": "normal-skill-boost",
+              "elementCode": "1",
+              "amountPercent": 40,
+              "boostGroup": "evil",
+              "targetSkillNamePrefixes": [
+                "終炎禁呪"
+              ],
+              "activation": "always",
+              "description": "スキル「終炎禁呪」の効果が40%UP / 火属性の禁禍武器の退魔Lv合計1につき+1%（最大60%）"
+            }
+          ],
+          "verificationStatus": "下書き",
+          "source": "https://gbf.wiki/Belmervolk ・ GameWith 537537（2026-12-26参照）。退魔Lvによる加算は実測未確認。"
+        },
+        {
+          "uncapLevel": 3,
+          "auraDescription": "スキル「終炎禁呪」の効果が80%UP / 火属性の禁禍武器の退魔Lv合計1につき+2%（最大120%）",
+          "auraEffects": [
+            {
+              "kind": "normal-skill-boost",
+              "elementCode": "1",
+              "amountPercent": 80,
+              "boostGroup": "evil",
+              "targetSkillNamePrefixes": [
+                "終炎禁呪"
+              ],
+              "activation": "always",
+              "description": "スキル「終炎禁呪」の効果が80%UP / 火属性の禁禍武器の退魔Lv合計1につき+2%（最大120%）"
+            }
+          ],
+          "verificationStatus": "下書き",
+          "source": "https://gbf.wiki/Belmervolk ・ GameWith 537537（2026-12-26参照）。退魔Lvによる加算は実測未確認。"
+        },
+        {
+          "uncapLevel": 4,
+          "auraDescription": "スキル「終炎禁呪」の効果が100%UP / 火属性の禁禍武器の退魔Lv合計1につき+2.5%（最大150%）",
+          "auraEffects": [
+            {
+              "kind": "normal-skill-boost",
+              "elementCode": "1",
+              "amountPercent": 100,
+              "boostGroup": "evil",
+              "targetSkillNamePrefixes": [
+                "終炎禁呪"
+              ],
+              "activation": "always",
+              "description": "スキル「終炎禁呪」の効果が100%UP / 火属性の禁禍武器の退魔Lv合計1につき+2.5%（最大150%）"
+            }
+          ],
+          "verificationStatus": "下書き",
+          "source": "https://gbf.wiki/Belmervolk ・ GameWith 537537（2026-12-26参照）。退魔Lvによる加算は実測未確認。"
+        },
+        {
+          "uncapLevel": 5,
+          "auraDescription": "スキル「終炎禁呪」の効果が120%UP / 火属性の禁禍武器の退魔Lv合計1につき+3%（最大180%）",
+          "auraEffects": [
+            {
+              "kind": "normal-skill-boost",
+              "elementCode": "1",
+              "amountPercent": 120,
+              "boostGroup": "evil",
+              "targetSkillNamePrefixes": [
+                "終炎禁呪"
+              ],
+              "activation": "always",
+              "description": "スキル「終炎禁呪」の効果が120%UP / 火属性の禁禍武器の退魔Lv合計1につき+3%（最大180%）"
+            }
+          ],
+          "verificationStatus": "下書き",
+          "source": "https://gbf.wiki/Belmervolk ・ GameWith 537537（2026-12-26参照）。退魔Lvによる加算は実測未確認。"
+        }
+      ]
     },
     {
       "summonId": "2040447000",
@@ -8643,13 +8874,20 @@
       "auraDescription": "スキル「怪水禁呪」の効果が100%UP / ◆装備している水属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)",
       "auraEffects": [
         {
-          "kind": "utility",
-          "description": "効果文は確認済み。数値計算への構造化は未対応: スキル「怪水禁呪」の効果が100%UP / ◆装備している水属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)"
+          "kind": "normal-skill-boost",
+          "elementCode": "2",
+          "amountPercent": 100,
+          "boostGroup": "evil",
+          "targetSkillNamePrefixes": [
+            "怪水禁呪"
+          ],
+          "activation": "always",
+          "description": "スキル「怪水禁呪」の効果が100%UP / ◆装備している水属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)"
         }
       ],
       "verificationStatus": "下書き",
       "supportSelectable": true,
-      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認",
+      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/537546 （2026-12-26参照）。禁呪の段階別加護と退魔Lvの加算は下書き。",
       "confirmedAt": "2026-09-09",
       "levelStats": {
         "maximumLevel": 200,
@@ -8899,13 +9137,20 @@
       "auraDescription": "スキル「餓金禁呪」の効果が100%UP / ◆装備している土属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)",
       "auraEffects": [
         {
-          "kind": "utility",
-          "description": "効果文は確認済み。数値計算への構造化は未対応: スキル「餓金禁呪」の効果が100%UP / ◆装備している土属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)"
+          "kind": "normal-skill-boost",
+          "elementCode": "3",
+          "amountPercent": 100,
+          "boostGroup": "evil",
+          "targetSkillNamePrefixes": [
+            "餓金禁呪"
+          ],
+          "activation": "always",
+          "description": "スキル「餓金禁呪」の効果が100%UP / ◆装備している土属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)"
         }
       ],
       "verificationStatus": "下書き",
       "supportSelectable": true,
-      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認",
+      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/545948 （2026-12-26参照）。禁呪の段階別加護と退魔Lvの加算は下書き。",
       "confirmedAt": "2026-09-09",
       "levelStats": {
         "maximumLevel": 150,
@@ -8947,13 +9192,20 @@
       "auraDescription": "スキル「畏風禁呪」の効果が100%UP / ◆装備している風属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)",
       "auraEffects": [
         {
-          "kind": "utility",
-          "description": "効果文は確認済み。数値計算への構造化は未対応: スキル「畏風禁呪」の効果が100%UP / ◆装備している風属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)"
+          "kind": "normal-skill-boost",
+          "elementCode": "4",
+          "amountPercent": 100,
+          "boostGroup": "evil",
+          "targetSkillNamePrefixes": [
+            "畏風禁呪"
+          ],
+          "activation": "always",
+          "description": "スキル「畏風禁呪」の効果が100%UP / ◆装備している風属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)"
         }
       ],
       "verificationStatus": "下書き",
       "supportSelectable": true,
-      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認",
+      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/545947 （2026-12-26参照）。禁呪の段階別加護と退魔Lvの加算は下書き。",
       "confirmedAt": "2026-09-09",
       "levelStats": {
         "maximumLevel": 150,
@@ -8995,16 +9247,23 @@
       "auraDescription": "スキル「喪爛禁呪」の効果が100%UP / ◆装備している光属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)",
       "auraEffects": [
         {
-          "kind": "utility",
-          "description": "効果文は確認済み。数値計算への構造化は未対応: スキル「喪爛禁呪」の効果が100%UP / ◆装備している光属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)"
+          "kind": "normal-skill-boost",
+          "elementCode": "5",
+          "amountPercent": 100,
+          "boostGroup": "evil",
+          "targetSkillNamePrefixes": [
+            "喪爛禁呪"
+          ],
+          "activation": "always",
+          "description": "スキル「喪爛禁呪」の効果が100%UP / ◆装備している光属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)"
         }
       ],
       "verificationStatus": "下書き",
       "supportSelectable": true,
-      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認",
+      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認。https://gbf.wiki/Papahlukruva と https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/557991 （2026-12-26参照）。Lv200ステータス、加護と退魔Lv加算は下書き。5凸は海外Wikiの退魔Lv1あたり3%を採用。",
       "confirmedAt": "2026-09-09",
       "levelStats": {
-        "maximumLevel": 150,
+        "maximumLevel": 200,
         "points": [
           {
             "level": 1,
@@ -9023,6 +9282,12 @@
             "uncapLevel": 4,
             "attack": 1720,
             "hp": 832
+          },
+          {
+            "level": 200,
+            "uncapLevel": 5,
+            "attack": 1869,
+            "hp": 904
           }
         ]
       },
@@ -9043,16 +9308,23 @@
       "auraDescription": "スキル「冥堕禁呪」の効果が100%UP / ◆装備している闇属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)",
       "auraEffects": [
         {
-          "kind": "utility",
-          "description": "効果文は確認済み。数値計算への構造化は未対応: スキル「冥堕禁呪」の効果が100%UP / ◆装備している闇属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)"
+          "kind": "normal-skill-boost",
+          "elementCode": "6",
+          "amountPercent": 100,
+          "boostGroup": "evil",
+          "targetSkillNamePrefixes": [
+            "冥堕禁呪"
+          ],
+          "activation": "always",
+          "description": "スキル「冥堕禁呪」の効果が100%UP / ◆装備している闇属性の「禁禍武器」の退魔Lvの合計に応じて性能UP(最大150%)"
         }
       ],
       "verificationStatus": "下書き",
       "supportSelectable": true,
-      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認",
+      "source": "ユーザー提供のゲーム内所持召喚石詳細レスポンスでマスター情報と現在の効果文を確認。https://gbf.wiki/Zamalvoch と https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/557992 （2026-12-26参照）。Lv200ステータス、加護と退魔Lv加算は下書き。5凸は海外Wikiの退魔Lv1あたり3%を採用。",
       "confirmedAt": "2026-09-09",
       "levelStats": {
-        "maximumLevel": 150,
+        "maximumLevel": 200,
         "points": [
           {
             "level": 1,
@@ -9071,6 +9343,12 @@
             "uncapLevel": 4,
             "attack": 2235,
             "hp": 734
+          },
+          {
+            "level": 200,
+            "uncapLevel": 5,
+            "attack": 2427,
+            "hp": 798
           }
         ]
       },

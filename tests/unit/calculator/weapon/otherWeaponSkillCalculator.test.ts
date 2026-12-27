@@ -3,6 +3,29 @@ import { test } from "node:test";
 import { resolveCalculatorDeckConfig } from "../../../../packages/calculator/deck/calculatorDeckResolver.ts";
 import { calculateOtherWeaponSkills } from "../../../../packages/calculator/weapon/otherWeaponSkillCalculator.ts";
 
+for (const [key, kind, cap] of [
+  ["abilityDamage", "ability-damage-up", 100],
+  ["chargeDamage", "charge-damage-up", 120],
+  ["chargeDamageCap", "charge-damage-cap-up", 100],
+] as const) {
+  for (const total of [cap - 0.01, cap, cap + 0.01, ...(cap === 100 ? [80] : [117.5])]) {
+    test(`${key} applies the shared ${cap}% limit after summing ${total}%`, () => {
+      const result = calculateOtherWeaponSkills({
+        schemaVersion: 1, protagonist: { elementCode: "6" }, weapons: [], summons: [],
+        effectiveWeaponSkillEffects: [25.65, total - 25.65, 50].map((value, i) => ({
+          sourceWeaponSlot: i + 1, sourceWeaponId: String(i), sourceSkillId: String(i), sourceSkillName: kind,
+          kind, elementCode: i === 2 ? "2" : "6", baseAmountPercent: i === 0 ? 9.5 : value,
+          effectiveAmountPercent: value, verificationStatus: "下書き", appliedModifiers: [],
+        })),
+      })[key];
+      assert.equal(result.contributions.length, 2);
+      assert.equal(result.uncappedPercent, total);
+      assert.equal(result.capPercent, cap);
+      assert.equal(result.effectivePercent, Math.min(total, cap));
+    });
+  }
+}
+
 test("matches Colossus Buster Ira healing cap and debuff resistance at SLv15", () => {
   const resolution = resolveCalculatorDeckConfig({
     schemaVersion: 1,

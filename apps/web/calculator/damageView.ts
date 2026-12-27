@@ -67,10 +67,13 @@ export function predictionRequests(request: Payload) {
 const stageNames: Record<string, string> = {
   "normal-weapon-skill": "通常攻刃",
   "magna-weapon-skill": "方陣攻刃",
+  "evil-weapon-skill": "禁呪攻刃",
   "ex-weapon-skill": "EX攻刃",
+  "weapon-multiplier-down": "武器攻撃倍率減少",
   "normal-stamina": "通常渾身",
   "magna-stamina": "方陣渾身",
   "normal-enmity": "通常背水",
+  "magna-enmity": "方陣背水",
   "elemental-attack": "属性攻撃",
   "crew-ship": "船",
   "crew-furnace": "炉",

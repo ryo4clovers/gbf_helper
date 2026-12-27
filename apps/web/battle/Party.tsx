@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Payload } from "@gbf/ui/payload";
 import {
   setup,
@@ -9,6 +10,8 @@ import {
   select,
   attack,
 } from "./session.js";
+import { crestLabels, hasOath } from "@gbf/battle/weaponBuffs.js";
+import { equippedWeaponAction } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
 import { abilityIssue } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 import { numberFormat } from "./simulation.js";
 export const elementMeta: Record<string,{name:string;color:string}> = {
@@ -18,9 +21,33 @@ export const elementMeta: Record<string,{name:string;color:string}> = {
   4: { name: "風", color: "#278b5c" },
   5: { name: "光", color: "#b98b10" },
   6: { name: "闇", color: "#6b43a9" },
+  7: { name: "無属性", color: "#777" },
 };
 export function percent(current: number, maximum: number) {
   return maximum <= 0 ? 0 : Math.max(0, Math.min(100, (current / maximum) * 100));
+}
+
+function OathAbility({ state, action, label }: { state: Payload; action?: Payload; label: string }) {
+  const [slot, setSlot] = useState("");
+  const mc = state.party[0];
+  const candidates = state.party.filter((ally: Payload) => ally.slot > 0 && ally.hp > ally.maxHp / 10 &&
+    (!mc.elementCode || !ally.elementCode || ally.elementCode === mc.elementCode));
+  const eligible = candidates.some((c: Payload) => String(c.slot) === slot);
+  const enabled = !!action && mc.hp > mc.maxHp / 10 && candidates.length > 0;
+  return (
+    <div className="oath-ability">
+      <select aria-label="血の誓印を結ぶ前衛" value={eligible ? slot : ""} disabled={!enabled}
+        onChange={e => setSlot(e.target.value)}>
+        <option value="">{!candidates.length ? "同属性の対象なし" : mc.hp <= mc.maxHp / 10 ? "主人公HP不足" : "血の誓印の対象を選択"}</option>
+        {candidates.map((c: Payload) => <option key={c.slot} value={c.slot}>
+          前衛{c.slot} {c.name}{hasOath(state.actionState ?? {}, c.slot) ? "（契約中）" : ""}
+        </option>)}
+      </select>
+      <button type="button" className="ability-button" disabled={!eligible || !enabled}
+        title="主人公と対象が最大HPの10%を消費。2人以上と結ぶとターン末に全解除して反動ダメージ"
+        onClick={() => attack(false, { ...action, characterSlot: Number(slot) })}>{label}</button>
+    </div>
+  );
 }
 
 function Ability({ member, state, actionPending, index }: {member:Payload;state:Payload;actionPending:boolean;index:number}) {
@@ -42,7 +69,19 @@ function Ability({ member, state, actionPending, index }: {member:Payload;state:
   } else if (member.slot === 0) {
     const a = protagonistAbilities[index],
       id = a.engineId;
-    if (fighterEnabled && id) {
+    const deck = setup.request.deckConfig;
+    const weaponAction = a.id && equippedWeaponAction(a.id, deck.protagonist, deck.weapons.find((w: Payload) => w.position === "main"));
+    if (weaponAction) {
+      const diptych = a.id === "200551";
+      const ready = diptych && deck.weapons.find((w: Payload) => w.position === "main")?.emblem !== "天聖" ? 3 : 1;
+      const remaining = Math.max(0, (state.actionState?.weaponCasts?.readyOnTurn[a.id] ?? ready) - state.turn);
+      const reason = abilityIssue(a, deck.protagonist) || (diptych && member.charge < 20 ? "ゲージ20%必要" : "") || (state.turn < (fa?.woolExpiresOnTurn ?? 0) ? "ウールヴ中" :
+        remaining ? "あと" + remaining + "T" : "");
+      label = a.name + (reason ? "（" + reason + "）" : "");
+      title = reason || (weaponAction.mainWeapon === "1040115700" ? "雷神の威光と基本使用間隔のみ計算" : "武器連動・再使用間隔を計算。アビリティ本体の効果は一部対応");
+      if (!blocked && !reason) action = { kind: "weapon-ability", abilityId: a.id };
+      if (a.id === "203651") return <OathAbility {...{ state, action, label }} />;
+    } else if (fighterEnabled && id) {
       const loadout = formationFighterLoadout;
       const readyIndex = id === "weapon-burst" ? 0 : id === "beast-fang" ? 1 : 2;
       const remaining = Math.max(0, (fa?.readyOnTurn[readyIndex] ?? 1) - state.turn);
@@ -90,8 +129,29 @@ function Ability({ member, state, actionPending, index }: {member:Payload;state:
   );
 }
 function memberBuffs(state: Payload, member: Payload) {
-  const buffs = [];
+  const buffs = crestLabels(state.actionState?.allyBuffs, member.slot);
+  if (hasOath(state.actionState ?? {}, member.slot)) buffs.push("血の誓印");
+  const sharp = state.actionState?.assassin;
+  if (sharp?.once.includes(member.slot)) buffs.push("攻撃大幅UP 100%（1回）");
+  if (sharp?.fullTurn.includes(member.slot)) buffs.push("攻撃大幅UP 30%（1T）");
+  if (sharp?.counterUntil[member.slot] > state.turn) buffs.push("稲妻の連撃・反撃1回");
+  if (member.slot === 0 && sharp?.rest) buffs.push("次の攻撃行動なし");
+  if (member.slot === 0 && sharp?.doubleStrike) buffs.push("稲妻の連撃・2回行動");
+  if (member.veil) buffs.push("弱体無効 残り1回");
+  for (const effect of member.debuffs ?? []) buffs.push(effect.name ?? "弱体効果");
   const weaponState = state.actionState?.weaponCharge;
+  const casts = state.actionState?.weaponCasts;
+  if (casts?.prayer && state.turn < casts.prayer.expires && (member.slot === 0 || member.elementCode === "5"))
+    buffs.push("光属性攻撃+" + casts.prayer.count * 10 + "% あと" + (casts.prayer.expires - state.turn) + "T");
+  if (member.slot === 0 && casts) {
+    if (casts.counter && state.turn < casts.counter.expires) buffs.push("反撃 残り" + casts.counter.count + "回");
+    if (casts.martialLevel) buffs.push("武芸Lv" + casts.martialLevel);
+    if (casts.protection) buffs.push("被ダメージ無効 残り" + casts.protection + "回");
+    if (casts.dodge) buffs.push("回避1回");
+    if (state.turn < (casts.diptychUntil ?? 0)) buffs.push("ディプティク・再攻撃と追撃20%");
+    if (casts.bladeSwap) buffs.push("コンパニオン奥義1回（ダメージ+30%・上限+15%）");
+    if (state.turn < casts.authorityUntil) buffs.push("雷神の威光 あと" + (casts.authorityUntil - state.turn) + "T");
+  }
   if (member.slot === 0 && state.actionState?.fighterOrigin)
     buffs.push("闘心Lv " + state.actionState.fighterOrigin.level);
   const fighter = state.actionState?.fighterOrigin;

@@ -638,6 +638,123 @@
       "source": "gbf.wiki『Weapon Skills』のSLv1/10/15/20/25代表値（2026-09-21閲覧）を区間内等差で展開。二次情報のため実機未検証値は下書き"
     },
     {
+      "tableId": "primacy-ii-da",
+      "values": [
+        {
+          "skillLevel": 10,
+          "amountPercent": 7
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 7.4
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 7.8
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 8.2
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 8.6
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 9
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/100413 / https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/99661 / https://gbf.wiki/Weapon_Skills#Primacy（2026-12-26参照）。地裂の無双IIのDA率はSLv10で7%、15で9%。11～14は0.4ポイント刻みの推定。1～9は未確認。"
+    },
+    {
+      "tableId": "magna-trium-large",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 1.2
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 1.6
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 2
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 2.4
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 2.8
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 3.2
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 3.6
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 4
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 4.4
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 5
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 5.4
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 5.8
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 6.2
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 6.6
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 7
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://kamigame.jp/グラブル/ゲーム知識/スキル-連撃.html の三手（大）SLv1～15。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/71756 と https://gbf.wiki/Weapon_Skills#Trium でSLv1・10・15を照合（2026-12-26参照）。実機未照合。"
+    },
+    {
+      "tableId": "authority-trium",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 2.8
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 10
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 14
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Lu_Woh%27s_Horn#Authority's_Trium と https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/218580（2026-12-26参照）。加護対象外。未掲載SLvは未補間、実機未照合。"
+    },
+    {
       "tableId": "fandango-small",
       "values": [
         {
@@ -1020,6 +1137,10 @@
       "tableId": "healing-cap-large",
       "values": [
         {
+          "skillLevel": 1,
+          "amountPercent": 5
+        },
+        {
           "skillLevel": 10,
           "amountPercent": 10
         },
@@ -1029,7 +1150,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "神ゲー攻略『治癒スキルまとめ』およびユーザー提供表画像（2026-09-14閲覧、SLv15は別途実機照合）"
+      "source": "神ゲー攻略『治癒スキルまとめ』およびユーザー提供表画像（2026-09-14閲覧、SLv15は別途実機照合）。SLv1はhttps://gbf.wiki/Weapon_Skills#Healing とhttps://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/331153（2026-12-26参照、実機未照合）。"
     },
     {
       "tableId": "omega-healing-cap-ii",
@@ -1116,7 +1237,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "神ゲー攻略『治癒スキルまとめ』およびユーザー提供表画像（2026-09-14閲覧、実機未検証）"
+      "source": "神ゲー攻略『治癒スキルまとめ』およびユーザー提供表画像（2026-09-14閲覧、実機未検証）。旧表記「方陣治癒II」はレヴィアンセプター・マグナの大（本家ID 68）。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/71976（2026-12-26参照）。2444の中には使用しない。"
     },
     {
       "tableId": "debuff-resistance-small",
@@ -1131,6 +1252,187 @@
       "confirmedAt": "2026-09-14"
     },
     {
+      "tableId": "grace-small",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 1.2
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 1.4
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 1.6
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 1.8
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 2
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 2.2
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 2.4
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 2.6
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 2.8
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 3
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 3.2
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 3.4
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 3.6
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 3.8
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 4
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills#Grace / https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/255060 / https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/182091（2026-12-26参照）。通常恩寵（小）の弱体耐性。SLv1・10・15は掲載値、2～9・11～14は0.2ポイント刻みの推定。"
+    },
+    {
+      "tableId": "grace-medium",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 2.3
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 2.6
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 2.9
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 3.2
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 3.5
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 3.8
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 4.1
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 4.4
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 4.7
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 5
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 5.3
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 5.6
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 5.9
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 6.2
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 6.5
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills#Grace / https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/255060 / https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/284497（2026-12-26参照）。通常恩寵（中）の弱体耐性。SLv1・10・15は掲載値、2～9・11～14は0.3ポイント刻みの推定。SLv15はきくまろGamingの6%と異なり、WikiとGameWithで一致する6.5%を採用。"
+    },
+    {
+      "tableId": "refuge-small",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 1.2
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 1.4
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 1.6
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 1.8
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 2
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 2.2
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 2.4
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 2.6
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 2.8
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 3
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Eon / https://gbf.wiki/Weapon_Skills#Refuge / https://kikumarogaming.com/granbluefantasy-eon/（2026-12-26参照）。庇護（小）はSLv1で1.2%、10で3%。SLv2～9は0.2ポイント刻みの推定。"
+    },
+    {
       "tableId": "destruction-triple-attack-small",
       "values": [
         {
@@ -1141,6 +1443,1584 @@
       "verificationStatus": "検証済み",
       "source": "ユーザー提供のブラフマントライデント実機編成（方陣強化170%時6.75%から基礎2.5%を確認）",
       "confirmedAt": "2026-09-14"
+    },
+    {
+      "tableId": "charge-small",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 0.5
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 1
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 1.5
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 2
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 2.5
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 3
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 3.5
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 4
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 4.5
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 5
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 5.5
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 6
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 6.5
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 7
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 7.5
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/255060。中間SLvは比較実装 https://github.com/MotocalDevelopers/motocal/blob/master/src/global_const.js#L2084（2026-12-26参照、実測未確認）"
+    },
+    {
+      "tableId": "charge-medium",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 2.5
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 3
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 3.5
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 4
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 4.5
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 5
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 5.5
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 6
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 6.5
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 7
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 7.5
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 8
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 8.5
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 9
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 9.5
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/255060。中間SLvは比較実装 https://github.com/MotocalDevelopers/motocal/blob/master/src/global_const.js#L2085（2026-12-26参照、実測未確認）"
+    },
+    {
+      "tableId": "charge-big",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 5.5
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 6
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 6.5
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 7
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 7.5
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 8
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 8.5
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 9
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 9.5
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 10
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 10.5
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 11
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 11.5
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 12
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 12.5
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/255060。中間SLvは比較実装 https://github.com/MotocalDevelopers/motocal/blob/master/src/global_const.js#L2086（2026-12-26参照、実測未確認）"
+    },
+    {
+      "tableId": "excelsior-cap",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 5.5
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 6
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 6.5
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 7
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 7.5
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 8
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 8.5
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 9
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 9.5
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 10
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 11
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 12
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 13
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 14
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 15
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/255060。中間SLvは比較実装 https://github.com/MotocalDevelopers/motocal/blob/master/src/global_const.js#L2123（2026-12-26参照、実測未確認）"
+    },
+    {
+      "tableId": "magna-sentence-cap-medium",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 2.5
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 3
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 3.5
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 4
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 4.5
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 5
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 5.5
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 6
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 6.5
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 7
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 7.5
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 8
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 8.5
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 9
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 9.5
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/255060。中間SLvは比較実装 https://github.com/MotocalDevelopers/motocal/blob/master/src/global_const.js#L2108（2026-12-26参照、実測未確認）"
+    },
+    {
+      "tableId": "sentence-small",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 0.5
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 5
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 7.5
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills https://kikumarogaming.com/granbluefantasy-weaponskills/（2026-12-26参照、実測未確認）"
+    },
+    {
+      "tableId": "sentence-cap-small",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 0.2
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 2
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 3
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills https://kikumarogaming.com/granbluefantasy-weaponskills/（2026-12-26参照、実測未確認）"
+    },
+    {
+      "tableId": "sentence-cap-medium",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 0.8
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 1.1
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 1.4
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 1.7
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 2
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 2.3
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 2.6
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 2.9
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 3.2
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 3.5
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 3.8
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 4.1
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 4.4
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 4.7
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 5
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/255060。中間SLvは比較実装 https://github.com/MotocalDevelopers/motocal/blob/master/src/global_const.js#L2091（2026-12-26参照、実測未確認）"
+    },
+    {
+      "tableId": "sentence-big",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 5.5
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 6
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 6.5
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 7
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 7.5
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 8
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 8.5
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 9
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 9.5
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 10
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 10.5
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 11
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 11.5
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 12
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 12.5
+        },
+        {
+          "skillLevel": 20,
+          "amountPercent": 14.5
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/255060。中間SLvは比較実装 https://github.com/MotocalDevelopers/motocal/blob/master/src/global_const.js#L2086（2026-12-26参照、実測未確認）"
+    },
+    {
+      "tableId": "sentence-cap-big",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 1.2
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 1.6
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 2
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 2.4
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 2.8
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 3.2
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 3.6
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 4
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 4.4
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 4.8
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 5.2
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 5.6
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 6
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 6.4
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 6.8
+        },
+        {
+          "skillLevel": 20,
+          "amountPercent": 7.8
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/255060。中間SLvは比較実装 https://github.com/MotocalDevelopers/motocal/blob/master/src/global_const.js#L2092（2026-12-26参照、実測未確認）"
+    },
+    {
+      "tableId": "charge-galleon",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 11
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 12
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 13
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 14
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 15
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 16
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 17
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 18
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 19
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 20
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 21
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 22
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 23
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 24
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 25
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/218511 https://gbf.wiki/Galleon%27s_Jaw。中間SLvは比較実装 https://github.com/MotocalDevelopers/motocal/blob/master/src/global_const.js#L2087（2026-12-26参照、実測未確認）"
+    },
+    {
+      "tableId": "strike-cap",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 2.75
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 5
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 7.5
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills#Strike と https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/531249 （2026-12-26参照）。単独のストライクは加護対象外、通常攻撃上限枠で合算20%。公開値のSLv1・10・15のみ。"
+    },
+    {
+      "tableId": "arts-cap",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 5.5
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 10
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 15
+        },
+        {
+          "skillLevel": 20,
+          "amountPercent": 20
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills#Arts https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/270277 （2026-12-26参照、実測未確認）"
+    },
+    {
+      "tableId": "skyrule-storm-cap",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 2
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 4
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 5
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "ヘヴンズクラウド https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/71747 https://gbf.wiki/Heaven%27s_Cloud （2026-12-26参照、実測未確認）"
+    },
+    {
+      "tableId": "master-of-the-arcane-cap",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 1
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 1.22
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 1.44
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 1.66
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 1.88
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 2.1
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 2.32
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 2.54
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 2.76
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 3
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 3.2
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 3.4
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 3.6
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 3.8
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 4
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "ピンク・エーテリアル https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/72114 https://gbf.wiki/Roseate_Aetherial_Bow （2026-12-26参照、実測未確認）"
+    },
+    {
+      "tableId": "preemptive-blade",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 5
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 15
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 20
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "gbf.wiki Weapon Skills https://gbf.wiki/Weapon_Skills#Preemptive_Blade （2026-12-26参照。1〜8ターン、加護なし、同属性・同効果の最大値のみ。実測未確認）"
+    },
+    {
+      "tableId": "preemptive-wall",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 10
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 28
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 33
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "gbf.wiki Weapon Skills https://gbf.wiki/Weapon_Skills#Preemptive_Wall （2026-12-26参照。1〜8ターン、加護なし、同属性・同効果の最大値のみ。実測未確認）"
+    },
+    {
+      "tableId": "progression-medium",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 0.43
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 0.7
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 0.8
+        },
+        {
+          "skillLevel": 20,
+          "amountPercent": 1
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills#Progression （2026-12-26参照、加護適用前の1ターンあたり増加量。実測未確認）"
+    },
+    {
+      "tableId": "progression-big",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 0.55
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 1
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 1.2
+        },
+        {
+          "skillLevel": 20,
+          "amountPercent": 1.5
+        },
+        {
+          "skillLevel": 25,
+          "amountPercent": 1.8
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills#Progression （2026-12-26参照、加護適用前の1ターンあたり増加量。実測未確認）"
+    },
+    {
+      "tableId": "stormwyrm-abandon",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 0.04
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 0.175
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 0.25
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills#Abandon https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/94223 （2026-12-26参照、加護適用前の1ターンあたり増加量。実測未確認）"
+    },
+    {
+      "tableId": "draconic-ex",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 0.1
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 0.2
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 0.3
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 0.4
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 0.5
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 0.6
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 0.7
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 0.8
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 0.9
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 1
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 1.1
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 1.2
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 1.3
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 1.4
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 1.5
+        },
+        {
+          "skillLevel": 16,
+          "amountPercent": 1.6
+        },
+        {
+          "skillLevel": 17,
+          "amountPercent": 1.7
+        },
+        {
+          "skillLevel": 18,
+          "amountPercent": 1.8
+        },
+        {
+          "skillLevel": 19,
+          "amountPercent": 1.9
+        },
+        {
+          "skillLevel": 20,
+          "amountPercent": 2
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Draconic_Weapons https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/189686 （2026-12-26参照、加護適用前の1ターンあたり増加量。実測未確認）"
+    },
+    {
+      "tableId": "progression-small",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 0.32
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 0.5
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 0.55
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "2026-12-26 提供の編成予測表示・受信済み編成情報を照合。氷晶刃SLv1、加護なし1Tと両面ヴァルナ1・5・10T。氷晶刃SLv1の個別上限7%は同日提供の試用戦4戦・通常攻撃181ヒットから推定。氷晶刃SLv10は加護なし5・1・5・10Tで2.5・0.5・2.5・5%。氷晶刃SLv15は加護なしで0.55・2.75・5.5・0.55%を確認。SLv15の上限7%は試用戦2戦・通常攻撃205ヒットから推定（13T到達）。SLv10の上限はSLv1・15から暫定流用。密偵の懐剣（2357）は氷晶刃（2356）のSLv1・10・15の増分と個別上限7%を推定値として共用。土は実測未確認。"
+    },
+    {
+      "tableId": "garrison-small",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 0.5
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 6
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 7
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills#Garrison （2026-12-26参照、通常・方陣共通の堅守係数。残HP率から別途防御量に変換。解放Lvはdata/sources/weapons/wiki-catalog.v1.jsonを照合。実測未確認）"
+    },
+    {
+      "tableId": "garrison-medium",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 1
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 8
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 10
+        },
+        {
+          "skillLevel": 20,
+          "amountPercent": 11
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills#Garrison （2026-12-26参照、通常・方陣共通の堅守係数。残HP率から別途防御量に変換。解放Lvはdata/sources/weapons/wiki-catalog.v1.jsonを照合。実測未確認）"
+    },
+    {
+      "tableId": "garrison-big",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 3
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 10
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 12.5
+        },
+        {
+          "skillLevel": 20,
+          "amountPercent": 13.5
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills#Garrison （2026-12-26参照、通常・方陣共通の堅守係数。残HP率から別途防御量に変換。解放Lvはdata/sources/weapons/wiki-catalog.v1.jsonを照合。実測未確認）"
+    },
+    {
+      "tableId": "magna-celere-critical-medium",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 0.8
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 5
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 6.5
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "GameWithの方陣刹那中（2026-12-26参照）。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/71701 および https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/158278 。実測未確認。"
+    },
+    {
+      "tableId": "demolishment-big",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 1.6
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 1.7
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 1.8
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 1.9
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 2
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 2.1
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 2.2
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 2.3
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 2.4
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 2.5
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 2.6
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 2.7
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 2.8
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 2.9
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 3
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/417759 （2026-12-26参照）。乱気の衝破のSLv1・10・15。中間SLvは等差推定。"
+    },
+    {
+      "tableId": "opus-apotheosis-amplification",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 0.1
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 0.2
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 0.3
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 0.4
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 0.5
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 0.6
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 0.7
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 0.8
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 0.9
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 1
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 1.1
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 1.2
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 1.3
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 1.4
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 1.5
+        },
+        {
+          "skillLevel": 16,
+          "amountPercent": 1.55
+        },
+        {
+          "skillLevel": 17,
+          "amountPercent": 1.6
+        },
+        {
+          "skillLevel": 18,
+          "amountPercent": 1.65
+        },
+        {
+          "skillLevel": 19,
+          "amountPercent": 1.7
+        },
+        {
+          "skillLevel": 20,
+          "amountPercent": 1.75
+        },
+        {
+          "skillLevel": 21,
+          "amountPercent": 1.8
+        },
+        {
+          "skillLevel": 22,
+          "amountPercent": 1.85
+        },
+        {
+          "skillLevel": 23,
+          "amountPercent": 1.9
+        },
+        {
+          "skillLevel": 24,
+          "amountPercent": 1.95
+        },
+        {
+          "skillLevel": 25,
+          "amountPercent": 2
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills#Apotheosis と https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/146896（2026-12-26参照）。通常・方陣共通。SLv1/10/15/20/25の間は等差推定。神醒の攻撃・最大HPは神威大に各2ポイントを加算。実機未照合。"
+    },
+    {
+      "tableId": "taboo-empowerment-big",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 0.12
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 0.24
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 0.36
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 0.48
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 0.6
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 0.72
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 0.84
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 0.96
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 1.08
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 1.2
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 1.32
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 1.44
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 1.56
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 1.68
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 1.8
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/537534 / https://gbf.wiki/Weapon_Skills#Empowerment（2026-12-26参照）。衝刃IIIのSLv1・10・15は0.12・1.2・1.8%。他のSLvは0.12ポイント刻みの推定。"
+    },
+    {
+      "tableId": "ice-cage-aura",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 3
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 3.5
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 4
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 4.5
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 5
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 5.5
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 6
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 6.5
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 7
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 7.5
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 8
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 8.5
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 9
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 9.5
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 10
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/71971 / https://gbf.wiki/Ice_Crystal_Staff（2026-12-26参照）。SLv1・10・15は3・7.5・10%。中間は直線補間した推定値。"
+    },
+    {
+      "tableId": "spirits-aegis",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 2
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 2.5
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 3
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 3.5
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 4
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 4.5
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 5
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 5.5
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 6
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 6.5
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 6.7
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 6.9
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 7.1
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 7.3
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 7.5
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/71972 / https://kikumarogaming.com/granbluefantasy-sealed-claustrum/（2026-12-26参照）。SLv1・10・15は2・6.5・7.5%。本文の15%と相違するためSLv表を優先。中間は区間ごとの直線補間。"
+    },
+    {
+      "tableId": "love-forbidden",
+      "values": [
+        {
+          "skillLevel": 15,
+          "amountPercent": 10
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Kalaurops / https://kikumarogaming.com/granbluefantasy-kalaurops/（2026-12-26参照）。後者の7.5%と相違。SLv15と検証元が明記された前者の10%を暫定採用。"
+    },
+    {
+      "tableId": "riff-on-resonance",
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 3
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 3.5
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 4
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 4.5
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 5
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 5.5
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 6
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 6.5
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 7
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 7.5
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 8
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 8.5
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 9
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 9.5
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 10
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "ゲーム内の武器詳細・単独編成（2026-12-26）で4凸Lv150、Lv120解放、SLv1の水属性ダメージ軽減3%を確認。https://kikumarogaming.com/granbluefantasy-spymurs-clause/ / https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/151226（2026-12-26参照）。資料の10%をSLv15に仮適用。SLv2～14は氷晶宮の加護と同じ0.5ポイント刻みの推定値。"
+    },
+    {
+      "tableId": "black-barrier",
+      "values": [
+        {
+          "skillLevel": 10,
+          "amountPercent": 20
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 21
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 22
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 23
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 24
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 25
+        },
+        {
+          "skillLevel": 16,
+          "amountPercent": 26
+        },
+        {
+          "skillLevel": 17,
+          "amountPercent": 27
+        },
+        {
+          "skillLevel": 18,
+          "amountPercent": 28
+        },
+        {
+          "skillLevel": 19,
+          "amountPercent": 29
+        },
+        {
+          "skillLevel": 20,
+          "amountPercent": 30
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/189686 / https://gbf.wiki/Radiance_of_Insightful_Rebirth（2026-12-26参照）。全属性の味方が対象。SLv10・15・20の20・25・30%の中間を直線補間。オリジンの第2スキル選択時に適用。"
     }
   ]
 }

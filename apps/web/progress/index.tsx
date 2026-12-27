@@ -10,9 +10,11 @@ import { number } from "./labels";
 import { Filters } from "./Filters";
 import { Entry, Summons } from "./Entries";
 
+import { Measurements, SkillDirectory, skillQuery, loadSkillDirectory, matchesSkill } from "./SkillDirectory";
+
 const PAGE_SIZE = 50;
 
-let activeCategoryId = "weapons";
+let activeCategoryId = skillQuery === null ? "weapons" : "weapon-skills";
 function Summary({ c }: { c: Payload }) {
   return (
     <article className={"summary-card " + c.id}>
@@ -35,7 +37,8 @@ function Summary({ c }: { c: Payload }) {
 }
 
 function Catalog({ progress }: { progress: Payload }) {
-  const [id, setId] = useState(activeCategoryId),
+  const [showSkills, setShowSkills] = useState(skillQuery !== null);
+  const [id, setId] = useState("weapons"),
     [saved, setSaved] = useState<Record<string, Record<string, string | boolean>>>({}),
     [page, setPage] = useState(1);
   const category = progress.categories.find((c: Payload) => c.id === id),
@@ -75,7 +78,7 @@ function Catalog({ progress }: { progress: Payload }) {
             <span className="step">LIST</span>
             <h2>登録済み一覧</h2>
           </div>
-          <label className="catalog-search">
+          <label className="catalog-search" hidden={showSkills} style={showSkills ? {display:"none"} : undefined}>
             <span>名前・IDで検索</span>
             <Input
               id="catalog-search"
@@ -91,11 +94,12 @@ function Catalog({ progress }: { progress: Payload }) {
           {progress.categories.map((c: Payload) => (
             <button
               type="button"
-              className={"catalog-tab" + (c.id === id ? " active" : "")}
+              className={"catalog-tab" + (!showSkills && c.id === id ? " active" : "")}
               role="tab"
               key={c.id}
-              aria-selected={id === c.id}
+              aria-selected={!showSkills && id === c.id}
               onClick={() => {
+                setShowSkills(false);
                 activeCategoryId = c.id;
                 setId(c.id);
                 setPage(1);
@@ -104,7 +108,10 @@ function Catalog({ progress }: { progress: Payload }) {
               {c.label} {number.format(c.registeredCount)}
             </button>
           ))}
+          <button type="button" role="tab" className={"catalog-tab" + (showSkills ? " active" : "")}
+            aria-selected={showSkills} onClick={() => { activeCategoryId = "weapon-skills"; setShowSkills(true); }}>武器スキル一覧</button>
         </div>
+        {showSkills ? <SkillDirectory /> : <>
         <div id="catalog-filters" className="catalog-filters" aria-label="カタログ絞り込み">
           <Filters {...{ category, filters, change }} />
         </div>
@@ -166,18 +173,21 @@ function Catalog({ progress }: { progress: Payload }) {
             </>
           )}
         </nav>
+        </>}
       </section>
     </main>
   );
 }
-createRoot(document.getElementById("page-navigation")!).render(<PageNavigation current="/progress.html" />);
+const measurements = window.location.pathname === "/measurements.html";
+createRoot(document.getElementById("page-navigation")!).render(<PageNavigation current={measurements ? "/measurements.html" : "/progress.html"} />);
 const root = createRoot(document.getElementById("root")!);
 root.render(
   <p id="progress-state" role="status">
     カタログを読み込んでいます
   </p>,
 );
-try {
+if (measurements) root.render(<Measurements />);
+else try {
   const response = await fetch("/api/catalog-progress");
   if (!response.ok) throw Error("カタログを読み込めませんでした");
   const progress = await response.json();
@@ -186,14 +196,19 @@ try {
     readTool(
       "search_calculator_catalog",
       "登録カタログを名前・IDなどで検索。検証状態と計算対応状況を含む10件ずつ。カテゴリ省略時は表示中のカテゴリ。",
-      ({ category = activeCategoryId, query = "", offset = 0 }) => {
+      async ({ category = activeCategoryId, query = "", offset = 0 }) => {
+        if (!Number.isSafeInteger(offset) || offset < 0 || typeof query !== "string") throw Error("検索条件が不正です");
+        if (category === "weapon-skills") {
+          const matches = (await loadSkillDirectory()).filter(s => matchesSkill(s, query));
+          return { category, total: matches.length, offset, items: matches.slice(offset, offset + 10) };
+        }
         const source = progress.categories.find((entry: Payload) => entry.id === category);
-        if (!source || !Number.isSafeInteger(offset) || offset < 0) throw Error("検索条件が不正です");
+        if (!source) throw Error("検索条件が不正です");
         const matches = filterCatalogItems(source.items, { query });
         return { category, total: matches.length, offset, items: matches.slice(offset, offset + 10) };
       },
       {
-        category: { type: "string", enum: progress.categories.map((entry: Payload) => entry.id) },
+        category: { type: "string", enum: [...progress.categories.map((entry: Payload) => entry.id), "weapon-skills"] },
         query: { type: "string", maxLength: 200 },
         offset: { type: "integer", minimum: 0 },
       },

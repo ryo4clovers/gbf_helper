@@ -2,6 +2,7 @@ import { resolveCatalogSummonAura } from "../../summon/summonCatalog.js";
 import { resolveCharacterModelId } from "../../character/characterIdentity.js";
 import type { DeckSnapshot } from "../../types/index.js";
 import { maximumSkillLevelForUncap } from "../equipmentUncap.js";
+import { conflictsWithThirdSkillSelection, selectedWeaponSkillId } from "../../weapon/weaponCatalog.js";
 import type { DeckContext } from "./catalog.js";
 import type { DeckStatsResult } from "./stats.js";
 import { resolveJobBonuses } from "./bonuses.js";
@@ -12,6 +13,7 @@ export function buildSnapshot(context: DeckContext, stats: DeckStatsResult): Dec
   return {
     schemaVersion: 1,
     name: config.name,
+    ...(config.battleAt ? { battleAt: config.battleAt } : {}),
     protagonist: {
       elementCode: config.protagonist.elementCode,
       attack: displayedStats?.attack ?? config.protagonist.attackOverride,
@@ -36,14 +38,31 @@ export function buildSnapshot(context: DeckContext, stats: DeckStatsResult): Dec
     },
     weapons: config.weapons.map((weapon, index) => {
       const master = catalog.weapons.get(weapon.weaponId);
+      const stage = context.weaponSkillStages.get(weapon.slot);
       const calculatedStats = resolvedWeaponStats[index]?.stats;
       const fallbackMaster = weapon.isJobFallback
         ? fallbackWeaponCatalog.byWeaponId.get(weapon.weaponId)
         : undefined;
-      const skills =
+      const skills = stage?.excludedSkillsReason ? [] :
         master?.skillSlots.flatMap((slot) => {
-          const skill = catalog.skills.get(slot.skillId);
+          if (slot.sourceKey === "skill1" && stage?.replacement !== undefined) {
+            return stage.replacement ? [stage.replacement] : [];
+          }
+          const opusThird = slot.sourceKey === "skill3" ? stage?.opusThirdId : undefined;
+          if (!opusThird && conflictsWithThirdSkillSelection(master.seriesId, slot, weapon.skill3Id)) return [];
+          const skillId = slot.sourceKey === "skill2" && stage?.telumaId !== undefined
+            ? stage.telumaId : opusThird ?? selectedWeaponSkillId(slot, weapon);
+          if (skillId === null) return [];
+          const skill = catalog.skills.get(skillId);
           if (skill === undefined) return [];
+          if (skill.godshield && stage?.godshield !== undefined) {
+            return stage.godshield ? [stage.godshield] : [];
+          }
+          if (skillId === "1275" && (!weapon.emblem || config.protagonist.jobId !== "300301")) return [];
+          if (skillId === "2654") return stage?.godstrike ? [stage.godstrike] : [];
+          if (skill.godstrike && stage?.godstrike !== undefined) {
+            return stage.godstrike ? [stage.godstrike] : [];
+          }
           return [
             {
               sourceKey: slot.sourceKey,
@@ -61,6 +80,14 @@ export function buildSnapshot(context: DeckContext, stats: DeckStatsResult): Dec
         slot: weapon.slot,
         position: weapon.position,
         masterId: weapon.weaponId,
+        ...(weapon.emblem ? { emblem: weapon.emblem } : {}),
+        ...(weapon.anklet ? { anklet: weapon.anklet } : {}),
+        ...(weapon.feralObservation ? { feralObservation: weapon.feralObservation } : {}),
+        ...(weapon.bountyObservation ? { bountyObservation: weapon.bountyObservation } : {}),
+        ...(weapon.skillObservation ? { skillObservation: weapon.skillObservation } : {}),
+        ...(weapon.multiattackObservation ? { multiattackObservation: weapon.multiattackObservation } : {}),
+        ...(weapon.chargeDamageObservation ? { chargeDamageObservation: weapon.chargeDamageObservation } : {}),
+        ...(weapon.exorcisionLevel !== undefined ? { exorcisionLevel: weapon.exorcisionLevel } : {}),
         isJobFallback: weapon.isJobFallback,
         name: master?.name ?? fallbackMaster?.name ?? weapon.nameHint,
         elementCode: master?.elementCode ?? fallbackMaster?.elementCode,
@@ -68,13 +95,11 @@ export function buildSnapshot(context: DeckContext, stats: DeckStatsResult): Dec
         rarityCode: master?.rarityCode ?? fallbackMaster?.rarityCode,
         seriesId: master?.seriesId,
         level: weapon.level,
-        skillLevel:
-          master === undefined || weapon.uncapLevel === undefined || weapon.skillLevel === undefined
-            ? weapon.skillLevel
-            : Math.min(
-                weapon.skillLevel,
-                maximumSkillLevelForUncap(weapon.uncapLevel, master?.skillLevelCap?.maximum) ?? weapon.skillLevel,
-              ),
+        skillLevel: weapon.skillLevel === undefined || !master ? weapon.skillLevel : Math.min(
+          weapon.skillLevel,
+          maximumSkillLevelForUncap(weapon.uncapLevel, master.skillLevelCap?.maximum) ?? weapon.skillLevel,
+          stage?.maximumSkillLevel ?? weapon.skillLevel,
+        ),
         uncapLevel: weapon.uncapLevel,
         plusMark: weapon.plusMark,
         awakening: weapon.awakening,

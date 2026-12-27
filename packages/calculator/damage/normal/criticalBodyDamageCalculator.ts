@@ -7,6 +7,7 @@ export interface CriticalBodyDamageOptions {
   multiplierMax?: number;
   multiplierStep?: number;
   criticalDamageMultiplier?: number;
+  stagedDamage?: (randomMultiplier: number, criticalMultiplier: number) => number;
 }
 
 export interface CriticalBodyDamageTrace {
@@ -164,10 +165,9 @@ export function calculateCriticalBodyDamage(
     throw new Error("random multiplier range and step must be finite, positive, and ordered");
   }
   const multipliers = enumerateRandomMultipliers(multiplierMin, multiplierMax, multiplierStep);
-  const traces = multipliers.map((multiplier) =>
-    calculateCriticalBodyDamageAtMultiplier(baseDamage, multiplier, criticalDamageMultiplier),
-  );
-  const damageValues = traces.map((trace) => trace.finalDamage);
+  const damageAt = (multiplier: number) => options.stagedDamage?.(multiplier, criticalDamageMultiplier)
+    ?? calculateCriticalBodyDamageAtMultiplier(baseDamage, multiplier, criticalDamageMultiplier).finalDamage;
+  const damageValues = multipliers.map(damageAt);
   const target = resolvePreTargetStage(baseDamage);
 
   return {
@@ -181,7 +181,7 @@ export function calculateCriticalBodyDamage(
     criticalDamageBonusPercent: roundCalculation((criticalDamageMultiplier - 1) * 100),
     criticalRateEffects,
     criticalDamageMultiplier,
-    nominalDamage: calculateCriticalBodyDamageAtMultiplier(baseDamage, 1, criticalDamageMultiplier).finalDamage,
+    nominalDamage: damageAt(1),
     targetElementMultiplierSource: target.source,
     damageDistribution: {
       schemaVersion: 1,

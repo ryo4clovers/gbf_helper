@@ -15,6 +15,9 @@ import {
   subscribe,
   isIlsa,
   setupStatIssues,
+  weaponInputs,
+  debuffInputs,
+  canBloodsip,
   modeGuidance,
   fighterEnabled,
 } from "./session.js";
@@ -42,6 +45,7 @@ function Battle() {
     disabled: actionPending || state.events.length > 0,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => changeField(id, e.target.value),
   });
+  const reactionField = (id: string) => ({ ...field("reaction-" + id), disabled: actionPending || state.enemy.hp === 0 });
   const blocked = actionPending || setupStatIssues.length > 0,
     finished = state.enemy.hp === 0;
   return (
@@ -164,8 +168,77 @@ function Battle() {
         </p>
         <p className="section-note">
           「奥義
-          ON」で主人公と浴衣イルザがゲージ100%時に発動します。武器奥義はフォールン・ソード4凸Lv150／エレシュキガルLv250に対応。浴衣イルザは1〜3アビも使用できます。他キャラの奥義・手動アビリティ、チェインバースト・召喚・交代・劇毒は未対応。ダメージは下書きで、2アビの減衰は実測候補です。木人の反撃先は主人公に固定しています。
+          ON」で主人公と浴衣イルザがゲージ100%時に発動します。武器奥義はフォールン・ソード4凸Lv150、エレシュキガルLv250、トロピカルフェアリー・与力十手・タンザナイトブレイド4凸Lv120以上、プレイ・オブ・テンペランス、ロムフェーヤ、神杖エクス・ハマルティアLv100以上、火のヴァッサーシュパイアー・ウシュムガルLv150以上に対応。双剣の賦性は第2枠の登録済み奥義に切り替わります。刻印武器は奥義本体と刻印付与のみ暫定計算します。浴衣イルザの1〜3アビと、主人公の武器連動に対応したアビリティを使用できます。チェインバーストは2人以上の奥義から試算します。他キャラの奥義・手動アビリティ、召喚・交代・劇毒は未対応。ダメージは下書きで、2アビの減衰は実測候補です。木人の単体攻撃は「攻撃先と被攻撃時の効果」で設定できます。
         </p>
+        {weaponInputs.length > 0 && (
+          <details className="battle-settings" open>
+            <summary>武器スキルの発動条件</summary>
+            <p className="section-note">入力値は変更するまで維持します。火傷・感電・天譴・刻印は空欄で自動累積します。刻印と強化数の合計は指定値を優先します。</p>
+            {weaponInputs.some(i => i.id === "oathmarked") && <p className="section-note">
+              ブラッド・オウス・マーカーを装備し、主人公欄で同属性の前衛を選びます。双方が最大HPの10%を消費します。
+              行動未対応の仲間は「攻撃先と被攻撃時の効果」で被攻撃のみの検証を選んでください。
+              数値入力は主人公の追加ダメージの条件だけを上書きします。
+            </p>}
+            {weaponInputs.some(i => i.id === "enemyCt") && (
+              <p className="section-note" id="enemy-ct">
+                {state.actionState?.enemyCt && <>敵CT {state.actionState.enemyCt.current}/{state.actionState.enemyCt.max}　</>}
+                懺禍魔爵の神性 {state.actionState?.weaponStacks?.["2428"]?.count ?? 0}/5　
+                ユーズド・木人は最大CT3。ほかの敵は最大CTを指定すると0から自動更新します。
+                攻撃開始時のCTを固定すると毎回その値を優先します。空欄で自動更新に戻ります。特殊技のダメージは未計算です。
+              </p>
+            )}
+            {weaponInputs.some(i => i.id.startsWith("skip-")) && <p className="section-note">攻撃を休む風属性の前衛に1を指定します。防御補正はありません。翌ターンに攻撃する場合は空欄または0に戻してください。</p>}
+            {weaponInputs.some(i => i.id === "buffCount") && <p className="section-note">強化数は各自のターン末に自動集計します。未対応の効果だけを未再現分に入力してください。合計指定時は加算しません。</p>}
+            {weaponInputs.some(i => i.id === "overdriveCapacity") && <p className="section-note">
+              ODの残量を指定すると、武器設定の実測率と攻撃ダメージからゲージの減少を試算します。残量は戦闘ログに表示し、0で停止します。再設定は戦闘をリセットしてください。
+            </p>}
+            {weaponInputs.some(i => i.id.endsWith("MultiplierPercent")) && <p className="section-note">
+              ターン末ダメージの試算用です。倍率は1倍を100とし、与力十手は約63万、蕣花透扇は入力した1hit上限に合わせて同じ減衰表を比例換算します。空欄ならダメージを加算しません。
+            </p>}
+            {weaponInputs.map(({ id, label, max }) => (
+              <label key={id}>{label}
+                <input {...field("weapon-" + id)} disabled={actionPending || finished} type="number" min="0" max={max} step="1" placeholder={id === "enemyCt" ? "自動" : "未指定"} />
+              </label>
+            ))}
+          </details>
+        )}
+        <details className="battle-settings">
+          <summary>攻撃先と被攻撃時の効果</summary>
+          <p className="section-note">ユーズド・木人の通常攻撃が対象です。自動では通常モードで生存前衛の敵対心に応じて抽選し、比較モードでは主人公、生存する先頭の仲間の順に選びます。</p>
+          <label>木人の攻撃先
+            <select {...reactionField("target")} value={fields["reaction-target"] || "auto"}>
+              <option value="auto">自動</option>
+              <option value="hostility">常に敵対心で抽選</option>
+              {state.party.map((m: Payload) => <option key={m.slot} value={m.slot} disabled={m.hp <= 0}>{m.name}{m.hp <= 0 ? "（戦闘不能）" : ""}</option>)}
+            </select>
+          </label>
+          {state.party.length > 1 && <label>行動未対応の前衛
+            <select {...reactionField("passive")}>
+              <option value="">攻撃を停止して通知</option>
+              <option value="yes">被攻撃のみ検証（反撃ダメージ未加算）</option>
+            </select>
+          </label>}
+          <p className="section-note">武器の回避カウンターは自動判定します。ほかの回避率や、加算できる別枠のダメージカットだけを入力してください。変更するまで維持します。</p>
+          {state.party.map((m: Payload) => <label key={m.slot}>{m.name}の通常回避率（%）
+            <input {...reactionField("dodge-" + m.slot)} type="number" min="0" max="100" step="any" placeholder="0" />
+          </label>)}
+          <label>追加のダメージカット（%）
+            <input {...reactionField("cut")} type="number" min="0" max="100" step="any" placeholder="0" />
+          </label>
+          {canBloodsip && <label>血啜りの一閃の発動率（%）
+            <input {...reactionField("counter")} type="number" min="0" max="100" step="any" placeholder="未指定時は抽選なし" />
+          </label>}
+        </details>
+        <details className="battle-settings">
+          <summary>弱体効果の検証条件</summary>
+          <p className="section-note">耐性は属性相性込みで指定します。武器補正は自動加算します。基礎成功率はセイスヘイヴンと布都御魂の追加弱体用です。感電と防御DOWNは別判定です。</p>
+          <p className="section-note">木人の反撃時に攻撃対象へ解除確認用の弱体（3T・能力変化なし）を試せます。ターン末の解除は木人自身の武器由来の弱体が対象です。入力値は変更するまで維持します。</p>
+          {debuffInputs.map(({ id, label, max, placeholder }) => (
+            <label key={id}>{label}
+              <input {...field("debuff-" + id)} disabled={actionPending || finished} type="number" min="0" max={max} step={max === 1 ? 1 : "any"} placeholder={placeholder} />
+            </label>
+          ))}
+        </details>
         <details className="battle-settings">
           <summary>連撃・開始時の強化</summary>
           <label>

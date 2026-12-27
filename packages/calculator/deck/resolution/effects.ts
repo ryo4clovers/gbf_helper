@@ -3,6 +3,7 @@ import {
   resolveEffectiveCharacterHpFlatAuras,
 } from "../../summon/summonAuraEffectResolver.js";
 import { resolveEffectiveWeaponSkillEffects } from "../../weapon/weaponEffectResolver.js";
+import { characterWeaponActor } from "../../character/characterNormalAttack.js";
 import { resolveCharacterSkillBoosts } from "../../character/characterSkillBoosts.js";
 import type { DeckSnapshot, ResolvedSupportSummon } from "../../types/index.js";
 import type { CalculatorDeckResolutionIssue } from "./issues.js";
@@ -11,13 +12,19 @@ export function applyEffects(
   deck: DeckSnapshot,
   issues: CalculatorDeckResolutionIssue[],
   supportSummon?: ResolvedSupportSummon,
+  context?: { characterSlot?: number; activeWeaponSkillTypeCount?: number },
 ): void {
+  const ally = context?.characterSlot === undefined ? undefined : deck.characters.find(c => c.slot === context.characterSlot);
   const effectResolution = resolveEffectiveWeaponSkillEffects(
     deck.weapons,
     deck.summons,
     supportSummon,
     resolveCharacterSkillBoosts(deck.characters),
+    deck.battleAt,
+    ally ? characterWeaponActor(ally) : deck.protagonist,
+    context?.activeWeaponSkillTypeCount,
   );
+  if (effectResolution.activeWeaponSkillTypes) deck.activeWeaponSkillTypes = effectResolution.activeWeaponSkillTypes;
   deck.effectiveWeaponSkillEffects = effectResolution.effects;
   deck.effectiveCharacterHpAuras = resolveEffectiveCharacterHpAuras(
     deck.summons,

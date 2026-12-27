@@ -1,15 +1,30 @@
 import { resolveRingOfDeathSettings, RING_OF_DEATH_WARNING } from "@gbf/calculator/environment/ringOfDeath.js";
+import { normalSkills, endSkills, weaponAbilities } from "./weaponAutomaticAbilities.js";
+import { castWeaponAbility } from "./weaponAbilityCasts.js";
+import { planDebuffs, debuffSettingsSchema } from "./weaponDebuffs.js";
+import { consumeSharp, prepareAssassin } from "./weaponAssassin.js";
+import { prepareAllyBuffs, hasOath } from "./weaponBuffs.js";
+import { planWeaponBattle } from "./weaponBattlePlan.js";
+import { addWeaponStacks, countWeaponAbilityHits } from "@gbf/calculator/weapon/weaponEventRules.js";
 import { z } from "zod";
+import { calculateChainBurst } from "@gbf/calculator/damage/common/chainBurst.js";
+import { elementalSuperiorityPercent } from "@gbf/calculator/damage/common/baseDamageCalculator.js";
+import { calculateOtherWeaponSkills } from "@gbf/calculator/weapon/otherWeaponSkillCalculator.js";
 import { calculateWeaponChargeDamage } from "@gbf/calculator/weapon/weaponChargeAttack.js";
-import { battleActionStateSchema, generateBattleActions } from "./battleActionGenerator.js";
-import { calculateNormalAttackFromRequest, normalAttackCalculationRequestSchema, type NormalAttackCalculationRequest } from "@gbf/calculator/damage/normal/normalAttackCalculationRequest.js";
+import { planIncomingAttack, reactionSettingsSchema } from "./incomingAttack.js";
+import { battleActionStateSchema, generateBattleActions, supportsFrontAction } from "./battleActionGenerator.js";
+import { calculateNormalAttackFromRequest, resolveDamageCalculationRequest, normalAttackCalculationRequestSchema, type NormalAttackCalculationRequest } from "@gbf/calculator/damage/normal/normalAttackCalculationRequest.js";
 import { applyIlsaBattleEffects, castIlsaAbility, initialIlsaState, ilsaOnAllyDefeat, ILSA_ID } from "@gbf/calculator/character/ilsaBattleState.js";
 import { calculateIlsaDamage } from "@gbf/calculator/character/ilsaDamage.js";
 import { resolveCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckResolver.js";
+import type { DeckSnapshot } from "@gbf/calculator/types/index.js";
+import { characterWeaponActor } from "@gbf/calculator/character/characterNormalAttack.js";
+import { matchesWeaponSkillActor } from "@gbf/calculator/weapon/weaponSkillTarget.js";
 import { resolveProtagonistNormalAttackSupport } from "@gbf/calculator/protagonist/protagonistNormalAttackSupport.js";
 import { calculateAutomaticAbilityDamage } from "@gbf/calculator/damage/ability/automaticAbilityDamage.js";
 import { FIGHTER_ORIGIN_ID, FIGHTER_ORIGIN_UNRESOLVED, fighterOriginStateSchema, fighterLoadoutSchema } from "@gbf/calculator/protagonist/fighterOriginState.js";
 import { configureFighterAbilities, castFighterAbility, FIGHTER_ABILITY_WARNING } from "@gbf/calculator/protagonist/fighterOriginAbilities.js";
+import { resolveWeaponAttackSequence } from "@gbf/calculator/damage/normal/weaponAttackSequence.js";
 import { resolveFighterOriginIncoming } from "@gbf/calculator/protagonist/fighterOriginReactions.js";
 import { fighterLoadoutFromDeck } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 import { parseCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckConfig.js";
@@ -19,12 +34,16 @@ const rates = z.object({ doubleAttackRatePercent: z.number().min(0).max(100), tr
 export const battleTurnRequestSchema = z.object({
   calculation: normalAttackCalculationRequestSchema,
   state: battleActionStateSchema.optional(),
+  debuffSettings: debuffSettingsSchema.optional(),
+  reactionSettings: reactionSettingsSchema.optional(),
   action: z.discriminatedUnion("kind", [z.object({ kind: z.literal("ilsa-ability"), characterSlot: z.number().int().min(1).max(3),
     ability: z.union([z.literal(1), z.literal(2), z.literal(3)]) }).strict(),
+    z.object({ kind: z.literal("weapon-ability"), abilityId: z.string().min(1).max(72),
+      characterSlot: z.number().int().min(1).max(3).optional() }).strict(),
     z.object({ kind: z.literal("fighter-ability"), ability: z.enum(["weapon-burst", "beast-fang", "ulfhedinn", "unlimited-boost"]) }).strict()]).optional(),
   fighterLoadout: fighterLoadoutSchema.optional(),
   ilsaChargeEnabled: z.boolean().default(false),
-  protagonistCharge: z.object({ enabled: z.boolean(), gauge: z.number().finite().min(0).max(100) }).strict().optional(),
+  protagonistCharge: z.object({ sealed: z.boolean().optional(), enabled: z.boolean(), gauge: z.number().finite().min(0).max(100) }).strict().optional(),
   protagonistIncoming: z.object({
     hpBefore: z.number().finite().nonnegative(), hpAfter: z.number().finite().nonnegative(), maxHp: z.number().finite().positive(),
     incomingChargeGain: z.number().finite().min(0).max(100).optional(),
@@ -38,11 +57,48 @@ export const battleTurnRequestSchema = z.object({
   characters: z.array(z.object({
     characterSlot: z.number().int().min(1).max(3),
     currentHpPercent: z.number().finite().min(0).max(100),
+    buffCount: z.number().int().nonnegative().optional(),
+    waterDamageCut: z.boolean().optional(),
+    divinity: z.boolean().optional(),
+    activeWeaponSkillTypeCount: z.number().int().nonnegative().optional(),
+    chargeSealed: z.boolean().optional(),
     chargeGauge: z.number().finite().min(0).max(100).optional(),
     rates: rates.optional(),
     artifactStartBuffs: normalAttackCalculationRequestSchema.shape.attacker.unwrap().shape.artifactStartBuffs,
   }).strict()).max(3),
 }).strict();
+
+// Insignias combine into one hit per ally, even across normal, positional and Omega variants.
+const insigniaSkillIds = new Set(["494", "770", "1128", "1947", "2519"]);
+
+// Use resolved elements. Current HP and remaining barriers are known only after retaliation.
+export function resolveTurnEndHpDamage(deck: DeckSnapshot, defeated: number[]) {
+  const effects = deck.effectiveWeaponSkillEffects?.filter(effect => effect.kind === "turn-end-hp-damage");
+  if (!effects?.length) return [];
+  const party = [
+    { slot: 0, actor: deck.protagonist },
+    ...deck.characters.filter(c => c.position === "front").map(c => ({ slot: c.slot, actor: characterWeaponActor(c) })),
+  ];
+  return party.flatMap(({ slot, actor }) => {
+    if (defeated.includes(slot)) return [];
+    // Add copies before rounding and absorbing a single hit with the remaining shield.
+    const hits = new Map<string, { sources: Map<string, string>; percent: number }>();
+    for (const effect of effects) {
+      if (actor.elementCode !== effect.elementCode || !matchesWeaponSkillActor(actor, effect)) continue;
+      const skillId = effect.sourceSkillId;
+      const key = insigniaSkillIds.has(skillId) ? "insignia" : skillId;
+      const loss = hits.get(key) ?? { sources: new Map<string, string>(), percent: 0 };
+      loss.sources.set(skillId, effect.sourceSkillName);
+      loss.percent += effect.effectiveAmountPercent;
+      hits.set(key, loss);
+    }
+    return [...hits.values()].map(({ sources, percent }) => {
+      const skillIds = [...sources.keys()];
+      return { slot, ...(skillIds.length === 1 ? { skillId: skillIds[0] } : { skillIds }),
+        name: [...sources.values()].join("・"), percent };
+    });
+  });
+}
 
 /** The same composition rules drive batch diagnostics and the interactive battle.
  * The caller owns HP and applies packets sequentially; this function never reads battle captures.
@@ -55,11 +111,13 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   const normals: ReturnType<typeof calculateNormalAttackFromRequest>["result"][] = [];
   const warnings = new Set<string>([
     "下書き：自動アビリティは実測未一致の候補値。武器技巧100%以上・イルザ1アビは適用。総ダメージも参考値です。",
-    "手動アビリティは浴衣イルザとLv50オリファイの対応アビ、奥義は対応メイン武器と浴衣イルザ。オリファイ置換奥義のダメージ、チェインバースト・召喚・交代・劇毒・被ターゲット効果は未対応です。",
+    "手動アビリティは武器連動の対応アビ、浴衣イルザとLv50オリファイ、奥義は対応メイン武器と浴衣イルザ。オリファイ置換奥義のダメージ、召喚・交代・劇毒は未対応です。",
   ]);
   const ring = resolveRingOfDeathSettings(parseCalculatorDeckConfig(request.calculation.deckConfig).protagonist.memorialItems, request.calculation.modifiers);
   if (ring.hpEnabled || ring.damageEnabled) warnings.add(RING_OF_DEATH_WARNING);
-  const resolution = resolveCalculatorDeckConfig(request.calculation.deckConfig);
+  const resolution = request.calculation.supportSummon
+    ? resolveDamageCalculationRequest({ ...request.calculation, weaponSkillState: undefined }).resolution
+    : resolveCalculatorDeckConfig(request.calculation.deckConfig);
   const deck = resolution.deck;
   const ilsaCharacter = deck.characters.find((entry) => entry.position === "front" && entry.masterId === ILSA_ID);
   const initial = { turn: 1, protagonistHitCount: 0,
@@ -95,6 +153,25 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     const newDefeats = defeated.filter((position) => position !== ilsaCharacter.slot && !state.defeatedPositions?.includes(position));
     state.ilsa = ilsaOnAllyDefeat(state.ilsa, state.turn, newDefeats.length);
   }
+  prepareAllyBuffs(state, deck, defeated);
+  const assassin = prepareAssassin(deck, state, defeated, request.calculation.weaponSkillState);
+  if (assassin) warnings.add("攻撃大幅UPの重複・消費順と減衰表は暫定。非攻撃指定は防御補正なし。稲妻は単体木人に実行したhitを集計し、指定値を優先します。");
+  // Optional OD-only experiment. The capacity is in damage units at 0% mode-bar bonus.
+  const capacity = request.calculation.weaponSkillState?.overdriveCapacity;
+  const odSkills = deck.effectiveWeaponSkillEffects?.filter(e => e.kind === "weapon-event" && (e.sourceSkillId === "321" || e.sourceSkillId === "826")) ?? [];
+  const overdrive = capacity && odSkills.length ? {
+    capacity, party: odSkills.filter(e => e.sourceSkillId === "321").reduce((sum,e) => sum + e.effectiveAmountPercent, 0),
+    mc: odSkills.find(e => e.sourceSkillId === "826")?.effectiveAmountPercent ?? 0,
+  } : undefined;
+  if (overdrive) warnings.add("ODは指定した残量からダメージ換算で削る試算。熱狂の弾音は全員、未完の錬金術は主人公に加算。未実測の倍率は除外。実際のモード移行・行動変化は未再現です。");
+  const weaponPlan = planWeaponBattle(deck, state, request.calculation, defeated, request.characters, !request.action, resolution.healing);
+  if (weaponPlan.main.has("538")) warnings.add("半獣の咆哮は狙われるたびに5T更新。DA増分と上限・敵対心は同SLvの設定値のみ適用します。");
+  if (weaponPlan.main.has("2428")) {
+    if (state.enemyCt) warnings.add("敵CTは通常の行動周期で更新。特殊技のダメージとHPトリガーは未対応で、木人の被ダメージは従来の単体攻撃で試算します。");
+    else warnings.add("敵の最大CTが不明です。攻撃開始時のCT指定がある場合のみ懺禍魔爵の神性を判定します。");
+  }
+  const debuffs = planDebuffs(deck, state, request.calculation, request.debuffSettings,
+    (state.turn - 1) * request.secondsPerTurn, request.mode, random, weaponPlan.main, warnings);
   if (request.defeatedPositions || defeated.length) state.defeatedPositions = defeated;
   let protagonistFullyHealed = false;
   let incomingFighterState = state.fighterOrigin;
@@ -102,12 +179,43 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     const position = patch.attacker?.characterSlot;
     const character = request.characters.find((entry) => entry.characterSlot === position);
     if (position !== undefined && !character) throw new Error(`前衛${position}のHP設定が必要です`);
-    return { ...request.calculation, ...patch,
+    const base = debuffs.patch(patch.battleEffects ?? request.calculation.battleEffects);
+    const battleEffects = hasOath(state, position ?? 0) ? { ...base, bloodOath: true } : base;
+    return { ...request.calculation, ...patch, turn: state.turn,
+      weaponSkillState: weaponPlan.forActor(position, patch.battleEffects?.attackActionNumber),
+      ...(battleEffects || character?.buffCount !== undefined || character?.waterDamageCut ||
+        character?.divinity || character?.activeWeaponSkillTypeCount !== undefined ? { battleEffects: {
+        ...battleEffects, buffCount: position === undefined ? battleEffects?.buffCount : character?.buffCount,
+        divinity: position === undefined ? battleEffects?.divinity : character?.divinity,
+        activeWeaponSkillTypeCount: position === undefined ? battleEffects?.activeWeaponSkillTypeCount : character?.activeWeaponSkillTypeCount,
+        waterDamageCut: position === undefined ? battleEffects?.waterDamageCut : character?.waterDamageCut,
+        normalAttackCount: undefined,
+      } } : {}),
       ...(protagonistFullyHealed ? { protagonistCurrentHpPercent: 100 } : {}),
       enemy: { ...request.calculation.enemy, attack: (request.calculation.enemy.attack ?? 10000)
         * beastFangEnemyAttackMultiplier(incomingFighterState, (state.turn - 1) * request.secondsPerTurn, state.turn < (state.ilsa?.sinExpiresOnTurn ?? 0)) }, attacker: position === undefined ? undefined : {
       ...patch.attacker!, currentHpPercent: character!.currentHpPercent, artifactStartBuffs: character!.artifactStartBuffs,
     } };
+  }
+  if (request.action?.kind === "weapon-ability") {
+    if (!request.protagonistCharge || defeated.includes(0)) throw new Error("生存中の主人公とゲージ設定が必要です");
+    const elapsedSeconds = (state.turn - 1) * request.secondsPerTurn;
+    const battleEffects = applyBeastFangEffects(applyIlsaBattleEffects(request.calculation.battleEffects ?? {}, state.ilsa,
+      state.turn, deck.protagonist.elementCode === "6"), state.fighterOrigin, state.turn, elapsedSeconds, true);
+    const target = request.action.characterSlot;
+    if (request.action.abilityId === "203651") {
+      const hp = request.characters.find(c => c.characterSlot === target)?.currentHpPercent;
+      if (!target || hp === undefined) throw new Error("血の誓印を結ぶ前衛を選択してください");
+      if (hp <= 10 || (request.calculation.protagonistCurrentHpPercent ?? 100) <= 10)
+        throw new Error("血の誓印は主人公と対象のHPがともに10%を超える場合に対応しています");
+    } else if (target !== undefined) throw new Error("このアビリティに前衛指定は不要です");
+    const events = castWeaponAbility(request.action.abilityId, calculationFor({ battleEffects,
+      fighterSpiritLevel: state.fighterOrigin?.level, mythicalLancerLevel: state.mythicalLancerLevel }),
+      deck, state, request.protagonistCharge.gauge, debuffs, warnings, defeated, target);
+    if (events.some(e => e.kind === "manual-ability" || e.kind === "automatic-ability")) consumeSharp(state.assassin, 0);
+    return { schemaVersion: 1, ...(overdrive ? { overdrive } : {}), verificationStatus: "下書き", modelVersion: "weapon-ability-use-v1",
+      turn: state.turn, elapsedSeconds, advancesTurn: false, tripleAttackActions: 0,
+      damageCompleteness: "partial", endState: state, events, warnings: [...warnings] };
   }
   if (request.action?.kind === "fighter-ability") {
     if (!fighter || deck.protagonist.job?.level !== 50 || !request.protagonistCharge) throw new Error("Lv50オリファイと主人公ゲージ設定が必要です");
@@ -129,11 +237,12 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     for (const issue of cast.event.preAttenuationDamage?.issues ?? []) warnings.add(issue);
     state.fighterOrigin = cast.state;
     state.protagonistHitCount += cast.event.hitCount;
+    if (cast.event.hitCount) consumeSharp(state.assassin, 0);
     warnings.add(FIGHTER_ABILITY_WARNING);
     const events = [{ ...cast.event, sequence: 1 },
       { sequence: 2, kind: "effect" as const, actorPosition: 0, name: "アビ使用後の主人公奥義ゲージ", effect: "charge-ready" as const, value: cast.gauge },
       ...(previous.level !== cast.state.level ? [{ sequence: 3, kind: "effect" as const, actorPosition: 0, name: "闘心Lv", effect: "fighter-spirit-level" as const, value: cast.state.level }] : [])];
-    return { schemaVersion: 1, verificationStatus: "下書き", modelVersion: "composition-fighter-origin-abilities-v1", turn: state.turn,
+    return { schemaVersion: 1, ...(overdrive ? { overdrive } : {}), verificationStatus: "下書き", modelVersion: "composition-fighter-origin-abilities-v1", turn: state.turn,
       elapsedSeconds: (state.turn - 1) * request.secondsPerTurn, advancesTurn: false, damageCompleteness: "partial", tripleAttackActions: 0,
       endState: state, events, warnings: [...warnings] };
   }
@@ -157,8 +266,9 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     const damage = ability === 2 ? calculateIlsaDamage(calculationFor({ attacker: { characterSlot }, battleEffects }), "ability", previous.flowers) : undefined;
     for (const issue of damage?.issues ?? []) warnings.add(issue);
     state.ilsa = next;
+    if (damage) consumeSharp(state.assassin, characterSlot);
     const name = ["ウォー・エターナル", "ウェイジズ・オブ・シン＋", "ディヴァ・サタニカ"][ability - 1];
-    return { schemaVersion: 1, verificationStatus: "下書き", modelVersion: "composition-ilsa-v4", turn: state.turn,
+    return { schemaVersion: 1, ...(overdrive ? { overdrive } : {}), verificationStatus: "下書き", modelVersion: "composition-ilsa-v4", turn: state.turn,
       elapsedSeconds, advancesTurn: false, tripleAttackActions: 0, endState: state, warnings: [...warnings],
       events: damage ? [{ sequence: 1, kind: "manual-ability" as const, actorPosition: characterSlot, name, hitCount: 1, damage }]
         : [{ sequence: 1, kind: "effect" as const, effect: "ability-used" as const, actorPosition: characterSlot, name, value: ability }],
@@ -166,13 +276,28 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   }
   const ilsaSettings = request.characters.find((entry) => entry.characterSlot === ilsaCharacter?.slot);
   if (request.ilsaChargeEnabled && ilsaCharacter && ilsaSettings?.chargeGauge === undefined) throw new Error("イルザの奥義ゲージが必要です");
-  if (ilsaSettings?.chargeGauge !== undefined) warnings.add("イルザの通常TAゲージ増加は37%×0.65を切り捨てる24%の暫定値。エレシュキガルLv250の上昇量DOWNを反映。他の追加ゲージ上昇補正は未接続です。");
+  if (ilsaSettings?.chargeGauge !== undefined) warnings.add("イルザの通常TAゲージは固有−35%と武器の上昇量補正を合算。低下時の端数処理は暫定です。");
+  const active = (id: string) => !defeated.includes(0) && weaponPlan.main.has(id);
+  const afterNormal = normalSkills.some(active);
+  const observed = request.calculation.weaponSkillState;
+  const levels: NonNullable<typeof state.weaponLevels> = {};
+  if (active("2353")) levels.burn = state.weaponLevels?.burn ?? 0;
+  if (active("3017") || active("3015")) levels.thunderstruck = observed?.thunderstruck ?? state.weaponLevels?.thunderstruck ?? 0;
+  if (active("3019")) levels.retribution = observed?.retribution ?? state.weaponLevels?.retribution ?? 0;
+  const passiveSlots = request.reactionSettings?.passiveAllies
+    ? deck.characters.filter(c => c.position === "front" && !supportsFrontAction(c.masterId, c.level)).map(c => c.slot) : [];
+  if (passiveSlots.length) warnings.add("前衛" + passiveSlots.join("・") + "は被攻撃の検証のみ。通常行動と反撃ダメージは未加算です。");
   const plan = generateBattleActions({ schemaVersion: 1, deckConfig: request.calculation.deckConfig,
     turns: request.state?.turn ?? 1, secondsPerTurn: request.secondsPerTurn, chargeAttack: false, manualAbilities: false,
     multiattack: { mode: "minimum", seed: 1 },
-  }, { state, calculationContext: request.calculation, protagonistCharge: request.protagonistCharge,
-    resolveFighterCalculation: patch => calculationFor(patch),
-    ilsaCharge: ilsaSettings?.chargeGauge === undefined ? undefined : { enabled: request.ilsaChargeEnabled, gauge: ilsaSettings.chargeGauge },
+  }, { state, passiveSlots, skipAttackSlots: assassin?.skipped, weaponDoubleAction: !!state.assassin?.doubleStrike || state.turn < (state.weaponCasts?.diptychUntil ?? 0) ||
+      (active("3017") && levels.thunderstruck === 10) || (active("1836") && observed?.multistrike === true),
+    calculationContext: request.calculation, protagonistCharge: request.protagonistCharge && {
+      ...request.protagonistCharge, enabled: request.protagonistCharge.enabled &&
+        (!request.protagonistCharge.sealed || calculateOtherWeaponSkills(deck).chargeSealImmune),
+    },
+    resolveCalculation: patch => calculationFor(patch),
+    ilsaCharge: ilsaSettings?.chargeGauge === undefined ? undefined : { enabled: request.ilsaChargeEnabled && !ilsaSettings.chargeSealed, gauge: ilsaSettings.chargeGauge },
     resolveAddedHit: rate => request.mode === "downside" ? rate === 100 : request.mode === "upside" ? rate > 0 : random() < rate / 100,
     resolveAttackCount: (position, patch, guaranteed) => {
     const response = calculateNormalAttackFromRequest(calculationFor(patch));
@@ -182,7 +307,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     for (const issue of result.attacker?.unresolvedInputs ?? []) warnings.add(String(issue));
     const configured = request.characters.find((entry) => entry.characterSlot === position)?.rates;
     const resolvedRates = position === 0 ? result.multiattackRates : configured;
-    if (guaranteed === 3) return 3;
+    if (guaranteed === 3 || (position !== 0 && hasOath(state, position))) return 3;
     if (!resolvedRates) {
       if (request.mode === "normal") throw new Error(`前衛${position}の連撃率は自動合成未対応です。「連撃・開始時の強化」で実効DA/TA率を入力するか、比較シナリオを選択してください`);
       warnings.add(`前衛${position}：連撃率未入力のため確定連撃のみを制約とする比較シナリオです。総ダメージの上下限ではありません。`);
@@ -197,40 +322,129 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   } });
   let index = 0;
   const turn = plan.turns[0];
-  const events = turn.events.map((event) => {
+  let tripleChanged = false;
+  let defenseChanged = false;
+  const followUps = new Map<number, ReturnType<typeof weaponAbilities>>();
+  if (state.assassin) state.assassin.rest = false;
+  const actions = turn.events.map((event) => {
     if (event.kind === "effect" && event.effect === "fighter-full-heal") protagonistFullyHealed = true;
-    if (event.kind === "normal") return { ...event, calculation: normals[index++] };
+    if (event.kind === "normal") {
+      const preview = normals[index++];
+      // Resolve the current action before stacking. Recalculate later actions without rerolling attack counts.
+      const claw = event.attackCount >= 2 && deck.effectiveWeaponSkillEffects?.some(e => e.pendulumCondition?.kind === "multiattack");
+      let calculation = preview;
+      if (claw || defenseChanged || (tripleChanged && event.actorPosition === 0)) {
+        const input = calculationFor(event.calculationPatch);
+        if (claw) input.battleEffects = { ...input.battleEffects, normalAttackCount: event.attackCount };
+        calculation = calculateNormalAttackFromRequest(input).result;
+      }
+      consumeSharp(state.assassin, event.actorPosition);
+      if (event.actorPosition === 0 && active("1114") && debuffs.arachne()) defenseChanged = true;
+      if (afterNormal && (event.actorPosition === 0 || (active("2588") && hasOath(state, event.actorPosition)))) {
+        const procs = weaponAbilities(calculationFor(event.calculationPatch), "normal", event.attackCount);
+        for (const proc of procs) {
+          for (const issue of proc.damage?.issues ?? []) warnings.add(issue);
+          if (proc.weaponSkillId === "2353") levels.burn = Math.min(10, (levels.burn ?? 0) + 1);
+          if (proc.weaponSkillId === "3017") {
+            levels.thunderstruck = debuffs.shock(1);
+            debuffs.resistance();
+          }
+          Object.assign(turn.endState, countWeaponAbilityHits(turn.endState.protagonistHitCount,
+            turn.endState.mythicalLancerLevel, proc.hitCount, deck.protagonist.job?.masterId === "190501"));
+        }
+        if (procs.length) followUps.set(event.sequence, procs);
+      }
+      // The action that lands Thunderstruck 10 also grants the first Retribution stack.
+      if (levels.retribution !== undefined && levels.thunderstruck === 10 &&
+        (event.actorPosition === 0 || deck.characters.some(c => c.slot === event.actorPosition && c.elementCode === "5"))) {
+        levels.retribution = Math.min(10, levels.retribution + 1);
+      }
+      const triple = weaponPlan.triple;
+      if (triple && event.actorPosition === 0 && event.attackCount === 3) {
+        addWeaponStacks(weaponPlan.stacks, triple, 1, turn.turn);
+        tripleChanged = true;
+      }
+      return { ...event, calculation };
+    }
     if (event.kind === "charge-attack") {
-      if (event.fighterReplacement) return { ...event, damage: null };
+      if (event.fighterReplacement) {
+        consumeSharp(state.assassin, event.actorPosition);
+        return { ...event, damage: null };
+      }
       const calculation = calculationFor(event.calculationPatch);
-      const damage = event.actorPosition === 0 ? calculateWeaponChargeDamage(calculation)
+      const damage = event.actorPosition === 0 ? calculateWeaponChargeDamage(calculation, 0, event.bladeSwap)
         : calculateIlsaDamage(calculation, "charge", state.ilsa?.flowers ?? 1);
-      const criticalBuff = request.calculation.enemy.elementCode === "5" ? event.criticalBuff : undefined;
-      const criticalDamage = criticalBuff && event.actorPosition === 0 ? calculateWeaponChargeDamage(calculation, criticalBuff.damagePercent) : undefined;
+      const criticalBuff = ["5", "7"].includes(request.calculation.enemy.elementCode) ? event.criticalBuff : undefined;
+      const criticalDamage = criticalBuff && event.actorPosition === 0 ? calculateWeaponChargeDamage(calculation, criticalBuff.damagePercent, event.bladeSwap) : undefined;
+      if (event.actorPosition === 0 && active("1275")) {
+        const extra = weaponAbilities(calculation, "charge");
+        if (extra.length) {
+          followUps.set(event.sequence, extra);
+          turn.endState.protagonistHitCount += extra.length;
+          warnings.add("双剣の極み・魔獄はコンパニオン奥義を含む主人公奥義ごとに5倍・約63万型で試算します。");
+        }
+      }
+      if (event.bladeSwap && state.weaponCasts) delete state.weaponCasts.bladeSwap;
       for (const issue of damage.issues) warnings.add(issue);
+      consumeSharp(state.assassin, event.actorPosition);
+      if (event.actorPosition === 0 && state.assassin) {
+        const main = deck.weapons.find(w => w.position === "main");
+        if (main?.masterId === "1040418200") state.assassin.rest = true;
+        if (main?.masterId === "1040217400" && (main.uncapLevel ?? ((main.level ?? 0) > 150 ? 5 : 4)) >= 5)
+          state.assassin.level = Math.min(2, state.assassin.level + 1);
+      }
       return { ...event, damage, criticalBuff, criticalDamage };
     }
     if (event.kind === "automatic-ability") {
       const { random: _random, calculationModel: _model, ...calculation } = calculationFor(event.calculationPatch);
       const damage = calculateAutomaticAbilityDamage({ abilityId: event.abilityId, calculation });
-      const criticalBuff = request.calculation.enemy.elementCode === "5" || damage.element === "destruction" ? event.criticalBuff : undefined;
+      const criticalBuff = ["5", "7"].includes(request.calculation.enemy.elementCode) || damage.element === "destruction" ? event.criticalBuff : undefined;
       const criticalDamage = criticalBuff ? calculateAutomaticAbilityDamage({ abilityId: event.abilityId, calculation, criticalDamageBonusPercent: criticalBuff.damagePercent }) : undefined;
       for (const issue of damage.issues) warnings.add(issue);
       return { ...event, damage, criticalBuff, criticalDamage };
     }
     return event;
   });
+  let sequence = 0;
+  type Action = typeof actions[number] | (ReturnType<typeof weaponAbilities>[number] & { sequence: number });
+  const events = actions.flatMap((event): Action[] => [
+    { ...event, sequence: ++sequence },
+    ...(followUps.get(event.sequence) ?? []).map(proc => ({ ...proc, sequence: ++sequence })),
+  ]);
   if (request.protagonistCharge) {
-    warnings.add("主人公の通常ゲージはSA10/DA22/TA37%に選択済み賢者コンプリート+1×攻撃回数を加算。その他の追加ゲージ補正・被ダメージ時のゲージは未接続");
+    warnings.add("主人公の通常ゲージはSA10/DA22/TA37%に武器の上昇量補正を適用。賢者コンプリート選択時は補正後に攻撃回数ごとに+1（暫定）。被ダメージ時の自動推定は未対応");
     if (!resolution.protagonistNormalAttackChargeGain.specified) warnings.add("コンプリート選択が未指定のため通常ゲージ追加量は未確認（0として計算）");
   }
   if (deck.protagonist.job?.masterId === FIGHTER_ORIGIN_ID) warnings.add(FIGHTER_ORIGIN_UNRESOLVED);
+  // The Web simulation will re-evaluate the same formula with its actual (possibly critical) rolls.
+  const charges = events.flatMap(e => e.kind === "charge-attack" && e.damage ? [e] : []);
+  const chainBurst = (() => {
+    if (charges.length < 2) return undefined;
+    const first = charges[0].actorPosition;
+    const elementCode = first === 0 ? deck.protagonist.elementCode : deck.characters.find(c => c.slot === first)?.elementCode;
+    if (!elementCode) return undefined;
+    const resolved = resolveDamageCalculationRequest(request.calculation).resolution.deck;
+    const skills = calculateOtherWeaponSkills({ ...resolved, protagonist: { ...resolved.protagonist, elementCode } }, request.calculation.enemy.maxHp);
+    const bonus = request.calculation.modifiers.chainBurstPerformancePercent ?? 0;
+    const modifiers = {
+      elementCode, superiorityPercent: elementalSuperiorityPercent(elementCode, request.calculation.enemy.elementCode),
+      damagePercent: skills.chainBurstDamage.effectivePercent + bonus,
+      supplementalDamage: skills.supplementalDamage.effectiveAmount,
+      capPercent: skills.chainBurstCap.effectivePercent + bonus,
+    };
+    const minimum = calculateChainBurst(charges.map(e => e.damage!.perHit.minimum), modifiers)!;
+    const maximum = calculateChainBurst(charges.map(e => (e.criticalDamage ?? e.damage!).perHit.maximum), modifiers)!;
+    warnings.add("チェインバーストは奥義本体の合計、先頭属性の相性、CB専用補正、標準減衰表を使った暫定値です。");
+    return { modifiers, first, count: minimum.count, minimum: minimum.damage, maximum: maximum.damage };
+  })();
+  const fighterChargeModifier = fighter ? resolveWeaponAttackSequence(deck).gainModifier : 0;
   let incomingReaction: (ReturnType<typeof resolveFighterOriginIncoming> & Pick<NonNullable<typeof request.protagonistIncoming>, "hpBefore" | "hpAfter" | "maxHp" | "barrier">) | undefined;
   if (request.protagonistIncoming) {
     if (!turn.endState.fighterOrigin) throw new Error("明示被弾反応はファイター・オリジン専用です");
     const chargeEvent = [...events].reverse().find(e => e.kind === "effect" && e.effect === "charge-ready" && e.actorPosition === 0);
     const chargeBefore = chargeEvent?.kind === "effect" ? chargeEvent.value : request.protagonistCharge!.gauge;
-    incomingReaction = { ...resolveFighterOriginIncoming({ ...request.protagonistIncoming, level: turn.endState.fighterOrigin.level, chargeBefore }),
+    incomingReaction = { ...resolveFighterOriginIncoming({ ...request.protagonistIncoming,
+      chargeGainModifier: fighterChargeModifier, level: turn.endState.fighterOrigin.level, chargeBefore }),
       hpBefore: request.protagonistIncoming.hpBefore, hpAfter: request.protagonistIncoming.hpAfter, maxHp: request.protagonistIncoming.maxHp,
       ...(request.protagonistIncoming.barrier ? { barrier: request.protagonistIncoming.barrier } : {}) };
     events.push({ sequence: (events.at(-1)?.sequence ?? 0) + 1, kind: "effect", actorPosition: 0,
@@ -238,9 +452,59 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     for (const warning of incomingReaction.warnings) warnings.add(warning);
   }
   incomingFighterState = turn.endState.fighterOrigin;
-  const protagonistCalculation = !state.fighterOrigin?.abilities?.loadout.includes("beast-fang") && normals.length && turn.events.some((event) => event.kind === "normal" && event.actorPosition === 0)
+  const turnEndHpDamage = resolveTurnEndHpDamage(deck, defeated);
+  if (turnEndHpDamage.length) warnings.add("武器の毎ターンHP消費は最大HP比で切り捨て、バリアを先に消費。戦闘不能判定と端数は暫定です。");
+  const protagonistCalculation = !assassin && !state.fighterOrigin?.abilities?.loadout.includes("beast-fang") && normals.length && turn.events.some((event) => event.kind === "normal" && event.actorPosition === 0)
     ? undefined : defeated.includes(0) ? undefined : calculateNormalAttackFromRequest(calculationFor({ fighterSpiritLevel: state.fighterOrigin?.level })).result;
-  return { schemaVersion: 1, verificationStatus: "下書き", modelVersion: plan.modelVersion, ...turn, advancesTurn: true, events, protagonistCalculation,
-    ...(state.fighterOrigin?.abilities ? { damageCompleteness: "partial" as const } : {}),
+  // An explicit burn observation is the final value. Do not add this turn's procs to it.
+  if (levels.burn !== undefined && observed?.burn !== undefined) levels.burn = observed.burn;
+  if (turn.endState.allyBuffs) state.allyBuffs = turn.endState.allyBuffs;
+  const tracking = weaponPlan.tracking(levels.burn ?? observed?.burn);
+  const lastMain = [...turn.events].reverse().find(e => e.actorPosition === 0 && "calculationPatch" in e);
+  const martial = state.weaponCasts?.martialLevel ?? 0;
+  const mantra = active("1558") && deck.protagonist.job?.masterId === "430301" && martial > 0 &&
+    (request.mode === "normal" ? random() < martial / 10 : request.mode === "upside" || martial === 10);
+  const weaponTurnEnd = endSkills.some(active) || mantra ? {
+    ...(lastMain && "calculationPatch" in lastMain ? lastMain.calculationPatch : {}), turn: turn.turn, fighterSpiritLevel: turn.endState.fighterOrigin?.level,
+    battleEffects: debuffs.patch(lastMain && "calculationPatch" in lastMain ? lastMain.calculationPatch.battleEffects : request.calculation.battleEffects),
+    weaponSkillState: { ...weaponPlan.forActor(), ...levels, ...(mantra ? { ability: "mantra" as const } : {}) },
+  } : undefined;
+  if (levels.burn !== undefined) warnings.add("火傷は通常攻撃後に成功・持続と仮定。ターン末の明示値を優先します。");
+  if (state.turn < (state.weaponCasts?.authorityUntil ?? 0)) warnings.add("雷神の威光はアビ与ダメージ上限3万を満額仮定し、冴手は各hit最終値の10%を切り捨てる暫定値です。");
+  if (active("3017")) warnings.add("感電の基礎成功率は10000%と仮定。感電10到達時から天譴を加算し、10消費後の被ダメージUPは翌1Tと仮定。");
+  if (active("538") && incomingReaction) addWeaponStacks(weaponPlan.stacks, "538", 1, turn.turn);
+  if (tracking?.mutiny && incomingReaction && incomingReaction.hpLost > 0 && incomingReaction.hpAfter > 0)
+    addWeaponStacks(weaponPlan.stacks, tracking.mutiny, 1, turn.turn);
+  const incomingAttack = request.protagonistIncoming ? undefined : planIncomingAttack(deck, state, defeated,
+    request.characters, weaponPlan.main, request.mode, request.reactionSettings, random, calculationFor({}).enemy,
+    request.debuffSettings?.incomingChance, warnings);
+  // An ally using a charge attack may still need a normal-hit profile for the counter.
+  const slot = incomingAttack?.slot;
+  const counterCalculation = slot && incomingAttack.chance && !passiveSlots.includes(slot) &&
+    !events.some(e => e.kind === "normal" && e.actorPosition === slot)
+    ? calculateNormalAttackFromRequest(calculationFor({ attacker: { characterSlot: slot, currentHpPercent: 100 } })).result : undefined;
+  const drainSlots = weaponPlan.drainTargets.filter(slot => actions.filter(event =>
+    event.actorPosition === slot && (event.kind === "normal" || event.kind === "charge-attack")).length > 1);
+  if (drainSlots.length) warnings.add("教皇と太陽の祝福は再攻撃中の本体ダメージから行動ごとに最大1900吸収（暫定）。同ターンの攻撃計算には回復後HPを再反映しません。");
+  if (tracking?.recoveries.some(e => e.id === "1829")) warnings.add("強化数は被弾後の対応済み効果を各1個として集計。未対応分の加算と合計の指定が可能です。");
+  if (tracking?.recoveries.length) warnings.add("武器のターン末回復はHP消費後に適用。回復上限補正・処理順は暫定です。");
+  const endState: import("./battleActionGenerator.js").BattleActionState = turn.endState;
+  if (state.assassin) endState.assassin = state.assassin;
+  if (state.weaponDebuffs) endState.weaponDebuffs = state.weaponDebuffs;
+  if (state.weaponCasts) endState.weaponCasts = state.weaponCasts;
+  if (Object.keys(levels).length) endState.weaponLevels = levels;
+  if (Object.keys(weaponPlan.stacks).length) endState.weaponStacks = weaponPlan.stacks;
+  return { schemaVersion: 1, ...(overdrive ? { overdrive } : {}), verificationStatus: "下書き", modelVersion: plan.modelVersion, ...turn, endState, advancesTurn: true, events, protagonistCalculation,
+    ...(assassin ? { assassin } : {}),
+    ...(drainSlots.length ? { drainSlots } : {}),
+    ...(fighterChargeModifier ? { fighterChargeModifier } : {}),
+    ...(incomingAttack ? { incomingAttack } : {}), ...(counterCalculation ? { counterCalculation } : {}),
+    ...(debuffs.defense ? { weaponDefense: debuffs.defense } : {}),
+    ...(state.weaponCasts || state.weaponDebuffs || debuffs.defense ? { mode: request.mode, nextElapsedSeconds: turn.turn * request.secondsPerTurn } : {}),
+    ...(weaponTurnEnd ? { weaponTurnEnd } : {}),
+    ...(tracking ? { weaponBattle: { ...tracking, mode: request.mode } } : {}),
+    ...(chainBurst ? { chainBurst } : {}),
+    ...(turnEndHpDamage.length ? { turnEndHpDamage } : {}),
+    ...(passiveSlots.length || state.fighterOrigin?.abilities ? { damageCompleteness: "partial" as const } : {}),
     ...(incomingReaction ? { incomingReaction } : {}), warnings: [...warnings] };
 }

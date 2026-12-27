@@ -101,6 +101,8 @@
 .battle-settings input { width: 90px; }
 .battle-settings input[type="checkbox"] { width: auto; }
 .battle-settings fieldset[hidden] { display: none; }
+.oath-ability { grid-column: 1 / -1; display: grid; gap: 6px; }
+.oath-ability select { width: 100%; min-width: 0; }
 .ability-button { overflow-wrap: anywhere; min-width: 0; }
 #battle-warnings { font-size: .8rem; line-height: 1.7; }
 .log-topline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

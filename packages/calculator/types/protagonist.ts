@@ -47,6 +47,8 @@ export interface DeckJobCriticalRateBonus {
 }
 
 export interface Protagonist extends DeckStats {
+  /** Present only in the temporary actor view for an ally's damage calculation. */
+  allyTraits?: { weaponKinds: string[]; isPrimal: boolean; characterSlot?: number };
   elementCode?: string;
   job?: DeckJob;
   memorialDoubleAttackRatePercent?: number;

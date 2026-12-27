@@ -6,7 +6,7 @@ function Effects({ items }: { items: Payload[] }) {
   return items.length ? (
     items.map((e, i) => (
       <span key={i} className="effect-chip">
-        {e.name ?? String(e)}
+        {e.name ?? String(e)}{e.remaining ? " あと" + e.remaining : ""}
       </span>
     ))
   ) : (

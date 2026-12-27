@@ -8,6 +8,7 @@ const fields = {
   "random-step": "0.001",
   "enemy-element": "1",
   "enemy-defense": "10",
+  enemyBountyLevel: "0", enemyBlinded: "", enemyCharmed: "", flare: "",
   "enemy-preset": "old-training-dummy",
   "enemy-name": "オールド・木人",
   "protagonist-hp-percent": "100",
@@ -83,7 +84,7 @@ export function useFields() {
         patch["enemy-defense"] = "10";
       }
       setFields(patch);
-      if (id === "enemy-element" || id === "enemy-preset") state.actions?.calculate();
+      if (id === "enemyBountyLevel" || id === "enemy-element" || id === "enemy-preset" || id === "enemyBlinded" || id === "enemyCharmed" || id === "flare") state.actions?.calculate();
       else state.actions?.schedulePersistence();
     },
     onBlur: () => {

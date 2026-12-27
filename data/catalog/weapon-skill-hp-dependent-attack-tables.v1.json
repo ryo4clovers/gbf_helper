@@ -255,6 +255,77 @@
       "source": "GameWith・神ゲー攻略の効果量表とHP依存式（2026-09-13閲覧）。二次情報のため要検証"
     },
     {
+      "tableId": "magna-stamina-medium",
+      "hpDependentCurve": {
+        "kind": "stamina",
+        "coefficient": 60.4
+      },
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 6.63
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 6.86
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 7.1
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 7.36
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 7.64
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 7.94
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 8.27
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 8.62
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 8.99
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 9.39
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 9.83
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 10.3
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 10.81
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 11.37
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 11.98
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Weapon_Skills#Stamina と https://kamigame.jp/グラブル/ゲーム知識/スキル-渾身.html （2026-12-26参照）。方陣中の係数60.4で算出。表は満HPの小数第2位表示。計算時はHP25%以上で丸め前の値を使用。"
+    },
+    {
       "tableId": "normal-enmity-small",
       "hpDependentCurve": {
         "kind": "enmity"
@@ -467,6 +538,148 @@
       ],
       "verificationStatus": "下書き",
       "source": "GameWith・神ゲー攻略の効果量表とHP依存式（2026-09-13閲覧）。二次情報のため要検証"
+    },
+    {
+      "tableId": "firestorm-enmity",
+      "hpDependentCurve": {
+        "kind": "enmity"
+      },
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 6
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 7
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 8
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 9
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 10
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 11
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 12
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 13
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 14
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 15
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 15.75
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 16.5
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 17.25
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 18
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 18.75
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://kikumarogaming.com/granbluefantasy-weaponskills2/ の炎威の背水（HP50%）。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/218607 とSLv10・15のHP曲線を照合（2026-12-26参照）。実機未照合。"
+    },
+    {
+      "tableId": "eclipse-stamina",
+      "hpDependentCurve": {
+        "kind": "stamina",
+        "coefficient": 48.4,
+        "levelStepAfter10": 0.6
+      },
+      "values": [
+        {
+          "skillLevel": 1,
+          "amountPercent": 10.81
+        },
+        {
+          "skillLevel": 2,
+          "amountPercent": 11.37
+        },
+        {
+          "skillLevel": 3,
+          "amountPercent": 11.98
+        },
+        {
+          "skillLevel": 4,
+          "amountPercent": 12.63
+        },
+        {
+          "skillLevel": 5,
+          "amountPercent": 13.35
+        },
+        {
+          "skillLevel": 6,
+          "amountPercent": 14.14
+        },
+        {
+          "skillLevel": 7,
+          "amountPercent": 15
+        },
+        {
+          "skillLevel": 8,
+          "amountPercent": 15.95
+        },
+        {
+          "skillLevel": 9,
+          "amountPercent": 17
+        },
+        {
+          "skillLevel": 10,
+          "amountPercent": 18.15
+        },
+        {
+          "skillLevel": 11,
+          "amountPercent": 18.9
+        },
+        {
+          "skillLevel": 12,
+          "amountPercent": 19.7
+        },
+        {
+          "skillLevel": 13,
+          "amountPercent": 20.55
+        },
+        {
+          "skillLevel": 14,
+          "amountPercent": 21.45
+        },
+        {
+          "skillLevel": 15,
+          "amountPercent": 22.42
+        }
+      ],
+      "verificationStatus": "下書き",
+      "source": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/255060 と https://kikumarogaming.com/granbluefantasy-weaponskills2/ の呪蝕の渾身から分母を推定（2026-12-26参照）。SLv10で38.4、SLv15で35.4。資料差と採用理由は計算仕様書参照。実機未照合。"
     }
   ]
 }

@@ -15,7 +15,7 @@ test("only HTML permits the reviewed Codex annotation stylesheet", async t => {
   const base = await startServer(t, "offline");
   const chunks = await readdir(new URL("../../../dist/calculator-ui/ui/", import.meta.url));
   assert.ok(chunks.length);
-  for (const route of [...chunks.map(name => "/ui/" + name), "/", "/artifacts.html", "/actions.html", "/battle.html", "/progress.html", "/app.js", "/named-profiles.js", "/calculator-webmcp.js", "/actions.js", "/progress.js", "/artifacts.js", "/battle.js", "/calculator.css"]) {
+  for (const route of [...chunks.map(name => "/ui/" + name), "/", "/artifacts.html", "/actions.html", "/battle.html", "/progress.html", "/measurements.html", "/app.js", "/named-profiles.js", "/calculator-webmcp.js", "/actions.js", "/progress.js", "/artifacts.js", "/battle.js", "/calculator.css"]) {
     const response = await fetch(base + route);
     assert.equal(response.status, 200);
     const policy = response.headers.get("content-security-policy");

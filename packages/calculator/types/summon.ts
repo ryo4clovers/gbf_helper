@@ -10,6 +10,7 @@ export type SummonAuraEffectKind =
   | "elemental-attack-up"
   | "normal-skill-boost"
   | "character-attack-up"
+  | "character-defense-up"
   | "character-hp-up"
   | "character-hp-down"
   | "character-hp-flat"
@@ -39,13 +40,13 @@ export type SummonAuraEffectDefinition =
       elementCode: string;
       amountPercent: number;
       /** Defaults to normal for backward compatibility with existing primal auras. */
-      boostGroup?: "normal" | "magna";
+      boostGroup?: "normal" | "magna" | "evil";
       targetSkillNamePrefixes: string[];
       activation: "always" | "main-only" | "sub-only";
       description: string;
     }
   | {
-      kind: "character-attack-up";
+      kind: "character-attack-up" | "character-defense-up";
       elementCode: string;
       amountPercent: number;
       activation: "always" | "main-only" | "sub-only";

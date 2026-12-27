@@ -16,12 +16,13 @@ export interface PursuitDamageStages extends NormalAttackHitRoundingStages {
 /** Damage is attenuated before Flurry splitting and per-hit supplemental damage. */
 export function applyNormalAttackHitStages(damage: number, percentage: number, stages: PursuitDamageStages): number {
   const attenuated = calculateDamageAttenuation(damage * (1 + stages.criticalDamageBonusPercent / 100), stages.profile,
-    { damageCapUpPercent: stages.damageCapUpPercent, thresholdRounding: "ceil-increase" }).damage;
-  return finalizeNormalAttackHit(attenuated, percentage, stages);
+    { damageCapUpPercent: stages.damageCapUpPercent + (stages.criticalDamageBonusPercent > 0 ? stages.criticalHitBonus?.capPercent ?? 0 : 0),
+      thresholdRounding: "ceil-increase" }).damage;
+  return finalizeNormalAttackHit(attenuated, percentage, stages, stages.criticalDamageBonusPercent > 0);
 }
 
 export interface EffectivePursuitDamageOptions extends RandomMultiplierInferenceOptions {
-  kind?: "elemental-pursuit" | "destruction-pursuit";
+  kind?: "elemental-pursuit" | "destruction-pursuit" | "passive-pursuit";
   /** Defaults to the protagonist element when available. */
   elementCode?: string;
   /** Selects one pursuit explicitly when a deck contains more than one. */
@@ -61,6 +62,7 @@ function selectPursuitEffects(
       (elementCode === undefined || effect.elementCode === undefined || effect.elementCode === elementCode) &&
       (options.sourceSkillId === undefined || effect.sourceSkillId === options.sourceSkillId),
   );
+  if (options.kind === "passive-pursuit" && matches.length) return [matches[0]];
   const skillIds = new Set(matches.map((effect) => effect.sourceSkillId));
   const caps = new Set(matches.map((effect) => effect.stackingCapPercent));
   if (matches.length === 0 || skillIds.size !== 1 || caps.size !== 1) {

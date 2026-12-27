@@ -1,5 +1,6 @@
 import {
   appliesToTarget,
+  attackAuraFrames,
   elementalSuperiorityPercent,
   type AppliedDamageStage,
   type ArticleBaseDamageTrace,
@@ -8,6 +9,7 @@ import {
 import type { NormalAttackPowerResult } from "../normal/normalAttackPowerCalculator.js";
 import type { HpDependentAttackResult } from "../normal/hpDependentAttackCalculator.js";
 import { effectiveEnemyDefense } from "../normal/normalAttackSkillFrames.js";
+import { summarizeWeaponDamageDealt } from "../../weapon/otherWeaponSkillCalculator.js";
 import { resolveNormalAttackSupport, characterStaminaPercent, resolveCharacterArtifact } from "../../character/characterNormalAttack.js";
 import type {
   DamageCalculationInput,
@@ -135,11 +137,7 @@ export function calculateArticleBaseDamage(
   const jobModifiers = (input.deck.protagonist.job?.damageModifiers ?? []).filter((modifier) =>
     appliesToTarget(modifier, protagonistElementCode, target.elementCode, jobClassCode),
   );
-  const weaponDamageDealtContributions = (input.deck.effectiveWeaponSkillEffects ?? []).filter(
-    (effect) =>
-      effect.kind === "damage-dealt-up" &&
-      (effect.elementCode === undefined || effect.elementCode === protagonistElementCode),
-  );
+  const weaponDamageDealt = summarizeWeaponDamageDealt(input.deck);
   const shipPercent = damageElement === "destruction" ? 0 : input.crewModifiers?.shipAttackPercent ?? 0;
   const furnacePercent = damageElement === "destruction" ? 0 : input.crewModifiers?.furnaceAttackPercent ?? 0;
 
@@ -163,21 +161,10 @@ export function calculateArticleBaseDamage(
   const weaponSkillRaw = crewAdjustedAttack * (1 + (attackPower.totalEffectiveNormalAttackPercent + artifactAttackPercent) / 100);
   const weaponSkill = options.weaponSkillRoundingStage === "normal-weapon-skill" ? Math.ceil(weaponSkillRaw) : weaponSkillRaw;
   const magnaWeaponSkill = weaponSkill * (1 + (attackPower.totalEffectiveMagnaAttackPercent ?? 0) / 100);
-  const exWeaponSkillRaw = magnaWeaponSkill * (1 + attackPower.totalEffectiveExAttackPercent / 100);
+  const evilWeaponSkill = magnaWeaponSkill * (1 + (attackPower.totalEffectiveEvilAttackPercent ?? 0) / 100);
+  const exWeaponSkillRaw = evilWeaponSkill * (1 + attackPower.totalEffectiveExAttackPercent / 100);
   const exWeaponSkill = options.weaponSkillRoundingStage === "ex-weapon-skill" ? Math.ceil(exWeaponSkillRaw) : exWeaponSkillRaw;
-  const characterAttackSummonAuraContributions = attackPower.characterAttackSummonAuraContributions ?? [];
-  const characterAttackPercent = attackPower.totalCharacterAttackSummonAuraPercent ?? 0;
-  const characterAttackContributions: DamageModifier[] = characterAttackSummonAuraContributions.map(
-    (aura): DamageModifier => ({
-      stage: "character-attack",
-      amountPercent: aura.amountPercent,
-      sourceType: aura.sourcePosition === "main" ? "main-summon" : "sub-summon",
-      sourceId: aura.sourceSummonId,
-      sourceName: aura.sourceSummonName ?? aura.auraName,
-      elementCode: aura.elementCode,
-      verificationStatus: aura.verificationStatus,
-    }),
-  );
+  const { normalAuras, characterAttackContributions, characterAttackPercent } = attackAuraFrames(attackPower);
   const elementalContributions: DamageModifier[] = damageElement === "destruction" ? [] : [
     ...attackPower.elementalSummonAuraContributions.map(
       (aura): DamageModifier => ({
@@ -193,7 +180,7 @@ export function calculateArticleBaseDamage(
       }),
     ),
     { stage: "elemental-attack", amountPercent: attackPower.totalWeaponElementalAttackPercent ?? 0,
-      sourceType: "formula", sourceId: "weapon-elemental-attack", sourceName: "武器の属性攻撃（上限40%・要検証）", verificationStatus: "下書き" },
+      sourceType: "formula", sourceId: "weapon-elemental-attack", sourceName: "武器の属性攻撃（進境75%・その他40%上限、要検証）", verificationStatus: "下書き" },
     ...accountModifiers.filter((modifier) => modifier.stage === "elemental-attack"),
     ...jobModifiers.filter((modifier) => modifier.stage === "elemental-attack"),
     { stage: "elemental-attack", amountPercent: input.battleEffects?.elementAttackPercent ?? 0,
@@ -214,31 +201,33 @@ export function calculateArticleBaseDamage(
     (sum, contribution) => sum + contribution.amountPercent,
     0,
   );
-  const characterAttackRaw = exWeaponSkill * (1 + characterAttackPercent / 100);
-  const jobSupportAttackPercent = resolveNormalAttackSupport(input).perpetuityAttackPercent;
+  // First Dash subtracts percentage points from the product, not a percentage of that product.
+  const penalty = attackPower.weaponMultiplierPenalty;
+  const afterPenalty = exWeaponSkill - crewAdjustedAttack * (penalty?.percent ?? 0) / 100;
+  const characterAttackRaw = afterPenalty * (1 + characterAttackPercent / 100) * (1 + (input.deck.weaponUniqueAttackPercent ?? 0) / 100);
+  const jobSupportAttackPercent = resolveNormalAttackSupport(input).perpetuityAttackPercent + (input.deck.weaponPerpetuityPercent ?? 0);
   const jobSupportAttackRaw = characterAttackRaw * (1 + jobSupportAttackPercent / 100);
   const staminaRaw = jobSupportAttackRaw * (hpDependentAttack?.normalStaminaMultiplier ?? 1);
   const magnaStaminaRaw = staminaRaw * (hpDependentAttack?.magnaStaminaMultiplier ?? 1);
   const enmityRaw = magnaStaminaRaw * (hpDependentAttack?.normalEnmityMultiplier ?? 1);
+  const magnaEnmityRaw = enmityRaw * (hpDependentAttack?.magnaEnmityMultiplier ?? 1);
   const characterStamina = characterStaminaPercent(input);
-  const characterStaminaRaw = enmityRaw * (1 + characterStamina / 100);
-  const elementalRaw = characterStaminaRaw * (1 + elementalPercent / 100);
+  const characterStaminaRaw = magnaEnmityRaw * (1 + characterStamina / 100);
+  const sharp = input.deck.weaponAssassinPercent ?? 0;
+  const sharpRaw = characterStaminaRaw * (1 + sharp / 100);
+  const elementalRaw = sharpRaw * (1 + elementalPercent / 100);
   const defense = effectiveEnemyDefense(input.deck, target.defense, input.battleEffects);
   const prePostCapDamage = elementalRaw / defense.effectiveDefense;
 
-  const postCapContributions = [
+  const postCapModifiers = [
     ...accountModifiers.filter((modifier) => modifier.stage === "damage-dealt"),
     ...jobModifiers.filter((modifier) => modifier.stage === "normal-attack-damage"),
-    ...weaponDamageDealtContributions,
   ];
   const targetElementContributions = accountModifiers.filter(
     (modifier) => modifier.stage === "target-element-damage",
   );
-  const preTargetDamagePercent = postCapContributions.reduce(
-    (sum, contribution) =>
-      sum + ("amountPercent" in contribution ? contribution.amountPercent : contribution.effectiveAmountPercent),
-    0,
-  );
+  const preTargetDamagePercent = postCapModifiers.reduce((sum, modifier) => sum + modifier.amountPercent, 0)
+    + weaponDamageDealt.effectivePercent;
   const targetElementDamagePercent = targetElementContributions.reduce(
     (sum, contribution) => sum + contribution.amountPercent,
     0,
@@ -274,29 +263,33 @@ export function calculateArticleBaseDamage(
       weaponSkillRaw,
       weaponSkill,
       options.weaponSkillRoundingStage === "normal-weapon-skill" ? "ceil" : "none",
-      [...attackPower.contributions, ...(artifactAttackPercent === 0 ? [] : [{
+      [...attackPower.contributions, ...normalAuras, ...(artifactAttackPercent === 0 ? [] : [{
         stage: "character-attack" as const, amountPercent: artifactAttackPercent, sourceType: "user-input" as const,
         sourceId: "artifact-start-atk-up", sourceName: "アーティファクト開始時攻撃UP（通常攻刃へ加算）", verificationStatus: "下書き" as const,
       }])],
     ),
     ...((attackPower.magnaAttackContributions?.length ?? 0) === 0 ? [] : [stage("magna-weapon-skill", weaponSkill,
       attackPower.totalEffectiveMagnaAttackPercent, magnaWeaponSkill, magnaWeaponSkill, "none", attackPower.magnaAttackContributions)]),
+    ...((attackPower.evilAttackContributions?.length ?? 0) === 0 ? [] : [stage("evil-weapon-skill", magnaWeaponSkill,
+      attackPower.totalEffectiveEvilAttackPercent, evilWeaponSkill, evilWeaponSkill, "none", attackPower.evilAttackContributions)]),
     ...(attackPower.exAttackContributions.length === 0 && options.weaponSkillRoundingStage !== "ex-weapon-skill"
       ? []
       : [stage(
           "ex-weapon-skill",
-          magnaWeaponSkill,
+          evilWeaponSkill,
           attackPower.totalEffectiveExAttackPercent,
           exWeaponSkillRaw,
           exWeaponSkill,
           options.weaponSkillRoundingStage === "ex-weapon-skill" ? "ceil" : "none",
           attackPower.exAttackContributions,
         )]),
+    ...(penalty ? [stage("weapon-multiplier-down", exWeaponSkill, -penalty.percent, afterPenalty,
+      afterPenalty, "none", penalty.contributions, crewAdjustedAttack ? (exWeaponSkill / crewAdjustedAttack - 1) * 100 : 0)] : []),
     ...(characterAttackContributions.length === 0
       ? []
       : [stage(
           "character-attack",
-          exWeaponSkill,
+          afterPenalty,
           characterAttackPercent,
           characterAttackRaw,
           characterAttackRaw,
@@ -340,11 +333,23 @@ export function calculateArticleBaseDamage(
           "none",
           hpDependentAttack.enmityContributions,
         )]),
-    ...(characterStamina === 0 ? [] : [stage("character-stamina", enmityRaw, characterStamina,
+    ...(hpDependentAttack === undefined || hpDependentAttack.magnaEnmityContributions.length === 0
+      ? []
+      : [stage(
+          "magna-enmity",
+          enmityRaw,
+          hpDependentAttack.totalEffectiveMagnaEnmityPercent,
+          magnaEnmityRaw,
+          magnaEnmityRaw,
+          "none",
+          hpDependentAttack.magnaEnmityContributions,
+        )]),
+    ...(characterStamina === 0 ? [] : [stage("character-stamina", magnaEnmityRaw, characterStamina,
       characterStaminaRaw, characterStaminaRaw, "none", [])]),
+    ...(sharp ? [stage("assassin-attack", characterStaminaRaw, sharp, sharpRaw, sharpRaw, "none", [])] : []),
     stage(
       "elemental-attack",
-      characterStaminaRaw,
+      sharpRaw,
       elementalPercent,
       elementalRaw,
       elementalRaw,
@@ -358,7 +363,7 @@ export function calculateArticleBaseDamage(
       preTargetDamage,
       preTargetDamage,
       "none",
-      postCapContributions,
+      [...postCapModifiers, ...weaponDamageDealt.contributions],
     ),
     stage(
       "target-element-damage",

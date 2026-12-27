@@ -61,6 +61,22 @@ test("state snapshots restore reaction progress together with HP for undo and re
   assert.deepEqual(history.pop(), initial);
 });
 
+test("Godshield uses the same critical branch and roll, with a separate hit only while the enemy lives", () => {
+  const event = { kind: "charge-attack", name: "奥義", actorPosition: 0, hitCount: 1,
+    criticalBuff: { ratePercent: 30 }, damage: { predictions: [{ damage: 800, destructionChargePursuitDamage: 80 }] },
+    criticalDamage: { predictions: [{ damage: 910, destructionChargePursuitDamage: 91 }, { damage: 1010, destructionChargePursuitDamage: 101 }] } };
+  const rolls = [0, 0];
+  const packets = automaticAbilityPackets(event, "normal", () => rolls.shift());
+  assert.deepEqual(packets.map(p => p.damage), [910, 91]);
+  assert.match(packets[1].note, /破壊属性奥義追撃/);
+  assert.deepEqual(automaticAbilityPackets(event, "downside").map(p => p.damage), [800, 80]);
+  const generated = { warnings: [], turn: 1, elapsedSeconds: 0, endState: { turn: 2 } };
+  // The combat log stores newest first.
+  assert.deepEqual(applyGeneratedTurn(createInitialBattleState(setup), generated, packets).events.map(e => e.amount), [91, 910]);
+  const lethal = automaticAbilityPackets(event, "upside");
+  assert.deepEqual(applyGeneratedTurn(createInitialBattleState(setup), generated, lethal).events.map(e => e.amount), [1010]);
+});
+
 test("automatic-ability mode selection uses independent per-hit predictions", () => {
   const event = { hitCount: 2, name: "候補", actorPosition: 3, damage: { predictions: [{ damage: 10 }, { damage: 20 }] } };
   let calls = 0;

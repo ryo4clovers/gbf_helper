@@ -1,3 +1,6 @@
+import type { BattleDamageEffects } from "../common/battleDamageEffects.js";
+import { matchesWeaponCombatCondition, matchesWeaponSkillTarget } from "../../weapon/weaponSkillTarget.js";
+import { weaponEffectAtTurn } from "../../weapon/weaponTurnGrowth.js";
 import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../../types/index.js";
 
 export interface MultiattackRateContribution {
@@ -9,6 +12,7 @@ export interface MultiattackRateContribution {
     | "job-limit-bonus"
     | "job-completion"
     | "memorial-item"
+    | "battle-buff"
     | "weapon-skill";
   sourceName: string;
   doubleAttackRatePercent: number;
@@ -22,13 +26,14 @@ export interface ProtagonistMultiattackRateResult {
   scope: "job-weapon-and-account-items";
   doubleAttackRatePercent: number;
   tripleAttackRatePercent: number;
+  /** Net weapon DA after the 75% ceiling. Haunt can make it negative. */
   weaponSkillDoubleAttackRatePercent: number;
   weaponSkillTripleAttackRatePercent: number;
   uncappedWeaponSkillDoubleAttackRatePercent: number;
   uncappedWeaponSkillTripleAttackRatePercent: number;
   uncappedDoubleAttackRatePercent: number;
   uncappedTripleAttackRatePercent: number;
-  guaranteedMinimumAttackCount: 1 | 2;
+  guaranteedMinimumAttackCount: 1 | 2 | 3;
   contributions: MultiattackRateContribution[];
   issues: Array<"job-base-rate-unresolved" | "character-effects-unresolved" | "battle-buffs-unresolved">;
 }
@@ -39,19 +44,19 @@ function roundPercentage(value: number): number {
 
 function matchingWeaponRateEffects(
   deck: DeckSnapshot,
-  kind: "double-attack-rate-up" | "triple-attack-rate-up",
+  kind: "double-attack-rate-up" | "double-attack-rate-down" | "triple-attack-rate-up",
+  turn: number, hpPercent: number, state?: BattleDamageEffects,
 ): EffectiveWeaponSkillEffect[] {
-  const elementCode = deck.protagonist.elementCode;
   return (deck.effectiveWeaponSkillEffects ?? []).filter(
     (effect) =>
-      effect.kind === kind &&
-      (elementCode === undefined || effect.elementCode === undefined || effect.elementCode === elementCode),
-  );
+      effect.kind === kind && matchesWeaponSkillTarget(deck, effect) && matchesWeaponCombatCondition(effect, state) &&
+      (kind !== "double-attack-rate-down" || effect.elementCode === deck.protagonist.elementCode),
+  ).map(effect => weaponEffectAtTurn(effect, turn, hpPercent));
 }
 
-/** Resolves static protagonist rates. Dynamic character effects and battle buffs remain outside this scope. */
+/** Resolves protagonist rates for one turn. Includes explicit Blood Oath. Other dynamic battle buffs remain unresolved. */
 export function calculateProtagonistMultiattackRates(
-  deck: DeckSnapshot,
+  deck: DeckSnapshot, turn = 1, hpPercent = 100, state?: BattleDamageEffects,
 ): ProtagonistMultiattackRateResult {
   const job = deck.protagonist.job;
   const contributions: MultiattackRateContribution[] = [];
@@ -85,10 +90,11 @@ export function calculateProtagonistMultiattackRates(
       verificationStatus: bonus.verificationStatus,
     });
   }
-  const doubleEffects = matchingWeaponRateEffects(deck, "double-attack-rate-up");
-  const tripleEffects = matchingWeaponRateEffects(deck, "triple-attack-rate-up");
+  const doubleEffects = matchingWeaponRateEffects(deck, "double-attack-rate-up", turn, hpPercent, state);
+  const penalties = matchingWeaponRateEffects(deck, "double-attack-rate-down", turn, hpPercent, state);
+  const tripleEffects = matchingWeaponRateEffects(deck, "triple-attack-rate-up", turn, hpPercent, state);
   const weaponEffects = new Map<string, MultiattackRateContribution>();
-  for (const effect of [...doubleEffects, ...tripleEffects]) {
+  for (const effect of [...doubleEffects, ...penalties, ...tripleEffects]) {
     const key = `${effect.sourceWeaponSlot}:${effect.sourceSkillId}`;
     const contribution = weaponEffects.get(key) ?? {
       sourceType: "weapon-skill" as const,
@@ -98,6 +104,7 @@ export function calculateProtagonistMultiattackRates(
       verificationStatus: effect.verificationStatus,
     };
     if (effect.kind === "double-attack-rate-up") contribution.doubleAttackRatePercent += effect.effectiveAmountPercent;
+    if (effect.kind === "double-attack-rate-down") contribution.doubleAttackRatePercent -= effect.effectiveAmountPercent;
     if (effect.kind === "triple-attack-rate-up") contribution.tripleAttackRatePercent += effect.effectiveAmountPercent;
     weaponEffects.set(key, contribution);
   }
@@ -114,6 +121,10 @@ export function calculateProtagonistMultiattackRates(
       verificationStatus: "下書き",
     });
   }
+  if (state?.bloodOath) contributions.push({
+    sourceType: "battle-buff", sourceName: "血の誓印", doubleAttackRatePercent: 0,
+    tripleAttackRatePercent: 100, verificationStatus: "下書き",
+  });
   const nonWeaponContributions = contributions.filter((contribution) => contribution.sourceType !== "weapon-skill");
   const weaponContributions = contributions.filter((contribution) => contribution.sourceType === "weapon-skill");
   const uncappedWeaponSkillDoubleAttackRatePercent = roundPercentage(
@@ -122,7 +133,8 @@ export function calculateProtagonistMultiattackRates(
   const uncappedWeaponSkillTripleAttackRatePercent = roundPercentage(
     weaponContributions.reduce((sum, contribution) => sum + contribution.tripleAttackRatePercent, 0),
   );
-  const weaponSkillDoubleAttackRatePercent = Math.min(75, Math.max(0, uncappedWeaponSkillDoubleAttackRatePercent));
+  // Apply the floor only after adding job and account rates, so a penalty can offset base DA.
+  const weaponSkillDoubleAttackRatePercent = Math.min(75, uncappedWeaponSkillDoubleAttackRatePercent);
   const weaponSkillTripleAttackRatePercent = Math.min(75, Math.max(0, uncappedWeaponSkillTripleAttackRatePercent));
   const uncappedDoubleAttackRatePercent = roundPercentage(
     nonWeaponContributions.reduce((sum, contribution) => sum + contribution.doubleAttackRatePercent, 0) +
@@ -133,7 +145,8 @@ export function calculateProtagonistMultiattackRates(
       weaponSkillTripleAttackRatePercent,
   );
   const cappedDoubleAttackRatePercent = Math.min(100, Math.max(0, uncappedDoubleAttackRatePercent));
-  const cappedTripleAttackRatePercent = Math.min(100, Math.max(0, uncappedTripleAttackRatePercent));
+  const guaranteedTA = deck.effectiveWeaponSkillEffects?.some(e => e.kind === "guaranteed-triple-attack" && matchesWeaponSkillTarget(deck, e) && matchesWeaponCombatCondition(e, state));
+  const cappedTripleAttackRatePercent = guaranteedTA ? 100 : Math.min(100, Math.max(0, uncappedTripleAttackRatePercent));
   return {
     schemaVersion: 1,
     status: "provisional",
@@ -141,7 +154,7 @@ export function calculateProtagonistMultiattackRates(
     // The game truncates the final summed DA/TA values before displaying and rolling them.
     doubleAttackRatePercent: job?.masterId === "100501" ? 100 : Math.floor(cappedDoubleAttackRatePercent),
     tripleAttackRatePercent: Math.floor(cappedTripleAttackRatePercent),
-    guaranteedMinimumAttackCount: job?.masterId === "100501" ? 2 : 1,
+    guaranteedMinimumAttackCount: guaranteedTA ? 3 : job?.masterId === "100501" ? 2 : 1,
     weaponSkillDoubleAttackRatePercent,
     weaponSkillTripleAttackRatePercent,
     uncappedWeaponSkillDoubleAttackRatePercent,

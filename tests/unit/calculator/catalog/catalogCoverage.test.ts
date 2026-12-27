@@ -81,27 +81,19 @@ test("category state counts partition registered entries, not the external refer
   }
 });
 import { readFileSync } from "node:fs";
-import { weaponEffectTypes, weaponRoutes, summonRoutes, weaponEffectClasses, summonUtilityPositions } from "../../../../packages/calculator/catalog/catalogCoverage.ts";
+import { weaponEffectTypes, weaponRoutes, summonRoutes, weaponEffectClasses } from "../../../../packages/calculator/catalog/catalogCoverage.ts";
 import { resolveCatalogSummonAura } from "../../../../packages/calculator/summon/summonCatalog.ts";
 import { resolveEffectiveWeaponSkillEffects } from "../../../../packages/calculator/weapon/weaponEffectResolver.ts";
 import { calculateNormalAttackPower } from "../../../../packages/calculator/damage/normal/normalAttackPowerCalculator.ts";
 import { resolveEffectiveCharacterHpAuras } from "../../../../packages/calculator/summon/summonAuraEffectResolver.ts";
 import type { DeckSnapshot, DeckWeapon } from "../../../../packages/calculator/types/types.ts";
 
-test("known unsupported Celeste sub aura is not mistaken for unknown placement", () => {
+test("Celeste sub attack and defense both have calculation routes", () => {
   const summon = loadIncrementalSummonCatalog().summons.get("2040046000")!;
   const coverage = summonCoverage(summon);
-  assert.equal(coverage.matrix?.sub.status, "×");
-  assert.match(coverage.matrix!.sub.reason, /攻防10%.*未接続/);
+  assert.equal(coverage.matrix?.sub.status, "△");
   assert.equal(coverage.matrix?.main.status, "△");
-  assert.ok(coverage.effects.some(effect => effect.scope.startsWith("サブ加護") && effect.connection === "unconnected"));
-  // Changing the exact registered wording must invalidate the display metadata, not guess a position.
-  const changed = { ...summon, auraEffects: [{ kind: "utility" as const, description: "different unknown utility" }] };
-  assert.equal(summonCoverage(changed).matrix?.sub.status, "？");
-  for (const [id, records] of Object.entries(summonUtilityPositions)) {
-    const master = loadIncrementalSummonCatalog().summons.get(id)!;
-    for (const description of Object.keys(records)) assert.ok(master.auraEffects.some(effect => effect.kind === "utility" && effect.description === description));
-  }
+  assert.ok(coverage.effects.every(effect => effect.connection === "connected"));
   assert.deepEqual(resolveEffectiveCharacterHpAuras([{ slot: 1, position: "sub", masterId: summon.summonId, aura: { name: summon.auraName, description: summon.auraDescription, effects: summon.auraEffects, verificationStatus: summon.verificationStatus, source: summon.source } }], "6"), []);
 });
 

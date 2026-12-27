@@ -5,7 +5,10 @@ import { createSelectableWeaponCatalog } from "@gbf/calculator/weapon/weaponCata
 import { createSelectableSummonCatalog } from "@gbf/calculator/summon/summonCatalogView.js";
 import { createCalculatorCatalogProgressView } from "@gbf/calculator/catalog/calculatorCatalogProgress.js";
 
+import { createWeaponSkillDirectory } from "@gbf/calculator/catalog/weaponSkillDirectory.js";
+
 export const catalog = new Map<string, () => unknown>([
+  ["/api/catalog/weapon-skills", createWeaponSkillDirectory],
   ["/api/catalog/weapons", createSelectableWeaponCatalog],
   ["/api/catalog/characters", createSelectableCharacterCatalog],
   ["/api/catalog/jobs", createSelectableJobCatalog],

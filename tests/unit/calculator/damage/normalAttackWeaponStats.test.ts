@@ -141,7 +141,7 @@ test("reproduces Brahman Scimitar's magna attack, DA, HP and damage displays", (
   const normal = calculateNormalAttackFromRequest(normalInput);
   const advantage = calculateNormalAttackFromRequest(advantageInput);
 
-  assert.equal(normal.result.attackPower.totalEffectiveNormalAttackPercent, 39.15);
+  assert.equal(normal.result.attackPower.totalEffectiveMagnaAttackPercent, 39.15);
   assert.equal(normal.result.protagonistHp?.weaponSkillHpPercent, 78.3);
   assert.equal(normal.result.protagonistHp?.hp, 7641);
   assert.equal(normal.result.multiattackRates.weaponSkillDoubleAttackRatePercent, 13.5);
@@ -174,7 +174,7 @@ test("reproduces Brahman Trident's magna attack, TA, HP and damage displays", ()
   const normal = calculateNormalAttackFromRequest(normalInput);
   const advantage = calculateNormalAttackFromRequest(advantageInput);
 
-  assert.equal(normal.result.attackPower.totalEffectiveNormalAttackPercent, 78.3);
+  assert.equal(normal.result.attackPower.totalEffectiveMagnaAttackPercent, 78.3);
   assert.equal(normal.result.protagonistHp?.weaponSkillHpPercent, 116.1);
   assert.equal(normal.result.protagonistHp?.hp, 10881);
   assert.equal(normal.result.multiattackRates.weaponSkillDoubleAttackRatePercent, 13.5);
@@ -217,7 +217,7 @@ test("reproduces Dark Opus Magna Majesty's attack, HP, and post-defense damage d
   const advantageResult = calculateNormalAttackFromRequest(advantageInput).result;
   const damageDealtStage = result.baseDamage.stages.find((stage) => stage.stage === "damage-dealt");
 
-  assert.equal(result.attackPower.totalEffectiveNormalAttackPercent, 64.8);
+  assert.equal(result.attackPower.totalEffectiveMagnaAttackPercent, 64.8);
   assert.equal(result.protagonistHp?.weaponSkillHpPercent, 64.8);
   assert.equal(result.protagonistHp?.hp, 6632);
   assert.equal(result.otherWeaponSkills.damageDealt.effectivePercent, 5.4);
@@ -264,7 +264,7 @@ test("reproduces Colossus Bomber Ira's attack and ability-skill displays", () =>
   const result = calculateNormalAttackFromRequest(normalInput).result;
   const advantageResult = calculateNormalAttackFromRequest(advantageInput).result;
 
-  assert.equal(result.attackPower.totalEffectiveNormalAttackPercent, 32.4);
+  assert.equal(result.attackPower.totalEffectiveMagnaAttackPercent, 32.4);
   assert.equal(result.otherWeaponSkills.abilityDamageCap.effectivePercent, 14.85);
   assert.equal(result.otherWeaponSkills.abilitySupplementalDamage.effectiveAmount, 67_500);
   assert.equal(result.baseDamage.damageBeforeRandomAndCap, 3244);

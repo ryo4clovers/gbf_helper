@@ -117,10 +117,10 @@ export function compareRecordedNormalAttackStates(request: NormalAttackCalculati
     const attacker = state.actorPosition === 0 ? undefined : { characterSlot: character?.slot,
       currentHpPercent: state.characterCurrentHpPercent, coupledConfectionActive: state.coupledConfectionActive,
       artifactStartBuffs: state.artifactStartBuffs };
-    const key = JSON.stringify([currentLevel, currentHpPercent, state.battleEffects, attacker]);
+    const key = JSON.stringify([state.turn, currentLevel, currentHpPercent, state.battleEffects, attacker]);
     let result = cache.get(key);
     if (!result) {
-      result = calculateNormalAttackFromRequest({ ...request, mythicalLancerLevel: currentLevel,
+      result = calculateNormalAttackFromRequest({ ...request, turn: state.turn, mythicalLancerLevel: currentLevel,
         attacker, protagonistCurrentHpPercent: currentHpPercent, battleEffects: state.battleEffects }, diagnostics).result;
       cache.set(key, result);
     }

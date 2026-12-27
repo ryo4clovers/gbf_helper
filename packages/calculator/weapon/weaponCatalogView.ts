@@ -68,14 +68,14 @@ export function createSelectableWeaponCatalog(): SelectableWeaponCatalog {
       uncaps: weapon.uncaps,
       skillLevelCap: weapon.skillLevelCap,
       verificationStatus: weapon.verificationStatus,
-      skills: [...weapon.skillSlots.flatMap((slot) => {
+      skills: [...weapon.skillSlots.flatMap(slot => slot.upgrade ? [slot, slot.upgrade] : [slot]).flatMap((slot) => {
         const skill = catalog.skills.get(slot.skillId);
         return skill === undefined
           ? []
           : [
               {
                 skillId: skill.skillId,
-                name: skill.name,
+                name: "level" in slot ? skill.name + "（Lv" + slot.level + "で変化）" : skill.name,
                 description: skill.description,
                 verificationStatus: skill.verificationStatus,
               },

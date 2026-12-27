@@ -46839,21 +46839,18 @@
           }
         ]
       },
-      "skillSlots": [],
-      "listedSkills": [
+      "skillSlots": [
         {
           "sourceKey": "skill1",
-          "name": "Ironflame's Celere II",
-          "description": "Medium boost to fire allies' ATK and critical hit rate"
+          "skillId": "364"
         },
         {
           "sourceKey": "skill2",
-          "name": "Ironflame's Enmity",
-          "description": "Small boost to fire allies' ATK based on how low HP is"
+          "skillId": "365"
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。提供されたゲーム内武器詳細（2026-12-26）で武器ID・枠・スキルID・属性・効果文・解放Lvを照合。効果量と計算枠は実測未確認。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -46861,7 +46858,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "confirmedAt": "2026-12-26"
     },
     {
       "weaponId": "1040007100",
@@ -58413,7 +58411,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/537546 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -58421,7 +58419,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040029100",
@@ -58708,7 +58707,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/557992 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -58716,7 +58715,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040029600",
@@ -64597,21 +64597,18 @@
           }
         ]
       },
-      "skillSlots": [],
-      "listedSkills": [
+      "skillSlots": [
         {
           "sourceKey": "skill1",
-          "name": "Oceansoul's Celere II",
-          "description": "Medium boost to water allies' ATK and critical hit rate"
+          "skillId": "1311"
         },
         {
           "sourceKey": "skill2",
-          "name": "Oceansoul's Enmity",
-          "description": "Small boost to water allies' ATK based on how low HP is"
+          "skillId": "1312"
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。提供されたゲーム内武器詳細（2026-12-26）で武器ID・枠・スキルID・属性・効果文・解放Lvを照合。効果量と計算枠は実測未確認。",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -64619,7 +64616,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "confirmedAt": "2026-12-26"
     },
     {
       "weaponId": "1040111400",
@@ -71218,7 +71216,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/545947 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -71226,7 +71224,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040122900",
@@ -80178,7 +80177,11 @@
         },
         {
           "sourceKey": "skill2",
-          "skillId": "414"
+          "skillId": "414",
+          "upgrade": {
+            "level": 120,
+            "skillId": "426"
+          }
         }
       ],
       "listedSkills": [
@@ -82955,9 +82958,9 @@
         "hp": 275
       },
       "skillLevelCap": {
-        "maximum": 10,
+        "maximum": 15,
         "verificationStatus": "下書き",
-        "source": "knowledge/weapons/fire/fire-ssr-verboten-spear.md「スキルレベル上限」"
+        "source": "GameWith 537534、gbf.wiki/Weapon_Skills#Majesty（2026-12-26参照）。凸0の上限10と4凸の上限15を区別。"
       }
     },
     {
@@ -83007,7 +83010,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/545947 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -83015,7 +83018,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040221000",
@@ -83121,7 +83125,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/557991 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -83129,7 +83133,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040221200",
@@ -83430,7 +83435,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/537546 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -83438,7 +83443,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040300000",
@@ -94773,7 +94779,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/545947 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -94781,7 +94787,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040320000",
@@ -94825,7 +94832,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/557992 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -94833,7 +94840,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040320100",
@@ -109669,7 +109677,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/537546 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -109677,7 +109685,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040425600",
@@ -110093,7 +110102,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/557992 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -110101,7 +110110,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040426300",
@@ -111626,10 +111636,14 @@
         {
           "sourceKey": "skill1",
           "skillId": "41"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "287"
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/weapons/wind/wind-ssr-magna-tiamat-bolt.mdとgbf.wiki「Tiamat Bolt Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/wind/wind-ssr-magna-tiamat-bolt.mdとgbf.wiki「Tiamat Bolt Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証。提供されたゲーム内武器詳細（2026-12-26）で方陣背水の武器ID・枠・スキルID・属性・効果文・解放Lvを照合。効果量と計算枠は実測未確認。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -111667,7 +111681,8 @@
         "maximum": 20,
         "verificationStatus": "下書き",
         "source": "knowledge/weapons/wind/wind-ssr-magna-tiamat-bolt.md「スキルレベル上限」"
-      }
+      },
+      "confirmedAt": "2026-12-26"
     },
     {
       "weaponId": "1040502700",
@@ -120847,7 +120862,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/537537 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -120855,7 +120870,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040518900",
@@ -120961,7 +120977,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/557991 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -120969,7 +120985,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040600000",
@@ -123187,10 +123204,14 @@
         {
           "sourceKey": "skill1",
           "skillId": "114"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "318"
         }
       ],
       "verificationStatus": "下書き",
-      "source": "実機由来knowledge/weapons/dark/dark-ssr-magna-celeste-claw.mdとgbf.wiki「Celeste Claw Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証",
+      "source": "実機由来knowledge/weapons/dark/dark-ssr-magna-celeste-claw.mdとgbf.wiki「Celeste Claw Omega」を2026-09-09にID・最終HP/ATKの一致確認。効果量は未検証。提供されたゲーム内武器詳細（2026-12-26）で方陣背水の武器ID・枠・スキルID・属性・効果文・解放Lvを照合。効果量と計算枠は実測未確認。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -123228,7 +123249,8 @@
         "maximum": 20,
         "verificationStatus": "下書き",
         "source": "knowledge/weapons/dark/dark-ssr-magna-celeste-claw.md「スキルレベル上限」"
-      }
+      },
+      "confirmedAt": "2026-12-26"
     },
     {
       "weaponId": "1040604400",
@@ -132717,7 +132739,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/537537 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -132725,7 +132747,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040621500",
@@ -132774,7 +132797,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/557991 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -132782,7 +132805,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040621600",
@@ -133607,16 +133631,14 @@
           }
         ]
       },
-      "skillSlots": [],
-      "listedSkills": [
+      "skillSlots": [
         {
           "sourceKey": "skill1",
-          "name": "Lifetree's Enmity III",
-          "description": "Big boost to earth allies' ATK based on how low HP is"
+          "skillId": "73"
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。提供されたゲーム内武器詳細（2026-12-26）で方陣背水の武器ID・枠・スキルID・属性・効果文・解放Lvを照合。効果量と計算枠は実測未確認。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -133624,7 +133646,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "confirmedAt": "2026-12-26"
     },
     {
       "weaponId": "1040700700",
@@ -135068,7 +135091,7 @@
     },
     {
       "weaponId": "1040703400",
-      "name": "オールド・アルテミス",
+      "name": "オールド・アルテミスボウ",
       "nameEn": "Ancient Bow of Artemis",
       "elementCode": "5",
       "weaponKindCode": "8",
@@ -135099,21 +135122,18 @@
           }
         ]
       },
-      "skillSlots": [],
-      "listedSkills": [
+      "skillSlots": [
         {
           "sourceKey": "skill1",
-          "name": "Knightcode's Might III",
-          "description": "Big boost to light allies' ATK"
+          "skillId": "101"
         },
         {
           "sourceKey": "skill2",
-          "name": "Knightcode's Enmity",
-          "description": "Small boost to light allies' ATK based on how low HP is"
+          "skillId": "943"
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。提供されたゲーム内武器詳細（2026-12-26）で武器ID・枠・スキルID・属性・効果文・解放Lvを照合。効果量と計算枠は実測未確認。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -135121,7 +135141,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "confirmedAt": "2026-12-26"
     },
     {
       "weaponId": "1040703500",
@@ -141703,7 +141724,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/537546 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -141711,7 +141732,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040715000",
@@ -141888,7 +141910,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/545948 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -141896,7 +141918,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040715300",
@@ -152437,7 +152460,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/545948 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -152445,7 +152468,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040818300",
@@ -152684,7 +152708,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/537546 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -152692,7 +152716,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040900000",
@@ -163198,7 +163223,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
+      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/545948 （2026-12-26参照）の禁禍武器一覧と照合し、退魔Lv集計用にシリーズ45を付与。",
       "uncaps": {
         "minimum": 0,
         "base": 3,
@@ -163206,7 +163231,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "45"
     },
     {
       "weaponId": "1040918400",

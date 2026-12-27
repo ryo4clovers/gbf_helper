@@ -113,6 +113,9 @@ function normalizeWeapon(value: z.infer<typeof slotSchema>, slot: number): DeckW
     .map((key) => normalizeSkill(source, key, path))
     .filter((skill): skill is DeckSkill => skill !== undefined);
   const arousal = asRecord(param?.arousal);
+  const odiant = asRecord(param?.odiant);
+  const exorcisionLevel = optionalBoolean(odiant?.is_odiant_weapon, `${path}.param.odiant.is_odiant_weapon`)
+    ? optionalNumber(odiant?.exorcision_level, `${path}.param.odiant.exorcision_level`) : undefined;
   const isAwakeningWeapon = optionalBoolean(arousal?.is_arousal_weapon, `${path}.param.arousal.is_arousal_weapon`);
 
   return {
@@ -127,6 +130,7 @@ function normalizeWeapon(value: z.infer<typeof slotSchema>, slot: number): DeckW
     seriesId: optionalId(master?.series_id, `${path}.master.series_id`),
     level: optionalNumber(param?.level, `${path}.param.level`),
     skillLevel: optionalNumber(param?.skill_level, `${path}.param.skill_level`),
+    ...(exorcisionLevel === undefined ? {} : { exorcisionLevel }),
     uncapLevel: optionalNumber(param?.evolution, `${path}.param.evolution`),
     plusMark: optionalNumber(param?.quality, `${path}.param.quality`),
     awakening:

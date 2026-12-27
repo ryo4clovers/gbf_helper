@@ -21,6 +21,7 @@ export const elementMeta: Record<string, { name: string; className: string }> = 
   4: { name: "風", className: "wind" },
   5: { name: "光", className: "light" },
   6: { name: "闇", className: "dark" },
+  7: { name: "無属性", className: "unknown" },
 };
 export const rarityLabels: Record<string, string> = { 1: "N", 2: "R", 3: "SR", 4: "SSR" };
 export const equipmentPlusBonus = { maximum: 99, attackPerMark: 5, hpPerMark: 1 };

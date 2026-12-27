@@ -169,7 +169,7 @@ test("battle modes, attacks, undo, save, reset and restore", async (t) => {
         deckConfig: {
           protagonist: { elementCode: "1", attackOverride: 100, hpOverride: 200, abilityIds: [] },
           characters: [],
-          weapons: [],
+          weapons: [{weaponId:"1040423200", position:"main", level:150}],
           summons: [],
         },
         enemy: { elementCode: "4", name: "敵" },
@@ -184,11 +184,14 @@ test("battle modes, attacks, undo, save, reset and restore", async (t) => {
   assert.ok(tools.has("get_battle_state"));
   assert.equal(find("#attack-ougi-off").disabled, false, find("#battle-error").textContent);
   input("#enemy-max-hp-setting", "1200");
+  input("#weapon-enemyCt", "0");
   click("[data-simulation-mode=upside]");
   await wait(() => find("[data-simulation-mode=upside]").getAttribute("aria-pressed") === "true");
   click("#attack-ougi-off");
   await wait(() => find("#turn-number").textContent === "2");
-  assert.ok(request);
+  assert.equal(request.calculation.weaponSkillState.enemyCt, 0);
+  assert.equal(find("#weapon-enemyCt").disabled, false);
+  input("#weapon-enemyCt", "1");
   assert.equal(find("#enemy-hp").textContent, "1,100");
   click("#save-battle");
   await wait(() => !find("#restore-battle").disabled);
@@ -197,6 +200,7 @@ test("battle modes, attacks, undo, save, reset and restore", async (t) => {
   click("#reset-battle");
   click("#restore-battle");
   await wait(() => find("#turn-number").textContent === "2");
+  assert.equal(find("#weapon-enemyCt").value, "1");
   assert.equal(find("#enemy-hp").textContent, "1,100");
 });
 
@@ -220,7 +224,10 @@ test("catalog keeps independent filters and exposes summon coverage", async (t) 
     };
     return { id, label: id, registeredCount: 1, targetCount: 1, items: [item], stateCounts: {} };
   }
-  const { find, wait, click, input, tools } = mount(t, () => ({
+  const { find, wait, click, input, tools } = mount(t, url => url === "/api/catalog/weapon-skills" ? [{
+    id: "277", name: "先制の障壁", description: "バリア", connection: "connected", status: "下書き",
+    effects: [], observations: [], weapons: [{ id: "123", name: "ミトロンの籠手", element: "5" }],
+  }] : ({
     categories: ["weapons", "summons"].map(category),
   }));
   window.HTMLElement.prototype.scrollIntoView = () => {};
@@ -275,6 +282,29 @@ test("catalog keeps independent filters and exposes summon coverage", async (t) 
   click("#clear-filters");
   await wait(() => find(".catalog-entry"));
   assert.ok(tools.has("search_calculator_catalog"));
+  click("[role=tab]:last-child");
+  await wait(() => find(".skill-row"));
+  assert.match(find(".skill-row").textContent, /ミトロンの籠手/);
+  const result = await tools.get("search_calculator_catalog").execute({ query: "２７７" });
+  assert.equal(result.category, "weapon-skills");
+  assert.equal(result.items[0].id, "277");
+});
+test("measurement requests have their own navigation and link to a skill", async (t) => {
+  const { wait, find, input } = mount(t, url => {
+    assert.equal(url, "/api/catalog/weapon-skills");
+    return [{ id: "277", name: "先制の障壁", description: "バリア", effects: [],
+      weapons: [{ id: "123", name: "ミトロンの籠手", element: "5" }] }];
+  });
+  window.history.replaceState({}, "", "/measurements.html");
+  await import("../../../dist/calculator-ui/progress.js?measurements");
+  await wait(() => find(".request-target a"));
+  assert.equal(find('#page-navigation [aria-current="page"]').textContent, "実測データ募集");
+  assert.equal(find(".request-target a").getAttribute("href"), "/progress.html?skill=277");
+  assert.equal(find(".catalog-tab"), null);
+  input(".skill-search input", "別の武器");
+  await wait(() => find(".empty-state"));
+  input(".skill-search input", "ミトロン");
+  await wait(() => find(".request-target a"));
 });
 test("actions validates rates, generates and displays draft results", async (t) => {
   let sent;

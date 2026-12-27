@@ -37,6 +37,8 @@ test("checks shared rate tables and contiguous skill level curves", () => {
     ["1507", "triple-attack-rate-up", "normal", [[10, 2.15], [15, 2.9], [20, 3.65]]],
     ["931", "triple-attack-rate-up", "magna", [[10, 1.35], [15, 2]]],
     ["2915", "triple-attack-rate-up", "normal", [[10, 3.45], [15, 4.2], [20, 4.95], [25, 5.7]]],
+    ["2915", "normal-attack-up", "normal", [[1, 6], [10, 15], [15, 18], [20, 20], [25, 22]]],
+    ["1031", "double-attack-rate-up", "normal", [[10, 7], [15, 9]]],
   ] as const;
   for (const [skillId, kind, boostGroup, expected] of sharedRateTableCases) {
     const effects = catalog.skills.get(skillId)?.effects.filter((effect) => effect.kind === kind) ?? [];
@@ -65,13 +67,14 @@ test("checks shared rate tables and contiguous skill level curves", () => {
   }
   assert.equal(catalog.skills.get("323")?.unsupportedEffects, undefined);
   assert.equal(catalog.skills.get("867")?.unsupportedEffects, undefined);
-  assert.deepEqual(catalog.skills.get("2915")?.unsupportedEffects, ["攻撃力上昇（大）のSLv曲線"]);
+  assert.equal(catalog.skills.get("2915")?.unsupportedEffects, undefined);
   assert.deepEqual(
     catalog.skills.get("2373")?.effects
       .filter((effect) => effect.kind === "healing-cap-up")
       .map((effect) => [effect.skillLevel, effect.amountPercent, effect.boostGroup, effect.verificationStatus]),
     [
       [15, 15, "magna", "検証済み"],
+      [1, 5, "magna", "下書き"],
       [10, 10, "magna", "下書き"],
     ],
   );
@@ -96,10 +99,10 @@ test("checks shared rate tables and contiguous skill level curves", () => {
     ],
   );
   assert.deepEqual(
-    catalog.skills.get("2367")?.effects.map(
+    catalog.skills.get("2367")?.effects.filter(e => e.skillLevel === 15).map(
       (effect) => [effect.kind, effect.skillLevel, effect.amountPercent, effect.boostGroup, effect.verificationStatus],
     ),
-    [["normal-attack-up", 15, 12, "magna", "検証済み"]],
+    [["magna-attack-up", 15, 12, "magna", "検証済み"]],
   );
   assert.deepEqual(
     catalog.skills.get("2347")?.effects.map(
@@ -112,9 +115,9 @@ test("checks shared rate tables and contiguous skill level curves", () => {
       ["healing-cap-up", 15, 15, "normal", "検証済み"],
     ],
   );
-  assert.equal(catalog.skills.get("2353")?.effects.length, 0);
+  assert.deepEqual(catalog.skills.get("2353")?.effects.map(e => [e.kind, e.mainWeaponOnly, e.verificationStatus]), [["weapon-event", true, "下書き"]]);
   assert.equal(catalog.skills.get("2353")?.verificationStatus, "検証済み");
-  assert.equal(catalog.skills.get("2354")?.effects.length, 0);
+  assert.deepEqual(catalog.skills.get("2354")?.effects.map(e => [e.kind, e.mainWeaponOnly, e.verificationStatus]), [["weapon-event", true, "下書き"]]);
   assert.equal(catalog.skills.get("2354")?.verificationStatus, "検証済み");
   assert.deepEqual(
     catalog.skills.get("2378")?.effects
@@ -126,10 +129,10 @@ test("checks shared rate tables and contiguous skill level curves", () => {
     ],
   );
   assert.deepEqual(
-    catalog.skills.get("92")?.effects.map(
+    catalog.skills.get("92")?.effects.filter(e => e.skillLevel === 15).map(
       (effect) => [effect.kind, effect.skillLevel, effect.amountPercent, effect.boostGroup, effect.verificationStatus],
     ),
-    [["normal-attack-up", 15, 14.5, "magna", "検証済み"]],
+    [["magna-attack-up", 15, 14.5, "magna", "検証済み"]],
   );
   assert.deepEqual(
     catalog.skills.get("929")?.effects.map(

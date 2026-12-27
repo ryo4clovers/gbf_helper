@@ -29,7 +29,7 @@ test("matches weapon slots and confirmed skill effects across elements", () => {
       .filter((effect) => effect.skillLevel === 15)
       .map((effect) => [effect.kind, effect.amountPercent, effect.boostGroup, effect.verificationStatus]),
     [
-      ["normal-attack-up", 14.5, "magna", "検証済み"],
+      ["magna-attack-up", 14.5, "magna", "検証済み"],
       ["double-attack-rate-up", 5, "magna", "検証済み"],
     ],
   );
@@ -38,7 +38,7 @@ test("matches weapon slots and confirmed skill effects across elements", () => {
       .filter((effect) => effect.skillLevel === 25)
       .map((effect) => [effect.kind, effect.amountPercent, effect.boostGroup, effect.verificationStatus]),
     [
-      ["normal-attack-up", 24, "magna", "検証済み"],
+      ["magna-attack-up", 24, "magna", "検証済み"],
       ["magna-hp-up", 24, "magna", "検証済み"],
       ["damage-dealt-up", 2, "magna", "検証済み"],
     ],
@@ -128,11 +128,10 @@ test("matches weapon slots and confirmed skill effects across elements", () => {
     attack: 3618,
     hp: 231,
   });
-  assert.deepEqual(catalog.skills.get("1664")?.unsupportedEffects, [
-    "奥義与ダメージ上昇: SLv1 35,000 / SLv10 80,000 / SLv15 105,000。SLv15は両面アグニ170%で+462,000表示となり、2hit奥義全体へ合計1回分を加算することを実機確認。加護込み上限100万・敵最大HP5%制限・天司等の与ダメージUP適用はGameWith由来で要検証（奥義計算未対応）",
-  ]);
+  assert.equal(catalog.skills.get("1664")?.unsupportedEffects, undefined);
+  assert.equal(catalog.skills.get("1664")?.effects.find(e => e.skillLevel === 15)?.amountFlat, 105_000);
   assert.equal(catalog.weapons.get("1040315900")?.confirmedAt, "2026-09-21");
-  assert.match(catalog.skills.get("1788")?.unsupportedEffects?.[0] ?? "", /敵最大HP1%/);
+  assert.match(catalog.skills.get("1788")?.source ?? "", /CBは減衰後に1回/);
   assert.deepEqual(catalog.skills.get("1788")?.effects, [{
     kind: "supplemental-damage",
     elementCode: "1",

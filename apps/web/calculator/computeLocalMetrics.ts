@@ -38,7 +38,27 @@ export function localMetrics(result: Payload, weaponCritical: boolean, lbCritica
     if (useLimitBonusCritical) bodyNotes.push("主人公LBは選択項目がすべて発動した場合");
   }
   const supplementalDamage = result.otherWeaponSkills?.supplementalDamage?.effectiveAmount ?? 0;
+  if (result.issues?.includes("supplemental-damage-enemy-hp-cap-unresolved")) bodyNotes.push("敵最大HP未入力のため固定与ダメは上限値");
   if (supplementalDamage > 0) bodyNotes.push(`約定等の固定与ダメ +${formatDamage(supplementalDamage)}`);
+  const accuracy = result.otherWeaponSkills?.debuffSuccess;
+  if (accuracy) bodyNotes.push(`弱体成功率 +${accuracy.effectivePercent}%`);
+  const types = result.activeWeaponSkillTypes;
+  if (types) bodyNotes.push(`発動スキル ${types.estimated ? "推定" : "指定"}${types.count}種類（15種類以上でヴァリュアブル）`);
+  if (result.normalAttackSkillFrames?.neutralFoe?.effectivePercent)
+    bodyNotes.push(`威烈 +${result.normalAttackSkillFrames.neutralFoe.effectivePercent}%`);
+  if (result.multiattackSupplements) {
+    const hits = result.multiattackSupplements;
+    bodyNotes.push(`誓約 2/3/4打目の加算 ${hits.map((s: Payload) => formatDamage(s.normal)).join("/")}`);
+    if (hits.some((s: Payload) => s.normal !== s.critical))
+      bodyNotes.push(`クリティカル時 ${hits.map((s: Payload) => formatDamage(s.critical)).join("/")}`);
+  }
+  const triple = result.weaponSwings?.triple;
+  if (triple) {
+    const hits = triple.map((s: Payload) => s.split);
+    const echoes = triple.map((s: Payload) => s.pursuitPercent);
+    if (new Set(hits).size > 1) bodyNotes.push(`TA分割 ${hits.join("/")}hit`);
+    if (echoes.some((value: number) => value > 0)) bodyNotes.push(`TA時の武器追撃 ${echoes.join("/")}％`);
+  }
   values["body-note"] = bodyNotes.join("・");
 
   const hp = result.protagonistHp;
@@ -107,18 +127,23 @@ export function localMetrics(result: Payload, weaponCritical: boolean, lbCritica
   const otherSkills = result.otherWeaponSkills;
   const incoming = result.incomingDamage;
   values["protagonist-defense-rate"] =
-    incoming === undefined ? "—" : `+${numberFormat.format(incoming.defensePercent)}%`;
-  values["protagonist-defense-note"] =
-    incoming === undefined
-      ? "ジョブ・コンプリート・LB・大事なもの"
-      : incoming.weaponDefensePercent > 0
-        ? `基礎 +${numberFormat.format(incoming.baseDefensePercent)}%・武器スキル +${numberFormat.format(incoming.weaponDefensePercent)}%`
-        : "ジョブ・コンプリート・LB・大事なもの";
+    incoming === undefined ? "—" : `${incoming.defensePercent < 0 ? "" : "+"}${numberFormat.format(incoming.defensePercent)}%`;
+  values["protagonist-defense-note"] = "ジョブ・コンプリート・LB・大事なもの";
+  if (incoming && (incoming.weaponDefensePercent > 0 || incoming.summonDefensePercent > 0 || incoming.weaponDefenseDownPercent)) {
+    const defense = [`基礎 +${numberFormat.format(incoming.baseDefensePercent)}%`];
+    if (incoming.weaponDefensePercent > 0) defense.push(`武器スキル +${numberFormat.format(incoming.weaponDefensePercent)}%`);
+    if (incoming.summonDefensePercent > 0) defense.push(`召喚石 +${numberFormat.format(incoming.summonDefensePercent)}%`);
+    if (incoming.weaponDefenseDownPercent) defense.push(`血怒 ×${numberFormat.format((100 - incoming.weaponDefenseDownPercent) / 100)}`);
+    values["protagonist-defense-note"] = defense.join("・");
+  }
   values["incoming-damage"] = incoming === undefined ? "—" : formatDamage(incoming.nominalDamage);
   values["incoming-damage-note"] =
     incoming === undefined
       ? "敵攻撃10,000・乱数範囲 —"
       : `敵攻撃 ${numberFormat.format(incoming.enemyAttack)}・${formatDamage(incoming.minimumDamage)} — ${formatDamage(incoming.maximumDamage)}・属性軽減 ${numberFormat.format(incoming.effectiveElementalDamageReductionPercent)}%`;
+  if (result.issues?.includes("weapon-base-defense-unresolved")) {
+    values["protagonist-defense-note"] = values["incoming-damage-note"] = "血怒の低下量が100%以上のため防御値未確定";
+  }
   const abilityDamage = result.abilityDamage;
   values["ability-damage-prediction"] =
     abilityDamage === undefined
@@ -135,7 +160,7 @@ export function localMetrics(result: Payload, weaponCritical: boolean, lbCritica
     otherSkills.healingCap.uncappedPercent > otherSkills.healingCap.effectivePercent
       ? `合計 ${numberFormat.format(otherSkills.healingCap.uncappedPercent)}%・上限100%適用`
       : "スキルによるHP回復の上限・合算上限100%";
-  values["debuff-resistance-rate"] = `+${numberFormat.format(otherSkills.debuffResistance.effectivePercent)}%`;
+  values["debuff-resistance-rate"] = `+${numberFormat.format(otherSkills.debuffResistance.effectivePercent)}%${otherSkills.petrificationImmune ? "・石化無効" : ""}`;
   values["debuff-resistance-note"] =
     `成功率100%の弱体を受ける確率 ${numberFormat.format(otherSkills.incomingDebuffSuccessRateAt100Percent)}%（暫定）`;
   const comparison = {

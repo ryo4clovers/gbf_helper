@@ -26,6 +26,17 @@ export const MEMORIAL_ITEM_DEFINITIONS = [
   { id: "9017", name: "三界の繋環", group: "その他", kind: "chain-burst", effect: "チェインバースト性能+5%", amountPercent: 5 },
 ];
 
+const healingThresholds = [4, 8, 12, 18];
+
+// A missing record is not evidence that the crest was obtained.
+export function extinctionHealingCap(settings: MemorialSettings | undefined, element?: string) {
+  if (!settings?.items || settings.includeExtinctionCrestInLocalResults === false) return 0;
+  const crest = MEMORIAL_ITEM_DEFINITIONS.find(d => d.kind === "extinction-crest" && d.elementCode === element);
+  if (!crest || !settings.items[crest.id]) return 0;
+  const state = activeSetting(settings, crest);
+  return state.enabled ? 3 * healingThresholds.filter(level => state.level >= level).length : 0;
+}
+
 export function defaultMemorialItemSettings() {
   return {
     includeExtinctionCrestInLocalResults: true,
@@ -61,7 +72,7 @@ export function describeMemorialItemEffect(definition: MemorialItem, savedState:
       [`${ELEMENT_NAMES[ADVANTAGE_TARGETS[definition.elementCode ?? ""]]}属性ダメージ軽減`, count([[1, 5], [20, 5]])],
       ["防御", count([[2, 3], [6, 3], [11, 3], [17, 3]])],
       ["DA率", count([[3, 3], [13, 3]])],
-      ["回復上限", count([[4, 3], [8, 3], [12, 3], [18, 3]])],
+      ["回復上限", 3 * healingThresholds.filter(level => state.level >= level).length],
       ["弱体耐性", count([[5, 3], [9, 3], [14, 3], [16, 1]])],
       ["TA率", count([[7, 3], [15, 2], [19, 2]])],
       ["弱体成功率", count([[10, 5]])],

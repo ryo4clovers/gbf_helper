@@ -1,6 +1,7 @@
 import type { NormalAttackPowerResult } from "../normal/normalAttackPowerCalculator.js";
 import type { HpDependentAttackResult } from "../normal/hpDependentAttackCalculator.js";
 import { effectiveEnemyDefense } from "../normal/normalAttackSkillFrames.js";
+import { summarizeWeaponDamageDealt } from "../../weapon/otherWeaponSkillCalculator.js";
 import { resolveProtagonistNormalAttackSupport } from "../../protagonist/protagonistNormalAttackSupport.js";
 import type {
   DamageCalculationInput,
@@ -10,16 +11,40 @@ import type {
   EnemyTarget,
 } from "../../types/index.js";
 
+export function attackAuraFrames(attackPower: NormalAttackPowerResult) {
+  const normalAuras: DamageModifier[] = [];
+  const characterAttackContributions: DamageModifier[] = [];
+  let characterAttackPercent = attackPower.totalCharacterAttackSummonAuraPercent ?? 0;
+  for (const aura of attackPower.characterAttackSummonAuraContributions ?? []) {
+    if (aura.normalAttackFrame) characterAttackPercent -= aura.amountPercent;
+    const contributions = aura.normalAttackFrame ? normalAuras : characterAttackContributions;
+    contributions.push({
+      stage: "character-attack",
+      amountPercent: aura.amountPercent,
+      sourceType: aura.sourcePosition === "main" ? "main-summon" : "sub-summon",
+      sourceId: aura.sourceSummonId,
+      sourceName: aura.sourceSummonName ?? aura.auraName,
+      elementCode: aura.elementCode,
+      verificationStatus: aura.verificationStatus,
+    });
+  }
+  return { normalAuras, characterAttackContributions, characterAttackPercent };
+}
+
 export type BaseDamageStage =
   | DamageModifierStage
   | "magna-weapon-skill"
+  | "evil-weapon-skill"
   | "normal-weapon-skill"
   | "ex-weapon-skill"
+  | "weapon-multiplier-down"
   | "normal-stamina"
   | "magna-stamina"
   | "normal-enmity"
+  | "magna-enmity"
   | "character-stamina"
   | "character-perpetuity-attack"
+  | "assassin-attack"
   | "job-support-attack";
 export type StageRounding = "none" | "floor" | "ceil";
 export type BaseDamageCalculationModel =
@@ -201,15 +226,11 @@ export function calculateDefenseAdjustedBaseDamage(
   const jobModifiers = (input.deck.protagonist.job?.damageModifiers ?? []).filter((modifier) =>
     appliesToTarget(modifier, protagonistElementCode, target.elementCode, jobClassCode),
   );
-  const weaponDamageDealtContributions = (input.deck.effectiveWeaponSkillEffects ?? []).filter(
-    (effect) =>
-      effect.kind === "damage-dealt-up" &&
-      (effect.elementCode === undefined || effect.elementCode === protagonistElementCode),
+  const weaponDamageDealt = summarizeWeaponDamageDealt(input.deck);
+  const damageDealtModifiers = accountModifiers.filter(modifier => modifier.stage === "damage-dealt");
+  const damageDealtPercent = roundCalculation(
+    damageDealtModifiers.reduce((sum, modifier) => sum + modifier.amountPercent, 0) + weaponDamageDealt.effectivePercent,
   );
-  const damageDealtContributions = [
-    ...accountModifiers.filter((modifier) => modifier.stage === "damage-dealt"),
-    ...weaponDamageDealtContributions,
-  ];
   const normalAttackDamageContributions = jobModifiers.filter(
     (modifier) => modifier.stage === "normal-attack-damage",
   );
@@ -217,11 +238,7 @@ export function calculateDefenseAdjustedBaseDamage(
     (modifier) => modifier.stage === "target-element-damage",
   );
   const previouslyAppliedDamagePercent = roundCalculation(
-    [...damageDealtContributions, ...normalAttackDamageContributions].reduce(
-      (sum, modifier) =>
-        sum + ("amountPercent" in modifier ? modifier.amountPercent : modifier.effectiveAmountPercent),
-      0,
-    ),
+    normalAttackDamageContributions.reduce((sum, modifier) => sum + modifier.amountPercent, damageDealtPercent),
   );
   const superiorityPercent = elementalSuperiorityPercent(protagonistElementCode, target.elementCode);
   const elementalContributions: DamageModifier[] = [
@@ -239,7 +256,7 @@ export function calculateDefenseAdjustedBaseDamage(
       }),
     ),
     { stage: "elemental-attack", amountPercent: attackPower.totalWeaponElementalAttackPercent ?? 0,
-      sourceType: "formula", sourceId: "weapon-elemental-attack", sourceName: "武器属性攻撃（上限40%・要検証）", verificationStatus: "下書き" },
+      sourceType: "formula", sourceId: "weapon-elemental-attack", sourceName: "武器属性攻撃（進境75%・その他40%上限、要検証）", verificationStatus: "下書き" },
     ...accountModifiers.filter((modifier) => modifier.stage === "elemental-attack"),
     ...jobModifiers.filter((modifier) => modifier.stage === "elemental-attack"),
   ];
@@ -253,18 +270,7 @@ export function calculateDefenseAdjustedBaseDamage(
       verificationStatus: "下書き",
     });
   }
-  const characterAttackSummonAuraContributions = attackPower.characterAttackSummonAuraContributions ?? [];
-  const characterAttackContributions: DamageModifier[] = characterAttackSummonAuraContributions.map(
-    (aura): DamageModifier => ({
-      stage: "character-attack",
-      amountPercent: aura.amountPercent,
-      sourceType: aura.sourcePosition === "main" ? "main-summon" : "sub-summon",
-      sourceId: aura.sourceSummonId,
-      sourceName: aura.sourceSummonName ?? aura.auraName,
-      elementCode: aura.elementCode,
-      verificationStatus: aura.verificationStatus,
-    }),
-  );
+  const { normalAuras, characterAttackContributions, characterAttackPercent } = attackAuraFrames(attackPower);
 
   const stageDefinitions: Array<{
     stage: BaseDamageStage;
@@ -275,7 +281,8 @@ export function calculateDefenseAdjustedBaseDamage(
   }> = [
     {
       stage: "damage-dealt",
-      contributions: damageDealtContributions,
+      contributions: [...damageDealtModifiers, ...weaponDamageDealt.contributions],
+      totalPercentOverride: damageDealtPercent,
     },
     {
       stage: "crew-ship",
@@ -290,11 +297,13 @@ export function calculateDefenseAdjustedBaseDamage(
     { stage: "elemental-attack", contributions: elementalContributions },
     {
       stage: "normal-weapon-skill",
-      contributions: attackPower.contributions,
+      contributions: [...attackPower.contributions, ...normalAuras],
       totalPercentOverride: attackPower.totalEffectiveNormalAttackPercent,
     },
     ...((attackPower.magnaAttackContributions?.length ?? 0) === 0 ? [] : [{ stage: "magna-weapon-skill" as const,
       contributions: attackPower.magnaAttackContributions, totalPercentOverride: attackPower.totalEffectiveMagnaAttackPercent }]),
+    ...((attackPower.evilAttackContributions?.length ?? 0) === 0 ? [] : [{ stage: "evil-weapon-skill" as const,
+      contributions: attackPower.evilAttackContributions, totalPercentOverride: attackPower.totalEffectiveEvilAttackPercent }]),
     ...(attackPower.exAttackContributions.length === 0
       ? []
       : [{
@@ -302,12 +311,21 @@ export function calculateDefenseAdjustedBaseDamage(
           contributions: attackPower.exAttackContributions,
           totalPercentOverride: attackPower.totalEffectiveExAttackPercent,
         }]),
+    ...(attackPower.weaponMultiplierPenalty ? [{
+      stage: "weapon-multiplier-down" as const,
+      contributions: attackPower.weaponMultiplierPenalty.contributions,
+      totalPercentOverride: -attackPower.weaponMultiplierPenalty.percent,
+      additiveBasePercent: (attackPower.normalAttackSkillMultiplier
+        * (1 + (attackPower.totalEffectiveMagnaAttackPercent ?? 0) / 100)
+        * (1 + (attackPower.totalEffectiveEvilAttackPercent ?? 0) / 100)
+        * attackPower.exAttackSkillMultiplier - 1) * 100,
+    }] : []),
     ...(characterAttackContributions.length === 0
       ? []
       : [{
           stage: "character-attack" as const,
           contributions: characterAttackContributions,
-          totalPercentOverride: attackPower.totalCharacterAttackSummonAuraPercent ?? 0,
+          totalPercentOverride: characterAttackPercent,
         }]),
     ...(resolveProtagonistNormalAttackSupport(input.deck, input.mythicalLancerLevel).perpetuityAttackPercent === 0 ? [] : [{
       stage: "job-support-attack" as const, contributions: [],
@@ -334,6 +352,16 @@ export function calculateDefenseAdjustedBaseDamage(
           contributions: hpDependentAttack.enmityContributions,
           totalPercentOverride: hpDependentAttack.totalEffectiveNormalEnmityPercent,
         }]),
+    ...(hpDependentAttack === undefined || hpDependentAttack.magnaEnmityContributions.length === 0
+      ? []
+      : [{
+          stage: "magna-enmity" as const,
+          contributions: hpDependentAttack.magnaEnmityContributions,
+          totalPercentOverride: hpDependentAttack.totalEffectiveMagnaEnmityPercent,
+        }]),
+    ...(input.deck.weaponAssassinPercent ? [{
+      stage: "assassin-attack" as const, contributions: [], totalPercentOverride: input.deck.weaponAssassinPercent,
+    }] : []),
     {
       stage: "crew-furnace",
       contributions: userInputModifier("crew-furnace", input.crewModifiers?.furnaceAttackPercent),

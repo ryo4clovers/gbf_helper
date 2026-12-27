@@ -1,3 +1,6 @@
+import { matchesWeaponCombatCondition, matchesWeaponSkillActor } from "./weaponSkillTarget.js";
+import { resolvePendulumCaps } from "./weaponDamageCaps.js";
+import type { BattleDamageEffects } from "../damage/common/battleDamageEffects.js";
 import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../types/index.js";
 
 export interface OtherWeaponSkillRateSummary {
@@ -18,14 +21,32 @@ export interface OtherWeaponSkillResult {
   schemaVersion: 1;
   damageDealt: OtherWeaponSkillRateSummary;
   supplementalDamage: OtherWeaponSkillFlatSummary;
+  criticalHit?: {
+    damageCap?: OtherWeaponSkillRateSummary;
+    damageDealt: OtherWeaponSkillRateSummary;
+    /** Increment after sharing the 100k frame with unconditional supplements. */
+    supplementalDamage: number;
+    combinedSupplemental: OtherWeaponSkillFlatSummary;
+  };
+  arcarumDamageCap: OtherWeaponSkillRateSummary;
   abilityDamageCap: OtherWeaponSkillRateSummary;
+  specialAbilityDamageCap: OtherWeaponSkillRateSummary;
+  specialAbilityDamageDealt: OtherWeaponSkillRateSummary;
   abilityDamage: OtherWeaponSkillRateSummary;
+  chainBurstDamage: OtherWeaponSkillRateSummary;
+  chainBurstCap: OtherWeaponSkillRateSummary;
+  chargeSealImmune: boolean;
+  petrificationImmune: boolean;
   chargeDamage: OtherWeaponSkillRateSummary;
   chargeDamageCap: OtherWeaponSkillRateSummary;
   chargeSupplementalDamage: OtherWeaponSkillFlatSummary;
   abilitySupplementalDamage: OtherWeaponSkillFlatSummary;
   healingCap: OtherWeaponSkillRateSummary;
   debuffResistance: OtherWeaponSkillRateSummary;
+  abilityAccuracy?: OtherWeaponSkillRateSummary;
+  debuffSuccess?: OtherWeaponSkillRateSummary;
+  /** Weapon rates only. No incoming hit or counter action is simulated here. */
+  dodgeCounter?: { chance: OtherWeaponSkillRateSummary; damageUp: OtherWeaponSkillRateSummary };
   /** Provisional simple model requested for an enemy effect whose base success rate is 100%. */
   incomingDebuffSuccessRateAt100Percent: number;
 }
@@ -39,27 +60,56 @@ function matchingEffects(
   kind:
     | "damage-dealt-up"
     | "supplemental-damage"
+    | "special-ability-damage-cap-up"
+    | "special-ability-damage-dealt-up"
     | "ability-damage-cap-up"
     | "ability-damage-up"
+    | "chain-burst-damage-up"
+    | "chain-burst-cap-up"
+    | "petrification-immunity"
+    | "charge-seal-immunity"
     | "charge-damage-up"
     | "charge-damage-cap-up"
     | "charge-supplemental-damage"
+    | "critical-supplemental-damage"
+    | "arcarum-damage-cap-up"
+    | "critical-damage-cap-up"
+    | "critical-damage-dealt-up"
     | "ability-supplemental-damage"
     | "healing-cap-up"
+    | "dodge-counter-rate-up"
+    | "dodge-counter-damage-up"
+    | "ability-accuracy-up"
+    | "debuff-success-up"
     | "debuff-resistance-up",
 ): EffectiveWeaponSkillEffect[] {
   const elementCode = deck.protagonist.elementCode;
   return (deck.effectiveWeaponSkillEffects ?? []).filter(
     (effect) =>
-      effect.kind === kind &&
-      (elementCode === undefined || effect.elementCode === undefined || effect.elementCode === elementCode),
+      effect.kind === kind && matchesWeaponSkillActor(deck.protagonist, effect) &&
+      (effect.elementCode === undefined || effect.elementCode === elementCode ||
+        (elementCode === undefined && kind !== "damage-dealt-up")),
   );
 }
 
-function summarizeFlat(
-  contributions: EffectiveWeaponSkillEffect[],
-  capAmount?: number,
+/** Evaluate the attacker's HP curve before applying the shared cap and foe HP limit. */
+export function weaponSupplementalLimit(cap: number, enemyMaxHp?: number, charge = false) {
+  return enemyMaxHp === undefined ? cap : Math.min(cap, Math.ceil(enemyMaxHp / (charge ? 20 : 100)));
+}
+
+export function summarizeWeaponSupplemental(
+  effects: EffectiveWeaponSkillEffect[], capAmount: number, enemyMaxHp?: number, hpPercent = 100,
 ): OtherWeaponSkillFlatSummary {
+  const contributions = effects.map(effect => {
+    const zero = effect.amountFlatAtZeroHp;
+    if (zero === undefined) return effect;
+    const full = effect.effectiveAmountFlat ?? 0;
+    return { ...effect, effectiveAmountFlat: Math.ceil(zero + (full - zero) * hpPercent / 100) };
+  });
+  // Golden Advent II alone fills Weapon Skill A up to 2% HP (100k); Pact/Craft cannot exceed that.
+  const limit = effects.some(e => e.combatCondition === "break") && enemyMaxHp !== undefined
+    ? Math.min(capAmount, Math.ceil(enemyMaxHp / 50))
+    : weaponSupplementalLimit(capAmount, enemyMaxHp, effects[0]?.kind === "charge-supplemental-damage");
   const uncappedAmount = contributions.reduce(
     (sum, effect) => sum + (effect.effectiveAmountFlat ?? 0),
     0,
@@ -67,8 +117,8 @@ function summarizeFlat(
   return {
     contributions,
     uncappedAmount,
-    effectiveAmount: capAmount === undefined ? uncappedAmount : Math.min(capAmount, uncappedAmount),
-    ...(capAmount === undefined ? {} : { capAmount }),
+    effectiveAmount: Math.min(uncappedAmount, limit),
+    capAmount,
   };
 }
 
@@ -87,31 +137,85 @@ function summarizeRate(
   };
 }
 
+function summarizeWithGroupCap(
+  contributions: EffectiveWeaponSkillEffect[], group: EffectiveWeaponSkillEffect[], capPercent: number,
+): OtherWeaponSkillRateSummary {
+  const capped = summarizeRate(group, capPercent);
+  if (group.length === contributions.length) return capped;
+  const total = summarizeRate(contributions);
+  const excess = capped.uncappedPercent - capped.effectivePercent;
+  return { ...total, effectivePercent: roundPercentage(total.uncappedPercent - excess) };
+}
+
+function summarizeDebuffResistance(contributions: EffectiveWeaponSkillEffect[]): OtherWeaponSkillRateSummary {
+  // Refuge and Grace share the weapon cap. Keep MC-only passives and awakening
+  // separate until their interaction with that cap is confirmed.
+  const elemental = contributions.filter(effect => effect.elementCode !== undefined && !effect.protagonistOnly);
+  return summarizeWithGroupCap(contributions, elemental, 30);
+}
+
+/** Only Empowerment has a shared cap. Apotheosis remains additive outside it. */
+export function summarizeWeaponDamageDealt(deck: DeckSnapshot): OtherWeaponSkillRateSummary {
+  const contributions = matchingEffects(deck, "damage-dealt-up");
+  const taboo = contributions.filter(effect => effect.stackingCapPercent !== undefined);
+  const cap = taboo[0]?.stackingCapPercent;
+  return cap === undefined ? summarizeRate(contributions) : summarizeWithGroupCap(contributions, taboo, cap);
+}
+
 /** Aggregates utility weapon-skill rates without mixing them into normal-attack damage. */
-export function calculateOtherWeaponSkills(deck: DeckSnapshot): OtherWeaponSkillResult {
-  const damageDealt = summarizeRate(matchingEffects(deck, "damage-dealt-up"));
-  const supplementalDamage = summarizeFlat(matchingEffects(deck, "supplemental-damage"), 100_000);
-  const abilityDamageCap = summarizeRate(matchingEffects(deck, "ability-damage-cap-up"), 100);
-  const abilitySupplementalDamage = summarizeFlat(
+export function calculateOtherWeaponSkills(deck: DeckSnapshot, enemyMaxHp?: number, hpPercent = 100, state?: BattleDamageEffects): OtherWeaponSkillResult {
+  const damageDealt = summarizeWeaponDamageDealt(deck);
+  const common = matchingEffects(deck, "supplemental-damage").filter(e => matchesWeaponCombatCondition(e, state));
+  const supplementalDamage = summarizeWeaponSupplemental(common, 100_000, enemyMaxHp, hpPercent);
+  const craft = matchingEffects(deck, "critical-supplemental-damage");
+  const stratagem = matchingEffects(deck, "critical-damage-dealt-up");
+  const combinedSupplemental = craft.length ? summarizeWeaponSupplemental(
+    [...common, ...craft], 100_000, enemyMaxHp, hpPercent,
+  ) : supplementalDamage;
+  const criticalCap = matchingEffects(deck, "critical-damage-cap-up");
+  const abilityDamageCap = summarizeRate(resolvePendulumCaps(matchingEffects(deck, "ability-damage-cap-up"), state, hpPercent), 100);
+  const abilitySupplementalDamage = summarizeWeaponSupplemental(
     matchingEffects(deck, "ability-supplemental-damage"),
-    200_000,
+    200_000, enemyMaxHp, hpPercent,
   );
   const healingCap = summarizeRate(matchingEffects(deck, "healing-cap-up"), 100);
-  const debuffResistance = summarizeRate(matchingEffects(deck, "debuff-resistance-up"));
+  const abilityAccuracy = matchingEffects(deck, "ability-accuracy-up");
+  const accuracy = matchingEffects(deck, "debuff-success-up");
+  const debuffResistance = summarizeDebuffResistance(matchingEffects(deck, "debuff-resistance-up"));
+  const counterChance = matchingEffects(deck, "dodge-counter-rate-up");
+  const counterDamage = matchingEffects(deck, "dodge-counter-damage-up");
   return {
     schemaVersion: 1,
     damageDealt,
     supplementalDamage,
+    arcarumDamageCap: summarizeRate(state?.arcarum ? matchingEffects(deck, "arcarum-damage-cap-up") : [], 20),
+    ...(craft.length || stratagem.length || criticalCap.length ? { criticalHit: {
+      ...(criticalCap.length ? { damageCap: summarizeRate(criticalCap) } : {}),
+      damageDealt: summarizeRate(stratagem, 20),
+      supplementalDamage: combinedSupplemental.effectiveAmount - supplementalDamage.effectiveAmount,
+      combinedSupplemental,
+    } } : {}),
     abilityDamageCap,
-    abilityDamage: summarizeRate(matchingEffects(deck, "ability-damage-up")),
-    chargeDamage: summarizeRate(matchingEffects(deck, "charge-damage-up")),
-    // Provisional shared weapon limits from knowledge/mechanics/weapon-skill-effect-tables.md.
-    // Only awakening supplies these effects today; interactions with unregistered CA skills remain unverified.
-    chargeDamageCap: summarizeRate(matchingEffects(deck, "charge-damage-cap-up"), 75),
-    chargeSupplementalDamage: summarizeFlat(matchingEffects(deck, "charge-supplemental-damage"), 1_000_000),
+    specialAbilityDamageCap: summarizeRate(matchingEffects(deck, "special-ability-damage-cap-up"), 30),
+    specialAbilityDamageDealt: summarizeRate(matchingEffects(deck, "special-ability-damage-dealt-up"), 10),
+    abilityDamage: summarizeRate(matchingEffects(deck, "ability-damage-up"), 100),
+    // Shared weapon limits after aura resolution. Special CA cap is a separate stat.
+    chainBurstDamage: summarizeRate(matchingEffects(deck, "chain-burst-damage-up"), 120),
+    chainBurstCap: summarizeRate(matchingEffects(deck, "chain-burst-cap-up"), 100),
+    petrificationImmune: matchingEffects(deck, "petrification-immunity").length > 0,
+    chargeSealImmune: matchingEffects(deck, "charge-seal-immunity").length > 0,
+    chargeDamage: summarizeRate(matchingEffects(deck, "charge-damage-up").filter(effect =>
+      effect.observedHpPercent === undefined || effect.observedHpPercent === hpPercent), 120),
+    chargeDamageCap: summarizeRate(matchingEffects(deck, "charge-damage-cap-up"), 100),
+    chargeSupplementalDamage: summarizeWeaponSupplemental(matchingEffects(deck, "charge-supplemental-damage"), 1_000_000, enemyMaxHp, hpPercent),
     abilitySupplementalDamage,
     healingCap,
     debuffResistance,
+    ...(abilityAccuracy.length ? { abilityAccuracy: summarizeRate(abilityAccuracy) } : {}),
+    ...(accuracy.length ? { debuffSuccess: summarizeRate(accuracy) } : {}),
+    ...(counterChance.length || counterDamage.length ? {
+      dodgeCounter: { chance: summarizeRate(counterChance, 20), damageUp: summarizeRate(counterDamage) },
+    } : {}),
     incomingDebuffSuccessRateAt100Percent: roundPercentage(
       Math.max(0, 100 - debuffResistance.effectivePercent),
     ),

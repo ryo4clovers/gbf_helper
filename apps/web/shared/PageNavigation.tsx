@@ -1,5 +1,5 @@
 import { version } from "../../../.codex-plugin/plugin.json";
-import { BookOpen, Calculator, CircleHelp, Gem, ListChecks, Menu, MessageCircle, NotebookText, Swords, X } from "lucide-react";
+import { ClipboardList, BookOpen, Calculator, CircleHelp, Gem, ListChecks, Menu, MessageCircle, NotebookText, Swords, X } from "lucide-react";
 import * as React from "react";
 
 const groups = [
@@ -15,6 +15,7 @@ const groups = [
     label: "データ",
     pages: [
       { href: "/progress.html", label: "計算機カタログ", icon: BookOpen },
+      { href: "/measurements.html", label: "実測データ募集", icon: ClipboardList },
       { href: "/artifacts.html", label: "AFデータ一覧", icon: Gem },
     ],
   },
@@ -28,6 +29,7 @@ const help: Record<Page, string> = {
   "/battle.html": "「編成・計算」で編成を用意し、「戦闘シミュレート」から開きます。アビリティや攻撃を選び、ターンごとの結果を確認できます。",
   "/actions.html": "行動の条件や発動率を設定して行動を生成し、結果を確認します。下書きの結果は検証用です。",
   "/progress.html": "カテゴリを選び、名前やIDで絞り込みます。表の記号を選択すると、その項目の計算対応状況と理由を確認できます。",
+  "/measurements.html": "武器名や本家IDで絞り込み、必要な条件と記録項目を確認します。スキル名からカタログの詳細へ移動できます。",
   "/artifacts.html": "条件を指定してアーティファクトを絞り込み、一覧から選ぶと詳細を確認できます。「カスタムスコア設定」で評価の重みを調整できます。",
 };
 

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { weaponAbilityActions } from "../protagonist/weaponAbilityActions.js";
 import type { JobAbility, JobAbilityConfig } from "../protagonist/protagonistAbilities.js";
 
 interface CandidateData {
@@ -42,7 +43,8 @@ export function createJobAbilityConfigs(knowledgeBasePath: string, documents: { 
       id: `${doc.slug}:fixed:${m[1]}`, name: cleanName(m[2]),
       imageUrl: iconFor(doc, cleanName(m[2])),
       minimumJobLevel: Number(m[2].match(/Lv(\d+)で習得/)?.[1] ?? 1),
-      battleStatus: doc.jobId === "100501" && m[1] === "1" ? "Lv50で状態のみ対応・数値効果未計算" : "戦闘効果未実装",
+      battleStatus: weaponAbilityActions[`${doc.slug}:fixed:${m[1]}`] ? "対応メイン武器で使用可能・一部効果未実装" :
+        doc.jobId === "100501" && m[1] === "1" ? "Lv50で状態のみ対応・数値効果未計算" : "戦闘効果未実装",
     }));
     if (fixed.length !== fixedCount) throw new Error(`${doc.slug}: fixed ability coverage is incomplete`);
     let entry = data.jobs[doc.slug];
@@ -63,7 +65,8 @@ export function createJobAbilityConfigs(knowledgeBasePath: string, documents: { 
         if (!a) throw new Error(`unknown candidate: ${id}`);
         const row: JobAbility = { id, name: a.name, imageUrl: iconFor(doc, a.name), description: a.comment, category,
           filterCategory: a.category,
-          battleStatus: doc.jobId === "100501" && ["202071", "200721", "203961"].includes(id)
+          battleStatus: weaponAbilityActions[id] ? "武器連動と使用間隔に対応・一部効果未実装" :
+            doc.jobId === "100501" && ["202071", "200721", "203961"].includes(id)
             ? "Lv50で状態・発動のみ対応・数値効果未計算" : "戦闘効果未実装" };
         // Own explicit unlock levels only. Inherited source-job training is not represented in deck settings.
         const own = [...section(doc.markdown, "リミットアビリティ").matchAll(/^### (.+)$/gm)]

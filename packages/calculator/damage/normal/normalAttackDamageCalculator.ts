@@ -28,11 +28,13 @@ import {
   type NominalDamagePreparation,
 } from "../common/randomMultiplierInference.js";
 import {
-  calculateIncomingDamagePrediction,
+  predictActorIncoming,
+  weaponDefensePenalty,
   type IncomingDamagePredictionResult,
 } from "../common/incomingDamageCalculator.js";
 import type { DamageCalculationInput } from "../../types/index.js";
-import { calculateNormalAttackSkillFrames } from "./normalAttackSkillFrames.js";
+import { resolveWeaponAttackSequence, weaponSwings } from "./weaponAttackSequence.js";
+import { calculateNormalAttackSkillFrames, multiattackSupplements } from "./normalAttackSkillFrames.js";
 import { prepareNormalAttackActor, resolveNormalAttackSupport, selectedCharacter, resolveCharacterArtifact } from "../../character/characterNormalAttack.js";
 import { resolveCharacterMastery } from "../../character/characterMastery.js";
 import { resolveSummonDamageEffects } from "../../summon/summonDamageEffects.js";
@@ -109,6 +111,7 @@ export interface NormalAttackBodyAttenuationResult {
   enemyDamageTakenAmplificationPercent: number;
   randomTargetHitCount: number;
   supplementalDamagePerHit: number;
+  criticalHitBonus?: { capPercent?: number; amplificationPercent: number; supplementalDamage: number };
   /** Integer parent and per-packet damage-taken rounding (article model). */
   beforePursuitRounding?: "ceil";
   /** Dealt amplification is additive; enemy damage taken amplification is separate. */
@@ -141,6 +144,7 @@ export interface NormalAttackDamageResult {
   baseDamage: DefenseAdjustedBaseDamageResult;
   bodyDamageAttenuation: NormalAttackBodyAttenuationResult;
   bodyDamageDistribution: DamageDistributionSummary;
+  multiattackSupplements?: ReturnType<typeof multiattackSupplements>;
   normalAttackSkillFrames: ReturnType<typeof calculateNormalAttackSkillFrames>;
   normalAttackSupport: ReturnType<typeof resolveNormalAttackSupport>;
   characterArtifact?: ReturnType<typeof resolveCharacterArtifact>;
@@ -154,10 +158,13 @@ export interface NormalAttackDamageResult {
   protagonistLimitBonusCritical?: ProtagonistLimitBonusCriticalResult;
   abilityPursuitDamage?: { frame: "skill-side-a"; effectivePursuitPercentage: number; stages: PursuitDamageStages; baseDamage: number; damageDistribution: DamageDistributionSummary };
   pursuitDamage?: EffectivePursuitDamageResult;
+  weaponSwings?: { double: ReturnType<typeof weaponSwings>; triple: ReturnType<typeof weaponSwings> };
   destructionPursuitDamage?: EffectivePursuitDamageResult;
   destructionPursuitRoundingCandidates?: DestructionPursuitRoundingCandidate[];
   protagonistHp?: ProtagonistHpResult;
   multiattackRates?: ProtagonistMultiattackRateResult;
+  characterWeaponRates?: Pick<ProtagonistMultiattackRateResult, "weaponSkillDoubleAttackRatePercent" | "weaponSkillTripleAttackRatePercent">;
+  activeWeaponSkillTypes?: DamageCalculationInput["deck"]["activeWeaponSkillTypes"];
   otherWeaponSkills: OtherWeaponSkillResult;
   incomingDamage?: IncomingDamagePredictionResult;
   abilityDamage?: AbilityDamagePredictionResult;
@@ -168,6 +175,7 @@ export interface NormalAttackDamageResult {
     | "independent-component-randomness-provisional"
     | "critical-probability-unresolved"
     | "critical-damage-attenuation-unresolved"
+    | "weapon-base-defense-unresolved"
     | "supplemental-damage-enemy-hp-cap-unresolved"
     | "destruction-base-rounding-provisional"
     | "flurry-base-rounding-provisional"
@@ -213,9 +221,12 @@ export function calculateNormalAttackDamage(
   const baseDamage = useArticleModel
     ? calculateArticleBaseDamage(input, attackPower, hpDependentAttack)
     : calculateDefenseAdjustedBaseDamage(input, attackPower, hpDependentAttack);
-  const otherWeaponSkills = calculateOtherWeaponSkills(input.deck);
-  const normalAttackSkillFrames = calculateNormalAttackSkillFrames(input.deck);
-  const protagonistNormalAttackSupport = resolveNormalAttackSupport(input);
+  const weaponDefenseDownPercent = weaponDefensePenalty(input.deck);
+  const otherWeaponSkills = calculateOtherWeaponSkills(input.deck, target?.maxHp, input.protagonistCurrentHpPercent, input.battleEffects);
+  const normalAttackSkillFrames = calculateNormalAttackSkillFrames(input.deck, target?.elementCode, target?.maxHp, input.battleEffects);
+  const sequence = resolveWeaponAttackSequence(input.deck, input.battleEffects);
+  const support = resolveNormalAttackSupport(input);
+  const protagonistNormalAttackSupport = { ...support, randomTargetHitCount: Math.max(support.randomTargetHitCount, sequence.splits[0]) };
   const battleDamageEffects = resolveBattleDamageEffects(input.battleEffects, protagonistNormalAttackSupport.supplementalDamage,
     protagonistNormalAttackSupport.normalAttackSupplementalDamage);
   const summonDamageEffects = resolveSummonDamageEffects(input.deck, target?.elementCode, target?.maxHp, input.protagonistCurrentHpPercent ?? 100);
@@ -224,8 +235,11 @@ export function calculateNormalAttackDamage(
     multiplierMax: options.multiplierMax,
     multiplierStep: options.multiplierStep,
   };
-  const weaponOverskills = calculateWeaponOverskills(input.deck);
-  const bodyAttenuationProfile = applyDamageCapPenetration(PROVISIONAL_STANDARD_DAMAGE_ATTENUATION_PROFILES.normalAttack, weaponOverskills.damageCapPenetrationPercent);
+  const rates = calculateProtagonistMultiattackRates(input.deck, input.battle.turn, input.protagonistCurrentHpPercent, input.battleEffects);
+  const weaponOverskills = calculateWeaponOverskills(input.deck, input.battle.turn, input.protagonistCurrentHpPercent, input.battleEffects);
+  const bodyAttenuationProfile = applyDamageCapPenetration(input.deck.weaponAssassinPercent
+    ? PROVISIONAL_STANDARD_DAMAGE_ATTENUATION_PROFILES.assassin : PROVISIONAL_STANDARD_DAMAGE_ATTENUATION_PROFILES.normalAttack,
+    weaponOverskills.damageCapPenetrationPercent);
   const accountDamageCapUpPercent = baseDamage.deferredCapModifiers.reduce(
     (sum, modifier) => sum + modifier.amountPercent,
     0,
@@ -252,17 +266,21 @@ export function calculateNormalAttackDamage(
   const specialFrameDamageCapPercent = Math.min(20, specialFrameDamageCapRawPercent);
   const bodyDamageCapUpPercent =
     accountDamageCapUpPercent + normalFrameDamageCapPercent + specialFrameDamageCapPercent
+    + otherWeaponSkills.arcarumDamageCap.effectivePercent
     + normalAttackSkillFrames.damageCap.effectivePercent + protagonistNormalAttackSupport.damageCapPercent + summonDamageEffects.capPercent;
   const preAttenuationNominalDamage = baseDamage.articleTrace?.prePostCapDamage
     ?? baseDamage.unroundedDamageBeforeRandomAndCap;
   const advantageous = elementalSuperiorityPercent(input.deck.protagonist.elementCode, target?.elementCode) > 0;
+  const canWeaponSkillCritical = advantageous || target?.elementCode === "7";
+  const targetAmplification = (normalAttackSkillFrames.neutralFoe?.effectivePercent ?? 0)
+    + (advantageous ? normalAttackSkillFrames.elementalSuperiority.effectivePercent : 0);
+  const byHit = multiattackSupplements(input.deck, otherWeaponSkills, target?.maxHp);
   const postAttenuationPercent = (baseDamage.articleTrace?.postCapDamagePercent ?? 0)
     + characterArtifact.fullHpAmplificationPercent
     + protagonistNormalAttackSupport.normalAttackAmplificationPercent
     + normalAttackSkillFrames.damageAmplification.effectivePercent
     + normalAttackSkillFrames.specialDamageAmplification.effectivePercent
-    + summonDamageEffects.amplificationPercent
-    + (advantageous ? normalAttackSkillFrames.elementalSuperiority.effectivePercent : 0);
+    + summonDamageEffects.amplificationPercent + targetAmplification;
   const supplementalDamagePerHit = otherWeaponSkills.supplementalDamage.effectiveAmount
     + normalAttackSkillFrames.supplementalDamage.effectiveAmount
     + normalAttackSkillFrames.separateSupplementalDamage.effectiveAmount
@@ -271,7 +289,13 @@ export function calculateNormalAttackDamage(
     // Earring (Standard) and the existing normal-only buff are provisional separate categories.
     + battleDamageEffects.normalAttackSupplementalDamage + characterMastery.supplementalDamage
     + characterArtifact.normalAttackSupplementalDamage;
+  const criticalHit = otherWeaponSkills.criticalHit;
+  const criticalStages = criticalHit ? { criticalHitBonus: {
+    ...(criticalHit.damageCap ? { capPercent: criticalHit.damageCap.effectivePercent } : {}),
+    amplificationPercent: criticalHit.damageDealt.effectivePercent, supplementalDamage: criticalHit.supplementalDamage,
+  } } : {};
   const bodyDamageAttenuation: NormalAttackBodyAttenuationResult = {
+    ...criticalStages,
     schemaVersion: 1,
     profile: bodyAttenuationProfile,
     weaponOverskills,
@@ -296,6 +320,9 @@ export function calculateNormalAttackDamage(
       baseDamage.articleTrace === undefined ? "already-applied-provisional" : "additive-percent",
     verificationStatus: "下書き",
   };
+  const criticalHitDamage = (damage: number, bonus: number) => applyNormalAttackHitStages(
+    damage, 100, { ...bodyDamageAttenuation, criticalDamageBonusPercent: bonus },
+  );
   const bodyAttenuationTransform = {
     id: `damage-attenuation:${bodyAttenuationProfile.id}`,
     apply: (damage: number) =>
@@ -315,19 +342,22 @@ export function calculateNormalAttackDamage(
   });
   // Preserve the calibrated low-damage/displayed-base path. Soft caps, split
   // hits and supplemental damage require raw input and the staged model.
-  const needsStagedPursuit = protagonistNormalAttackSupport.randomTargetHitCount > 1 || supplementalDamagePerHit > 0
+  const passive = options.pursuitSourceSkillId === undefined ? sequence.normal.source : undefined;
+  const needsStagedPursuit = !!passive || sequence.variable || !!criticalHit || protagonistNormalAttackSupport.randomTargetHitCount > 1 || supplementalDamagePerHit > 0
+    || !!byHit || targetAmplification > 0
     || battleDamageEffects.enemyDamageTakenAmplificationPercent > 0
     || preAttenuationNominalDamage * (options.multiplierMax ?? 1.05) > bodyAttenuationProfile.lines[0].threshold * (1 + bodyDamageCapUpPercent / 100);
-  const guaranteedCriticalPercent = advantageous && protagonistNormalAttackSupport.criticalTriggerRatePercent === 100
+  const guaranteedCriticalPercent = canWeaponSkillCritical && protagonistNormalAttackSupport.criticalTriggerRatePercent === 100
     ? protagonistNormalAttackSupport.criticalDamageBonusPercent : 0;
-  const pursuitDamage = hasSelectedPursuit(input, options.pursuitSourceSkillId)
+  const pursuitDamage = passive || hasSelectedPursuit(input, options.pursuitSourceSkillId)
     ? calculateEffectivePursuitDamage(input.deck, needsStagedPursuit ? preAttenuationNominalDamage : baseDamage.damageBeforeRandomAndCap, {
         ...sharedRandomOptions,
-        sourceSkillId: options.pursuitSourceSkillId,
+        ...(passive ? { kind: "passive-pursuit" as const } : {}),
+        sourceSkillId: passive?.sourceSkillId ?? options.pursuitSourceSkillId,
         nominalPreparation: options.pursuitNominalPreparation ?? bodyNominalPreparation,
         finalRounding: options.pursuitFinalRounding ?? options.finalRounding ?? "floor",
         ...(needsStagedPursuit ? { stages: {
-          profile: bodyAttenuationProfile, damageCapUpPercent: bodyDamageCapUpPercent, postAttenuationPercent,
+          ...criticalStages, profile: bodyAttenuationProfile, damageCapUpPercent: bodyDamageCapUpPercent, postAttenuationPercent,
           enemyDamageTakenAmplificationPercent: battleDamageEffects.enemyDamageTakenAmplificationPercent,
           randomTargetHitCount: protagonistNormalAttackSupport.randomTargetHitCount,
           supplementalDamagePerHit, criticalDamageBonusPercent: guaranteedCriticalPercent,
@@ -343,12 +373,12 @@ export function calculateNormalAttackDamage(
         id: "skill-side-a-echo", apply: (damage) => applyNormalAttackHitStages(damage, abilityPursuitPercent,
           { ...bodyDamageAttenuation, criticalDamageBonusPercent: guaranteedCriticalPercent, beforePursuitRounding: "ceil" }) } }),
     stages: { ...bodyDamageAttenuation, criticalDamageBonusPercent: guaranteedCriticalPercent, beforePursuitRounding: "ceil" as const } } : undefined;
-  const guaranteedCriticalBodyDamageDistribution = advantageous && protagonistNormalAttackSupport.criticalTriggerRatePercent === 100
+  const guaranteedCriticalBodyDamageDistribution = canWeaponSkillCritical && protagonistNormalAttackSupport.criticalTriggerRatePercent === 100
     ? summarizeDamageDistribution(preAttenuationNominalDamage, {
         ...sharedRandomOptions, nominalPreparation: bodyNominalPreparation,
         finalRounding: options.bodyFinalRounding ?? options.finalRounding ?? (useArticleModel ? "ceil" : "floor"),
         damageTransform: { id: "job-support-critical", apply: (damage) =>
-          bodyAttenuationTransform.apply(damage * (1 + protagonistNormalAttackSupport.criticalDamageBonusPercent / 100)) },
+          criticalHitDamage(damage, protagonistNormalAttackSupport.criticalDamageBonusPercent) },
       }) : undefined;
   const hasDestructionPursuit = (input.deck.effectiveWeaponSkillEffects ?? []).some(
     (effect) => effect.kind === "destruction-pursuit" && (effect.elementCode === undefined || effect.elementCode === input.deck.protagonist.elementCode),
@@ -359,17 +389,19 @@ export function calculateNormalAttackDamage(
         // Independent light/dark captures support rounding the amplified split,
         // rather than the base before randomness. Keep the formula provisional.
         { ...sharedRandomOptions, kind: "destruction-pursuit", nominalPreparation: "none", stages: {
-          profile: bodyAttenuationProfile, damageCapUpPercent: bodyDamageCapUpPercent,
+          ...criticalStages, profile: bodyAttenuationProfile, damageCapUpPercent: bodyDamageCapUpPercent,
           postAttenuationPercent: postAttenuationPercent + (advantageous ? 0 : normalAttackSkillFrames.elementalSuperiority.effectivePercent),
           enemyDamageTakenAmplificationPercent: battleDamageEffects.enemyDamageTakenAmplificationPercent,
           randomTargetHitCount: protagonistNormalAttackSupport.randomTargetHitCount, supplementalDamagePerHit,
           criticalDamageBonusPercent: protagonistNormalAttackSupport.criticalDamageBonusPercent,
           beforePursuitRounding: "ceil",
         } }) : undefined;
-  const canWeaponSkillCritical =
-    elementalSuperiorityPercent(input.deck.protagonist.elementCode, target?.elementCode) > 0;
   const criticalBodyDamage = canWeaponSkillCritical
     ? calculateCriticalBodyDamage(input.deck, baseDamage, {
+        ...(criticalHit ? { stagedDamage: (roll: number, multiplier: number) => {
+          const damage = criticalHitDamage(preAttenuationNominalDamage * roll, (multiplier - 1) * 100 + guaranteedCriticalPercent);
+          return bodyDamageDistribution.finalRounding === "ceil" ? Math.ceil(damage) : Math.floor(damage);
+        } } : {}),
         multiplierMin: options.multiplierMin,
         multiplierMax: options.multiplierMax,
         multiplierStep: options.multiplierStep,
@@ -389,7 +421,7 @@ export function calculateNormalAttackDamage(
         (useArticleModel ? "ceil" as const : "floor" as const),
       damageTransform: {
         id: `protagonist-critical:${damageBonusPercent}`,
-        apply: (damage: number) => bodyAttenuationTransform.apply(damage * damageMultiplier),
+        apply: (damage: number) => criticalHitDamage(damage, damageBonusPercent),
       },
     };
     const damageDistribution = summarizeDamageDistribution(preAttenuationNominalDamage, {
@@ -439,8 +471,9 @@ export function calculateNormalAttackDamage(
         && (!modifier.targetElementCode || modifier.targetElementCode === target?.elementCode),
     ).map((modifier) => modifier.amountPercent),
     otherWeaponSkills.damageDealt.effectivePercent,
+    otherWeaponSkills.specialAbilityDamageDealt.effectivePercent,
     summonDamageEffects.amplificationPercent,
-    advantageous ? normalAttackSkillFrames.elementalSuperiority.effectivePercent : 0,
+    targetAmplification,
   ].reduce((sum, amount) => sum + amount, 0);
   const generalDamageCapPercent = baseDamage.deferredCapModifiers
     .filter((modifier) => modifier.stage === "damage-cap")
@@ -453,12 +486,14 @@ export function calculateNormalAttackDamage(
         limitBonusPercent: input.abilityDamage.limitBonusPercent,
         damageCapUpPercent:
           generalDamageCapPercent
+          + otherWeaponSkills.arcarumDamageCap.effectivePercent
           + normalFrameDamageCapPercent
           + specialFrameDamageCapPercent
           + protagonistNormalAttackSupport.damageCapPercent
           + summonDamageEffects.capPercent
           + input.abilityDamage.abilityDamageCapUpPercent
-          + otherWeaponSkills.abilityDamageCap.effectivePercent,
+          + otherWeaponSkills.abilityDamageCap.effectivePercent
+          + otherWeaponSkills.specialAbilityDamageCap.effectivePercent,
         limitBonusDamageCapUpPercent: input.abilityDamage.limitBonusDamageCapUpPercent,
         supplementalDamagePerHit:
           otherWeaponSkills.supplementalDamage.effectiveAmount
@@ -502,28 +537,27 @@ export function calculateNormalAttackDamage(
     criticalBodyDamage,
     protagonistLimitBonusCritical,
     pursuitDamage,
+    ...(byHit ? { multiattackSupplements: byHit } : {}),
+    ...(sequence.variable ? { weaponSwings: { double: weaponSwings(sequence, 2, support.randomTargetHitCount),
+      triple: weaponSwings(sequence, 3, support.randomTargetHitCount) } } : {}),
     abilityPursuitDamage,
     destructionPursuitDamage,
     ...(options.compareDestructionPursuitRounding && destructionPursuitDamage ? {
       destructionPursuitRoundingCandidates: calculateDestructionPursuitRoundingCandidates(input, attackPower, hpDependentAttack, destructionPursuitDamage),
     } : {}),
     protagonistHp: character ? undefined : calculateProtagonistHp(input.deck, input.accountBonuses?.ringOfDeath?.hpEnabled),
-    multiattackRates: character ? undefined : calculateProtagonistMultiattackRates(input.deck),
+    // Party inputs are already effective rates. Report the weapon part separately to avoid adding it twice.
+    ...(character ? { characterWeaponRates: {
+      weaponSkillDoubleAttackRatePercent: rates.weaponSkillDoubleAttackRatePercent,
+      weaponSkillTripleAttackRatePercent: rates.weaponSkillTripleAttackRatePercent,
+    } } : { multiattackRates: rates }),
+    ...(input.deck.activeWeaponSkillTypes ? { activeWeaponSkillTypes: input.deck.activeWeaponSkillTypes } : {}),
     otherWeaponSkills,
     abilityDamage,
-    incomingDamage: input.incomingDamage === undefined
-      ? undefined
-      : calculateIncomingDamagePrediction(
-          input.incomingDamage.enemyAttack,
-          input.incomingDamage.defensePercent,
-          input.incomingDamage.elementalDamageReductionPercents,
-          { minimum: options.multiplierMin, maximum: options.multiplierMax },
-          (input.deck.effectiveWeaponSkillEffects ?? []).filter(
-            (effect) =>
-              effect.kind === "weapon-defense-up" &&
-              (effect.elementCode === undefined || effect.elementCode === input.deck.protagonist.elementCode),
-          ),
-        ),
+    incomingDamage: input.incomingDamage && predictActorIncoming(input.deck, input.battle.turn ?? 1,
+      input.protagonistCurrentHpPercent ?? 100, input.battleEffects?.bloodOath
+        ? { ...input.incomingDamage, defensePercent: input.incomingDamage.defensePercent - 30 } : input.incomingDamage, target?.elementCode,
+      { minimum: options.multiplierMin, maximum: options.multiplierMax }, weaponDefenseDownPercent),
     totalDamageDistribution: {
       schemaVersion: 1,
       model: "independent-discrete-components",
@@ -534,6 +568,7 @@ export function calculateNormalAttackDamage(
       expectedDamage: distributions.reduce((sum, distribution) => sum + distribution.expectedDamage, 0),
     },
     issues: [
+      ...(input.incomingDamage && weaponDefenseDownPercent >= 100 ? (["weapon-base-defense-unresolved"] as const) : []),
       "damage-attenuation-profile-provisional",
       ...(destructionPursuitDamage ? ["destruction-base-rounding-provisional" as const] : []),
       ...(protagonistNormalAttackSupport.randomTargetHitCount > 1 ? ["flurry-base-rounding-provisional" as const] : []),
@@ -548,7 +583,9 @@ export function calculateNormalAttackDamage(
       ...(criticalBodyDamage === undefined && protagonistLimitBonusCritical === undefined
         ? []
         : (["critical-damage-attenuation-unresolved"] as const)),
-      ...(otherWeaponSkills.supplementalDamage.effectiveAmount === 0 && !summonDamageEffects.enemyHpCapUnresolved && !characterMastery.enemyHpCapUnresolved
+      ...((target?.maxHp !== undefined || !(otherWeaponSkills.supplementalDamage.effectiveAmount ||
+        byHit || criticalHit?.supplementalDamage || otherWeaponSkills.abilitySupplementalDamage.effectiveAmount || otherWeaponSkills.chargeSupplementalDamage.effectiveAmount ||
+        normalAttackSkillFrames.supplementalDamage.effectiveAmount)) && !summonDamageEffects.enemyHpCapUnresolved && !characterMastery.enemyHpCapUnresolved
         ? []
         : (["supplemental-damage-enemy-hp-cap-unresolved"] as const)),
     ],

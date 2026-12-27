@@ -25,6 +25,7 @@ export interface DeckDisplayedDamageInfo {
 }
 
 export interface DeckSnapshot {
+  battleAt?: string;
   schemaVersion: 1;
   name?: string;
   groupName?: string;
@@ -36,12 +37,18 @@ export interface DeckSnapshot {
   summons: DeckSummon[];
   displayedDamageInfo?: DeckDisplayedDamageInfo;
   effectiveWeaponSkillEffects?: EffectiveWeaponSkillEffect[];
+  weaponUniqueAttackPercent?: number;
+  weaponPerpetuityPercent?: number;
+  weaponAssassinPercent?: number;
+  activeWeaponSkillTypes?: { count: number; estimated: boolean; representativeSkillIds: string[] };
   effectiveCharacterHpAuras?: EffectiveCharacterHpAura[];
   effectiveCharacterHpFlatAuras?: EffectiveCharacterHpFlatAura[];
 }
 
 /** Stable, user-editable calculator input. It never contains game instance/account IDs. */
 export interface CalculatorDeckConfig {
+  /** ISO timestamp with offset. Omit for the current time. */
+  battleAt?: string;
   schemaVersion: 1;
   format: "gbf-helper-calculator-deck";
   name?: string;

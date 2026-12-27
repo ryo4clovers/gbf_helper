@@ -1,16 +1,16 @@
+import { countWeaponAbilityHits } from "@gbf/calculator/weapon/weaponEventRules.js";
+import { calculateChainBurst } from "@gbf/calculator/damage/common/chainBurst.js";
 import type { BattleState } from "@gbf/battle/battleState.js";
 import type { Payload } from "@gbf/ui/payload";
 import {
-  applyGeneratedTurn,
+  beginGeneratedTurn,
+  finishGeneratedTurn,
   resolveCritical,
   resolveDamageMultiplier,
   resolveEnemyAttackDamage,
 } from "@gbf/battle/battleState.js";
 import { buildBattleTurnRequest, automaticAbilityPackets } from "./battleTurnClient.js";
-import {
-  scaleDamageCapThreshold,
-  finalizeNormalAttackHit,
-} from "@gbf/calculator/damage/normal/normalAttackRounding.js";
+import { bodyDamageForMultiplier } from "@gbf/battle/battleHitDamage.js";
 export const numberFormat = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 0 });
 export async function postCalculation(request: Payload) {
   const response = await fetch("/api/calculate", {
@@ -30,54 +30,17 @@ function randomMultiplier(request: Payload, mode: string) {
   return resolveDamageMultiplier(mode, minimum, maximum, step);
 }
 
-function bodyDamageForMultiplier(
-  result: Payload,
-  multiplier: number,
-  criticalDamageBonusPercent: number,
-  {
-    pursuitPercent = 100,
-    rawBaseDamage = undefined as number | undefined,
-    finalRounding = result.bodyDamageDistribution.finalRounding,
-    attenuation = result.bodyDamageAttenuation,
-  } = {},
-) {
-  const inputDamage =
-    (rawBaseDamage ??
-      (result.guaranteedCriticalBodyDamageDistribution ?? result.bodyDamageDistribution).preparedNominalDamage ??
-      result.baseDamage.articleTrace?.prePostCapDamage ??
-      result.baseDamage.unroundedDamageBeforeRandomAndCap) *
-    multiplier *
-    (1 + criticalDamageBonusPercent / 100);
-  let inputStart = 0;
-  let attenuatedDamage = 0;
-  for (let index = 0; inputStart < inputDamage; index += 1) {
-    const line = attenuation.profile.lines[index];
-    const inputEnd = Math.min(
-      inputDamage,
-      line === undefined ? inputDamage : scaleDamageCapThreshold(line.threshold, attenuation.damageCapUpPercent),
-    );
-    const passRate = index === 0 ? 1 : attenuation.profile.lines[index - 1].passRate;
-    attenuatedDamage += (inputEnd - inputStart) * passRate;
-    inputStart = inputEnd;
-  }
-  const supplementalDamage =
-    attenuation.supplementalDamagePerHit ?? result.otherWeaponSkills?.supplementalDamage?.effectiveAmount ?? 0;
-  const finalDamage = finalizeNormalAttackHit(attenuatedDamage, pursuitPercent, {
-    ...attenuation,
-    randomTargetHitCount: attenuation.randomTargetHitCount ?? 1,
-    supplementalDamagePerHit: supplementalDamage,
-  });
-  return finalRounding === "ceil" ? Math.ceil(finalDamage) : Math.floor(finalDamage);
-}
-
 function damagePacketsForHit(
   result: Payload,
   request: Payload,
   mode: string,
   note: string,
   criticalBuff: Payload,
+  hitNumber: number,
   addedHit = false,
 ) {
+  const swingBonus = result.multiattackSupplements?.[hitNumber - 2];
+  if (swingBonus) result = { ...result, swingBonus };
   if (addedHit) {
     const stages = (value: Payload) => ({ ...value, randomTargetHitCount: 1, addedHitMultiplier: 0.2 });
     result = {
@@ -106,7 +69,7 @@ function damagePacketsForHit(
       : 0) +
     (weaponCriticalTriggered ? (critical.criticalDamageMultiplier - 1) * 100 : 0) +
     triggeredLimitBonusCriticals.reduce((sum: number, source: Payload) => sum + source.damageBonusPercent, 0) +
-    (request.enemy.elementCode === "5" ? weaponBuffCritical : 0);
+    (["5", "7"].includes(request.enemy.elementCode) ? weaponBuffCritical : 0);
   const criticalTriggered = criticalDamageBonusPercent > 0;
   const bodyDamage = bodyDamageForMultiplier(result, bodyMultiplier, criticalDamageBonusPercent);
   const criticalNote = criticalTriggered
@@ -145,7 +108,7 @@ function damagePacketsForHit(
         finalRounding: "floor",
         attenuation: pursuit.stages,
       }),
-      note: "闇属性追撃20%（アビ通常枠）",
+      note: `自属性追撃${pursuit.effectivePursuitPercentage}%（アビ通常枠）`,
     });
   }
   if (result.destructionPursuitDamage) {
@@ -170,6 +133,21 @@ function damagePacketsForHit(
   return packets;
 }
 
+/** Resolve the passive echo once per swing, before emitting each split hit. */
+function applyWeaponSwing(result: Payload, swing: Payload) {
+  const stages = (value: Payload) => ({ ...value, randomTargetHitCount: swing.split });
+  const body = stages(result.bodyDamageAttenuation);
+  return {
+    ...result, bodyDamageAttenuation: body,
+    pursuitDamage: swing.pursuitPercent > 0 ? {
+      effectivePursuitPercentage: swing.pursuitPercent, stages: { ...body, beforePursuitRounding: "ceil" },
+      damageDistribution: result.bodyDamageDistribution,
+    } : undefined,
+    ...Object.fromEntries(["abilityPursuitDamage", "destructionPursuitDamage"].filter(key => result[key]?.stages)
+      .map(key => [key, { ...result[key], stages: stages(result[key].stages) }])),
+  };
+}
+
 function damagePackets(
   result: Payload,
   request: Payload,
@@ -178,27 +156,32 @@ function damagePackets(
   note: string,
   criticalBuff: Payload,
   addedHit = false,
+  swings?: Payload[],
 ) {
   const packets = [];
   for (let hit = 1; hit <= attackCount; hit += 1) {
     const hitNote = attackCount === 1 ? note : `${note} ${hit}/${attackCount}hit`;
-    for (let randomHit = 0; randomHit < (result.bodyDamageAttenuation.randomTargetHitCount ?? 1); randomHit += 1) {
+    const swing = swings?.[hit - 1];
+    const split = swing?.split ?? result.bodyDamageAttenuation.randomTargetHitCount ?? 1;
+    const current = swing ? applyWeaponSwing(result, swing) : result;
+    for (let randomHit = 0; randomHit < split; randomHit += 1) {
       packets.push(
         ...damagePacketsForHit(
-          result,
+          current,
           request,
           mode,
-          (result.bodyDamageAttenuation.randomTargetHitCount ?? 1) > 1
-            ? `${hitNote}・分割${randomHit + 1}/${result.bodyDamageAttenuation.randomTargetHitCount}`
+          split > 1
+            ? `${hitNote}・分割${randomHit + 1}/${split}`
             : hitNote,
           criticalBuff,
+          hit,
         ),
       );
     }
   }
   if (addedHit)
     packets.push(
-      ...damagePacketsForHit(result, request, mode, "オーバースキル・マルチ追加hit", criticalBuff, true),
+      ...damagePacketsForHit(result, request, mode, "オーバースキル・マルチ追加hit", criticalBuff, attackCount + 1, true),
     );
   return packets;
 }
@@ -222,6 +205,7 @@ export async function simulateTurn(
   ougiEnabled: boolean,
 ) {
   const request = buildBattleTurnRequest(setup, snapshot, selectedMode, settings, action, ougiEnabled);
+  if (!snapshot.enemy.attacks) request.reactionSettings = { ...request.reactionSettings, enabled: false };
   const response = await fetch("/api/simulate-turn", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -230,8 +214,10 @@ export async function simulateTurn(
   const generated = await response.json();
   if (!response.ok) throw new Error(generated.error ?? "編成の行動を計算できませんでした");
   const packets = [];
+  const chargeRolls: number[] = [];
   let protagonistResult = generated.protagonistCalculation;
   for (const event of generated.events) {
+    const drainAction = generated.drainSlots?.includes(event.actorPosition) ? event.sequence : undefined;
     if (event.kind === "normal") {
       if (event.actorPosition === 0) protagonistResult = event.calculation;
       packets.push(
@@ -243,14 +229,55 @@ export async function simulateTurn(
           "通常攻撃",
           event.criticalBuff,
           event.addedHit,
-        ).map((packet) => ({ ...packet, actorPosition: event.actorPosition })),
+          event.swings,
+        ).map((packet) => ({ ...packet, actorPosition: event.actorPosition, drainAction })),
       );
-    } else if (["automatic-ability", "manual-ability", "charge-attack", "fighter-ability"].includes(event.kind))
-      packets.push(...automaticAbilityPackets(event, selectedMode));
-    else packets.push(event);
+    } else if (["automatic-ability", "manual-ability", "charge-attack", "fighter-ability"].includes(event.kind)) {
+      const hits = automaticAbilityPackets(event, selectedMode);
+      if (event.kind === "charge-attack" && event.damage && "damage" in hits[0]) chargeRolls.push(hits[0].damage);
+      packets.push(...(event.kind === "charge-attack" && drainAction !== undefined
+        ? hits.map(hit => ({ ...hit, drainAction })) : hits));
+    } else packets.push(event);
+  }
+  if (generated.chainBurst) {
+    const burst = calculateChainBurst(chargeRolls, generated.chainBurst.modifiers);
+    if (burst) packets.push({ kind: "chain-burst", actorPosition: generated.chainBurst.first, damage: burst.damage,
+      note: `${burst.count}チェイン・チェインバースト（暫定）` });
   }
   // The API may calculate incoming damage after normal-action effects have changed.
   protagonistResult = generated.protagonistCalculation ?? protagonistResult;
-  const enemyAttack = protagonistResult && enemyAttackFromResult(protagonistResult, selectedMode);
-  return { next: applyGeneratedTurn(snapshot, generated, packets, { enemyAttack }), protagonistResult };
+  const defender = generated.incomingAttack?.slot ? generated.incomingAttack : protagonistResult;
+  const enemyAttack = defender && enemyAttackFromResult(defender, selectedMode);
+  if (snapshot.enemy.hp <= 0) return { next: snapshot, protagonistResult };
+  const { next, tookDamage } = beginGeneratedTurn(snapshot, generated, packets, { enemyAttack });
+  const end = generated.weaponTurnEnd;
+  const main = next.party[0];
+  const endPackets: Payload[] = [];
+  if (end && next.enemy.hp > 0 && main.hp > 0) {
+    const response = await fetch("/api/calculate-turn-end-weapons", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...request.calculation, ...end, protagonistCurrentHpPercent: main.hp * 100 / main.maxHp,
+        weaponSkillState: { ...end.weaponSkillState, tookDamage } }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error ?? "ターン末の武器スキルを計算できませんでした");
+    for (const event of result.events) {
+      if (event.damage) {
+        next.warnings = [...new Set([...(next.warnings ?? []), ...event.damage.issues])];
+        endPackets.push(...automaticAbilityPackets(event, selectedMode));
+      } else {
+        next.damageCompleteness = "partial";
+        endPackets.push({ kind: "unresolved", actorPosition: 0, note: event.name + "・倍率未確認のため" + event.hitCount + "hit未加算" });
+      }
+      if (event.dispel) endPackets.push({ kind: "effect", actorPosition: 0, effect: "dispel", name: event.name + "・強化効果を1つ無効化" });
+      if (next.actionState) {
+        Object.assign(next.actionState, countWeaponAbilityHits(next.actionState.protagonistHitCount,
+          next.actionState.mythicalLancerLevel, event.hitCount, setup.request.deckConfig.protagonist.jobId === "190501"));
+        if (event.resetRetribution) endPackets.push({ kind: "effect", actorPosition: 0,
+          effect: "retribution-amplify", immune: request.debuffSettings?.immune,
+          name: request.debuffSettings?.immune ? "天譴10消費・弱体無効" : "天譴10消費・敵の被ダメージ20%UP（翌1T）" });
+      }
+    }
+  }
+  return { next: finishGeneratedTurn(next, generated, endPackets), protagonistResult };
 }

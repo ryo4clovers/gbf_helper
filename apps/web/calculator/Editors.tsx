@@ -200,6 +200,17 @@ export function BattleConditions() {
           <option value="custom">手入力</option>
         </select>
       </label>
+      <label className="select-field">
+        <span>敵トレハンLv</span>
+        <select id="enemy-bounty" {...field("enemyBountyLevel")}>
+          {Array.from({ length: 11 }, (_, i) => <option key={i} value={i}>{i}</option>)}
+        </select>
+      </label>
+      {([["enemyBlinded", "暗闇"], ["enemyCharmed", "魅了"], ["flare", "フレア"]] as const).map(([key, label]) =>
+        <label className="select-field" key={key}>
+          <span>{label}（武器条件）</span>
+          <select {...field(key)}><option value="">なし</option><option value="1">あり</option></select>
+        </label>)}
       <label className="text-field">
         <span>敵名（任意）</span>
         <input id="enemy-name" form="calculator-form" {...field("enemy-name")} type="text" maxLength={100} />
@@ -224,6 +235,7 @@ export function BattleConditions() {
           <option value="4">風</option>
           <option value="5">光</option>
           <option value="6">闇</option>
+          <option value="7">無属性</option>
         </select>
       </label>
     </div>

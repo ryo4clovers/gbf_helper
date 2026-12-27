@@ -75,6 +75,11 @@ test("local metrics switch between normal and critical damage without mutating i
   const original = structuredClone(result);
   const normal = localMetrics(result, false, false);
   const critical = localMetrics(result, true, false);
+  const defense = localMetrics({ ...result, incomingDamage: {
+    baseDefensePercent: 40, weaponDefensePercent: 20, summonDefensePercent: 10, defensePercent: 70,
+    nominalDamage: 5883, minimumDamage: 5589, maximumDamage: 6177, enemyAttack: 10000, effectiveElementalDamageReductionPercent: 0,
+  } }, false, false);
+  assert.equal(defense.values["protagonist-defense-note"], "基礎 +40%・武器スキル +20%・召喚石 +10%");
   assert.equal(normal.values["body-expected"], "100");
   assert.equal(critical.values["body-expected"], "150");
   assert.equal(critical.values["body-range"], "142 — 158");

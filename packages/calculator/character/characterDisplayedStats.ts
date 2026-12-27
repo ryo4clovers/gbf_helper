@@ -2,11 +2,16 @@ import type { CalculatorDeckCharacterConfig } from "../types/index.js";
 import { resolveCharacterModelId } from "./characterIdentity.js";
 
 // Lv80 only. Do not interpolate unverified growth curves or borrow another style.
-export const CHARACTER_STAT_PROFILES: Record<string, { attack: number; hp: number; weaponKinds: string[]; source: string }> = {
+export const CHARACTER_STAT_PROFILES: Record<string, { attack: number; hp: number; weaponKinds: string[]; isPrimal?: boolean; source: string }> = {
   "3040456000": { attack: 11200, hp: 1266, weaponKinds: ["6", "8"], source: "https://gbf.wiki/Ilsa_(Yukata)" },
   "3040512000": { attack: 8810, hp: 1118, weaponKinds: ["4"], source: "https://gbf.wiki/Cidala_(Valentine)" },
-  "3040611000": { attack: 9190, hp: 1042, weaponKinds: ["4"], source: "https://gbf.wiki/Sariel" },
+  "3040611000": { attack: 9190, hp: 1042, isPrimal: true, weaponKinds: ["4"], source: "https://gbf.wiki/Sariel" },
 };
+
+export function characterWeaponTraits(masterId: string) {
+  const profile = CHARACTER_STAT_PROFILES[masterId];
+  return { weaponKinds: profile?.weaponKinds ?? [], isPrimal: profile?.isPrimal ?? false };
+}
 
 export function characterAwakeningBonuses(level = 1, formCode = "1") {
   const reached = (at: number, amount: number) => level >= at ? amount : 0;

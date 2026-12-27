@@ -61,6 +61,48 @@ function loadSetup() {
 }
 
 const setup = loadSetup();
+export const canBloodsip = setup.request.deckConfig.weapons.some((w: Payload) =>
+  w.position === "main" && w.weaponId === "1040003100" && w.level >= 120);
+export const debuffInputs = [
+  { id: "enemyResistance", label: "敵の実効弱体耐性（%）", max: 100, placeholder: "0" },
+  { id: "immune", label: "敵の弱体無効（なし0・あり1）", max: 1, placeholder: "0" },
+  { id: "bonus", label: "主人公の追加弱体成功率（%）", max: 100, placeholder: "0" },
+  { id: "baseAccuracy", label: "命中率・弱体耐性DOWNの基礎成功率（%）", max: 10000, placeholder: "仮定 100" },
+  ...(setup.request.deckConfig.weapons.some((w: Payload) => w.position === "main" && w.weaponId === "1040517500")
+    ? [{ id: "havenResistance", label: "才賢・弱体耐性DOWNの基礎成功率（%）", max: 10000, placeholder: "共通値" },
+       { id: "havenAccuracy", label: "才賢・命中率DOWNの基礎成功率（%）", max: 10000, placeholder: "共通値" }] : []),
+  ...(setup.request.deckConfig.weapons.some((w: Payload) => w.position === "main" && w.weaponId === "1040115700" && w.level >= 240)
+    ? [{ id: "stackResistance", label: "追討・累積耐性DOWNの基礎成功率（%）", max: 10000, placeholder: "共通値" }] : []),
+  { id: "incomingChance", label: "木人の弱体付与率（%）", max: 100, placeholder: "付与なし" },
+  { id: "clearEnemy", label: "木人のターン末弱体解除（なし0・1個1）", max: 1, placeholder: "0" },
+  ...(setup.request.deckConfig.weapons.some((w: Payload) => w.weaponId === "1040300700" && w.level >= 120)
+    ? [{ id: "cleanseChance", label: "暁の結界の発動率（%）", max: 100, placeholder: "抽選なし" }] : []),
+];
+// Only expose observations the engine can use for this deck. Eligibility is rechecked by the server.
+export const weaponInputs = [
+  ...(setup.request.deckConfig.weapons.some((w: Payload) => w.weaponId === "1040304200" || (w.weaponId === "1040802100" && w.position === "main" && w.level >= 120))
+    ? [{ id: "overdriveCapacity", label: "OD開始残量（無補正ダメージ換算）", weaponId: "", max: 1e12, level: 1 }] : []),
+  { id: "jitteMultiplierPercent", label: "与力十手・ターン末倍率（%）", weaponId: "1040020400", max: 10000, level: 120 },
+  { id: "fanMultiplierPercent", label: "蕣花透扇・1hit倍率（%）", weaponId: "1040122900", max: 10000, level: 120 },
+  { id: "fanCapPerHit", label: "蕣花透扇・1hit概算上限", weaponId: "1040122900", max: 10000000, level: 120 },
+  { id: "targetHits", label: "稲妻の連撃・全員の合計hit数（空欄で自動）", weaponId: "1040217400", max: 9999, level: 1 },
+  ...[0, ...setup.request.deckConfig.characters.filter((c: Payload) => c.position === "front").map((c: Payload) => c.slot)]
+    .map(slot => ({ id: "skip-" + slot, label: (slot ? "前衛" + slot : "主人公") + "の攻撃を休む（風属性・休む1／攻撃0）",
+      weaponId: "1040418200", max: 1, level: 1, sub: true })),
+  { id: "enemyCtMax", label: "敵の最大CT", weaponId: "1040423200", max: 99, level: 100 },
+  { id: "enemyCt", label: "攻撃開始時の敵CT（固定）", weaponId: "1040423200", max: 99, level: 100 },
+  { id: "multistrike", label: "主人公の再攻撃（なし0・あり1）", weaponId: "1040912600", max: 1, level: 1, sub: true },
+  { id: "oathmarked", label: "主人公の巧匠の条件（空欄で自動・なし0・あり1）", weaponId: "1040517500", max: 1, level: 1 },
+  { id: "thunderstruck", label: "攻撃開始時の感電Lv", weaponId: "1040115700", max: 10, level: 240 },
+  { id: "retribution", label: "攻撃開始時の天譴Lv", weaponId: "1040115700", max: 10, level: 250 },
+  { id: "burn", label: "ターン末の敵火傷Lv", weaponId: "1040422700", max: 10, level: 150 },
+  { id: "crest", label: "主人公の業火の刻印", weaponId: "1040416800", max: 5, level: 120 },
+  { id: "crest", label: "主人公の極光の刻印", weaponId: "1040020400", max: 5, level: 120 },
+  ...[0, ...setup.request.deckConfig.characters.filter((c: Payload) => c.position === "front").map((c: Payload) => c.slot)]
+    .map(slot => ({ id: "extra-" + slot, label: (slot ? "前衛" + slot : "主人公") + "の未再現分の強化数", weaponId: "1040215500", max: 999, level: 1, sub: true })),
+  { id: "buffCount", label: "主人公の強化数（合計を指定）", weaponId: "1040215500", max: 999, level: 1, sub: true },
+].filter(input => input.id === "overdriveCapacity" || setup.request.deckConfig.weapons.some((w: Payload) => w.weaponId === input.weaponId &&
+  (w.position === "main" ? (w.level ?? 1) >= input.level : "sub" in input && input.sub && w.level >= 150)));
 // Missing choices in old battle setups mean empty free slots, never all abilities.
 if (setup.request.deckConfig.protagonist.abilityIds === undefined)
   setup.request.deckConfig.protagonist.abilityIds = [];
@@ -225,6 +267,26 @@ export async function attack(ougiEnabled: boolean, action?: Payload) {
   }
 }
 
+function readReactionSettings() {
+  function rate(id: string) {
+    const value = fields["reaction-" + id];
+    if (value === undefined || value === "") return undefined;
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < 0 || n > 100) throw Error("回避率・反撃率・カット率は0〜100で入力してください");
+    return n;
+  }
+  const dodge: Record<number, number> = {};
+  for (const member of state.party) {
+    const value = rate("dodge-" + member.slot);
+    if (value !== undefined) dodge[member.slot] = value;
+  }
+  return {
+    target: fields["reaction-target"] || "auto", dodge, extraCut: rate("cut"),
+    counterChance: canBloodsip ? rate("counter") : undefined,
+    passiveAllies: fields["reaction-passive"] === "yes",
+  };
+}
+
 function readSettings() {
   const enemyMaxHp = Number(fields["enemy-max-hp-setting"]);
   if (!Number.isSafeInteger(enemyMaxHp) || enemyMaxHp < 1) throw new Error("敵最大HPは正の整数で入力してください");
@@ -248,8 +310,38 @@ function readSettings() {
           }),
     };
   }
+  const debuffSettings: Record<string, number> = {};
+  for (const { id, label, max } of debuffInputs) {
+    const value = fields["debuff-" + id];
+    if (value === undefined || value === "") continue;
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < 0 || n > max || (max === 1 && !Number.isInteger(n)))
+      throw Error(label + "は0〜" + max + "で入力してください");
+    debuffSettings[id] = n;
+  }
+  const weaponSkillState: Record<string, number | boolean | number[] | Record<string, number>> = {};
+  const skipAttackSlots: number[] = [];
+  const additionalBuffs: Record<string, number> = {};
+  for (const { id, label, max } of weaponInputs) {
+    const value = fields["weapon-" + id];
+    if (value === undefined || value === "") continue;
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 0 || n > max) throw Error(label + "は0〜" + max + "の整数で入力してください");
+    if ((id.endsWith("MultiplierPercent") || id === "fanCapPerHit" || id === "overdriveCapacity") && !n) throw Error(label + "は1以上で入力してください");
+    if (id.startsWith("skip-")) {
+      if (n === 1) skipAttackSlots.push(Number(id.slice(5)));
+    } else if (id.startsWith("extra-")) additionalBuffs[id.slice(6)] = n;
+    else weaponSkillState[id] = id === "oathmarked" || id === "multistrike" ? n === 1 : n;
+  }
+  if (!!weaponSkillState.fanMultiplierPercent !== !!weaponSkillState.fanCapPerHit)
+    throw Error("蕣花透扇は1hit倍率と概算上限を両方入力してください");
+  if (skipAttackSlots.length) weaponSkillState.skipAttackSlots = skipAttackSlots;
+  if (Object.keys(additionalBuffs).length) weaponSkillState.additionalBuffs = additionalBuffs;
   return {
     characters,
+    reactionSettings: readReactionSettings(),
+    ...(Object.keys(debuffSettings).length ? { debuffSettings } : {}),
+    ...(Object.keys(weaponSkillState).length ? { weaponSkillState } : {}),
     secondsPerTurn: Number(fields["seconds-per-turn"]),
     ...(fighterEnabled ? { fighterLoadout: formationFighterLoadout } : {}),
   };
@@ -271,7 +363,7 @@ export function reset() {
   publish();
 }
 export function changeField(id: string, value: string) {
-  if (actionPending || state.events.length) return;
+  if (actionPending || (state.events.length && !id.startsWith("reaction-") && !debuffInputs.some(input => id === "debuff-" + input.id) && !weaponInputs.some(input => id === "weapon-" + input.id))) return;
   fields = { ...fields, [id]: value };
   if (id === "enemy-max-hp-setting") {
     const hp = Number(value);
@@ -307,6 +399,19 @@ export function restore() {
     fields = {};
     fields["enemy-max-hp-setting"] = state.enemy.maxHp;
     fields["seconds-per-turn"] = restored.settings.secondsPerTurn;
+    const reaction = restored.settings.reactionSettings;
+    fields["reaction-target"] = reaction?.target ?? "auto";
+    fields["reaction-passive"] = reaction?.passiveAllies ? "yes" : "";
+    fields["reaction-counter"] = reaction?.counterChance ?? "";
+    fields["reaction-cut"] = reaction?.extraCut ?? "";
+    for (const m of state.party) fields["reaction-dodge-" + m.slot] = reaction?.dodge?.[m.slot] ?? "";
+    for (const { id } of debuffInputs) fields["debuff-" + id] = restored.settings.debuffSettings?.[id] ?? "";
+    for (const { id } of weaponInputs) {
+      const observed = restored.settings.weaponSkillState;
+      const value = id.startsWith("skip-") ? (observed?.skipAttackSlots?.includes(Number(id.slice(5))) ? 1 : "")
+        : id.startsWith("extra-") ? observed?.additionalBuffs?.[id.slice(6)] : observed?.[id];
+      fields["weapon-" + id] = typeof value === "boolean" ? Number(value) : value ?? "";
+    }
     for (const [slot, settings] of Object.entries<Payload>(restored.settings.characters ?? {})) {
       fields[`da-${slot}`] = settings.rates?.doubleAttackRatePercent ?? "";
       fields[`ta-${slot}`] = settings.rates?.tripleAttackRatePercent ?? "";

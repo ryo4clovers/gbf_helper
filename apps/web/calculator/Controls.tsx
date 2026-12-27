@@ -62,7 +62,7 @@ export function NumberField({ label, value, min = 0, max = 999999, onValue, null
     const next = input.valueAsNumber;
     setDraft(null);
     if (!input.value && nullable && !input.validity.badInput) onValue(undefined);
-    else if (Number.isInteger(next) && next >= min && next <= max && next !== value) onValue(next);
+    else if ((props.step === "any" ? Number.isFinite(next) : Number.isInteger(next)) && next >= min && next <= max && next !== value) onValue(next);
   }
   return (
     <label>

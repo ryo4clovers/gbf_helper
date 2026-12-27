@@ -1,3 +1,9 @@
+import { enemyCtSchema } from "./enemyCt.js";
+import { finishAssassin } from "./weaponAssassin.js";
+import { countActiveBuffs, expireAllyBuffs, updateOaths } from "./weaponBuffs.js";
+import { activeDebuffs, cleanseLatest, debuffAmount, debuffName, debuffRoll, putDebuff, removableEnemyDebuff, type EnemyDebuff } from "./battleDebuffs.js";
+import { addWeaponStacks, bloodsipMultiplier, cursedHalberd, dodgeHeal, gemBarrier, percentRecovery, cappedRecovery, sunDrainCap } from "@gbf/calculator/weapon/weaponEventRules.js";
+import { bodyDamageForMultiplier } from "./battleHitDamage.js";
 import { calculateCrewSupportEffects } from "@gbf/calculator/environment/crewSupportConfig.js";
 import { resolveFighterOriginIncoming } from "@gbf/calculator/protagonist/fighterOriginReactions.js";
 import { fighterLoadoutFromDeck } from "@gbf/calculator/protagonist/protagonistAbilities.js";
@@ -140,6 +146,7 @@ export interface BattleState {
     hp: number;
     maxHp: number;
     buffs: Payload[];
+    overdriveRemaining?: number;
     debuffs: Payload[];
   };
   party: Payload[];
@@ -177,6 +184,8 @@ export function createInitialBattleState(setup: Payload): BattleState {
       ),
     );
   for (const member of [protagonist, ...characters]) {
+    const shield = setup.initialShields?.[member.slot];
+    if (Number.isSafeInteger(shield) && shield > 0) member.shield = { amount: shield, expiresOnTurn: Number.MAX_SAFE_INTEGER };
     const initialHp = member.slot === 0 ? setup.protagonistInitialHp : setup.characterInitialHp?.[member.slot];
     if (Number.isSafeInteger(initialHp) && initialHp > 0) member.hp = Math.min(member.maxHp, initialHp);
   }
@@ -226,17 +235,116 @@ function appendEvent(state: BattleState, event: Payload) {
   state.nextEventId += 1;
 }
 
+function applyRecovery(next: BattleState, target: Payload, amount: number, note: string, actor = target.name) {
+  if (amount <= 0) return;
+  target.hp += amount;
+  appendEvent(next, { kind: "heal", actor, target: target.name, amount, note });
+}
+
+function applyDrain(next: BattleState, target: Payload, damage: number) {
+  applyRecovery(next, target, cappedRecovery(damage, sunDrainCap, target.maxHp, target.hp), "教皇と太陽の祝福・吸収");
+}
+
+function counterHit(next: BattleState, generated: Payload, target: Payload, base: number, source: string, random: () => number) {
+  const reaction = generated.incomingAttack;
+  const result = (target.slot === 0 ? generated.protagonistCalculation : generated.counterCalculation)
+    ?? generated.events.findLast((e: Payload) => e.kind === "normal" && e.actorPosition === target.slot)?.calculation;
+  const gain = Math.min(reaction.gauge, 100 - target.charge);
+  target.charge += gain;
+  if (!result) {
+    next.damageCompleteness = "partial";
+    appendEvent(next, { kind: "unresolved", actor: target.name, target: next.enemy.name, amount: null,
+      note: source + "・奥義ゲージ+" + gain + "（反撃ダメージ未加算）" });
+    return;
+  }
+  // Only the target's own unsplit hit. No echoes or additional swings from the previous action.
+  const multiplier = base + reaction.damageUp / 100;
+  const critical = result.criticalBodyDamage;
+  const criticalBonus = critical && resolveCritical(reaction.mode, critical.effectiveWeaponSkillCriticalRatePercent, random)
+    ? (critical.criticalDamageMultiplier - 1) * 100 : 0;
+  const damage = bodyDamageForMultiplier(result, multiplier * resolveDamageMultiplier(reaction.mode, .95, 1.05, .001, random),
+    criticalBonus, { attenuation: { ...result.bodyDamageAttenuation, randomTargetHitCount: 1 } });
+  next.enemy.hp = Math.max(0, next.enemy.hp - damage);
+  appendEvent(next, { kind: "damage", actor: target.name, target: next.enemy.name, amount: damage,
+    note: source + " ×" + Number(multiplier.toFixed(4)) + "・奥義ゲージ+" + gain + "（暫定）" });
+  if (next.actionState?.assassin && damage > 0) next.actionState.assassin.hits++;
+  if (generated.drainSlots?.includes(target.slot)) applyDrain(next, target, damage);
+}
+
+/** One incoming normal hit. Only a real dodge triggers the weapon heal. */
+function avoidIncoming(next: BattleState, generated: Payload, target: Payload, random: () => number) {
+  const r = generated.incomingAttack;
+  const casts = target.slot === 0 ? next.actionState?.weaponCasts : undefined;
+  const roll = (rate: number) => resolveCritical(r.mode, rate, random);
+  const log = (note: string) => appendEvent(next, { kind: "effect", actor: target.name, target: target.name, amount: 0, note });
+  if (roll(debuffAmount(next.actionState?.weaponDebuffs ?? [], "accuracy"))) {
+    log("復讐者の才賢・命中率DOWN");
+    return true;
+  }
+  if (casts?.dodge) {
+    casts.dodge = false;
+    log("セイスヘイヴン・回避");
+  } else if (casts?.protection) {
+    casts.protection--;
+    log("コンチネンタル・テーラー・被ダメージ無効");
+    return true;
+  } else if (roll(r.dodge)) {
+    log("通常攻撃を回避");
+  } else {
+    const stance = r.stance && casts?.counter;
+    const gem = !stance && r.gemBarrier && generated.events.some((e: Payload) =>
+      e.kind === "normal" && e.actorPosition === 0 && roll(gemBarrier.chancePercent));
+    if (!stance && !gem && !roll(r.chance)) return false;
+    if (stance && --stance.count === 0) delete casts.counter;
+    log((stance ? "修験の構え" : gem ? "七宝石の結界" : "見切・括目・不可侵・意志") + "・通常攻撃を回避");
+    counterHit(next, generated, target, stance ? 1.5 : gem ? gemBarrier.counterMultiplier : 1, "回避カウンター", random);
+  }
+  if (r.dodgeHeal) applyRecovery(next, target, cappedRecovery(dodgeHeal, dodgeHeal, target.maxHp, target.hp), "深山遊狐");
+  return true;
+}
+
+function applyWeaponRecoveries(next: BattleState, recoveries: Payload[]) {
+  for (const entry of recoveries) {
+    const member = next.party.find(m => m.slot === entry.slot);
+    if (!member || member.hp <= 0 || (entry.requiresMain && next.party[0].hp <= 0)) continue;
+    if (entry.minimumBuffs) {
+      const count = countActiveBuffs(next.actionState ?? {}, member, next.turn) + entry.additionalBuffs;
+      appendEvent(next, { kind: "effect", actor: entry.name, target: member.name, amount: null,
+        note: "ターン末の強化効果 " + count + "個（" + (count >= entry.minimumBuffs ? "発動" : "条件未達") + "）" });
+      if (count < entry.minimumBuffs) continue;
+    }
+    applyRecovery(next, member, percentRecovery(entry.healingPercent, entry.healingCap, member.maxHp, member.hp),
+      "ターン終了時HP回復", entry.name);
+    const gain = Math.min(100 - member.charge, entry.gauge ?? 0);
+    if (gain) {
+      member.charge += gain;
+      appendEvent(next, { kind: "effect", actor: entry.name, target: member.name, amount: null,
+        note: "ターン終了時奥義ゲージ+" + gain });
+    }
+  }
+}
+
 /** Apply ordered party packets atomically. Never execute later hits/effects after victory. */
 export function applyGeneratedTurn(
   state: BattleState,
   generated: Payload,
   packets: Payload[],
-  options: { enemyAttack?: Payload; consumeCharge?: boolean } = {},
+  options: { enemyAttack?: Payload; consumeCharge?: boolean; random?: () => number } = {},
 ) {
-  const next = copy(state);
-  if (next.enemy.hp <= 0) return state;
-  const warnings = [...(generated.warnings ?? [])];
-  for (const packet of packets) {
+  if (state.enemy.hp <= 0) return state;
+  const { next } = beginGeneratedTurn(state, generated, packets, options);
+  return finishGeneratedTurn(next, generated, [], options.random);
+}
+
+function cleanseMember(member: Payload) {
+  if (member.hp > 0) return cleanseLatest(member.debuffs, (d: Payload) => d.removable !== false);
+}
+
+function applyPackets(next: BattleState, packets: Payload[], overdrive?: { capacity: number; party: number; mc: number }) {
+  const initial = next.enemy.overdriveRemaining ?? overdrive?.capacity;
+  let hits = 0;
+  let drainDamage = 0;
+  for (const [index, packet] of packets.entries()) {
     if (next.enemy.hp <= 0) break;
     const member =
       packet.actorPosition === 0
@@ -252,11 +360,33 @@ export function applyGeneratedTurn(
         note: packet.note,
       });
     } else if (packet.kind === "effect") {
+      if (packet.effect === "blood-oath-cost") {
+        const amount = Math.floor(member.maxHp * packet.value / 100);
+        if (member.hp <= amount) throw new Error("血の誓印に必要なHPが不足しています");
+        member.hp -= amount;
+        appendEvent(next, { kind: "effect", actor: member.name, target: member.name, amount, note: packet.name });
+        continue;
+      }
+      if (packet.effect === "justice-heal") {
+        applyRecovery(next, member, percentRecovery(packet.healingPercent, packet.value, member.maxHp, member.hp), packet.name);
+        continue;
+      }
+      if (packet.effect === "veil") member.veil = true;
+      if (packet.effect === "party-clear") {
+        for (const ally of next.party) cleanseMember(ally);
+      }
+      if (packet.effect === "retribution-amplify" && next.actionState) {
+        next.actionState.weaponLevels.retribution = 0;
+        if (!packet.immune) putDebuff(next.actionState.weaponDebuffs ??= [], "amplify", next.turn + 1, 0);
+      }
+      if (packet.effect === "party-charge") {
+        for (const ally of next.party) if (ally.hp > 0) ally.charge = Math.min(100, ally.charge + packet.value);
+      }
       if (packet.effect === "charge-ready") member.charge = packet.value;
       if (packet.effect === "fighter-full-heal") {
         const healed = member.maxHp - member.hp;
         member.hp = member.maxHp;
-        member.debuffs = [];
+        member.debuffs = member.debuffs.filter((d: Payload) => d.removable === false);
         appendEvent(next, {
           kind: "heal",
           actor: member.name,
@@ -289,6 +419,12 @@ export function applyGeneratedTurn(
     } else {
       const amount = Math.max(0, Math.floor(packet.damage));
       if (!Number.isFinite(amount)) throw new Error("ダメージが不正です");
+      if (overdrive && packet.kind !== "chain-burst") {
+        const bonus = overdrive.party + (member.slot === 0 ? overdrive.mc : 0);
+        const loss = Math.floor(amount * (100 + bonus) / 100);
+        next.enemy.overdriveRemaining = Math.max(0, (next.enemy.overdriveRemaining ?? overdrive.capacity) - loss);
+      }
+      if (amount > 0) hits++;
       next.enemy.hp = clamp(next.enemy.hp - amount, 0, next.enemy.maxHp);
       appendEvent(next, {
         kind: packet.kind,
@@ -297,10 +433,41 @@ export function applyGeneratedTurn(
         amount,
         note: packet.note,
       });
+      if (packet.drainAction !== undefined) {
+        if (packet.kind !== "pursuit") drainDamage += amount;
+        if (!next.enemy.hp || packets[index + 1]?.drainAction !== packet.drainAction) {
+          applyDrain(next, member, drainDamage);
+          drainDamage = 0;
+        }
+      }
     }
   }
+  if (overdrive && initial !== undefined && next.enemy.overdriveRemaining !== undefined && initial > next.enemy.overdriveRemaining) {
+    appendEvent(next, { kind: "effect", actor: "OD減少量（試算）", target: next.enemy.name, amount: initial - next.enemy.overdriveRemaining,
+      note: "OD残量 " + next.enemy.overdriveRemaining + "（ダメージ換算）" });
+  }
+  return hits;
+}
+
+// Resolve actual HP and shields before requesting any turn-end damage rolls.
+export function beginGeneratedTurn(
+  state: BattleState,
+  generated: Payload,
+  packets: Payload[],
+  options: { enemyAttack?: Payload; consumeCharge?: boolean; random?: () => number } = {},
+) {
+  const next = copy(state);
+  if (next.enemy.hp <= 0) return { next, tookDamage: false };
+  const warnings = [...(generated.warnings ?? [])];
+  for (const member of next.party) {
+    if (member.hp > 0 && generated.weaponDefense?.veil.includes(member.slot)) member.veil = true;
+  }
+  const hits = applyPackets(next, packets, generated.overdrive);
+  const beforeIncoming = next.party[0].hp;
+  let protagonistHit = false;
   if (next.enemy.hp > 0) {
     next.actionState = copy(generated.endState);
+    if (next.actionState?.assassin) next.actionState.assassin.hits += hits;
     const activeChocolate = generated.endState.chocolateExpiresAt > generated.elapsedSeconds;
     next.enemy.debuffs = [
       ...(activeChocolate && generated.endState.chocolateStacks
@@ -308,6 +475,14 @@ export function applyGeneratedTurn(
         : []),
       ...(generated.endState.deathSentenceExpiresOnTurn > generated.turn ? [{ name: "刑死" }] : []),
     ];
+    const tracking = generated.weaponBattle;
+    if (tracking) {
+      for (const [id, name] of [["1080", "逆鱗の槍術"], ["1139", "三矢一体"], ["2428", "懺禍魔爵の神性"]]) {
+        const count = next.actionState?.weaponStacks?.[id]?.count;
+        if (count && count !== state.actionState?.weaponStacks?.[id]?.count)
+          appendEvent(next, { kind: "effect", actor: name, target: next.party[0].name, amount: null, note: "累積" + count });
+      }
+    }
     const apiReaction = generated.incomingReaction;
     const activeBarrier = next.turn < (next.party[0].shield?.expiresOnTurn ?? 0) ? next.party[0].shield.amount : 0;
     if (apiReaction) {
@@ -321,9 +496,24 @@ export function applyGeneratedTurn(
         );
     }
     let webIncomingApplied = false;
-    if (generated.advancesTurn !== false && next.enemy.attacks && options.enemyAttack && next.party[0].hp > 0) {
-      const target = next.party[0];
-      const incoming = Math.max(0, Math.floor(options.enemyAttack.damage));
+    const reaction = apiReaction ? undefined : generated.incomingAttack;
+    const target = next.party.find(member => member.slot === (reaction?.slot ?? 0));
+    const attacked = generated.advancesTurn !== false && next.enemy.attacks && target && target.hp > 0 && options.enemyAttack;
+    const random = options.random ?? Math.random;
+    if (attacked && target.slot === 0 && reaction?.feral && next.actionState) {
+      const count = addWeaponStacks(next.actionState.weaponStacks ??= {}, "538", 1, next.turn);
+      appendEvent(next, { kind: "effect", actor: "半獣の咆哮", target: target.name, amount: count,
+        note: "被ターゲット累積" + count + "回・次の5ターン（暫定）" });
+    }
+    if (attacked && reaction?.weighted && reaction.probabilities.length > 1) {
+      const percent = reaction.probabilities.find((p: Payload) => p.slot === target.slot).percent;
+      appendEvent(next, { kind: "effect", actor: next.enemy.name, target: target.name, amount: null,
+        note: "敵対心で攻撃先を抽選（" + percent.toFixed(2) + "%）" });
+    }
+    if (attacked && !(reaction && avoidIncoming(next, generated, target, random))) {
+      const cut = reaction?.cut && resolveCritical(reaction.mode, cursedHalberd.chancePercent, random);
+      const cutPercent = Math.min(100, (reaction?.extraCut ?? 0) + (cut ? cursedHalberd.cutPercent : 0));
+      const incoming = Math.max(0, Math.floor(attacked.damage * (100 - cutPercent) / 100));
       const absorbed =
         next.turn < (target.shield?.expiresOnTurn ?? 0) ? Math.min(incoming, target.shield.amount) : 0;
       if (apiReaction?.barrier && absorbed !== apiReaction.barrier.absorbed)
@@ -332,6 +522,7 @@ export function applyGeneratedTurn(
       const amount = incoming - absorbed;
       const hpBefore = target.hp;
       target.hp = clamp(target.hp - amount, 0, target.maxHp);
+      if (target.slot === 0 && target.hp < hpBefore) protagonistHit = true;
       webIncomingApplied = true;
       if (apiReaction && target.hp !== apiReaction.hpAfter)
         throw new Error("Web incoming damage disagrees with the API HP observation");
@@ -340,16 +531,29 @@ export function applyGeneratedTurn(
         actor: next.enemy.name,
         target: target.name,
         amount,
-        note: `${options.enemyAttack.note ?? ""}${absorbed ? `・バリア吸収 ${absorbed}` : ""}`,
+        note: `${attacked.note ?? ""}${cut ? "・呪われし矜持30%カット" : ""}${reaction?.extraCut ? "・合計カット" + cutPercent + "%" : ""}${absorbed ? `・バリア吸収 ${absorbed}` : ""}`,
       });
-      if (next.actionState?.fighterOrigin && !generated.incomingReaction) {
+      const sharp = next.actionState?.assassin;
+      if (target.hp > 0 && target.hp < hpBefore && sharp?.counterUntil[target.slot] > next.turn && reaction) {
+        delete sharp.counterUntil[target.slot];
+        counterHit(next, generated, target, 3, "稲妻の連撃・被ダメージカウンター", random);
+      } else if (target.hp > 0 && target.hp < hpBefore && reaction?.counterChance &&
+          resolveCritical(reaction.mode, reaction.counterChance, random))
+        counterHit(next, generated, target, bloodsipMultiplier, "血啜りの一閃・被ダメージカウンター", random);
+      if (target.slot === 0 && !apiReaction && tracking?.mutiny && target.hp > 0 && target.hp < hpBefore) {
+        const count = addWeaponStacks(next.actionState!.weaponStacks ??= {}, tracking.mutiny, 1, next.turn);
+        appendEvent(next, { kind: "effect", actor: target.name, target: target.name, amount: null,
+          note: "反逆の刃・累積" + count + "（3ターン）" });
+      }
+      if (target.slot === 0 && next.actionState?.fighterOrigin && !generated.incomingReaction) {
         const reaction = resolveFighterOriginIncoming({
           level: next.actionState.fighterOrigin.level,
           hpBefore,
           hpAfter: target.hp,
           maxHp: target.maxHp,
           chargeBefore: target.charge,
-          incomingChargeGain: options.enemyAttack.incomingChargeGain,
+          incomingChargeGain: attacked.incomingChargeGain,
+          chargeGainModifier: generated.fighterChargeModifier,
         });
         target.charge = reaction.chargeAfterCounter;
         if (reaction.counterActions)
@@ -358,10 +562,23 @@ export function applyGeneratedTurn(
             actor: target.name,
             target: next.enemy.name,
             amount: null,
-            note: "闘心Lv5カウンター1行動・ゲージ+5（ダメージ未加算）",
+            note: `闘心Lv5カウンター1行動・ゲージ+${reaction.chargeAfterCounter - reaction.chargeAfterIncoming}（ダメージ未加算）`,
           });
         warnings.push(...reaction.warnings);
       }
+    }
+    const incoming = reaction?.incomingChance ?? generated.weaponDefense?.incoming;
+    const member = target;
+    if (attacked && member && member.hp > 0 && next.enemy.hp > 0 && incoming !== undefined &&
+        debuffRoll(generated.mode, incoming, options.random ?? Math.random, true)) {
+      const blocked = member.veil;
+      if (blocked) delete member.veil;
+      else {
+        member.debuffs = member.debuffs.filter((d: Payload) => !d.training);
+        member.debuffs.push({ name: "弱体（解除確認用）", training: true, expiresOnTurn: next.turn + 3 });
+      }
+      appendEvent(next, { kind: "effect", actor: next.enemy.name, target: member.name, amount: null,
+        note: blocked ? "弱体無効を消費" : "弱体（解除確認用）を付与" });
     }
     // The API snapshot owns the reaction when supplied. Web damage/barrier handling
     // may run above, but must not add incoming/counter gauge a second time.
@@ -385,16 +602,77 @@ export function applyGeneratedTurn(
           actor: target.name,
           target: next.enemy.name,
           amount: null,
-          note: "闘心Lv5カウンター1行動・ゲージ+5（ダメージ未加算）",
+          note: `闘心Lv5カウンター1行動・ゲージ+${reaction.chargeAfterCounter - reaction.chargeAfterIncoming}（ダメージ未加算）`,
         });
+    }
+    const ct = next.actionState?.enemyCt;
+    if (ct && generated.advancesTurn !== false) {
+      appendEvent(next, { kind: "effect", actor: next.enemy.name, target: next.enemy.name, amount: null,
+        note: `敵行動後のCT ${ct.current}/${ct.max}` });
     }
   }
   next.warnings = warnings;
+  return { next, tookDamage: protagonistHit || next.party[0].hp < beforeIncoming };
+}
+
+export function finishGeneratedTurn(next: BattleState, generated: Payload, endPackets: Payload[] = [], random = Math.random) {
+  const tracking = generated.weaponBattle;
+  const endHits = applyPackets(next, endPackets, generated.overdrive);
+  if (next.actionState?.assassin) next.actionState.assassin.hits += endHits;
+  if (generated.advancesTurn !== false && next.enemy.hp > 0) {
+    for (const loss of generated.turnEndHpDamage ?? []) {
+      const member = next.party.find((entry: Payload) => entry.slot === loss.slot);
+      if (!member || member.hp <= 0) continue;
+      const damage = Math.floor(member.maxHp * loss.percent / 100);
+      const absorbed = next.turn < (member.shield?.expiresOnTurn ?? 0)
+        ? Math.min(damage, member.shield.amount) : 0;
+      if (absorbed) member.shield.amount -= absorbed;
+      const amount = Math.min(member.hp, damage - absorbed);
+      member.hp -= amount;
+      appendEvent(next, {
+        kind: "effect", actor: loss.name, target: member.name, amount,
+        note: `ターン終了時HP消費${absorbed ? `・バリア吸収 ${absorbed}` : ""}`,
+      });
+    }
+    if (tracking?.recoveries.length) applyWeaponRecoveries(next, tracking.recoveries);
+    if (generated.assassin && next.actionState?.assassin) {
+      const buff = next.actionState.assassin;
+      const hits = finishAssassin(buff, generated.assassin, next.turn, next.party.filter(m => m.hp <= 0).map(m => m.slot));
+      for (const member of next.party) {
+        if (buff.once.includes(member.slot)) appendEvent(next, { kind: "effect", actor: "隠者と節制の調和",
+          target: member.name, amount: null, note: "翌ターン攻撃大幅UP 100%（1回）" });
+      }
+      if (generated.assassin.lightningLevel) appendEvent(next, { kind: "effect", actor: "稲妻の連撃",
+        target: buff.doubleStrike || (buff.fullTurn.length && !buff.level) ? "風属性キャラ" : next.party[0].name,
+        amount: null, note: hits + "hit・稲妻の連撃Lv" + buff.level + (buff.fullTurn.length ? "・翌ターン攻撃大幅UP 30%" : "")
+          + (buff.doubleStrike ? "・主人公2回行動" : "") });
+    }
+    if (next.enemy.attacks && generated.weaponDefense?.clearEnemy) {
+      const removed = cleanseLatest(next.actionState?.weaponDebuffs ?? [], removableEnemyDebuff);
+      if (removed) appendEvent(next, { kind: "effect", actor: next.enemy.name, target: next.enemy.name,
+        amount: null, note: debuffName(removed) + "を解除" });
+    }
+  }
   if (generated.damageCompleteness) next.damageCompleteness = generated.damageCompleteness;
   if (generated.advancesTurn !== false) next.turn += 1;
   if (next.actionState) {
+    expireAllyBuffs(next.actionState, next.turn);
     const defeated = next.party.filter((member: Payload) => member.hp <= 0).map((member: Payload) => member.slot);
     const ilsa = next.party.find((member: Payload) => ["3040456000", "dark-ssr-ilsa-yukata"].includes(member.id));
+    if (updateOaths(next.actionState, defeated, generated.advancesTurn !== false && next.enemy.hp > 0)) {
+      const protagonist = next.party[0];
+      const amount = Math.floor(protagonist.hp / 2);
+      protagonist.hp -= amount;
+      appendEvent(next, { kind: "effect", actor: "血の誓印", target: protagonist.name, amount,
+        note: "血の誓印を全解除・現在HPの50%の無属性ダメージ（暫定）" });
+    }
+    if (generated.weaponBattle?.death && next.enemy.hp > 0) {
+      const deaths = defeated.filter((slot: number) => !next.actionState!.defeatedPositions?.includes(slot)).length;
+      if (deaths) {
+        const count = addWeaponStacks(next.actionState.weaponStacks ??= {}, "1828", deaths, next.turn);
+        appendEvent(next, { turn: generated.turn, kind: "effect", actor: "恋人と死の終焉", target: "闇属性キャラ", amount: null, note: "攻防UP・累積" + count });
+      }
+    }
     const newDeaths = defeated.filter(
       (position: number) => position !== ilsa?.slot && !next.actionState?.defeatedPositions?.includes(position),
     );
@@ -403,6 +681,33 @@ export function applyGeneratedTurn(
       next.actionState.ilsa.readyOnTurn = [next.turn, next.turn, next.turn];
     }
     if (defeated.length || next.actionState.defeatedPositions) next.actionState.defeatedPositions = defeated;
+    const casts = next.actionState.weaponCasts;
+    if (generated.advancesTurn !== false && casts?.martialLevel && next.party[0].hp * 4 <= next.party[0].maxHp)
+      casts.martialLevel = Math.max(0, casts.martialLevel - 5);
+    const levels = next.actionState.weaponLevels;
+    const seconds = generated.nextElapsedSeconds ?? generated.elapsedSeconds ?? 0;
+    const list: EnemyDebuff[] | undefined = next.actionState.weaponDebuffs;
+    if (list) {
+      const live = activeDebuffs(list, next.turn, seconds);
+      next.actionState.weaponDebuffs = live;
+      if (levels && list.some(e => e.kind === "shock")) levels.thunderstruck = debuffAmount(live, "shock");
+      for (const e of live) {
+        const remaining = e.expiresAt !== undefined ? Math.ceil(e.expiresAt - seconds) + "秒" : (e.expiresOnTurn! - next.turn) + "T";
+        next.enemy.debuffs.push({ name: debuffName(e), remaining });
+      }
+    }
+    for (const member of next.party) member.debuffs = activeDebuffs(member.debuffs, next.turn, seconds);
+    const chance = generated.weaponDefense?.cleanse;
+    const main = next.party[0];
+    if (next.enemy.hp > 0 && generated.advancesTurn !== false && main.hp > 0 && chance !== undefined &&
+        main.debuffs.some((d: Payload) => d.removable !== false) && debuffRoll(generated.mode, chance, random)) {
+      const removed = cleanseMember(main);
+      appendEvent(next, { kind: "effect", actor: "暁の結界", target: main.name, amount: null,
+        note: (removed?.name ?? "弱体効果") + "を解除" });
+    }
+    if (levels?.burn) next.enemy.debuffs.push({ name: "火傷Lv" + levels.burn });
+    if (levels?.thunderstruck && !list?.some(e => e.kind === "shock")) next.enemy.debuffs.push({ name: "感電Lv" + levels.thunderstruck });
+    if (levels?.retribution) next.enemy.debuffs.push({ name: "天譴Lv" + levels.retribution });
     if (next.turn < (next.actionState.ilsa?.sinExpiresOnTurn ?? 0))
       next.enemy.debuffs.push({ name: "攻防25%DOWN" });
   }
@@ -491,6 +796,7 @@ export function restoreBattleSession(serialized: string | null, setup: Payload, 
       !Array.isArray(s.party) ||
       s.party.length !== initial.party.length ||
       !Array.isArray(s.events) ||
+      (s.actionState?.enemyCt !== undefined && !enemyCtSchema.safeParse(s.actionState.enemyCt).success) ||
       !Number.isSafeInteger(s.nextEventId) ||
       !Number.isFinite(s.enemy?.hp) ||
       s.enemy.hp < 0 ||

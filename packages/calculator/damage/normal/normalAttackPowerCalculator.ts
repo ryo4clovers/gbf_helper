@@ -1,4 +1,6 @@
-import { resolveBattleSupportSummon } from "../../summon/summonCatalog.js";
+import { matchesWeaponSkillTarget } from "../../weapon/weaponSkillTarget.js";
+import { weaponEffectAtTurn } from "../../weapon/weaponTurnGrowth.js";
+import { magnaSummons, resolveBattleSupportSummon } from "../../summon/summonCatalog.js";
 import type {
   BattleSnapshot,
   DeckSnapshot,
@@ -7,6 +9,7 @@ import type {
 } from "../../types/index.js";
 
 export interface NormalAttackPowerOptions {
+  turn?: number;
   /** Defaults to the protagonist element when available. */
   elementCode?: string;
   supportSummon?: ResolvedSupportSummon;
@@ -34,6 +37,8 @@ export interface ElementalSummonAuraContribution {
 }
 
 export interface CharacterAttackSummonAuraContribution {
+  /** Already counted in the additive normal attack frame. */
+  normalAttackFrame?: boolean;
   sourceSummonSlot: number;
   sourceSummonId: string;
   sourceSummonName?: string;
@@ -52,6 +57,9 @@ export interface NormalAttackPowerResult {
   magnaAttackContributions: EffectiveWeaponSkillEffect[];
   totalEffectiveMagnaAttackPercent: number;
   magnaSkillAdjustedAttack: number;
+  evilAttackContributions: EffectiveWeaponSkillEffect[];
+  totalEffectiveEvilAttackPercent: number;
+  evilSkillAdjustedAttack: number;
   weaponElementalAttackContributions: EffectiveWeaponSkillEffect[];
   totalWeaponElementalAttackPercent: number;
   contributions: EffectiveWeaponSkillEffect[];
@@ -64,6 +72,7 @@ export interface NormalAttackPowerResult {
   specialExAttackRawPercent: number;
   specialExAttackPercent: number;
   totalEffectiveExAttackPercent: number;
+  weaponMultiplierPenalty?: { percent: number; contributions: EffectiveWeaponSkillEffect[] };
   exAttackSkillMultiplier: number;
   exSkillAdjustedAttack: number;
   characterAttackSummonAuraContributions: CharacterAttackSummonAuraContribution[];
@@ -91,27 +100,74 @@ export function calculateNormalAttackPower(
     throw new Error("deck protagonist attack must be a finite non-negative number");
   }
   const elementCode = options.elementCode ?? deck.protagonist.elementCode;
+  const applies = (effect: EffectiveWeaponSkillEffect) => matchesWeaponSkillTarget(deck, effect, elementCode);
   const contributions = (deck.effectiveWeaponSkillEffects ?? []).filter(
     (effect) =>
       effect.kind === "normal-attack-up" &&
-      (elementCode === undefined || effect.elementCode === undefined || effect.elementCode === elementCode),
+      (effect.activeThroughTurn === undefined || (options.turn ?? 1) <= effect.activeThroughTurn) &&
+      applies(effect),
+  );
+  const attackAuras = deck.summons.flatMap((summon) => {
+    if (summon.aura === undefined) return [];
+    const aura = summon.aura;
+    return aura.effects.flatMap((effect): CharacterAttackSummonAuraContribution[] => {
+      if (effect.kind !== "character-attack-up") return [];
+      const appliesFromPosition = summon.position === "main"
+        ? effect.activation !== "sub-only"
+        : effect.activation === "sub-only";
+      if (
+        !appliesFromPosition ||
+        (elementCode !== undefined && effect.elementCode !== "0" && effect.elementCode !== elementCode)
+      ) return [];
+      return [{
+        normalAttackFrame: magnaSummons.has(summon.masterId),
+        sourceSummonSlot: summon.slot,
+        sourceSummonId: summon.masterId,
+        sourceSummonName: summon.name,
+        sourcePosition: summon.position === "main" ? "main" : "sub",
+        auraName: aura.name,
+        elementCode: effect.elementCode,
+        amountPercent: effect.amountPercent,
+        verificationStatus: aura.verificationStatus,
+      }];
+    });
+  });
+  // Repeated copies in grid and sub-aura slots grant the same Magna bonus once.
+  const magna = attackAuras.filter(aura => aura.normalAttackFrame);
+  const strongest = magna.reduce<CharacterAttackSummonAuraContribution | undefined>(
+    (best, aura) => !best || aura.amountPercent > best.amountPercent ? aura : best, undefined,
+  );
+  const characterAttackSummonAuraContributions = attackAuras.filter(
+    aura => !aura.normalAttackFrame || aura === strongest,
+  );
+  const normalAuraPercent = strongest?.amountPercent ?? 0;
+  const totalCharacterAttackSummonAuraPercent = roundCalculation(
+    characterAttackSummonAuraContributions.reduce((sum, aura) => sum + aura.amountPercent, 0),
   );
   const totalEffectiveNormalAttackPercent = roundCalculation(
-    contributions.reduce((sum, effect) => sum + effect.effectiveAmountPercent, 0),
+    contributions.reduce((sum, effect) => sum + effect.effectiveAmountPercent, normalAuraPercent),
   );
   const normalAttackSkillMultiplier = roundCalculation(1 + totalEffectiveNormalAttackPercent / 100);
   const normalSkillAdjustedAttack = roundCalculation(baseAttack * normalAttackSkillMultiplier);
-  const matching = (kind: string) => (deck.effectiveWeaponSkillEffects ?? []).filter(effect => effect.kind === kind && (!elementCode || !effect.elementCode || effect.elementCode === elementCode));
+  const matching = (kind: string) => (deck.effectiveWeaponSkillEffects ?? []).filter(effect => effect.kind === kind && applies(effect));
   const magnaAttackContributions = matching("magna-attack-up");
   const totalEffectiveMagnaAttackPercent = roundCalculation(magnaAttackContributions.reduce((sum, effect) => sum + effect.effectiveAmountPercent, 0));
   const magnaSkillAdjustedAttack = roundCalculation(normalSkillAdjustedAttack * (1 + totalEffectiveMagnaAttackPercent / 100));
-  const weaponElementalAttackContributions = matching("weapon-elemental-attack-up");
-  const totalWeaponElementalAttackPercent = Math.min(40, weaponElementalAttackContributions.reduce((sum, effect) => sum + effect.effectiveAmountPercent, 0));
+  const evilAttackContributions = matching("evil-attack-up");
+  const totalEffectiveEvilAttackPercent = roundCalculation(evilAttackContributions.reduce((sum, effect) => sum + effect.effectiveAmountPercent, 0));
+  const evilSkillAdjustedAttack = roundCalculation(magnaSkillAdjustedAttack * (1 + totalEffectiveEvilAttackPercent / 100));
+  const weaponElementalAttackContributions = matching("weapon-elemental-attack-up")
+    .map(effect => weaponEffectAtTurn(effect, options.turn));
+  let progression = 0, otherElemental = 0;
+  for (const effect of weaponElementalAttackContributions) {
+    if (effect.turnGrowthCapPercent !== undefined) progression += effect.effectiveAmountPercent;
+    else otherElemental += effect.effectiveAmountPercent;
+  }
+  const totalWeaponElementalAttackPercent = roundCalculation(Math.min(40, otherElemental) + Math.min(75, progression));
   const regularExAttackContributions = (deck.effectiveWeaponSkillEffects ?? []).filter(
     (effect) =>
-      effect.kind === "ex-attack-up" &&
-      (elementCode === undefined || effect.elementCode === undefined || effect.elementCode === elementCode),
-  );
+      effect.kind === "ex-attack-up" && applies(effect),
+  ).map(effect => weaponEffectAtTurn(effect, options.turn));
   const specialExAttackContributions = (deck.effectiveWeaponSkillEffects ?? []).filter(
     (effect) =>
       effect.kind === "special-ex-attack-up" &&
@@ -129,39 +185,14 @@ export function calculateNormalAttackPower(
     regularExAttackPercent + specialExAttackPercent,
   );
   const exAttackSkillMultiplier = roundCalculation(1 + totalEffectiveExAttackPercent / 100);
-  const exSkillAdjustedAttack = roundCalculation(magnaSkillAdjustedAttack * exAttackSkillMultiplier);
-  const characterAttackSummonAuraContributions = deck.summons.flatMap((summon) => {
-    if (summon.aura === undefined) return [];
-    const aura = summon.aura;
-    return aura.effects.flatMap((effect): CharacterAttackSummonAuraContribution[] => {
-      if (effect.kind !== "character-attack-up") return [];
-      const appliesFromPosition = summon.position === "main"
-        ? effect.activation !== "sub-only"
-        : effect.activation === "sub-only";
-      if (
-        !appliesFromPosition ||
-        (elementCode !== undefined && effect.elementCode !== "0" && effect.elementCode !== elementCode)
-      ) return [];
-      return [{
-        sourceSummonSlot: summon.slot,
-        sourceSummonId: summon.masterId,
-        sourceSummonName: summon.name,
-        sourcePosition: summon.position === "main" ? "main" : "sub",
-        auraName: aura.name,
-        elementCode: effect.elementCode,
-        amountPercent: effect.amountPercent,
-        verificationStatus: aura.verificationStatus,
-      }];
-    });
-  });
-  const totalCharacterAttackSummonAuraPercent = roundCalculation(
-    characterAttackSummonAuraContributions.reduce((sum, aura) => sum + aura.amountPercent, 0),
-  );
+  const exSkillAdjustedAttack = roundCalculation(evilSkillAdjustedAttack * exAttackSkillMultiplier);
+  const deductions = matching("weapon-multiplier-down");
+  const penalty = deductions.reduce((sum, e) => sum + e.effectiveAmountPercent, 0);
   const characterAttackSummonAuraMultiplier = roundCalculation(
-    1 + totalCharacterAttackSummonAuraPercent / 100,
+    1 + (totalCharacterAttackSummonAuraPercent - normalAuraPercent) / 100,
   );
   const characterAttackSummonAuraAdjustedAttack = roundCalculation(
-    exSkillAdjustedAttack * characterAttackSummonAuraMultiplier,
+    (exSkillAdjustedAttack - baseAttack * penalty / 100) * characterAttackSummonAuraMultiplier,
   );
   let elementalSummonAuraContributions = deck.summons.flatMap((summon) => {
     if (summon.aura === undefined) return [];
@@ -235,7 +266,7 @@ export function calculateNormalAttackPower(
   const summonAuraMultiplier = roundCalculation(1 + (totalElementalSummonAuraPercent + totalWeaponElementalAttackPercent) / 100);
   const summonAuraAdjustedAttack = roundCalculation(characterAttackSummonAuraAdjustedAttack * summonAuraMultiplier);
   const issues: NormalAttackPowerIssue[] = [];
-  if ([...contributions, ...magnaAttackContributions, ...weaponElementalAttackContributions].some((effect) => effect.verificationStatus !== "検証済み")) {
+  if ([...contributions, ...magnaAttackContributions, ...evilAttackContributions, ...weaponElementalAttackContributions].some((effect) => effect.verificationStatus !== "検証済み")) {
     issues.push({
       code: "unverified-normal-attack-up",
       message: "Normal attack-up calculation contains draft skill data.",
@@ -264,6 +295,7 @@ export function calculateNormalAttackPower(
     stage: "normal-weapon-skill-frame",
     baseAttack,
     magnaAttackContributions, totalEffectiveMagnaAttackPercent, magnaSkillAdjustedAttack,
+    evilAttackContributions, totalEffectiveEvilAttackPercent, evilSkillAdjustedAttack,
     weaponElementalAttackContributions, totalWeaponElementalAttackPercent,
     contributions,
     totalEffectiveNormalAttackPercent,
@@ -275,6 +307,7 @@ export function calculateNormalAttackPower(
     specialExAttackRawPercent,
     specialExAttackPercent,
     totalEffectiveExAttackPercent,
+    ...(penalty ? { weaponMultiplierPenalty: { percent: penalty, contributions: deductions } } : {}),
     exAttackSkillMultiplier,
     exSkillAdjustedAttack,
     characterAttackSummonAuraContributions,
@@ -293,10 +326,10 @@ export function calculateNormalAttackPower(
 export function calculateBattleNormalAttackPower(
   deck: DeckSnapshot,
   battle: BattleSnapshot,
-  options: Omit<NormalAttackPowerOptions, "supportSummon"> = {},
+  options: Omit<NormalAttackPowerOptions, "supportSummon" | "turn"> = {},
 ): NormalAttackPowerResult {
   const supportSummon = resolveBattleSupportSummon(battle);
-  const result = calculateNormalAttackPower(deck, { ...options, supportSummon });
+  const result = calculateNormalAttackPower(deck, { ...options, supportSummon, turn: battle.turn });
   if (battle.supportSummon !== undefined && supportSummon === undefined) {
     result.issues.push({
       code: "support-summon-aura-unresolved",

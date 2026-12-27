@@ -38,7 +38,7 @@ const auraEffectSchema = z.discriminatedUnion("kind", [
       kind: z.literal("normal-skill-boost"),
       elementCode: z.string().min(1),
       amountPercent: z.number().finite(),
-      boostGroup: z.enum(["normal", "magna"]).optional(),
+      boostGroup: z.enum(["normal", "magna", "evil"]).optional(),
       targetSkillNamePrefixes: z.array(z.string().min(1)).min(1),
       activation: z.enum(["always", "main-only", "sub-only"]),
       description: z.string().min(1),
@@ -46,7 +46,7 @@ const auraEffectSchema = z.discriminatedUnion("kind", [
     .strict(),
   z
     .object({
-      kind: z.literal("character-attack-up"),
+      kind: z.enum(["character-attack-up", "character-defense-up"]),
       elementCode: z.string().min(1),
       amountPercent: z.number().finite(),
       activation: z.enum(["always", "main-only", "sub-only"]),
@@ -180,6 +180,32 @@ export function resolveCatalogSummonAura(
   return override ?? master;
 }
 
+// The six original Magna summons share thresholds. Catalog entries hold their Lv250 effects.
+export const magnaSummons: ReadonlySet<string> = new Set(["2040020000", "2040027000", "2040028000", "2040034000", "2040046000", "2040047000"]);
+
+function magnaAuraStages(master: SummonMasterCatalogEntry): NonNullable<SummonMasterCatalogEntry["auraOverrides"]> {
+  const boost = master.auraEffects.find(effect => effect.kind === "normal-skill-boost");
+  const attack = master.auraEffects.find(effect => effect.kind === "character-attack-up");
+  if (!boost || !attack) throw new Error(`Missing Magna aura: ${master.summonId}`);
+  const stages = [
+    [0, 1, 50], [1, 1, 50], [2, 1, 50], [3, 1, 100], [4, 1, 120], [5, 1, 140],
+    [6, 1, 140], [6, 210, 140], [6, 230, 150], [6, 240, 160],
+  ] as const;
+  return [...stages.map(([uncapLevel, minimumLevel, amountPercent]) => {
+    const description = `スキル「${boost.targetSkillNamePrefixes[0]}」の効果が${amountPercent}%UP`;
+    const auraEffects = [{ ...boost, amountPercent, description }, ...(minimumLevel >= 210 ? [attack] : [])];
+    return {
+      uncapLevel, minimumLevel, auraEffects,
+      auraDescription: auraEffects.map(effect => effect.description).join(" / "),
+      verificationStatus: "下書き" as const,
+      source: "GameWith マグナ召喚石の限界超越・リヴァイアサンマグナ（記事431313、21713、2026-12-26参照）",
+    };
+  }), {
+    uncapLevel: 6, minimumLevel: 250, auraDescription: master.auraDescription, auraEffects: master.auraEffects,
+    verificationStatus: master.verificationStatus, source: master.source, confirmedAt: master.confirmedAt,
+  }];
+}
+
 /** Loads the small on-demand summon/aura catalog. */
 export function loadIncrementalSummonCatalog(): IncrementalSummonCatalog {
   const path = catalogPath("summons.v1.json");
@@ -187,6 +213,18 @@ export function loadIncrementalSummonCatalog(): IncrementalSummonCatalog {
   const summons = new Map<string, SummonMasterCatalogEntry>();
   for (const summon of file.summons) {
     if (summons.has(summon.summonId)) throw new Error(`duplicate summon ID: ${summon.summonId}`);
+    if (magnaSummons.has(summon.summonId)) summon.auraOverrides ??= magnaAuraStages(summon);
+    const taboo = summon.auraEffects.find(effect => effect.kind === "normal-skill-boost" && effect.boostGroup === "evil");
+    if (taboo?.kind === "normal-skill-boost") {
+      const stages = summon.levelStats?.maximumLevel === 200 ? [40, 40, 40, 80, 100, 120] : [40, 40, 40, 80, 100];
+      summon.auraOverrides ??= stages.map((amountPercent, uncapLevel) => {
+        const description = `スキル「${taboo.targetSkillNamePrefixes[0]}」の効果が${amountPercent}%UP / 同属性の禁禍武器の退魔Lv合計1につき+${amountPercent / 40}%（最大${amountPercent * 1.5}%）`;
+        return {
+          uncapLevel, auraDescription: description, auraEffects: [{ ...taboo, amountPercent, description }],
+          verificationStatus: "下書き" as const, source: summon.source,
+        };
+      });
+    }
     summons.set(summon.summonId, summon);
   }
   return { schemaVersion: 1, summons };

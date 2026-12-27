@@ -5,6 +5,25 @@ export interface BattleDamageEffects {
   criticalDamageBonusPercent?: number;
   damageCapPercent?: number;
   abilityNormalPursuitPercent?: number;
+  bloodOath?: boolean;
+  enemyPetrified?: boolean;
+  enemyCharmed?: boolean;
+  enemyRedHeat?: boolean;
+  divinity?: boolean;
+  /** Observed number of active weapon skill types on the attacking character, including Valuables. */
+  activeWeaponSkillTypeCount?: number;
+  enemyBlinded?: boolean;
+  enemyInBreak?: boolean;
+  enemyOnslaught?: boolean;
+  flare?: boolean;
+  waterDamageCut?: boolean;
+  arcarum?: boolean;
+  buffCount?: number;
+  enemyDebuffCount?: number;
+  normalAttackCount?: number;
+  /** One-based attack action of this actor during the turn's attack phase. */
+  attackActionNumber?: number;
+  enemyBountyLevel?: number;
   enemyDefenseDownPercent?: number;
   enemyDefenseDownBeyondCapPercent?: number;
   enemySupplementalDamage?: number;
@@ -24,6 +43,9 @@ export function resolveBattleDamageEffects(effects: BattleDamageEffects = {}, pr
     throw new Error("Normal attack support supplemental damage must be finite and non-negative");
   }
   for (const [key, value] of Object.entries(effects)) {
+    if ((key === "bloodOath" || key === "arcarum" || key === "enemyPetrified" || key === "enemyCharmed" ||
+        key === "enemyRedHeat" || key === "divinity" ||
+        key === "enemyBlinded" || key === "enemyInBreak" || key === "enemyOnslaught" || key === "flare" || key === "waterDamageCut") && typeof value === "boolean") continue;
     if (value !== undefined && (!Number.isFinite(value) || value < 0)) throw new Error(`${key} must be finite and non-negative`);
   }
   const standardDefenseDownPercent = Math.min(50, effects.enemyDefenseDownPercent ?? 0);
