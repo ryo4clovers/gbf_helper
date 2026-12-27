@@ -5,6 +5,9 @@ import { loadIncrementalWeaponCatalog } from "../weapon/weaponCatalog.js";
 import { loadIncrementalSummonCatalog } from "../summon/summonCatalog.js";
 import { weaponCoverage, weaponEffectTypes, type CatalogEffectCoverage, summonCoverage, characterCoverage, emptyFacets, seriesLabels, type CatalogCoverage, type CatalogFacets } from "./catalogCoverage.js";
 import { createSelectableCharacterCatalog, readCharacterCatalogRecords } from "../character/characterCatalogView.js";
+import { dataListLinks, type PageReference } from "./dataListLinks.js";
+import { CHARACTER_STAT_PROFILES } from "../character/characterDisplayedStats.js";
+import { resolveCharacterModelId } from "../character/characterIdentity.js";
 
 const targetsSchema = z.object({
   schemaVersion: z.literal(1),
@@ -27,6 +30,16 @@ export interface CalculatorCatalogItem {
   rarity: string;
   verificationStatus: "検証済み" | "下書き" | "未着手";
   detail: string;
+  reference?: PageReference;
+  imageUrl?: string;
+  masterId?: string;
+  weaponKindCode?: string;
+  maximumUncap?: number;
+  maximumSkillLevel?: number;
+  aura?: { name: string; description: string };
+  levelStats?: { maximumLevel?: number; points: Array<{ level: number; attack: number; hp: number; uncapLevel?: number }>; source?: string };
+  jobType?: string;
+  obtain?: string;
   facets: CatalogFacets;
   coverage: CatalogCoverage;
 }
@@ -47,6 +60,8 @@ export interface CalculatorCatalogProgressView {
   schemaVersion: 2;
   targetConfirmedAt: string;
   targetSource: string;
+  jobReferences: Record<string, PageReference>;
+  skillReference: PageReference;
   categories: CalculatorCatalogProgressCategory[];
 }
 
@@ -102,6 +117,7 @@ function category(
 /** Builds a browser-safe view of calculator catalog coverage and registered entries. */
 export function createCalculatorCatalogProgressView(): CalculatorCatalogProgressView {
   const targets = readTargets();
+  const links = dataListLinks();
   const weaponCatalog = loadIncrementalWeaponCatalog();
   const summonCatalog = loadIncrementalSummonCatalog();
   const skillCoverageCache = new Map<string, CatalogEffectCoverage[]>();
@@ -109,6 +125,12 @@ export function createCalculatorCatalogProgressView(): CalculatorCatalogProgress
     coverage: weaponCoverage(weapon, weaponCatalog.skills, skillCoverageCache),
     facets: { ...emptyFacets(), weaponKind: [WEAPON_KIND_CODES[weapon.weaponKindCode] ?? "未設定"], series: weapon.seriesId ? [seriesLabels[weapon.seriesId] ?? `シリーズID ${weapon.seriesId}（表示名未登録）`] : [], skills: [...weapon.skillSlots.flatMap(slot => weaponCatalog.skills.get(slot.skillId)?.name ?? []), ...(weapon.listedSkills ?? []).map(skill => skill.name)], effectTypes: weaponEffectTypes(weapon, weaponCatalog.skills) },
     id: weapon.weaponId,
+    reference: links.weapons.get(weapon.weaponId),
+    imageUrl: "/images/weapon/" + weapon.weaponId + ".jpg",
+    weaponKindCode: weapon.weaponKindCode,
+    levelStats: weapon.levelStats,
+    maximumUncap: weapon.uncaps?.maximum,
+    maximumSkillLevel: weapon.skillLevelCap?.maximum,
     name: weapon.name,
     nameEn: weapon.nameEn,
     elementCode: weapon.elementCode,
@@ -120,6 +142,10 @@ export function createCalculatorCatalogProgressView(): CalculatorCatalogProgress
     coverage: summonCoverage(summon),
     facets: emptyFacets(),
     id: summon.summonId,
+    reference: links.summons[summon.summonId],
+    imageUrl: "/images/summon/" + summon.summonId + ".jpg",
+    levelStats: summon.levelStats,
+    aura: { name: summon.auraName, description: summon.auraDescription },
     name: summon.name,
     elementCode: summon.elementCode,
     rarity: RARITY_CODES[summon.rarityCode] ?? "未設定",
@@ -128,21 +154,36 @@ export function createCalculatorCatalogProgressView(): CalculatorCatalogProgress
   }));
   const characterRecords = readCharacterCatalogRecords();
   const characterRecordsById = new Map(characterRecords.map(record => [record.data.id, record]));
-  const characters = createSelectableCharacterCatalog(undefined, characterRecords).characters.map((character): CalculatorCatalogItem => ({
-    ...characterCoverage(character.characterId, character.masterId, character.styleId, characterRecordsById.get(character.characterId)),
-    id: character.characterId,
-    name: character.name,
-    nameEn: character.nameEn,
-    elementCode: character.elementCode,
-    rarity: character.rarity,
-    verificationStatus: character.verificationStatus,
-    detail: character.nameEn,
-  }));
+  const characters = createSelectableCharacterCatalog(undefined, characterRecords).characters.map((character): CalculatorCatalogItem => {
+    const record = characterRecordsById.get(character.characterId);
+    const data = record?.data;
+    const articleId = String(data?.source ?? "").match(/https:\/\/xn--bck3aza1a2if6kra4ee0hf\.gamewith\.jp\/article\/show\/(\d+)/)?.[1];
+    const modelId = resolveCharacterModelId(character.characterId);
+    const profile = character.styleId !== 2 && CHARACTER_STAT_PROFILES[modelId];
+    return {
+      ...characterCoverage(character.characterId, character.masterId, character.styleId, record),
+      id: character.characterId,
+      masterId: character.masterId,
+      imageUrl: character.imageUrl,
+      reference: { wikiPage: character.wikiPage, articleId: articleId ?? links.characters[character.characterId]?.articleId },
+      jobType: typeof data?.job_type === "string" ? data.job_type : undefined,
+      obtain: typeof data?.obtain === "string" ? data.obtain : undefined,
+      levelStats: profile ? { points: [{ level: 80, attack: profile.attack, hp: profile.hp }], source: profile.source } : undefined,
+      name: character.name,
+      nameEn: character.nameEn,
+      elementCode: character.elementCode,
+      rarity: character.rarity,
+      verificationStatus: character.verificationStatus,
+      detail: character.nameEn,
+    };
+  });
 
   return {
     schemaVersion: 2,
     targetConfirmedAt: targets.confirmedAt,
     targetSource: targets.source,
+    jobReferences: links.jobs,
+    skillReference: links.skills,
     categories: [
       category("weapons", "武器", targets.totals.weapons, weapons),
       category("summons", "召喚石", targets.totals.summons, summons),

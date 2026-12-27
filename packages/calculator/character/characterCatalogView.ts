@@ -30,6 +30,7 @@ const elementCodes: Record<string, string> = {
 export interface SelectableCharacterCatalogEntry {
   characterId: string;
   masterId?: string;
+  wikiPage?: string;
   styleId?: number;
   imageUrl?: string;
   name: string;
@@ -77,6 +78,7 @@ export function createSelectableCharacterCatalog(
         characterId: frontmatter.id,
         ...(image ? {
           masterId: image.masterId,
+          wikiPage: image.wikiPage,
           ...(image.styleId ? { styleId: image.styleId } : {}),
           imageUrl: `/images/character/${image.masterId}_01${image.styleId ? `_st${image.styleId}` : ""}.jpg`,
         } : {}),

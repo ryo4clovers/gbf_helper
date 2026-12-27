@@ -2275,12 +2275,120 @@
         {
           "kind": "battle-start-shield",
           "elementCode": "2",
+          "skillLevel": 2,
+          "amountFlat": 375,
+          "note": "先制の白の結界（277）のSLv2実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア375。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "2",
+          "skillLevel": 3,
+          "amountFlat": 450,
+          "note": "先制の白の結界（277）のSLv3実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア450。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "2",
+          "skillLevel": 4,
+          "amountFlat": 525,
+          "note": "先制の白の結界（277）のSLv4実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア525。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "2",
+          "skillLevel": 5,
+          "amountFlat": 600,
+          "note": "先制の白の結界（277）のSLv5実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア600。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "2",
+          "skillLevel": 6,
+          "amountFlat": 675,
+          "note": "先制の白の結界（277）のSLv6実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア675。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "2",
+          "skillLevel": 7,
+          "amountFlat": 750,
+          "note": "先制の白の結界（277）のSLv7実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア750。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "2",
+          "skillLevel": 8,
+          "amountFlat": 825,
+          "note": "先制の白の結界（277）のSLv8実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア825。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "2",
+          "skillLevel": 9,
+          "amountFlat": 900,
+          "note": "先制の白の結界（277）のSLv9実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア900。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "2",
           "skillLevel": 10,
           "amountFlat": 1000,
           "note": "単独装備の開幕耐久値を確認。重複時の枠優先順は未実測。",
           "source": "ユーザー提供の武器詳細・単独編成・戦闘開始の受信済み応答。星屑の聖杖 Lv40・SLv10、主人公の開幕バリア1000を照合。",
           "verificationStatus": "検証済み",
           "confirmedAt": "2026-12-27"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "2",
+          "skillLevel": 11,
+          "amountFlat": 1050,
+          "note": "先制の白の結界（277）のSLv11実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア1050。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "2",
+          "skillLevel": 12,
+          "amountFlat": 1100,
+          "note": "先制の白の結界（277）のSLv12実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア1100。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "2",
+          "skillLevel": 13,
+          "amountFlat": 1150,
+          "note": "先制の白の結界（277）のSLv13実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア1150。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "2",
+          "skillLevel": 14,
+          "amountFlat": 1200,
+          "note": "先制の白の結界（277）のSLv14実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア1200。同系統として暫定適用。",
+          "verificationStatus": "下書き"
         },
         {
           "kind": "battle-start-shield",
@@ -2309,9 +2417,117 @@
         {
           "kind": "battle-start-shield",
           "elementCode": "3",
+          "skillLevel": 2,
+          "amountFlat": 375,
+          "note": "先制の白の結界（277）のSLv2実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア375。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "3",
+          "skillLevel": 3,
+          "amountFlat": 450,
+          "note": "先制の白の結界（277）のSLv3実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア450。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "3",
+          "skillLevel": 4,
+          "amountFlat": 525,
+          "note": "先制の白の結界（277）のSLv4実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア525。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "3",
+          "skillLevel": 5,
+          "amountFlat": 600,
+          "note": "先制の白の結界（277）のSLv5実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア600。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "3",
+          "skillLevel": 6,
+          "amountFlat": 675,
+          "note": "先制の白の結界（277）のSLv6実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア675。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "3",
+          "skillLevel": 7,
+          "amountFlat": 750,
+          "note": "先制の白の結界（277）のSLv7実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア750。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "3",
+          "skillLevel": 8,
+          "amountFlat": 825,
+          "note": "先制の白の結界（277）のSLv8実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア825。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "3",
+          "skillLevel": 9,
+          "amountFlat": 900,
+          "note": "先制の白の結界（277）のSLv9実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア900。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "3",
           "skillLevel": 10,
           "amountFlat": 1000,
           "note": "同系統の実測値を暫定流用。当該ID・SLvでは単独値・枠優先順とも未実測。"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "3",
+          "skillLevel": 11,
+          "amountFlat": 1050,
+          "note": "先制の白の結界（277）のSLv11実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア1050。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "3",
+          "skillLevel": 12,
+          "amountFlat": 1100,
+          "note": "先制の白の結界（277）のSLv12実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア1100。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "3",
+          "skillLevel": 13,
+          "amountFlat": 1150,
+          "note": "先制の白の結界（277）のSLv13実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア1150。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "3",
+          "skillLevel": 14,
+          "amountFlat": 1200,
+          "note": "先制の白の結界（277）のSLv14実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア1200。同系統として暫定適用。",
+          "verificationStatus": "下書き"
         },
         {
           "kind": "battle-start-shield",
@@ -2343,9 +2559,129 @@
         {
           "kind": "battle-start-shield",
           "elementCode": "5",
+          "skillLevel": 2,
+          "amountFlat": 375,
+          "note": "枠1に単独装備。光属性主人公の1ターン目開始時のバリア耐久値を確認。",
+          "source": "ユーザー提供の武器詳細・編成・戦闘開始の受信済み応答。ミトロンの籠手 Lv1・SLv2、主人公の開幕バリア375を照合。",
+          "verificationStatus": "検証済み",
+          "confirmedAt": "2026-12-27"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "5",
+          "skillLevel": 3,
+          "amountFlat": 450,
+          "note": "枠1に単独装備。光属性主人公の1ターン目開始時のバリア耐久値を確認。",
+          "source": "ユーザー提供の編成・戦闘開始の受信済み応答。ミトロンの籠手 Lv1・SLv3、主人公の開幕バリア450を照合。",
+          "verificationStatus": "検証済み",
+          "confirmedAt": "2026-12-27"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "5",
+          "skillLevel": 4,
+          "amountFlat": 525,
+          "note": "枠1に単独装備。光属性主人公の1ターン目開始時のバリア耐久値を確認。",
+          "source": "ユーザー提供の編成・戦闘開始の受信済み応答。ミトロンの籠手 Lv1・SLv4、主人公の開幕バリア525を照合。",
+          "verificationStatus": "検証済み",
+          "confirmedAt": "2026-12-27"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "5",
+          "skillLevel": 5,
+          "amountFlat": 600,
+          "note": "枠1に単独装備。光属性主人公の1ターン目開始時のバリア耐久値を確認。",
+          "source": "ユーザー提供の編成・戦闘開始の受信済み応答。ミトロンの籠手 Lv1・SLv5、主人公の開幕バリア600を照合。",
+          "verificationStatus": "検証済み",
+          "confirmedAt": "2026-12-27"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "5",
+          "skillLevel": 6,
+          "amountFlat": 675,
+          "note": "枠1に単独装備。光属性主人公の1ターン目開始時のバリア耐久値を確認。",
+          "source": "ユーザー提供の編成・戦闘開始の受信済み応答。ミトロンの籠手 Lv1・SLv6、主人公の開幕バリア675を照合。",
+          "verificationStatus": "検証済み",
+          "confirmedAt": "2026-12-27"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "5",
+          "skillLevel": 7,
+          "amountFlat": 750,
+          "note": "枠1に単独装備。光属性主人公の1ターン目開始時のバリア耐久値を確認。",
+          "source": "ユーザー提供の編成・戦闘開始の受信済み応答。ミトロンの籠手 Lv1・SLv7、主人公の開幕バリア750を照合。",
+          "verificationStatus": "検証済み",
+          "confirmedAt": "2026-12-27"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "5",
+          "skillLevel": 8,
+          "amountFlat": 825,
+          "note": "枠1に単独装備。光属性主人公の1ターン目開始時のバリア耐久値を確認。",
+          "source": "ユーザー提供の編成・戦闘開始の受信済み応答。ミトロンの籠手 Lv1・SLv8、主人公の開幕バリア825を照合。",
+          "verificationStatus": "検証済み",
+          "confirmedAt": "2026-12-27"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "5",
+          "skillLevel": 9,
+          "amountFlat": 900,
+          "note": "枠1に単独装備。光属性主人公の1ターン目開始時のバリア耐久値を確認。",
+          "source": "ユーザー提供の編成・戦闘開始の受信済み応答。ミトロンの籠手 Lv1・SLv9、主人公の開幕バリア900を照合。",
+          "verificationStatus": "検証済み",
+          "confirmedAt": "2026-12-27"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "5",
           "skillLevel": 10,
           "amountFlat": 1000,
           "note": "同系統の実測値を暫定流用。当該ID・SLvでは単独値・枠優先順とも未実測。"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "5",
+          "skillLevel": 11,
+          "amountFlat": 1050,
+          "note": "枠1に単独装備。光属性主人公の1ターン目開始時のバリア耐久値を確認。",
+          "source": "ユーザー提供の編成・戦闘開始の受信済み応答。ミトロンの籠手 Lv1・SLv11、主人公の開幕バリア1050を照合。",
+          "verificationStatus": "検証済み",
+          "confirmedAt": "2026-12-27"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "5",
+          "skillLevel": 12,
+          "amountFlat": 1100,
+          "note": "枠1に単独装備。光属性主人公の1ターン目開始時のバリア耐久値を確認。",
+          "source": "ユーザー提供の編成・戦闘開始の受信済み応答。ミトロンの籠手 Lv1・SLv12、主人公の開幕バリア1100を照合。",
+          "verificationStatus": "検証済み",
+          "confirmedAt": "2026-12-27"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "5",
+          "skillLevel": 13,
+          "amountFlat": 1150,
+          "note": "枠1に単独装備。光属性主人公の1ターン目開始時のバリア耐久値を確認。",
+          "source": "ユーザー提供の編成・戦闘開始の受信済み応答。ミトロンの籠手 Lv1・SLv13、主人公の開幕バリア1150を照合。",
+          "verificationStatus": "検証済み",
+          "confirmedAt": "2026-12-27"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "5",
+          "skillLevel": 14,
+          "amountFlat": 1200,
+          "note": "枠1に単独装備。光属性主人公の1ターン目開始時のバリア耐久値を確認。",
+          "source": "ユーザー提供の編成・戦闘開始の受信済み応答。ミトロンの籠手 Lv1・SLv14、主人公の開幕バリア1200を照合。",
+          "verificationStatus": "検証済み",
+          "confirmedAt": "2026-12-27"
         },
         {
           "kind": "battle-start-shield",
@@ -2359,7 +2695,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "knowledge/weapons/light/light-ssr-regalia-mithra-gauntlet.md。効果量・計算枠は未検証。効果量・条件は https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/94212、https://kikumarogaming.com/granbluefantasy-weaponskills/、https://gbf.wiki/Weapon_Skills#Preemptive_Barrier（2026-12-26参照、二次情報・要実測）。2026-12-27に武器詳細のID・名称・効果文とSLv1・15の開幕耐久値を実測照合。ミトロンの籠手の枠1/2がSLv1/15なら300、15/1なら1250。黄龍拳メインで枠2/3がSLv1/15の編成と開幕300を追加照合。"
+      "source": "knowledge/weapons/light/light-ssr-regalia-mithra-gauntlet.md。効果量・条件は https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/94212、https://kikumarogaming.com/granbluefantasy-weaponskills/、https://gbf.wiki/Weapon_Skills#Preemptive_Barrier（2026-12-26参照、二次情報・要実測）。2026-12-27に武器詳細のID・名称・効果文とSLv1〜9・11〜15の開幕耐久値を実測照合。ミトロンの籠手の枠1/2がSLv1/15なら300、15/1なら1250。黄龍拳メインで枠2/3がSLv1/15の編成と開幕300を追加照合。"
     },
     {
       "skillId": "278",
@@ -2376,9 +2712,117 @@
         {
           "kind": "battle-start-shield",
           "elementCode": "6",
+          "skillLevel": 2,
+          "amountFlat": 375,
+          "note": "先制の白の結界（277）のSLv2実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア375。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "6",
+          "skillLevel": 3,
+          "amountFlat": 450,
+          "note": "先制の白の結界（277）のSLv3実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア450。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "6",
+          "skillLevel": 4,
+          "amountFlat": 525,
+          "note": "先制の白の結界（277）のSLv4実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア525。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "6",
+          "skillLevel": 5,
+          "amountFlat": 600,
+          "note": "先制の白の結界（277）のSLv5実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア600。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "6",
+          "skillLevel": 6,
+          "amountFlat": 675,
+          "note": "先制の白の結界（277）のSLv6実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア675。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "6",
+          "skillLevel": 7,
+          "amountFlat": 750,
+          "note": "先制の白の結界（277）のSLv7実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア750。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "6",
+          "skillLevel": 8,
+          "amountFlat": 825,
+          "note": "先制の白の結界（277）のSLv8実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア825。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "6",
+          "skillLevel": 9,
+          "amountFlat": 900,
+          "note": "先制の白の結界（277）のSLv9実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア900。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "6",
           "skillLevel": 10,
           "amountFlat": 1000,
           "note": "同系統の実測値を暫定流用。当該ID・SLvでは単独値・枠優先順とも未実測。"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "6",
+          "skillLevel": 11,
+          "amountFlat": 1050,
+          "note": "先制の白の結界（277）のSLv11実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア1050。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "6",
+          "skillLevel": 12,
+          "amountFlat": 1100,
+          "note": "先制の白の結界（277）のSLv12実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア1100。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "6",
+          "skillLevel": 13,
+          "amountFlat": 1150,
+          "note": "先制の白の結界（277）のSLv13実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア1150。同系統として暫定適用。",
+          "verificationStatus": "下書き"
+        },
+        {
+          "kind": "battle-start-shield",
+          "elementCode": "6",
+          "skillLevel": 14,
+          "amountFlat": 1200,
+          "note": "先制の白の結界（277）のSLv14実測値を暫定流用。当該IDでは未実測。",
+          "source": "2026-12-27にミトロンの籠手の単独装備で確認した開幕バリア1200。同系統として暫定適用。",
+          "verificationStatus": "下書き"
         },
         {
           "kind": "battle-start-shield",
@@ -13820,7 +14264,7 @@
     {
       "skillId": "2228",
       "name": "神光の極技",
-      "description": "光属性キャラの攻撃力上昇/ダメージ上限上昇/アビリティダメージ上限上昇/アビリティの与ダメージUP / ◆スキル「騎解方陣」または「喪爛禁呪」または「光」「雷電」「天光」の効果上昇量が合計280%以上で発動",
+      "description": "光属性キャラの攻撃力上昇/ダメージ上限上昇/アビリティダメージ上限上昇(特殊)/アビリティの与ダメージUP(特殊) / ◆スキル「騎解方陣」または「喪爛禁呪」または「光」「雷電」「天光」の効果上昇量が合計280%以上で発動",
       "effects": [
         {
           "kind": "ex-attack-up",
@@ -13839,7 +14283,10 @@
               "喪爛禁呪"
             ],
             "minimumPercent": 280
-          }
+          },
+          "verificationStatus": "検証済み",
+          "source": "ユーザー提供の絶対否定の剣Lv250・第3スキル2228の編成表示。通常加護280%・300%でEX攻撃40%、260%で表示なし。",
+          "confirmedAt": "2026-12-27"
         },
         {
           "kind": "normal-frame-damage-cap-up",
@@ -13858,7 +14305,10 @@
               "喪爛禁呪"
             ],
             "minimumPercent": 280
-          }
+          },
+          "verificationStatus": "検証済み",
+          "source": "ユーザー提供の絶対否定の剣Lv250・第3スキル2228の編成表示。通常加護280%・300%で共通上限7%、260%で表示なし。",
+          "confirmedAt": "2026-12-27"
         },
         {
           "kind": "special-ability-damage-cap-up",
@@ -13877,7 +14327,10 @@
               "喪爛禁呪"
             ],
             "minimumPercent": 280
-          }
+          },
+          "verificationStatus": "検証済み",
+          "source": "ユーザー提供の絶対否定の剣Lv250・第3スキル2228の編成表示。通常加護280%・300%でアビリティ上限（特殊）30%、260%で表示なし。",
+          "confirmedAt": "2026-12-27"
         },
         {
           "kind": "special-ability-damage-dealt-up",
@@ -13896,11 +14349,14 @@
               "喪爛禁呪"
             ],
             "minimumPercent": 280
-          }
+          },
+          "verificationStatus": "検証済み",
+          "source": "ユーザー提供の絶対否定の剣Lv250・第3スキル2228の編成表示。通常加護280%・300%でアビリティ与ダメージ（特殊）10%、260%で表示なし。",
+          "confirmedAt": "2026-12-27"
         }
       ],
       "verificationStatus": "下書き",
-      "source": "knowledge/weapons/light/light-ssr-dark-opus-sword-normal.md。効果量・計算枠は未検証。効果量・条件は https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/146896、https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/433002（2026-12-26参照、二次情報・要実測）。光終末の第3スキルに明示選択したときのみ。通常・方陣・禁呪を別判定。"
+      "source": "knowledge/weapons/light/light-ssr-dark-opus-sword-normal.md。効果量・条件は https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/146896、https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/433002（2026-12-26参照、二次情報）。光終末の第3スキルに明示選択したときのみ。通常・方陣・禁呪を別判定。2026-12-27のユーザー提供の武器詳細・編成で第3スキルID、特殊枠の効果文、通常加護260%では非表示、280%・300%では4効果が表示されることを照合。279%、他系統、実ダメージは未検証。"
     },
     {
       "skillId": "2229",

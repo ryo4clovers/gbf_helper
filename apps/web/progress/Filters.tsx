@@ -18,31 +18,23 @@ export function Filters({
   const options = useMemo<FilterOption[]>(() => {
     const distinct = (key: string) =>
       [...new Set<string>(category.items.map((item: Payload) => item[key]))].sort();
-    return [
-      ["rarity", "レアリティ", distinct("rarity").map((value) => ({ value, label: value }))],
-      [
-        "element",
-        "属性",
-        distinct("elementCode").map((value) => ({ value, label: elementLabels[value] ?? "属性不明" })),
-      ],
-      ...categoryFacetKeys(category.id).map(
-        (key): FilterOption => [
-          key,
-          facetLabels[key as keyof typeof facetLabels],
-          key === "skills" ? null : facetOptions(category.items, key),
-        ],
-      ),
-      [
-        "connection",
-        "登録効果の接続",
-        Object.entries(connectionLabels).map(([value, label]) => ({ value, label })),
-      ],
-      [
-        "verification",
-        "登録情報の検証",
-        ["検証済み", "下書き", "未着手"].map((value) => ({ value, label: value })),
-      ],
-    ];
+    const fields: FilterOption[] = [];
+    if (category.id === "weapon-skills") {
+      fields.push(["element", "武器属性", Object.entries(elementLabels).map(([value, label]) => ({ value, label }))]);
+    } else if (category.id !== "jobs") {
+      fields.push(
+        ["rarity", "レアリティ", distinct("rarity").map(value => ({ value, label: value }))],
+        ["element", "属性", distinct("elementCode").map(value => ({ value, label: elementLabels[value] ?? "属性不明" }))],
+      );
+    }
+    for (const key of categoryFacetKeys(category.id)) {
+      fields.push([key, facetLabels[key as keyof typeof facetLabels], key === "skills" ? null : facetOptions(category.items, key)]);
+    }
+    if (category.id !== "jobs") {
+      fields.push(["connection", "登録効果の接続", Object.entries(connectionLabels).map(([value, label]) => ({ value, label }))]);
+    }
+    fields.push(["verification", "登録情報の検証", ["検証済み", "下書き", "未着手"].map(value => ({ value, label: value }))]);
+    return fields;
   }, [category]);
   return (
     <>
@@ -73,7 +65,7 @@ export function Filters({
           </label>
         );
       })}
-      {[
+      {category.stateCounts.missing != null && [
         ["missing", "欠損あり"],
         ["unknown", "未確認事項あり"],
       ].map(([key, label]) => (

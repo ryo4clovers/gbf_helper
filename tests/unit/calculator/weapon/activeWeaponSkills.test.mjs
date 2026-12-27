@@ -104,6 +104,43 @@ test("1954 explicit count overrides estimation and the special frame caps at 20%
 });
 
 const zeus = "2040080000", chev = "2040047000";
+test("2228 matches recorded light Opus grids at 260%, 280% and 300% and the control without Opus", () => {
+  for (const { hasOpus, hasLuWoh, boost, main, active } of [
+    { hasOpus: false, hasLuWoh: true, boost: 300, main: zeus, active: false },
+    { hasOpus: true, hasLuWoh: false, boost: 260, main: zeus, active: false },
+    { hasOpus: true, hasLuWoh: true, boost: 280, main: "2040056000", active: true },
+    { hasOpus: true, hasLuWoh: true, boost: 300, main: zeus, active: true },
+  ]) {
+    const d = config("1040609900", "1040025900", "1040025900", "1040025900", "1040017000");
+    Object.assign(d.weapons[0], { level: 1, skillLevel: 14 });
+    if (hasOpus) {
+      Object.assign(d.weapons[4], { level: 250, uncapLevel: 6, skillLevel: 25, skill2Id: "2209", skill3Id: "2228" });
+    } else d.weapons.pop();
+    d.summons.push({ slot: 1, position: "main", summonId: main, level: 250, uncapLevel: 6 });
+    if (hasLuWoh) d.summons.push({ slot: 6, position: "sub", summonId: "2040409000", level: 150, uncapLevel: 4 });
+    let support;
+    if (main !== zeus) {
+      support = resolveBattleSupportSummon({ schemaVersion: 1, enemies: [], supportSummon: { masterId: zeus } });
+      // Only the total was displayed. Subtract 90 from three Efes and 40 from Lu Woh.
+      support.aura.effects.find(e => e.kind === "normal-skill-boost").amountPercent = 150;
+    }
+    const { summons, effectiveWeaponSkillEffects: effects } = resolveCalculatorDeckConfig(d, support).deck;
+    const stones = support ? [...summons, support] : summons;
+    const auraBoost = stones.flatMap(s => s.aura.effects).filter(e => e.kind === "normal-skill-boost")
+      .reduce((total, e) => total + e.amountPercent, 0);
+    const weaponBoost = effects.filter(e => e.kind === "normal-skill-boost")
+      .reduce((total, e) => total + e.effectiveAmountPercent, 0);
+    assert.equal(auraBoost + weaponBoost, boost);
+    assert.deepEqual(effects.filter(e => e.kind === "ability-damage-cap-up")
+      .map(e => [e.sourceSkillId, e.effectiveAmountPercent]), hasOpus ? [["2209", 50]] : []);
+    const opus = effects.filter(e => e.sourceSkillId === "2228");
+    assert.deepEqual(Object.fromEntries(opus.map(e => [e.kind, e.effectiveAmountPercent])), active ? {
+      "ex-attack-up": 40, "normal-frame-damage-cap-up": 7,
+      "special-ability-damage-cap-up": 30, "special-ability-damage-dealt-up": 10,
+    } : {});
+  }
+});
+
 for (const id of ["1040017000", "1040017100"]) {
   test("2228 on " + id + " requires selection, transcendence and 280% in one family", () => {
     const d = config(id);

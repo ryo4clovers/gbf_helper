@@ -1,4 +1,5 @@
 import { resolveCalculatorDeckConfig } from "../../../../packages/calculator/deck/calculatorDeckResolver.ts";
+import { resolveEffectiveWeaponSkillEffects } from "../../../../packages/calculator/weapon/weaponEffectResolver.ts";
 import { normalChargeGain, resolveWeaponAttackSequence } from "../../../../packages/calculator/damage/normal/weaponAttackSequence.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -254,12 +255,26 @@ test("Aertire splits by swing, including third-hit Blow on every split", async t
   assert.deepEqual(calc(deck).weaponSwings.triple.map(x => x.split), [1, 1, 1]);
 });
 
-test("observed opening barriers match the three single-weapon setups, independently of provisional levels", () => {
-  for (const [weapon, level, uncapLevel, skillLevel, id, amount] of [
-    ["1040409100", 40, 1, 10, "274", 1000],
-    ["1040609900", 1, 3, 1, "277", 300],
-    ["1040609900", 150, 4, 15, "277", 1250],
-  ]) {
+const observedBarriers = [
+  ["1040409100", 40, 1, 10, "274", 1000],
+  ["1040609900", 1, 3, 1, "277", 300],
+  ["1040609900", 1, 3, 2, "277", 375],
+  ["1040609900", 1, 3, 3, "277", 450],
+  ["1040609900", 1, 3, 4, "277", 525],
+  ["1040609900", 1, 3, 5, "277", 600],
+  ["1040609900", 1, 3, 6, "277", 675],
+  ["1040609900", 1, 3, 7, "277", 750],
+  ["1040609900", 1, 3, 8, "277", 825],
+  ["1040609900", 1, 3, 9, "277", 900],
+  ["1040609900", 1, 4, 11, "277", 1050],
+  ["1040609900", 1, 4, 12, "277", 1100],
+  ["1040609900", 1, 4, 13, "277", 1150],
+  ["1040609900", 1, 4, 14, "277", 1200],
+  ["1040609900", 150, 4, 15, "277", 1250],
+];
+
+test("observed opening barriers match the recorded single-weapon setups, independently of provisional levels", () => {
+  for (const [weapon, level, uncapLevel, skillLevel, id, amount] of observedBarriers) {
     const d = config(weapon);
     Object.assign(d.weapons[0], { level, skillLevel, uncapLevel });
     const effect = resolveCalculatorDeckConfig(d).deck.effectiveWeaponSkillEffects.find(e => e.sourceSkillId === id);
@@ -291,18 +306,30 @@ test("277 uses slot 2 over the stronger slot 3 with Huanglong Gauntlet in slot 1
 
 test("sub-only barriers use the first same-element slot even if its SLv is unresolved", () => {
   const d = config("1040513700", "1040409100", "1040609900", "1040609900");
-  d.weapons[2].skillLevel = 1;
   const shield = () => calculateNormalAttackFromRequest(request(d).calculation).battleHp.protagonistStart.shield;
-  assert.equal(shield(), 300);
-  d.weapons[2].skillLevel = 2;
-  assert.equal(shield(), undefined);
+  for (const [weapon, , , skillLevel, , amount] of observedBarriers) {
+    if (weapon !== "1040609900") continue;
+    d.weapons[2].skillLevel = skillLevel;
+    assert.equal(shield(), amount);
+  }
+  // All levels are now covered. Simulate an incomplete first shield without changing the catalog.
+  const weapons = resolveCalculatorDeckConfig(d).deck.weapons.map((weapon, i) =>
+    i === 2 ? { ...weapon, skillLevel: undefined } : weapon);
+  const { effects, issues } = resolveEffectiveWeaponSkillEffects(weapons);
+  assert.ok(issues.some(i => i.code === "weapon-skill-level-unresolved" && i.path === "weapons.2.skillLevel"));
+  assert.ok(!effects.some(e => e.kind === "battle-start-shield" && e.elementCode === "5"));
 });
 
 test("Preemptive barriers apply once and are consumed before HP", async t => {
+  const amounts = new Map(observedBarriers.map(([, , , level, , amount]) => [level, amount]));
+  assert.equal(amounts.size, 15);
   for (const id of ["1040409100", "1040404400", "1040609900", "1040408700"]) {
     const deck = config(id);
-    for (const [skillLevel, shield] of [[1, 300], [10, 1000], [15, 1250]]) {
+    for (const [skillLevel, shield] of amounts) {
       deck.weapons[0].skillLevel = skillLevel;
+      const effect = resolveCalculatorDeckConfig(deck).deck.effectiveWeaponSkillEffects.find(e => e.kind === "battle-start-shield");
+      const observed = observedBarriers.some(([weapon, , , slv]) => weapon === id && slv === skillLevel);
+      assert.equal(effect?.verificationStatus, observed ? "検証済み" : "下書き");
       assert.equal(calculateNormalAttackFromRequest(request(deck).calculation).battleHp.protagonistStart.shield, shield);
     }
   }

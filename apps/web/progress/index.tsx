@@ -1,223 +1,176 @@
-import { PageNavigation } from "../shared/PageNavigation";
-import type { Payload } from "@gbf/ui/payload";
 import { createRoot } from "react-dom/client";
-import { useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { BookOpen, ChevronRight, Gem, SlidersHorizontal, Sparkles, Sword, UsersRound, UserRoundCog } from "lucide-react";
+import type { Payload } from "@gbf/ui/payload";
 import { Button } from "@gbf/ui/components/ui/button";
 import { Input } from "@gbf/ui/components/ui/input";
-import { connectionLabels, filterCatalogItems } from "./catalogProgressFilter.js";
+import { PageNavigation } from "../shared/PageNavigation";
 import { readTool, registerPageTools } from "../shared/calculatorWebMcp.js";
+import { connectionLabels } from "./catalogProgressFilter";
+import { loadDataList, searchDirectory, type Criteria } from "./dataList";
 import { number } from "./labels";
 import { Filters } from "./Filters";
-import { Entry, Summons } from "./Entries";
-
-import { Measurements, SkillDirectory, skillQuery, loadSkillDirectory, matchesSkill } from "./SkillDirectory";
+import { Badges, EntryDetails } from "./Entries";
+import { Measurements, SkillIcon, skillQuery, type Skill } from "./SkillDirectory";
 
 const PAGE_SIZE = 50;
+const icons = { weapons: Sword, "weapon-skills": Sparkles, summons: Gem, characters: UsersRound, jobs: UserRoundCog };
+let activeCategoryId = skillQuery ? "weapon-skills" : "weapons";
+const format = (value?: number) => value == null ? "—" : number.format(value);
 
-let activeCategoryId = skillQuery === null ? "weapons" : "weapon-skills";
-function Summary({ c }: { c: Payload }) {
-  return (
-    <article className={"summary-card " + c.id}>
-      <h2 className="summary-label">{c.label}</h2>
-      <p className="summary-value">{number.format(c.registeredCount)}件</p>
-      <p className="summary-note">
-        参考件数 {number.format(c.targetCount)}（収録範囲の差があるため未収録件数ではありません）
-      </p>
-      {Object.entries(connectionLabels).map(([key, label]) => (
-        <p key={key} className="summary-state">
-          {label}: {number.format(c.stateCounts[key])}件
-        </p>
-      ))}
-      <p className="summary-state">
-        確認できる欠損あり: {number.format(c.stateCounts.missing)}件 / 未検証:{" "}
-        {number.format(c.stateCounts.unverified)}件
-      </p>
-    </article>
-  );
+function Summary({ progress, id, change }: { progress: Payload; id: string; change: (id: string) => void }) {
+  return <section className="surface directory-summary" aria-label="登録状況">
+    <div className="summary-scroll">
+      <table id="summary-grid" aria-label="種別ごとの登録状況">
+        <thead><tr>
+          <th scope="col">データ種別</th><th scope="col">登録数</th><th scope="col">参考件数</th>
+          {Object.values(connectionLabels).map(label => <th scope="col" key={label}>{label}</th>)}
+          <th scope="col">欠損あり</th><th scope="col">未検証</th>
+        </tr></thead>
+        <tbody>{progress.categories.map((c: Payload) => {
+          const Icon = icons[c.id as keyof typeof icons] ?? BookOpen;
+          return <tr key={c.id} className={id === c.id ? "current-category" : ""}>
+            <th scope="row"><button type="button" data-category={c.id} aria-pressed={id === c.id} onClick={() => change(c.id)}>
+              {c.id === "weapon-skills" && <span aria-hidden="true">└</span>}
+              <Icon size={16} aria-hidden="true" />{c.label}
+            </button></th>
+            <td><strong>{format(c.registeredCount)}</strong></td><td>{format(c.targetCount)}</td>
+            {[...Object.keys(connectionLabels), "missing", "unverified"].map(key =>
+              <td key={key}>{format(c.stateCounts?.[key])}</td>)}
+          </tr>;
+        })}</tbody>
+      </table>
+    </div>
+    <p className="summary-note">参考件数は{progress.targetSource}（{progress.targetConfirmedAt}）に基づきます。収録範囲が一致するかは未確認です。— は集計対象外またはデータ未取得です。</p>
+  </section>;
 }
 
 function Catalog({ progress }: { progress: Payload }) {
-  const [showSkills, setShowSkills] = useState(skillQuery !== null);
-  const [id, setId] = useState("weapons"),
-    [saved, setSaved] = useState<Record<string, Record<string, string | boolean>>>({}),
-    [page, setPage] = useState(1);
-  const category = progress.categories.find((c: Payload) => c.id === id),
-    filters = saved[id] ?? {};
-  function change(key: string, value: string | boolean) {
-    setSaved({ ...saved, [id]: { ...filters, [key]: value } });
-    setPage(1);
+  const [id, setId] = useState(activeCategoryId);
+  const [saved, setSaved] = useState<Record<string, Criteria>>(skillQuery ? { "weapon-skills": { query: skillQuery } } : {});
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<string>();
+  const [expanded, setExpanded] = useState(false);
+  const details = useRef<HTMLElement>(null);
+  const category = progress.categories.find((c: Payload) => c.id === id);
+  const skills = progress.categories.find((c: Payload) => c.id === "weapon-skills").items;
+  const filters = saved[id] ?? {};
+  const rows = useMemo(() => category.items ? searchDirectory(category, saved[category.id] ?? {}) : [], [category, saved]);
+  const total = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const visible = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const entry = visible.find(item => item.id === selected) ?? visible[0];
+  const activeFilters = Object.keys(filters).filter(k => k !== "query" && filters[k]).length;
+  const isSkill = id === "weapon-skills";
+
+  // With a sticky picker, the previous article's heading may be above the viewport.
+  useLayoutEffect(() => {
+    const panel = details.current;
+    if (panel && panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: "start" });
+  }, [id, entry?.id]);
+
+  function goToPage(next: number) {
+    setPage(next);
+    setSelected(undefined);
   }
-  const items = filterCatalogItems(category.items, filters),
-    total = Math.max(1, Math.ceil(items.length / PAGE_SIZE)),
-    visible = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  return (
-    <main className="progress-workspace">
-      <section className="surface progress-intro">
-        <div>
-          <span className="step">DATA</span>
-          <div>
-            <h2>計算機で選択できるデータ</h2>
-            <p>登録内容の不足・計算への接続・検証状態を分けて確認できます。件数の母数は現在の登録データです。</p>
-          </div>
-        </div>
-        <p id="target-note" className="scope-note">
-          参考母数: {progress.targetSource}（{progress.targetConfirmedAt}
-          ）。基準と登録の収録範囲の一致は未確認です。
-        </p>
-      </section>
+  function update(next: Criteria) {
+    setSaved({ ...saved, [id]: next });
+    goToPage(1);
+  }
+  function changeCategory(next: string, target?: string) {
+    activeCategoryId = next;
+    setId(next);
+    setExpanded(false);
+    goToPage(1);
+    if (target) {
+      setSaved({ ...saved, [next]: { query: target } });
+      setSelected(target);
+    }
+  }
+  function reveal(target: string) {
+    setSelected(target);
+    if (window.matchMedia?.("(max-width: 860px)").matches) {
+      details.current?.focus({ preventScroll: true });
+      details.current?.scrollIntoView({ block: "start" });
+    }
+  }
 
-      <section id="summary-grid" className="progress-summary-grid" aria-label="カタログ登録進捗">
-        {progress.categories.map((c: Payload) => (
-          <Summary key={c.id} c={c} />
-        ))}
-      </section>
-
-      <section className="surface catalog-panel">
-        <div className="catalog-toolbar">
-          <div>
-            <span className="step">LIST</span>
-            <h2>登録済み一覧</h2>
-          </div>
-          <label className="catalog-search" hidden={showSkills} style={showSkills ? {display:"none"} : undefined}>
-            <span>名前・IDで検索</span>
-            <Input
-              id="catalog-search"
-              value={String(filters.query ?? "")}
-              onChange={(e) => change("query", e.target.value)}
-              type="search"
-              placeholder="例: レヴィアン / 1040101500"
-              autoComplete="off"
-            />
-          </label>
+  return <main className="progress-workspace">
+    <Summary progress={progress} id={id} change={changeCategory} />
+    <div className="directory-columns">
+      <section className="surface directory-picker" id="directory-picker" aria-label="データ選択">
+        <div className="directory-controls">
+          <select aria-label="データ種別" value={id} onChange={e => changeCategory(e.target.value)}>
+            {progress.categories.map((c: Payload) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+          <Input type="search" id="catalog-search" autoComplete="off" value={String(filters.query ?? "")}
+            aria-label={isSkill ? "名前・ID・効果文で検索" : "名前・IDで検索"}
+            placeholder={isSkill ? "名前・ID・効果文で検索" : "名前・IDで検索"}
+            onChange={e => update({ ...filters, query: e.target.value })} />
         </div>
-        <div id="catalog-tabs" className="catalog-tabs" role="tablist" aria-label="カタログ種別">
-          {progress.categories.map((c: Payload) => (
-            <button
-              type="button"
-              className={"catalog-tab" + (!showSkills && c.id === id ? " active" : "")}
-              role="tab"
-              key={c.id}
-              aria-selected={!showSkills && id === c.id}
-              onClick={() => {
-                setShowSkills(false);
-                activeCategoryId = c.id;
-                setId(c.id);
-                setPage(1);
-              }}
-            >
-              {c.label} {number.format(c.registeredCount)}
+        {!category.items ? <p role="alert">{category.label}を読み込めませんでした。ページを再読み込みしてください。</p> : <>
+          <div className="directory-options">
+            <button type="button" aria-expanded={expanded} aria-controls="catalog-filters" onClick={() => setExpanded(!expanded)}>
+              <SlidersHorizontal size={15} />絞り込み{activeFilters > 0 && "（" + activeFilters + "）"}
             </button>
-          ))}
-          <button type="button" role="tab" className={"catalog-tab" + (showSkills ? " active" : "")}
-            aria-selected={showSkills} onClick={() => { activeCategoryId = "weapon-skills"; setShowSkills(true); }}>武器スキル一覧</button>
-        </div>
-        {showSkills ? <SkillDirectory /> : <>
-        <div id="catalog-filters" className="catalog-filters" aria-label="カタログ絞り込み">
-          <Filters {...{ category, filters, change }} />
-        </div>
-        <Button
-          variant="outline"
-          id="clear-filters"
-          onClick={() => {
-            setSaved({ ...saved, [id]: {} });
-            setPage(1);
-          }}
-          type="button"
-        >
-          絞り込みをクリア
-        </Button>
-        <p className="coverage-legend">
-          ○ 対応済み · △ 一部対応 · × 未対応 · ？ 未確認 · ―
-          対象外。欠損と対象外は別です。詳細で理由を確認できます。
-        </p>
-        <p className="coverage-legend">
-          「登録効果は接続あり」は登録された数値効果の範囲です。全性能の対応や実測一致を意味しません。下書きは未検証です。得意武器等は元データの明示表記のみを使用し、シリーズ未登録を「なし」とは扱いません。
-        </p>
-        <p id="skill-filter-note" hidden={id !== "weapons"} className="coverage-legend">
-          武器のスキル名検索は説明のみの名称も対象です。効果分類は登録された構造化数値効果に基づき、名称から推測しません。HP上昇には守護・神威などの登録HP効果が含まれます。未分類は効果なしを意味しません。
-        </p>
-        <div className="list-status-row">
-          <p id="list-status" aria-live="polite">
-            {category.label}: {number.format(items.length)}件 / 登録{number.format(category.items.length)}件（
-            {page} / {total}ページ）
-          </p>
-          <p className="list-legend">
-            <span>属性</span>
-            <span>レアリティ</span>
-            <span>検証状態</span>
-          </p>
-        </div>
-        <div id="catalog-list" className="catalog-list" role="tabpanel">
-          {!visible.length ? (
-            <p className="empty-state">
-              条件に一致する登録データはありません。条件を変更するか、絞り込みをクリアしてください。
-            </p>
-          ) : id === "summons" ? (
-            <Summons items={visible} />
-          ) : (
-            visible.map((item: Payload) => <Entry key={item.id} item={item} id={id} />)
-          )}
-        </div>
-        <nav id="pagination" className="pagination" aria-label="一覧ページ">
-          {total > 1 && (
-            <>
-              <Button variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>
-                前へ
-              </Button>
-              <span>
-                {page} / {total}
-              </span>
-              <Button variant="outline" disabled={page === total} onClick={() => setPage(page + 1)}>
-                次へ
-              </Button>
-            </>
-          )}
-        </nav>
+            <button id="clear-filters" type="button" onClick={() => update({})}>クリア</button>
+            <span id="list-status" role="status">{format(rows.length)} / {format(category.registeredCount)}件</span>
+          </div>
+          <div id="catalog-filters" hidden={!expanded}>
+            {expanded && <div className="catalog-filters">
+              <Filters category={category} filters={filters} change={(key,value) => update({ ...filters, [key]: value })} />
+            </div>}
+          </div>
+          <div id="catalog-list" key={JSON.stringify([id, page, filters])}>
+            {visible.length === 0 && <p className="empty-state">条件に一致するデータがありません。</p>}
+            {visible.map((item: Payload) => <button type="button" key={item.id} className="catalog-entry"
+              aria-pressed={item === entry} aria-controls="entry-details" onClick={() => reveal(item.id)}>
+              {isSkill && <SkillIcon skill={item as Skill} />}
+              <span className="entry-identity"><strong>{item.name}</strong><code>{item.id}</code></span>
+              <Badges item={item} compact />
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>)}
+          </div>
+          {total > 1 && <nav className="pagination" aria-label="一覧ページ">
+            <Button variant="outline" disabled={page === 1} onClick={() => goToPage(page - 1)}>前へ</Button>
+            <span>{page} / {total}</span>
+            <Button variant="outline" disabled={page === total} onClick={() => goToPage(page + 1)}>次へ</Button>
+          </nav>}
         </>}
       </section>
-    </main>
-  );
+      <article className="surface directory-details" ref={details} id="entry-details" tabIndex={-1} aria-label="選択したデータの詳細">
+        {entry ? <EntryDetails key={id + entry.id} item={entry} category={category} skills={skills} navigate={changeCategory} />
+          : <p className="empty-state"><BookOpen size={30} />一覧から項目を選択すると、詳細を表示します。</p>}
+        <a className="back-to-picker" href="#directory-picker">一覧に戻る</a>
+      </article>
+    </div>
+  </main>;
 }
+
 const measurements = window.location.pathname === "/measurements.html";
 createRoot(document.getElementById("page-navigation")!).render(<PageNavigation current={measurements ? "/measurements.html" : "/progress.html"} />);
 const root = createRoot(document.getElementById("root")!);
-root.render(
-  <p id="progress-state" role="status">
-    カタログを読み込んでいます
-  </p>,
-);
+root.render(<p id="progress-state" role="status">データを読み込んでいます</p>);
 if (measurements) root.render(<Measurements />);
 else try {
-  const response = await fetch("/api/catalog-progress");
-  if (!response.ok) throw Error("カタログを読み込めませんでした");
-  const progress = await response.json();
+  const progress = await loadDataList();
   root.render(<Catalog progress={progress} />);
   registerPageTools([
-    readTool(
-      "search_calculator_catalog",
-      "登録カタログを名前・IDなどで検索。検証状態と計算対応状況を含む10件ずつ。カテゴリ省略時は表示中のカテゴリ。",
+    readTool("search_calculator_catalog",
+      "データリストを名前・IDなどで検索。検証状態と登録済みの計算対応状況を含む10件ずつ。カテゴリ省略時は表示中のカテゴリ。",
       async ({ category = activeCategoryId, query = "", offset = 0 }) => {
-        if (!Number.isSafeInteger(offset) || offset < 0 || typeof query !== "string") throw Error("検索条件が不正です");
-        if (category === "weapon-skills") {
-          const matches = (await loadSkillDirectory()).filter(s => matchesSkill(s, query));
-          return { category, total: matches.length, offset, items: matches.slice(offset, offset + 10) };
-        }
         const source = progress.categories.find((entry: Payload) => entry.id === category);
-        if (!source) throw Error("検索条件が不正です");
-        const matches = filterCatalogItems(source.items, { query });
+        if (!source || !Number.isSafeInteger(offset) || offset < 0 || typeof query !== "string") throw Error("検索条件が不正です");
+        const matches = searchDirectory(source, { query });
         return { category, total: matches.length, offset, items: matches.slice(offset, offset + 10) };
       },
       {
-        category: { type: "string", enum: [...progress.categories.map((entry: Payload) => entry.id), "weapon-skills"] },
+        category: { type: "string", enum: progress.categories.map((entry: Payload) => entry.id) },
         query: { type: "string", maxLength: 200 },
         offset: { type: "integer", minimum: 0 },
-      },
-    ),
+      }),
   ]);
 } catch (error) {
-  root.render(
-    <p id="progress-state" className="error-text" role="alert">
-      {error instanceof Error ? error.message : String(error)}
-    </p>,
-  );
+  root.render(<p id="progress-state" className="error-text" role="alert">
+    {error instanceof Error ? error.message : String(error)}
+  </p>);
 }

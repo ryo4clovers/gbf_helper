@@ -204,7 +204,7 @@ test("battle modes, attacks, undo, save, reset and restore", async (t) => {
   assert.equal(find("#enemy-hp").textContent, "1,100");
 });
 
-test("catalog keeps independent filters and exposes summon coverage", async (t) => {
+test("data list keeps independent filters, links skills, and displays all five categories", async (t) => {
   const cell = { status: "△", reason: "sample" };
   function category(id) {
     const item = {
@@ -224,16 +224,26 @@ test("catalog keeps independent filters and exposes summon coverage", async (t) 
     };
     return { id, label: id, registeredCount: 1, targetCount: 1, items: [item], stateCounts: {} };
   }
-  const { find, wait, click, input, tools } = mount(t, url => url === "/api/catalog/weapon-skills" ? [{
+  const weapons = category("weapons");
+  weapons.items = Array.from({ length: 51 }, (_, i) => ({ ...weapons.items[0], id: String(123+i), name: "武器"+i }));
+  Object.assign(weapons.items[0], {
+    imageUrl: "/images/weapon/123.jpg", reference: { wikiPage: "Test & Sample", articleId: "12345" },
+    levelStats: { maximumLevel: 100, points: [{ level: 1, attack: 0, hp: 0 }, { level: 100, attack: 1200, hp: 88 }] },
+  });
+  weapons.registeredCount = weapons.items.length;
+  const { find, wait, click, input, tools } = mount(t, url => url === "/api/catalog/jobs" ? {
+    jobs: [{ jobId: "110001", name: "ファイター", classTier: "ClassI", verificationStatus: "下書き",
+      weaponKinds: [{ name: "剣" }], baseDoubleAttackRate: 0, maximumJobLevel: 20, jobLevelBonuses: [] }],
+  } : url === "/api/catalog/weapon-skills" ? [{
     id: "277", name: "先制の障壁", description: "バリア", connection: "connected", status: "下書き",
-    effects: [], observations: [], weapons: [{ id: "123", name: "ミトロンの籠手", element: "5" }],
+    effects: [{ name: "バリア", amounts: ["SLv15 1250", "SLv1 300", "SLv10 1000"] }], observations: [], weapons: [{ id: "123", name: "ミトロンの籠手", element: "5" }],
   }] : ({
-    categories: ["weapons", "summons"].map(category),
+    categories: [weapons, category("summons"), category("characters")],
   }));
   window.HTMLElement.prototype.scrollIntoView = () => {};
   await import("../../../dist/calculator-ui/progress.js");
   await wait(() => find('#page-navigation [aria-current="page"]'));
-  assert.equal(find('#page-navigation [aria-current="page"]').textContent, "計算機カタログ");
+  assert.equal(find('#page-navigation [aria-current="page"]').textContent, "データリスト");
   click('.header-support [aria-label="ヘルプ"]');
   assert.match(find(".header-support dialog[open]").textContent, /カテゴリを選び/);
   click(".header-support dialog[open] button");
@@ -269,30 +279,94 @@ test("catalog keeps independent filters and exposes summon coverage", async (t) 
     close();
     await wait(() => !expanded());
   }
+  await wait(() => find(".catalog-entry"));
+  assert.deepEqual([...document.querySelectorAll("#summary-grid button")].map(b => b.dataset.category),
+    ["weapons", "weapon-skills", "summons", "characters", "jobs"]);
+  assert.equal(find(".progress-intro"), null);
+  const detail = () => find("#entry-details h2")?.textContent;
+  assert.equal(detail(), "武器0");
+  const portrait = find(".entry-portrait img");
+  assert.equal(portrait.getAttribute("src"), "/images/weapon/123.jpg");
+  portrait.dispatchEvent(new window.Event("error"));
+  await wait(() => find(".entry-portrait svg"));
+  assert.equal(find(".level-stats tbody td").textContent, "0");
+  assert.equal(find(".level-stats tbody tr:last-child td").textContent, "1,200");
+  const references = [...document.querySelectorAll(".entry-references a")];
+  assert.equal(references[0].href, "https://gbf.wiki/Test_%26_Sample");
+  assert.equal(references[1].href, "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/12345");
+  assert.ok(references.every(a => a.target === "_blank" && a.relList.contains("noreferrer")));
+  click(".catalog-entry:nth-child(2)");
+  await wait(() => detail() === "武器1");
+  assert.equal(find(".level-stats"), null);
+  assert.match(find(".entry-references").textContent, /GameWithをGoogleで検索/);
+  click(".pagination button:last-child");
+  await wait(() => detail() === "武器50");
+  click('[aria-controls="catalog-filters"]');
   await wait(() => find("#filter-skills"));
   input("#filter-skills", "守護");
   await wait(() => find(".empty-state"));
-  click("[role=tab]:nth-child(2)");
-  await wait(() => find(".matrix-cell"));
-  click(".matrix-cell");
-  assert.ok(find(".coverage-details").open);
-  click("[role=tab]");
+  assert.equal(detail(), undefined);
+  click('[data-category="summons"]');
+  await wait(() => find(".coverage-matrix"));
+  assert.match(find(".coverage-matrix").textContent, /メイン加護△ 一部対応sample/);
+  click('[data-category="weapons"]');
   await wait(() => find(".empty-state"));
+  click('[aria-controls="catalog-filters"]');
+  await wait(() => find("#filter-skills"));
   assert.equal(find("#filter-skills").value, "守護");
   click("#clear-filters");
-  await wait(() => find(".catalog-entry"));
+  await wait(() => detail() === "武器0");
+  click(".related-skills button");
+  await wait(() => detail() === "先制の障壁");
+  assert.match(find("#entry-details").textContent, /ミトロンの籠手/);
+  assert.deepEqual([...document.querySelectorAll(".skill-amounts th[scope=col]")].map(t => t.textContent), ["1", "10", "15"]);
+  assert.deepEqual([...document.querySelectorAll(".skill-amounts td")].map(t => t.textContent), ["300", "1000", "1250"]);
+  click(".skill-weapon button");
+  await wait(() => detail() === "武器0");
+  input('select[aria-label="データ種別"]', "characters");
+  await wait(() => detail() === "characters");
+  click('[data-category="jobs"]');
+  await wait(() => detail() === "ファイター");
+  assert.match(find(".entry-facts").textContent, /剣.*DA 0%/);
+  assert.equal(find("tr.current-category td:nth-child(4)").textContent, "—");
+  click('[aria-controls="catalog-filters"]');
+  await wait(() => find("#filter-classTier"));
+  assert.equal(find("#filter-element"), null);
+  input("#filter-proficiency", "剣");
   assert.ok(tools.has("search_calculator_catalog"));
-  click("[role=tab]:last-child");
-  await wait(() => find(".skill-row"));
-  assert.match(find(".skill-row").textContent, /ミトロンの籠手/);
+  const jobs = await tools.get("search_calculator_catalog").execute({ query: "１１０００１" });
+  assert.equal(jobs.items[0].name, "ファイター");
+  click('[data-category="weapon-skills"]');
+  await wait(() => detail() === "先制の障壁");
   const result = await tools.get("search_calculator_catalog").execute({ query: "２７７" });
   assert.equal(result.category, "weapon-skills");
   assert.equal(result.items[0].id, "277");
 });
+test("data list follows measurement links even when the job directory is unavailable", async t => {
+  const { find, wait, click } = mount(t, url => {
+    if (url === "/api/catalog/jobs") throw Error("unavailable");
+    if (url === "/api/catalog/weapon-skills") return ["1277", "277"].map(id => ({
+      id, name: "スキル" + id, description: "バリア", connection: "connected", status: "下書き",
+      effects: [], observations: [], weapons: [],
+    }));
+    return { categories: [{ id: "weapons", label: "武器", items: [], stateCounts: {} }] };
+  });
+  window.history.replaceState({}, "", "/progress.html?skill=277");
+  await import("../../../dist/calculator-ui/progress.js?skill-link");
+  await wait(() => find("#entry-details h2"));
+  assert.equal(find("#entry-details h2").textContent, "スキル277");
+  assert.equal(find("#catalog-search").value, "277");
+  assert.equal(find("tr.current-category td:nth-child(4)").textContent, "2");
+  click('[data-category="jobs"]');
+  await wait(() => find(".directory-picker [role=alert]"));
+  assert.equal(find("#entry-details h2"), null);
+});
 test("measurement requests have their own navigation and link to a skill", async (t) => {
   const { wait, find, input } = mount(t, url => {
     assert.equal(url, "/api/catalog/weapon-skills");
-    return [{ id: "277", name: "先制の障壁", description: "バリア", effects: [], effectKinds: ["battle-start-shield"],
+    return [{ id: "808", name: "竜穿の一撃", description: "ダブルアタック確率上昇", effects: [], effectKinds: ["double-attack-rate-up"],
+      weapons: [{ id: "1040000300", name: "アスカロン", element: "3", weaponKindCode: "1" }] },
+    { id: "277", name: "先制の白の結界", description: "バリア", effects: [], effectKinds: ["battle-start-shield"],
       weapons: [{ id: "1040609900", name: "ミトロンの籠手", element: "5", weaponKindCode: "7" }] }];
   });
   window.history.replaceState({}, "", "/measurements.html");
@@ -305,16 +379,16 @@ test("measurement requests have their own navigation and link to a skill", async
   assert.ok(panel.querySelector(".request-list .request-item"));
   assert.ok(find(".request-target a .request-skill-icon svg"));
   const thumbnail = find(".request-weapon-thumbnail img");
-  assert.equal(thumbnail.getAttribute("src"), "/images/weapon/1040609900_low.jpg");
+  assert.equal(thumbnail.getAttribute("src"), "/images/weapon/1040000300_low.jpg");
   assert.equal(thumbnail.getAttribute("loading"), "lazy");
   thumbnail.dispatchEvent(new window.Event("error"));
   await wait(() => find(".request-weapon-thumbnail svg"));
-  assert.match(find(".request-target").textContent, /ミトロンの籠手.*1040609900/);
-  assert.equal(find(".request-target a").getAttribute("href"), "/progress.html?skill=277");
+  assert.match(find(".request-target").textContent, /アスカロン.*1040000300/);
+  assert.equal(find(".request-target a").getAttribute("href"), "/progress.html?skill=808");
   assert.equal(find(".catalog-tab"), null);
-  input(".skill-search input", "別の武器");
-  await wait(() => find(".empty-state"));
   input(".skill-search input", "ミトロン");
+  await wait(() => find(".empty-state"));
+  input(".skill-search input", "アスカロン");
   await wait(() => find(".request-target a"));
 });
 test("actions validates rates, generates and displays draft results", async (t) => {

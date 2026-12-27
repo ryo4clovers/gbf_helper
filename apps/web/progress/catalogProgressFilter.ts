@@ -12,9 +12,12 @@ export const facetLabels = {
   effectTypes: "効果分類（登録分）",
   race: "種族",
   gender: "性別",
+  classTier: "クラス",
   proficiency: "得意武器",
 };
 export function categoryFacetKeys(categoryId: string) {
+  if (categoryId === "jobs") return ["classTier", "proficiency"];
+  if (categoryId === "weapon-skills") return [];
   return categoryId === "characters"
     ? ["proficiency", "series", "race", "gender"]
     : categoryId === "weapons"

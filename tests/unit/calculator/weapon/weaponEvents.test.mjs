@@ -39,7 +39,7 @@ test("the skill directory contains unreferenced IDs, selected alternatives and s
   assert.ok(directory.find(s => s.id === "808").effectKinds.includes("double-attack-rate-up"));
   assert.equal(directory.find(s => s.id === "808").weapons[0].weaponKindCode, "1");
   for (const r of measurementRequests) for (const id of r.ids) assert.ok(ids.has(id), id);
-  assert.deepEqual(directory.find(s => s.id === "277").observations.map(o => o.level), [1,15]);
+  assert.deepEqual(directory.find(s => s.id === "277").observations.map(o => o.level), [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15]);
   assert.equal(directory.find(s => s.id === "2228").weapons.filter(w => w.selectable).length, 2);
   assert.equal(directory.find(s => s.id === "1215").weapons.length, 0);
   for (const id of ["611", "1009", "1557", "1558", "1827", "2589", "1663", "1820", "1830", "2353", "537", "1114", "2209", "3019", "486", "945", "1053", "1197", "1836", "2354", "1662", "1829", "1831", "1930", "2428", "2588", "1276", "1362", "1409", "1788"]) assert.equal(directory.find(s => s.id === id).connection, "connected");
