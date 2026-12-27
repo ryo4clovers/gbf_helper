@@ -1,5 +1,13 @@
 .battle-page { min-height: 100vh; background: var(--canvas); }
 .battle-workspace { width: min(1580px, calc(100% - 40px)); margin: 6px auto 56px; display: grid; gap: 20px; }
+.battle-examples { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; font-size: .85rem; border-bottom: 1px solid var(--outline-soft); }
+.battle-examples a { color: inherit; text-underline-offset: 4px; }
+.battle-examples [aria-current] { font-weight: 800; text-decoration-thickness: 3px; }
+.example-results { width: min(920px, calc(100% - 32px)); overflow-x: auto; margin: 14px auto; }
+.example-results table { width: 100%; border-collapse: collapse; font-size: .86rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.example-results caption { text-align: left; font-weight: 700; padding-bottom: 6px; }
+.example-results :is(th,td) { padding: 7px 9px; border-bottom: 1px solid var(--outline-soft); text-align: right; }
+.example-results thead { color: var(--ink-soft); background: var(--canvas); }
 .battle-stage { position: relative; overflow: hidden; padding: 0; color: var(--ink); }
 .turn-strip, .enemy-card, .battle-actions, .simulation-controls, .action-guidance { position: relative; z-index: 1; }
 .turn-strip { min-height: 74px; padding: 15px 22px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; background: var(--surface); border-bottom: 1px solid var(--outline-soft); }
@@ -9,6 +17,7 @@
 .battle-status { padding: 7px 12px; border-radius: var(--radius-full); color: var(--ink-soft); background: var(--surface); font-size: .72rem; font-weight: 850; letter-spacing: .08em; }
 .history-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; min-width: 0; }
 .enemy-card { width: min(920px, calc(100% - 44px)); margin: 26px auto 18px; padding: clamp(18px, 3vw, 28px); display: grid; grid-template-columns: auto 1fr; gap: 18px; border-radius: var(--radius-xl); background: var(--surface); border: 1px solid var(--outline-soft); }
+.enemy-card .training-dummy-thumbnail { display: block; width: clamp(120px, 16vw, 180px); height: auto; border-radius: var(--radius-sm); }
 .enemy-emblem { width: 76px; height: 76px; display: grid; place-items: center; border-radius: var(--radius-xl); color: #fff; background: linear-gradient(145deg, #e14a54, #871b38); font-size: 2rem; }
 .enemy-main { min-width: 0; }
 .unit-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }

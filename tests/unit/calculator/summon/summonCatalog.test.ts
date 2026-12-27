@@ -23,6 +23,15 @@ test("loads the initial non-damage summon aura", () => {
   ]);
 });
 
+test("explicit summon stage controls Magna auras at shared level boundaries", () => {
+  const catalog = loadIncrementalSummonCatalog();
+  const tiamat = catalog.summons.get("2040020000")!;
+  assert.match(resolveCatalogSummonAura(tiamat, 6, 240, 4).auraDescription, /160%/);
+  assert.match(resolveCatalogSummonAura(tiamat, 6, 240, 5).auraDescription, /170%/);
+  const wilnas = catalog.summons.get("2040398000")!;
+  assert.deepEqual(resolveCatalogSummonAura(wilnas, 2, 80).auraEffects.map(effect => effect.kind), ["utility"]);
+});
+
 test("loads the verified Wilnas sub aura", () => {
   const summon = loadIncrementalSummonCatalog().summons.get("2040398000");
 

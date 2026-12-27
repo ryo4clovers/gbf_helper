@@ -139,6 +139,20 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   assert.equal(damage.open, false);
   await click("#battle-conditions-panel summary");
   assert.equal(battle.open, true);
+  const dummy = () => find("#battle-conditions-panel .training-dummy-thumbnail");
+  const changeEnemy = (selector, value) => {
+    const select = find(selector);
+    select.value = value;
+    select.dispatchEvent(new window.Event("change", { bubbles: true }));
+  };
+  changeEnemy("#enemy-preset", "used-training-dummy");
+  for (const code of ["2", "3", "4", "5", "6", "7", "1"]) {
+    changeEnemy("#enemy-element", code);
+    await wait(() => dummy()?.getAttribute("src") === "/images/enemy/training-dummy-" + code + ".png");
+  }
+  changeEnemy("#enemy-preset", "old-training-dummy");
+  await wait(() => find("#enemy-name").value === "オールド・木人");
+  assert.equal(dummy().getAttribute("src"), "/images/enemy/training-dummy-1.png");
   const initialDamage = find("#body-expected").textContent;
   const setDefense = async (value) => {
     const input = find("#enemy-defense");
@@ -368,13 +382,153 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   assert.equal(profiles.has("formations-party_1"), true);
   await click("#setting-picker .icon-button");
   await click("#sub-summon-grid button");
+  const subSearch = find("#summon-search");
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(subSearch, "バハムート");
+  subSearch.dispatchEvent(new window.Event("input", { bubbles: true }));
+  await wait(() => document.querySelectorAll("#summon-results button").length === 1);
   await click("#summon-results button");
   assert.ok(request.deckConfig.summons.some((s) => s.position === "sub"));
   checkEquipmentCard("#sub-summon-grid article", request.deckConfig.summons.find(s => s.position === "sub"));
+  await click("#sub-summon-grid .slot-settings");
+  assert.match(find(".summon-effects dd").textContent, /自属性20倍/);
+  const subText = () => find(".summon-effects div:nth-child(3) dd").textContent;
+  const setSummonNumber = (selector, value) => {
+    const input = find("#equipment-strengthening " + selector);
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(input, String(value));
+    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    input.dispatchEvent(new window.FocusEvent("focusout", { bubbles: true }));
+  };
+  assert.match(find(".summon-effects div:nth-child(2) dd").textContent, /全属性攻撃力が150%/);
+  assert.match(subText(), /召喚の与ダメージ50%UP/);
+  assert.equal(find("#equipment-strengthening select").value, "stage-5");
+  const bahamut = () => request.deckConfig.summons.find(s => s.position === "sub");
+  const originalAttack = request.deckConfig.protagonist.attackOverride;
+  setSummonNumber('input[max="99"]', 7);
+  await wait(() => bahamut().plusMark === 7);
+  assert.equal(bahamut().attackOverride, 3940 + 35);
+  assert.equal(bahamut().hpOverride, 1570 + 7);
+  setSummonNumber('input[max="250"]', 242);
+  await wait(() => bahamut().level === 242);
+  assert.equal(bahamut().transcendenceStage, 5);
+  assert.ok(bahamut().attackOverride < 3940 + 35);
+  assert.match(subText(), /召喚の与ダメージ50%UP/);
+  assert.equal(request.deckConfig.protagonist.attackOverride, originalAttack);
+  await click("#equipment-strengthening .icon-button");
   await click("#support-summon-slot button");
+  const searchSummon = find("#summon-search");
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(searchSummon, "ゼピュロス");
+  searchSummon.dispatchEvent(new window.Event("input", { bubbles: true }));
+  await wait(() => document.querySelectorAll("#summon-results button").length === 1);
   await click("#summon-results button");
-  assert.ok(request.supportSummon.summonId);
+  assert.equal(request.supportSummon.summonId, "2040098000");
   assert.equal(find("#support-summon-slot .card-stats"), null);
+  assert.equal(find("#support-summon-slot .equipment-level"), null);
+  const summonsBefore = structuredClone(request.deckConfig.summons);
+  await click("#support-summon-slot .slot-settings");
+  const stage = find("#equipment-strengthening select");
+  const selectedStage = () => stage.options[stage.selectedIndex].textContent;
+  const stages = ["超越①（Lv210）", "超越②（Lv220）",
+    "超越③（Lv230）", "超越④（Lv240）", "超越⑤（Lv250）"];
+  assert.deepEqual(Array.from(stage.options, option => option.textContent).slice(6), stages);
+  assert.equal(selectedStage(), "超越⑤（Lv250）");
+  assert.equal(find('#equipment-strengthening input[max="99"]'), null);
+  const changeStage = (label, select = stage) => {
+    select.selectedIndex = Array.from(select.options).findIndex(option => option.textContent === label);
+    assert.notEqual(select.selectedIndex, -1, label);
+    select.dispatchEvent(new window.Event("change", { bubbles: true }));
+  };
+  const callText = () => find(".summon-effects dd").textContent;
+  const mainText = () => find(".summon-effects div:last-child dd").textContent;
+  assert.equal(find(".optimus-stages"), null);
+  assert.equal(find(".summon-effects div:nth-child(3)"), null);
+  assert.match(callText(), /12倍.*弱体効果を1つ回復/);
+  assert.match(mainText(), /170%/);
+  assert.doesNotMatch(mainText(), /サブ|メイン召喚石|30%/);
+  changeStage("5凸（Lv200）");
+  const preview = () => find("#support-summon-slot .support-summon-notes").textContent;
+  await wait(() => preview().includes("150%"));
+  assert.match(callText(), /4倍.*25%/);
+  assert.equal(request.supportSummon.level, undefined);
+  assert.equal(find("#equipment-strengthening input"), null);
+  assert.equal(request.supportSummon.uncapLevel, 5);
+  for (const [index, label] of stages.entries()) {
+    changeStage(label);
+    await wait(() => request.supportSummon.transcendenceStage === index + 1 && request.supportSummon.uncapLevel === 6);
+    assert.equal(selectedStage(), label);
+    if (index === 0) {
+      assert.match(callText(), /8倍/);
+      assert.doesNotMatch(callText(), /弱体効果/);
+    }
+  }
+  await wait(() => preview().includes("170%"));
+  assert.equal(request.supportSummon.level, undefined);
+  assert.deepEqual(request.deckConfig.summons, summonsBefore);
+  const closeSettings = () => click("#equipment-strengthening .icon-button");
+  changeStage(stages[1]);
+  await wait(() => preview().includes("150%"));
+  assert.equal(selectedStage(), "超越②（Lv220）");
+  assert.match(callText(), /8倍.*弱体効果を1つ回復/);
+  assert.match(mainText(), /150%/);
+  await closeSettings();
+  for (const [selector, position, level] of [
+    ["#main-summon-slot", "main", 200], ["#summon-grid", "grid", 210], ["#sub-summon-grid", "sub", 240],
+  ]) {
+    await click(selector + " .weapon-choice");
+    const field = find("#summon-search");
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(field, "ゼピュロス");
+    field.dispatchEvent(new window.Event("input", { bubbles: true }));
+    await wait(() => document.querySelectorAll("#summon-results button").length === 1);
+    await click("#summon-results button");
+    await click(selector + " .slot-settings");
+    const equipped = () => request.deckConfig.summons.find(s => s.position === position && s.summonId === "2040098000");
+    const choose = label => changeStage(label, find("#equipment-strengthening select"));
+    choose("5凸（Lv200）");
+    await wait(() => equipped().uncapLevel === 5);
+    assert.equal(equipped().uncapLevel, 5);
+    assert.equal(subText(), "なし");
+    changeStage(stages[(level - 200) / 10], find("#equipment-strengthening select"));
+    await wait(() => equipped().level === level && equipped().uncapLevel === 6);
+    const unlocked = (level - 200) / 10 + 1;
+    assert.equal(equipped().transcendenceStage, unlocked);
+    assert.match(subText(), unlocked === 5 ? /風属性攻撃力が20%.*HPが20%/ : /風属性攻撃力が10%.*HPが10%/);
+    assert.equal(find("#equipment-strengthening select").value, "stage-" + unlocked);
+    const levelInput = find('#equipment-strengthening input[min="' + level + '"]');
+    assert.equal(levelInput.max, String(level + 10));
+    if (position === "main") {
+      assert.match(callText(), /8倍/);
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(levelInput, "210");
+      levelInput.dispatchEvent(new window.Event("input", { bubbles: true }));
+      levelInput.dispatchEvent(new window.FocusEvent("focusout", { bubbles: true }));
+      await wait(() => equipped().level === 210);
+      assert.equal(equipped().transcendenceStage, 1);
+      choose(stages[1]);
+      await wait(() => equipped().transcendenceStage === 2);
+      assert.equal(equipped().level, 210);
+      assert.equal(equipped().transcendenceStage, 2);
+      choose("5凸（Lv200）");
+      await wait(() => equipped().uncapLevel === 5);
+      choose(stages[0]);
+      await wait(() => equipped().transcendenceStage === 1);
+      assert.equal(equipped().level, 200);
+    }
+    assert.equal(equipped().uncapLevel, 6);
+    assert.equal(equipped().level, level);
+    assert.ok(equipped().attackOverride >= 3653 && equipped().attackOverride < 4121);
+    setSummonNumber('input[max="99"]', 9);
+    await wait(() => equipped().plusMark === 9);
+    await closeSettings();
+  }
+  const savedSummons = structuredClone(request.deckConfig.summons);
+  await click("#save-profile");
+  if (find("#formation-confirm[open]")) await click("#formation-confirm-action");
+  await click("#reset-formation");
+  await click("#formation-confirm-action");
+  await click("#open-profiles");
+  await click("#load-profile");
+  assert.equal(request.supportSummon.level, undefined);
+  assert.equal(request.supportSummon.transcendenceStage, 2);
+  assert.equal(request.supportSummon.uncapLevel, 6);
+  assert.deepEqual(request.deckConfig.summons, savedSummons);
   assert.equal(find("#deck-state").classList.contains("error-text"), false, find("#deck-state").textContent);
   assert.deepEqual(errors, []);
 });

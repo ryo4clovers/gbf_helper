@@ -1,3 +1,5 @@
+import { stageLabel } from "../summon/supportSummonLevels.js";
+import { windActors } from "../character/windSupport.js";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
@@ -9,6 +11,7 @@ import { hasCharacterNormalAttackModel } from "../character/characterNormalAttac
 import type { WeaponMasterCatalogEntry, WeaponSkillCatalogEntry, SummonMasterCatalogEntry, WeaponSkillEffectKind, SummonAuraEffectDefinition } from "../types/index.js";
 
 import { EFFECT_KIND_LABELS } from "@gbf/shared/weapon-effect-labels.mjs";
+import { conditionLabel, weaponSkillFlow, type SkillFlow } from "./weaponSkillFlow.js";
 
 const effectLabels: Readonly<Record<string, string>> = EFFECT_KIND_LABELS;
 export const seriesLabels: Record<string, string> = {
@@ -27,6 +30,7 @@ export const seriesLabels: Record<string, string> = {
   "31": "エニアド",
   "33": "マリス",
   "34": "メナス",
+  "35": "ルミナスシリーズ",
   "37": "レヴァンス",
   "40": "ドラゴニック・オリジン",
   "42": "マグナ・リバース",
@@ -37,6 +41,7 @@ export type ConnectionStatus = "connected" | "partial" | "unconnected" | "unknow
 export interface CatalogEffectCoverage {
   name: string;
   amounts?: string[];
+  flow?: SkillFlow;
   structured: boolean;
   connection: "connected" | "unconnected" | "unknown";
   scope: string;
@@ -251,18 +256,6 @@ export function aggregateConnection(effects: CatalogEffectCoverage[]): Connectio
   if (connected) return "partial";
   return effects.some(effect => effect.connection === "unknown") ? "unknown" : "unconnected";
 }
-function conditionLabel(condition: NonNullable<WeaponSkillCatalogEntry["effects"][number]["activationCondition"]>): string {
-  if (condition.kind === "maximum-weapon-level") return `武器Lv${condition.level}以下`;
-  if (condition.kind === "minimum-weapon-level") {
-    const main = condition.allowMainWeapon ? "メイン装備または" : "";
-    const uncap = condition.minimumUncapLevel === undefined ? "" : `${condition.minimumUncapLevel}凸以上・`;
-    const overrides = Object.entries(condition.levelByWeaponId ?? {}).map(([id, level]) => `（${id} はLv${level}以上）`).join("");
-    return `${main}${uncap}武器Lv${condition.level}以上${overrides}${condition.weaponIds ? "（対象武器ID " + condition.weaponIds.join("・") + " のみ）" : ""}`;
-  }
-  if (condition.kind === "minimum-same-weapon-kind-count") return `同じ武器種を${condition.count}本以上`;
-  if (condition.kind === "minimum-active-skill-types") return `発動中の武器スキル${condition.count}種類以上`;
-  return `指定スキルの加護強化率 ${condition.minimumPercent ?? 0}%〜${condition.maximumPercent ?? "上限なし"}（${condition.targetSkillNamePrefixes.join(" / ")}）`;
-}
 function description(name: string, scope: string, verificationStatus: string, source?: string): CatalogEffectCoverage {
   return { name, structured: false, connection: "unconnected", scope, verificationStatus, source, evidence: [], observation: "未確認" };
 }
@@ -277,7 +270,7 @@ const battleEventScopes: Record<string, string> = {
   "458": "通常攻撃後、主人公への単体通常攻撃を確率で回避反撃",
   "37": "回復タイプの回復量に同SLvの実測値を適用。未指定時はSLv10のみ10%増加。回復上限は変えないと仮定",
   "1831": "攻撃を休んだ風属性の生存前衛に次ターン攻撃大幅UP100%（1回）。ダメアビ消費と上限は暫定",
-  "1930": "開幕と40hit達成後に1T攻撃大幅UP30%。Lv2で風全体化。武器Lv220から反撃、240からリセット時再攻撃",
+  "1930": "開幕と40hit達成後に1T攻撃大幅UP30%。発動前から稲妻Lv2なら風全体化してLv0に戻る。武器Lv220から反撃、240からリセット時再攻撃",
   "1836": "再攻撃中の火属性キャラは攻撃行動ごとに与ダメージから最大1900吸収",
   "486": "主人公への単体通常攻撃に対し別枠カットと加算しバリア消費前に判定（端数暫定）",
   "579": "主人公の実HP減少後に生存時のみ指定確率で反撃。単体通常攻撃1回が対象",
@@ -322,7 +315,7 @@ export function weaponSkillCoverage(skill: WeaponSkillCatalogEntry, includeAmoun
     const route = (weaponRoutes as Partial<Record<string, string>>)[kind];
     const levels = [...new Set(definitions.flatMap(effect => effect.skillLevel === undefined ? [] : [effect.skillLevel]))].sort((a, b) => a - b);
     effects.push({ name: `${skill.name}: ${effectLabels[kind] ?? kind}`, structured: true, connection: route ? "connected" : "unknown",
-      ...(includeAmounts ? { amounts: definitions.flatMap(e => {
+      ...(includeAmounts ? { flow: weaponSkillFlow(definitions), amounts: definitions.flatMap(e => {
         const value = e.amountFlat ?? (e.amountPercent === undefined ? undefined : e.amountPercent + "%");
         return value === undefined ? [] : [(e.skillLevel === undefined ? "" : "SLv" + e.skillLevel + " ") + value];
       }) } : {}),
@@ -388,12 +381,13 @@ export function weaponCoverage(weapon: WeaponMasterCatalogEntry, skills: Map<str
   return { missing, unknown, effects, connection: aggregateConnection(effects), source: weapon.source, confirmedAt: weapon.confirmedAt };
 }
 function basicAuraStage(summon: SummonMasterCatalogEntry): string {
+  if (summon.auraOverrides?.some(o => o.transcendenceStage)) return "基本登録加護（超越⑤）";
   if (summon.auraMinimumLevel === undefined) return "基本登録加護（Lv/凸条件の限定登録なし。段階別の登録加護を優先）";
   return `基本登録加護（Lv${summon.auraMinimumLevel}以上${summon.selectionDefaults?.uncapLevel === undefined ? "・凸条件未登録" : `・${summon.selectionDefaults.uncapLevel}凸以上`}。段階別の登録加護があればそちらを優先）`;
 }
 export function summonCoverage(summon: SummonMasterCatalogEntry): CatalogCoverage {
   const missing = summon.levelStats ? [] : ["Lv別ATK/HPが未登録"];
-  const effects = [{ ...summon, stage: basicAuraStage(summon) }, ...(summon.auraOverrides ?? []).map(override => ({ ...override, stage: `${override.uncapLevel}凸${override.minimumLevel ? ` Lv${override.minimumLevel}以上` : ""}` }))].flatMap(stage => stage.auraEffects.map((effect): CatalogEffectCoverage => {
+  const effects = [{ ...summon, stage: basicAuraStage(summon) }, ...(summon.auraOverrides ?? []).map(override => ({ ...override, stage: override.transcendenceStage ? stageLabel(override.transcendenceStage) : `${override.uncapLevel}凸${override.minimumLevel ? ` Lv${override.minimumLevel}以上` : ""}` }))].flatMap(stage => stage.auraEffects.map((effect): CatalogEffectCoverage => {
     const route = (summonRoutes as Partial<Record<string, string>>)[effect.kind];
     return { name: `${stage.stage}: ${effect.description}`, structured: effect.kind !== "utility", connection: effect.kind === "utility" ? "unconnected" : route ? "connected" : "unknown",
       scope: effect.kind === "utility" ? "説明のみ。計算への接続なし" : `編成→計算出力 / ${"activation" in effect ? ({ always: "メイン・サポート", "main-only": "メイン限定", "sub-only": "サブ限定" })[effect.activation] : ""}（属性・Lv・凸・編成条件に従う）`,
@@ -446,6 +440,11 @@ export function characterCoverage(id: string, masterId?: string, styleId?: numbe
     effects.push({ name: profile.name, structured: true, connection: "connected", scope: "戦闘画面の自動発動と単発計算。Lv80以上、発動条件・回数・状態入力が必要。減衰設定の確認は倍率・補正・丸めの実測一致ではありません", verificationStatus: "下書き", source: profile.source, evidence: ["packages/calculator/damage/ability/automaticAbilityDamage.ts", "packages/battle/battleActionGenerator.ts", "tests/unit/calculator/damage/automaticAbilityDamage.test.ts", "knowledge/abilities/damage-profiles.md（2026-10-04、キャラ詳細2件の減衰設定のみ）"], observation: profile.attenuationTableId ? "減衰設定のみ確認・全体未確認" : "未確認" });
   }
   for (const match of parsed.content.matchAll(/^###\s+((?:アビリティ\d+|奥義|EXアビリティ)[^\n]*)/gm)) {
+    if (normal && masterId && Object.hasOwn(windActors, masterId) && match[1].startsWith("奥義")) {
+      effects.push({ name: match[1], structured: true, connection: "connected", scope: "Lv80以上・戦闘の奥義と自動効果。手動アビリティと使用間隔の操作は対象外",
+        verificationStatus: "下書き", source: data.source, evidence: ["packages/calculator/character/windCharge.ts", "packages/battle/battleActionGenerator.ts", "tests/unit/battle/weaponBattleEvents.test.mjs"], observation: "未確認" });
+      continue;
+    }
     const connected = masterId === "3040456000" && styleId !== 2 && /^(?:アビリティ[123]|奥義)/.test(match[1]);
     effects.push({ name: match[1], structured: connected, connection: connected ? "connected" : "unknown", scope: connected ? "戦闘画面の浴衣イルザ限定モデル。Lv80以上・候補減衰・成功前提" : "本文の説明を登録。効果ごとの接続は未調査", verificationStatus: "下書き", source: data.source, evidence: connected ? ["packages/calculator/character/ilsaBattleState.ts", "packages/calculator/character/ilsaDamage.ts", "packages/battle/battleTurn.ts"] : [], observation: "未確認" });
   }

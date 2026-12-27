@@ -1,4 +1,5 @@
 import type { Payload } from "@gbf/ui/payload";
+import { TrainingDummyThumbnail } from "../shared/TrainingDummyThumbnail";
 import { elementMeta, percent } from "./Party.js";
 import { numberFormat } from "./simulation.js";
 
@@ -18,8 +19,9 @@ export function Enemy({ enemy }: { enemy: Payload }) {
     element = elementMeta[enemy.elementCode] ?? { name: "不明", color: "#777" };
   return (
     <article className="enemy-card">
-      <div id="enemy-emblem" className="enemy-emblem" aria-hidden="true">
-        ◆
+      <div id="enemy-emblem" aria-hidden="true">
+        <TrainingDummyThumbnail name={enemy.name} elementCode={enemy.elementCode}
+          fallback={<span className="enemy-emblem">◆</span>} />
       </div>
       <div className="enemy-main">
         <div className="unit-heading">

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "source": "開発者提供の木人サムネイル（2026-12-27、PNG 180×126）",
+  "images": [
+    {
+      "elementCode": "1",
+      "element": "火",
+      "localPath": "knowledge/_image/enemy/training-dummy-1.png",
+      "bytes": 17490,
+      "sha256": "1e198ccb432b8bf8ed0db52e6ba0633bb4cb9ff2f090cb85ba6d77530ba4a7a4"
+    },
+    {
+      "elementCode": "2",
+      "element": "水",
+      "localPath": "knowledge/_image/enemy/training-dummy-2.png",
+      "bytes": 17617,
+      "sha256": "641d564491e4da8d2f28abf2385f30be0b30c908a922f7ca90b7a15f6e19f43b"
+    },
+    {
+      "elementCode": "3",
+      "element": "土",
+      "localPath": "knowledge/_image/enemy/training-dummy-3.png",
+      "bytes": 18366,
+      "sha256": "4df64f399c782a1ea131692112f17ef9d4096f4e227e32eb50a4d3f9b613d4be"
+    },
+    {
+      "elementCode": "4",
+      "element": "風",
+      "localPath": "knowledge/_image/enemy/training-dummy-4.png",
+      "bytes": 17720,
+      "sha256": "8516177c7dd0c0d8e53436ef21f1a53c3fca3ee2237e0a2beb194ee6fa72fd8b"
+    },
+    {
+      "elementCode": "5",
+      "element": "光",
+      "localPath": "knowledge/_image/enemy/training-dummy-5.png",
+      "bytes": 17679,
+      "sha256": "06075c1541703322fb5ae6cadc611bdb02ee86b43c28f4d40aaed542dead69d7"
+    },
+    {
+      "elementCode": "6",
+      "element": "闇",
+      "localPath": "knowledge/_image/enemy/training-dummy-6.png",
+      "bytes": 17423,
+      "sha256": "8a6aa71d92b9b13ae85ff6599a413450c55ceaf7177e9e42a2be2340e1979cdf"
+    },
+    {
+      "elementCode": "7",
+      "element": "無属性",
+      "localPath": "knowledge/_image/enemy/training-dummy-7.png",
+      "bytes": 17182,
+      "sha256": "4e43230d6973bd4b52ce9d988495a51dad71b773105b8cbf4e6e234b716da073"
+    }
+  ]
+}

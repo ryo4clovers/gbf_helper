@@ -106,12 +106,14 @@ export interface SummonMasterCatalogEntry {
   elementCode: string;
   rarityCode: string;
   auraName: string;
+  callDescription?: string;
   auraDescription: string;
   auraEffects: SummonAuraEffectDefinition[];
   /** Exact uncap states that differ from the catalog's default selectable state. */
   auraOverrides?: Array<{
     uncapLevel: number;
     minimumLevel?: number;
+    transcendenceStage?: number;
     auraDescription: string;
     auraEffects: SummonAuraEffectDefinition[];
     verificationStatus: "検証済み" | "下書き";
@@ -156,6 +158,7 @@ export interface DeckSummon extends DeckStats {
   rarityCode?: string;
   level?: number;
   uncapLevel?: number;
+  transcendenceStage?: number;
   plusMark?: number;
   aura?: DeckSummonAura;
 }
@@ -167,6 +170,7 @@ export interface CalculatorDeckSummonConfig {
   nameHint?: string;
   level?: number;
   uncapLevel?: number;
+  transcendenceStage?: number;
   plusMark?: number;
   attackOverride?: number;
   hpOverride?: number;

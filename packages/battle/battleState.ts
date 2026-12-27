@@ -1,3 +1,4 @@
+import { divineStampBookEnabled, receivesDivineStampBook } from "@gbf/calculator/character/characterIdentity.js";
 import { enemyCtSchema } from "./enemyCt.js";
 import { finishAssassin } from "./weaponAssassin.js";
 import { countActiveBuffs, expireAllyBuffs, updateOaths } from "./weaponBuffs.js";
@@ -153,6 +154,7 @@ export interface BattleState {
   items: Record<string, number>;
   summons: Payload[];
   events: Payload[];
+  turnSummaries?: { turn: number; members: { label: string; gauge: number }[]; normalHits: number; burst?: number }[];
   nextEventId: number;
   actionState?: Payload;
   warnings?: string[];
@@ -171,6 +173,7 @@ export function createInitialBattleState(setup: Payload): BattleState {
   if (Number.isFinite(setup.protagonistMaxHp) && setup.protagonistMaxHp > 0) {
     protagonist.hp = protagonist.maxHp = Math.floor(setup.protagonistMaxHp);
   }
+  const stamp = divineStampBookEnabled(deck.protagonist.memorialItems, setup.request.modifiers);
   const characters = deck.characters
     .filter((character: Payload) => character.position === "front")
     .sort((left: Payload, right: Payload) => left.slot - right.slot)
@@ -179,7 +182,7 @@ export function createInitialBattleState(setup: Payload): BattleState {
         character,
         `キャラクター${character.slot}`,
         deck.protagonist.elementCode,
-        crewSupportEffects.battleStartChargeGaugePercent,
+        Math.min(100, crewSupportEffects.battleStartChargeGaugePercent + (stamp && receivesDivineStampBook(character.characterId) ? 10 : 0)),
         setup.characterMaxHp?.[character.slot],
       ),
     );
@@ -203,6 +206,9 @@ export function createInitialBattleState(setup: Payload): BattleState {
           {
             id: "support",
             name: setup.request.supportSummon.nameHint ?? setup.request.supportSummon.summonId,
+            summonId: setup.request.supportSummon.summonId,
+            transcendenceStage: setup.request.supportSummon.transcendenceStage,
+            uncapLevel: setup.request.supportSummon.uncapLevel,
             used: false,
           },
         ]
@@ -267,6 +273,7 @@ function counterHit(next: BattleState, generated: Payload, target: Payload, base
   next.enemy.hp = Math.max(0, next.enemy.hp - damage);
   appendEvent(next, { kind: "damage", actor: target.name, target: next.enemy.name, amount: damage,
     note: source + " ×" + Number(multiplier.toFixed(4)) + "・奥義ゲージ+" + gain + "（暫定）" });
+  if (next.actionState?.gale && damage > 0) next.actionState.gale.hits++;
   if (next.actionState?.assassin && damage > 0) next.actionState.assassin.hits++;
   if (generated.drainSlots?.includes(target.slot)) applyDrain(next, target, damage);
 }
@@ -467,6 +474,7 @@ export function beginGeneratedTurn(
   let protagonistHit = false;
   if (next.enemy.hp > 0) {
     next.actionState = copy(generated.endState);
+    if (next.actionState?.gale) next.actionState.gale.hits += hits;
     if (next.actionState?.assassin) next.actionState.assassin.hits += hits;
     const activeChocolate = generated.endState.chocolateExpiresAt > generated.elapsedSeconds;
     next.enemy.debuffs = [
@@ -620,6 +628,14 @@ export function finishGeneratedTurn(next: BattleState, generated: Payload, endPa
   const endHits = applyPackets(next, endPackets, generated.overdrive);
   if (next.actionState?.assassin) next.actionState.assassin.hits += endHits;
   if (generated.advancesTurn !== false && next.enemy.hp > 0) {
+    const gale = next.actionState?.gale;
+    if (gale) {
+      if (gale.hits + endHits >= 30 && gale.level < 10 && next.party.some(m => m.slot === gale.slot && m.hp > 0)) {
+        gale.level++;
+        appendEvent(next, { kind: "effect", actor: "グリームニル", target: "自分", amount: null, note: "30hit以上・颶風Lv" + gale.level });
+      }
+      gale.hits = 0;
+    }
     for (const loss of generated.turnEndHpDamage ?? []) {
       const member = next.party.find((entry: Payload) => entry.slot === loss.slot);
       if (!member || member.hp <= 0) continue;

@@ -132,7 +132,8 @@ test("Charge gain boosts use actual swings and apply only to eligible actors and
   deck.weapons[3].skill3Id = "1811";
   assert.equal(gain(), 7);
   assert.equal(normalChargeGain(3, 10, 1), 11 + 14 + 17 + 3);
-  assert.equal(normalChargeGain(3, -35), 24);
+  assert.deepEqual([1,2,3].map(n => normalChargeGain(n, -35)), [7,15,25]);
+  assert.equal(normalChargeGain(3, -35, 1), 28);
   assert.equal(normalChargeGain(2, -100), 0);
   for (const [id, amount] of [[dainsleif, 11], [venustas, 11], [onikiri, 15]]) {
     const turn = calculateBattleTurn(request(config(id)));
@@ -186,18 +187,24 @@ test("two Crimson Scales fit the 22 low-HP normal hits with one 1% contribution 
   }
 });
 
-test("1788 reproduces all three recorded fire two-chains with an inferred 5% CB bonus", () => {
+test("1788 reproduces fire two-chains and adds once after three- and four-chain attenuation", () => {
   const records = [
     [0, [90_575, 36_779], 50_147],
     [1, [196_403, 120_942], 174_956],
     [2, [317_056, 222_522], 312_460],
+    [2, [714_903, 497_268, 505_615], 1_001_839],
+    [2, [455_188, 311_058, 312_154], 666_161],
+    [2, [2_013_936, 1_176_119, 1_233_265], 1_582_723],
+    [0, [2_149_091, 1_256_060, 1_520_329, 1_288_989], 1_791_939],
+    [0, [2_762_101, 1_576_143, 1_724_980, 1_516_872], 1_802_694],
+    [2, [2_041_450, 1_232_762, 1_247_024, 1_188_433], 1_887_964],
   ];
   const predicted = records.map(([copies, parents]) => {
     const deck = config("1040017200", ...Array(copies).fill("1040315900"));
     const skills = calculateOtherWeaponSkills(resolveCalculatorDeckConfig(deck).deck, 1_000_000_000);
     const supplementalDamage = skills.supplementalDamage.effectiveAmount;
     assert.equal(supplementalDamage, copies * 50_000);
-    // Both parent rolls already include their own supplemental damage.
+    // Each recorded CA already includes its own supplemental damage.
     return calculateChainBurst(parents, {
       elementCode: "1", superiorityPercent: 50, damagePercent: 5, capPercent: 5, supplementalDamage,
     }).damage;
@@ -211,7 +218,9 @@ test("Chain Burst uses only the first four actual parents and applies its own ca
   assert.equal(burst(10), undefined);
   assert.equal(burst(100, 100).damage, 75);
   assert.equal(burst(100, 101).raw, 76.5);
-  assert.equal(burst(100, 100, 101).raw, 150.5);
+  assert.equal(burst(100, 100, 101).raw, 151.5);
+  assert.equal(burst(100, 100, 102).raw, 151.5);
+  assert.equal(burst(100, 100, 103).raw, 151.5);
   assert.equal(burst(100, 100, 100, 101).raw, 300.75);
   for (const parents of [[100,100], [1e8,1e8,1e8,1e8]]) {
     const result = calculateChainBurst(parents, {...modifiers, supplementalDamage:50000});
@@ -266,7 +275,7 @@ test("Falsehood and Rhomphaia change charge gain once per action, independent of
   assert.equal(attack.attackCount, 3);
   assert.equal(attack.bodyHitCount, 9);
   assert.equal(attack.calculation.multiattackRates.tripleAttackRatePercent, 100);
-  assert.equal(first.events.find(e => e.effect === "charge-ready").value, 24);
+  assert.equal(first.events.find(e => e.effect === "charge-ready").value, 25);
   wind.weapons.push({ ...wind.weapons[0], weaponId: "1040212600", slot: 2, position: "grid", level: 200, uncapLevel: 5, skill3Id: "1726" });
   const suppressed = turn();
   assert.equal(suppressed.events.find(e => e.kind === "normal").pursuitHitCount, 9);

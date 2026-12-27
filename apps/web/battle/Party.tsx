@@ -1,3 +1,5 @@
+import { resolveCharacterModelId } from "@gbf/calculator/character/characterIdentity.js";
+import { NARMAYA } from "@gbf/calculator/character/windSupport.js";
 import { useState } from "react";
 import type { Payload } from "@gbf/ui/payload";
 import {
@@ -10,7 +12,7 @@ import {
   select,
   attack,
 } from "./session.js";
-import { crestLabels, hasOath } from "@gbf/battle/weaponBuffs.js";
+import { crestLabels, hasOath, rhomphaiaLabels } from "@gbf/battle/weaponBuffs.js";
 import { equippedWeaponAction } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
 import { abilityIssue } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 import { numberFormat } from "./simulation.js";
@@ -134,12 +136,17 @@ function memberBuffs(state: Payload, member: Payload) {
   const sharp = state.actionState?.assassin;
   if (sharp?.once.includes(member.slot)) buffs.push("攻撃大幅UP 100%（1回）");
   if (sharp?.fullTurn.includes(member.slot)) buffs.push("攻撃大幅UP 30%（1T）");
+  if (state.actionState?.narmayaDoubleTurn === state.turn && resolveCharacterModelId(member.id) === NARMAYA)
+    buffs.push("胡蝶刃・屠龍・2回行動");
+  if (state.actionState?.gale?.slot === member.slot) buffs.push("颶風Lv" + state.actionState.gale.level);
+  if (state.actionState?.allyBuffs?.[member.slot]?.["6945"]) buffs.push("夏雲奇峰・次回全体化");
   if (sharp?.counterUntil[member.slot] > state.turn) buffs.push("稲妻の連撃・反撃1回");
   if (member.slot === 0 && sharp?.rest) buffs.push("次の攻撃行動なし");
   if (member.slot === 0 && sharp?.doubleStrike) buffs.push("稲妻の連撃・2回行動");
   if (member.veil) buffs.push("弱体無効 残り1回");
   for (const effect of member.debuffs ?? []) buffs.push(effect.name ?? "弱体効果");
   const weaponState = state.actionState?.weaponCharge;
+  buffs.push(...rhomphaiaLabels(state.actionState ?? {}, member.slot, state.turn));
   const casts = state.actionState?.weaponCasts;
   if (casts?.prayer && state.turn < casts.prayer.expires && (member.slot === 0 || member.elementCode === "5"))
     buffs.push("光属性攻撃+" + casts.prayer.count * 10 + "% あと" + (casts.prayer.expires - state.turn) + "T");

@@ -33,7 +33,8 @@ export function applyCharacterStats(response: Payload) {
     }
   }
   writeDeckConfig(config);
-  publish({ stats: response.characterStats ?? [], battleHp: response.battleHp?.characters ?? [] });
+  publish({ stats: response.characterStats ?? [], battleHp: response.battleHp?.characters ?? [],
+    supportAura: response.supportSummon?.auraSummary });
 }
 
 export function applyEquipmentRules(config: CalculatorDeckConfig) {

@@ -1,5 +1,6 @@
 import { matchesWeaponCombatCondition, matchesWeaponSkillActor } from "./weaponSkillTarget.js";
 import { resolvePendulumCaps } from "./weaponDamageCaps.js";
+import { COMMON_SUPPLEMENTAL_CAP, isPactSkill, pactPerWeapon } from "./pact.js";
 import type { BattleDamageEffects } from "../damage/common/battleDamageEffects.js";
 import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../types/index.js";
 
@@ -92,10 +93,8 @@ function matchingEffects(
   );
 }
 
-const pactSkillIds = new Set(["1788", "1789", "1790", "1791", "1792", "1793"]);
-
 function isPact(effect: EffectiveWeaponSkillEffect) {
-  return effect.kind === "supplemental-damage" && pactSkillIds.has(effect.sourceSkillId);
+  return effect.kind === "supplemental-damage" && isPactSkill(effect.sourceSkillId);
 }
 
 /** Pact contributions already have individual HP limits. Only the flat cap is shared with other sources. */
@@ -112,7 +111,7 @@ export function summarizeWeaponSupplemental(
 ): OtherWeaponSkillFlatSummary {
   const contributions = effects.map(effect => {
     if (isPact(effect) && enemyMaxHp !== undefined) {
-      return { ...effect, effectiveAmountFlat: Math.min(effect.effectiveAmountFlat ?? 0, Math.ceil(enemyMaxHp / 100)) };
+      return { ...effect, effectiveAmountFlat: pactPerWeapon(effect.effectiveAmountFlat ?? 0, enemyMaxHp) };
     }
     const zero = effect.amountFlatAtZeroHp;
     if (zero === undefined) return effect;
@@ -176,11 +175,11 @@ export function summarizeWeaponDamageDealt(deck: DeckSnapshot): OtherWeaponSkill
 export function calculateOtherWeaponSkills(deck: DeckSnapshot, enemyMaxHp?: number, hpPercent = 100, state?: BattleDamageEffects): OtherWeaponSkillResult {
   const damageDealt = summarizeWeaponDamageDealt(deck);
   const common = matchingEffects(deck, "supplemental-damage").filter(e => matchesWeaponCombatCondition(e, state));
-  const supplementalDamage = summarizeWeaponSupplemental(common, 100_000, enemyMaxHp, hpPercent);
+  const supplementalDamage = summarizeWeaponSupplemental(common, COMMON_SUPPLEMENTAL_CAP, enemyMaxHp, hpPercent);
   const craft = matchingEffects(deck, "critical-supplemental-damage");
   const stratagem = matchingEffects(deck, "critical-damage-dealt-up");
   const combinedSupplemental = craft.length ? summarizeWeaponSupplemental(
-    [...common, ...craft], 100_000, enemyMaxHp, hpPercent,
+    [...common, ...craft], COMMON_SUPPLEMENTAL_CAP, enemyMaxHp, hpPercent,
   ) : supplementalDamage;
   const criticalCap = matchingEffects(deck, "critical-damage-cap-up");
   const abilityDamageCap = summarizeRate(resolvePendulumCaps(matchingEffects(deck, "ability-damage-cap-up"), state, hpPercent), 100);

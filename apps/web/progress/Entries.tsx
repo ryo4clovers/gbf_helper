@@ -1,4 +1,5 @@
-import { Portrait, ReferenceLinks, LevelStats, SkillAmounts } from "./DetailProfile";
+import { Portrait, ReferenceLinks, LevelStats } from "./DetailProfile";
+import { SkillCalculation, skillExplanation } from "./SkillCalculation";
 import type { CalculatorCatalogItem } from "@gbf/calculator/catalog/calculatorCatalogProgress.js";
 import type { Payload } from "@gbf/ui/payload";
 import type { SelectableJobCatalogEntry } from "@gbf/calculator/catalog/jobCatalogView.js";
@@ -61,11 +62,14 @@ function JobDetails({ job }: { job: SelectableJobCatalogEntry }) {
 function SkillDetails({ skill, navigate }: { skill: Skill; navigate: Navigate }) {
   return <>
     <p>{skill.description}</p>
-    <h3>登録効果（{skill.effects.length}）</h3>
+    {skill.effects.map((effect, i) => {
+      const text = skillExplanation(skill, effect);
+      return text && <p key={i} className="skill-explanation">{text}</p>;
+    })}
+    <h3>計算方法</h3>
     {skill.effects.map((effect,i) => <div className="effect-detail" key={i}>
       <strong>{effect.name}</strong>　<Connection value={effect.connection} />　{effect.verificationStatus}
-      {!!effect.amounts?.length && <SkillAmounts amounts={effect.amounts} />}
-      <p>{effect.scope}</p>
+      <SkillCalculation skill={skill} effect={effect} />
     </div>)}
     <h3>参照武器（{skill.weapons.length}）</h3>
     <div className="skill-weapons"><WeaponNames skill={skill} onSelect={id => navigate("weapons", id)} /></div>

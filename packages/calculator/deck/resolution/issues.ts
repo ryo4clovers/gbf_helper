@@ -152,6 +152,7 @@ export function collectIssues(context: DeckContext, stats: DeckStatsResult): Cal
       return;
     }
     master?.skillSlots.forEach((slot) => {
+      if (slot.minimumWeaponLevel !== undefined && (weapon.level ?? 1) < slot.minimumWeaponLevel) return;
       if (slot.sourceKey === "skill2" && stage?.telumaWarning) {
         issues.push({ severity: "warning", code: "weapon-skill-data-unresolved",
           path: `weapons.${index}.skill2Id`, message: stage.telumaWarning });

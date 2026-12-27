@@ -1,13 +1,11 @@
-import { characterWeaponTraits } from "./characterDisplayedStats.js";
+import { receivesDivineStampBook } from "./characterIdentity.js";
+import { GRIMNIR, NARMAYA, windActors, windSupport } from "./windSupport.js";
+import { CHARACTER_STAT_PROFILES, characterWeaponTraits } from "./characterDisplayedStats.js";
 import { resolveProtagonistNormalAttackSupport } from "../protagonist/protagonistNormalAttackSupport.js";
 import type { CharacterLimitBonuses, DamageCalculationInput, DeckCharacter, DeckSnapshot } from "../types/index.js";
 import { normalStaminaLimitBonusPercent, resolveCharacterMastery } from "./characterMastery.js";
 
-const SOURCES: Record<string, string> = {
-  "3040512000": "https://gbf.wiki/Cidala_(Valentine)",
-  "3040611000": "https://gbf.wiki/Sariel",
-  "3040456000": "https://gbf.wiki/Ilsa_(Yukata)",
-};
+const modelElement = (id: string) => Object.hasOwn(windActors, id) ? "4" : "6";
 
 const NORMAL_IRRELEVANT_ARTIFACTS = new Set(["攻撃力", "HP", "防御力", "ダブルアタック確率", "トリプルアタック確率",
   "アビリティダメージ", "奥義ダメージ", "弱体耐性"]);
@@ -40,7 +38,7 @@ export function resolveCharacterArtifact(input: DamageCalculationInput) {
 }
 
 export function hasCharacterNormalAttackModel(characterId: string): boolean {
-  return Object.hasOwn(SOURCES, characterId);
+  return Object.hasOwn(CHARACTER_STAT_PROFILES, characterId);
 }
 
 /** Flat LB totals are used only when deriving stats; manual displayed totals already include them. */
@@ -69,7 +67,7 @@ export function selectedCharacter(input: DamageCalculationInput) {
   const character = input.deck.characters.find((entry) => entry.slot === input.attacker!.characterSlot && entry.position === "front");
   if (!character || !hasCharacterNormalAttackModel(character.masterId)) throw new Error("Selected character has no supported normal-attack model");
   if (character.attack === undefined) throw new Error(`前衛${character.slot}の表示ATKが未入力です。編成画面のキャラ欄に、使用する編成の表示ATKを入力してください`);
-  if (character.elementCode !== undefined && character.elementCode !== "6") throw new Error("Supported dark character has inconsistent elementCode");
+  if (character.elementCode !== undefined && character.elementCode !== modelElement(character.masterId)) throw new Error("Supported character has inconsistent elementCode");
   if (character.masterId === "3040512000" && input.attacker.coupledConfectionActive === undefined) {
     throw new Error("Cidala requires explicit coupledConfectionActive state");
   }
@@ -83,8 +81,8 @@ export function selectedCharacter(input: DamageCalculationInput) {
 export function characterWeaponActor(character: DeckCharacter): DeckSnapshot["protagonist"] {
   return {
     attack: character.attack, hp: character.hp,
-    // Older snapshots may omit the element. Only the registered dark models supply a fallback.
-    elementCode: character.elementCode ?? (hasCharacterNormalAttackModel(character.masterId) ? "6" : undefined),
+    // Older snapshots may omit the element. Only registered models supply a fallback.
+    elementCode: character.elementCode ?? (hasCharacterNormalAttackModel(character.masterId) ? modelElement(character.masterId) : undefined),
     allyTraits: { ...characterWeaponTraits(character.masterId), characterSlot: character.slot },
   };
 }
@@ -103,34 +101,37 @@ export function prepareNormalAttackActor(input: DamageCalculationInput): DamageC
       ...(input.accountBonuses?.modifiers ?? []),
       ...(elementalPercent === 0 ? [] : [{ stage: "elemental-attack" as const, amountPercent: elementalPercent,
         sourceType: "user-input" as const, sourceId: "character-element-enhancements", sourceName: "キャラクター属性攻撃LB/アーティファクト",
-        elementCode: character.elementCode ?? "6", verificationStatus: "下書き" as const }]),
+        elementCode: character.elementCode ?? modelElement(character.masterId), verificationStatus: "下書き" as const }]),
     ] } };
 }
 
 export function resolveNormalAttackSupport(input: DamageCalculationInput) {
   const character = selectedCharacter(input);
+  const wind = windSupport(input.deck, character ? characterWeaponActor(character).elementCode : input.deck.protagonist.elementCode,
+    input.battleEffects?.defeatedPositions, input.battleEffects?.allyDebuffed);
   const buffCritical = input.battleEffects?.criticalDamageBonusPercent ?? 0;
   const buffCap = input.battleEffects?.damageCapPercent ?? 0;
   if (!character) {
     const support = resolveProtagonistNormalAttackSupport(input.deck, input.mythicalLancerLevel, input.fighterSpiritLevel);
-    return { ...support, damageCapPercent: support.damageCapPercent + buffCap,
+    return { ...support, ...(wind && { wind }), perpetuityAttackPercent: support.perpetuityAttackPercent + (wind?.attack ?? 0), damageCapPercent: support.damageCapPercent + buffCap,
       criticalDamageBonusPercent: support.criticalDamageBonusPercent + buffCritical,
       criticalTriggerRatePercent: buffCritical > 0 ? 100 : support.criticalTriggerRatePercent, normalAttackSupplementalDamage: 0, normalAttackAmplificationPercent: 0, sources: [support.source] };
   }
   const cidala = character.masterId === "3040512000" && input.attacker?.coupledConfectionActive;
   const multiattackAwakeningLevel = character.awakening?.formCode === "4" ? character.awakening.level ?? 0 : 0;
   return { initialMythicalLancerLevel: 0, mythicalLancerLevel: 0, levelSource: "explicit-character-state",
-    perpetuityAttackPercent: (character.perpetuityRing ? 10 : 0) + (character.masterId === "3040512000" && input.divineStampBookEnabled ? 10 : 0),
-    randomTargetHitCount: cidala ? 2 : character.masterId === "3040456000" ? 3 : 1,
+    ...(wind && { wind }),
+    perpetuityAttackPercent: (wind?.attack ?? 0) + (character.perpetuityRing ? 10 : 0) + (receivesDivineStampBook(character.masterId) && input.divineStampBookEnabled ? 10 : 0),
+    randomTargetHitCount: cidala ? 2 : character.masterId === GRIMNIR || character.masterId === "3040456000" ? 3 : 1,
     // Coupled Confection is normal-only, not Support Skill B. Its coexistence
     // with Ereshkigal is provisional and verified conditionally against captures.
     supplementalDamage: 0, normalAttackSupplementalDamage: cidala ? 50_000 : 0,
     damageCapPercent: buffCap + (character.perpetuityRing ? 5 : 0) + (multiattackAwakeningLevel >= 10 ? 5 : 0)
       + resolveCharacterArtifact(input).damageCapPercent,
-    normalAttackAmplificationPercent: multiattackAwakeningLevel >= 9 ? 5 : 0,
+    normalAttackAmplificationPercent: (character.masterId === NARMAYA ? 20 : 0) + (multiattackAwakeningLevel >= 9 ? 5 : 0),
     criticalDamageBonusPercent: buffCritical, criticalTriggerRatePercent: buffCritical > 0 ? 100 : 0,
-    verificationStatus: "下書き" as const, source: SOURCES[character.masterId], sources: [SOURCES[character.masterId],
-      ...(character.masterId === "3040512000" && input.divineStampBookEnabled ? ["https://gbf.wiki/Wonders#Other"] : []),
+    verificationStatus: "下書き" as const, source: CHARACTER_STAT_PROFILES[character.masterId].source, sources: [CHARACTER_STAT_PROFILES[character.masterId].source,
+      ...(receivesDivineStampBook(character.masterId) && input.divineStampBookEnabled ? ["https://gbf.wiki/Wonders#Other"] : []),
       "https://gbf.wiki/Character_Extended_Mastery_Perks#Awakening", "https://gbf.wiki/Character_Extended_Mastery_Perks#Perpetuity_Ring"] };
 }
 

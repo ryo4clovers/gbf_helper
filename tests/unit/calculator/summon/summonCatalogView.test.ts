@@ -2,6 +2,50 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createSelectableSummonCatalog } from "../../../../packages/calculator/summon/summonCatalogView.ts";
 
+test("summon effects cover the recorded stage without leaking later upgrades", () => {
+  const { summons } = createSelectableSummonCatalog();
+  for (const summon of summons) {
+    assert.ok(summon.levelStats && summon.selectionDefaults, summon.name);
+    const uncap = summon.selectionDefaults.uncapLevel;
+    const effects = summon.stageEffects.find(s => s.uncapLevel === uncap && (uncap !== 6 || s.transcendenceStage === 5));
+    assert.ok(effects?.call && effects.mainAura, summon.name);
+    assert.doesNotMatch(effects.mainAura, /サブ加護|サブ装備時/, summon.name);
+  }
+  const wilnas = summons.find(s => s.summonId === "2040398000")!;
+  assert.equal(wilnas.stageEffects.find(s => s.uncapLevel === 3)?.call, undefined);
+  const gods = summons.filter(s => s.isOptimus);
+  assert.equal(gods.length, 6);
+  for (const summon of gods) {
+    assert.match(summon.stageEffects.find(s => s.uncapLevel === 4)?.call ?? "", /4倍/);
+    const stages = summon.stageEffects.filter(s => s.uncapLevel >= 5);
+    assert.deepEqual(stages.map(s => [s.transcendenceStage, s.mainAura?.match(/\d+%/)?.[0],
+      Boolean(s.mainOnly), s.call?.match(/\d+倍/)?.[0]]), [
+      [undefined, "150%", false, "4倍"], [1, "150%", false, "8倍"],
+      [2, "150%", false, "8倍"], [3, "160%", false, "8倍"],
+      [4, "160%", true, "8倍"], [5, "170%", true, "12倍"],
+    ], summon.name);
+    assert.equal(stages[0].subAura, undefined);
+    for (const [stage, percent] of [[1, 10], [5, 20]]) {
+      const text = stages[stage].subAura ?? "";
+      assert.ok(text.includes("属性攻撃力が" + percent + "%"), summon.name);
+      assert.ok(text.includes("HPが" + percent + "%"), summon.name);
+    }
+    assert.notEqual(stages[1].call, stages[2].call);
+    assert.equal(stages[2].call, stages[4].call);
+  }
+});
+
+test("separates sub aura text from main descriptions across summon families", () => {
+  const { summons } = createSelectableSummonCatalog();
+  const stages = (id: string) => summons.find(s => s.summonId === id)!.stageEffects;
+  const wilnas = stages("2040398000");
+  assert.deepEqual(wilnas.map(s => s.subAura?.match(/\d+%/)?.[0]), ["10%", "20%", "40%"]);
+  assert.equal(wilnas.find(s => s.uncapLevel === 2), undefined);
+  assert.equal(stages("2040450000").find(s => s.uncapLevel === 4)?.subAura, undefined);
+  assert.match(stages("2040450000").at(-1)?.subAura ?? "", /コク.*20%/);
+  assert.match(stages("2040020000").at(-1)?.subAura ?? "", /攻防10%/);
+});
+
 test("creates a deterministic browser-safe summon catalog", () => {
   const catalog = createSelectableSummonCatalog();
 

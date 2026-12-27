@@ -20,8 +20,8 @@ export function createWeaponSkillDirectory() {
     return { id: skill.skillId, name: skill.name, description: skill.description, status: skill.verificationStatus,
       source: skill.source, connection: aggregateConnection(coverage), weapons: bySkill.get(skill.skillId) ?? [],
       effectKinds: [...new Set(skill.effects.map(effect => effect.kind))],
-      effects: coverage.map(({ name, scope, verificationStatus, connection, amounts }) => ({
-        name, scope, verificationStatus, connection, amounts })),
+      effects: coverage.map(({ name, scope, verificationStatus, connection, amounts, flow }) => ({
+        name, scope, verificationStatus, connection, amounts, flow })),
       observations: skill.effects.filter(e => e.verificationStatus === "検証済み" && e.confirmedAt)
         .map(e => ({ level: e.skillLevel, date: e.confirmedAt, note: e.source })) };
   }).sort((a, b) => Number(a.id) - Number(b.id));

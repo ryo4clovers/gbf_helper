@@ -13,6 +13,9 @@ import {
   calculateEquipmentSelectionDefaultStats,
 } from "@gbf/calculator/deck/equipmentLevelStats.js";
 import { rebaseProtagonistForSummonChange } from "@gbf/calculator/protagonist/summonStatContribution.js";
+import { legacySummonStage, summonLevelCaps, supportSummonLevels } from "@gbf/calculator/summon/supportSummonLevels.js";
+import type { SelectableSummonCatalogEntry } from "@gbf/calculator/summon/summonCatalogView.js";
+import { catalogSummon } from "./state/catalogs.js";
 export const elementMeta: Record<string, { name: string; className: string }> = {
   0: { name: "属性可変", className: "unknown" },
   1: { name: "火", className: "fire" },
@@ -33,6 +36,7 @@ const listeners = new Set<() => void>();
 export type Formation = {
   deck: CalculatorDeckConfig;
   support: Payload | null;
+  supportAura?: string;
   dialog: Payload | null;
   catalogs:
     | (Record<string, Payload[]> & {
@@ -88,8 +92,19 @@ export function openEditor(kind: string, slot?: number, position?: string) {
 export function closeEditor() {
   publish({ dialog: null });
 }
+export function setSupportSummon(choice?: Payload) {
+  const master = choice && catalogSummon(choice.summonId);
+  const support = choice && master ? { summonId: choice.summonId, nameHint: choice.nameHint, ...supportSummonLevels(master, choice) } : choice ?? null;
+  publish({ support, supportAura: undefined });
+}
 export function editEquipment(target: Payload | null, patch: Payload) {
   if (!target) return;
+  if (target.position === "support") {
+    if (!snapshot.support) return;
+    setSupportSummon({ ...snapshot.support, ...patch });
+    snapshot.actions!.calculate();
+    return;
+  }
   editDeck((config) => {
     const { slot, position } = target;
     const previous = position ? config.summons.map((entry) => ({ ...entry })) : null;
@@ -177,15 +192,17 @@ export function summonSlotLabel(position: string, slot: number) {
   return `召喚石 ${slot}`;
 }
 
-export function applyCatalogSummonLevelStats(summon: Payload, master?: Payload) {
+export function applyCatalogSummonLevelStats(summon: Payload, master?: SelectableSummonCatalogEntry) {
   if (!master?.levelStats || summon.level == null) return false;
-  const point = master.levelStats.points.find((candidate: Payload) => candidate.level === summon.level);
-  if (!point) return false;
+  const uncap = summon.uncapLevel ?? summonLevelCaps(master).findIndex(max => max >= summon.level);
+  if (uncap == null || uncap < 0 || summon.level < 1 || summon.level > master.levelStats.maximumLevel) return false;
   const stats = calculateEquipmentLevelStats(master.levelStats, summon.level, summon.plusMark ?? 0, {
     attack: equipmentPlusBonus.attackPerMark,
     hp: equipmentPlusBonus.hpPerMark,
   });
-  summon.uncapLevel = point.uncapLevel;
+  summon.uncapLevel = uncap;
+  if (uncap === 6) summon.transcendenceStage ??= legacySummonStage(summon.level);
+  else delete summon.transcendenceStage;
   summon.attackOverride = stats.attack;
   summon.hpOverride = stats.hp;
   return true;

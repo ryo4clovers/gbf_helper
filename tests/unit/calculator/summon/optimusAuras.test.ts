@@ -17,11 +17,32 @@ const series = [
   ["2040090000", "Hades", "6", ["闇", "憎悪", "奈落"]],
 ] as const;
 
+test("support summons resolve every catalog default and avoid unrecorded lower-stage effects", () => {
+  const catalog = loadIncrementalSummonCatalog();
+  function support(masterId: string, uncapLevel?: number, level?: number) {
+    return resolveBattleSupportSummon({ schemaVersion: 1, enemies: [], supportSummon: { masterId, uncapLevel, level } }, catalog)!;
+  }
+  for (const master of catalog.summons.values()) {
+    if (!master.supportSelectable) continue;
+    const old = support(master.summonId);
+    assert.deepEqual(old.aura.effects, support(master.summonId, old.uncapLevel).aura.effects);
+  }
+  for (const [level, expected] of [[220, 150], [221, 160], [240, 160], [241, 170]]) {
+    const zephyrus = support("2040098000", 6, level);
+    assert.equal(zephyrus.aura.effects.find(effect => effect.kind === "normal-skill-boost")?.amountPercent, expected);
+    assert.deepEqual(auraTotals([], "4", zephyrus), [0, 0, 10000]);
+  }
+  assert.equal(support("2040406000", 2, 80).aura.effects[0].kind, "utility");
+  assert.equal(support("2040406000", 4, 150).aura.effects[0].kind, "elemental-attack-up");
+  assert.equal(support("2030051000", 1, 45).uncapLevel, 1);
+  assert.throws(() => support("2030051000", 1, 46));
+});
+
 // Exercise the real deck-config path, including selected level/uncap and provenance.
-function summon(id: string, position: DeckSummon["position"], level = 250, uncapLevel = 6): DeckSummon {
+function summon(id: string, position: DeckSummon["position"], level = 250, uncapLevel = 6, transcendenceStage?: number): DeckSummon {
   return resolveCalculatorDeckConfig({ schemaVersion: 1, format: "gbf-helper-calculator-deck",
     protagonist: { attackOverride: 10000, hpOverride: 10000 }, weapons: [],
-    summons: [{ summonId: id, slot: 1, position, level, uncapLevel, attackOverride: 0, hpOverride: 0 }],
+    summons: [{ summonId: id, slot: 1, position, level, uncapLevel, transcendenceStage, attackOverride: 0, hpOverride: 0 }],
   }).deck.summons[0];
 }
 
@@ -35,15 +56,15 @@ function auraTotals(summons: DeckSummon[], elementCode: string, supportSummon?: 
 }
 
 for (const [id, name, element, prefixes] of series) {
-  test(`${name} applies level-specific main and sub auras through deck resolution`, () => {
+  test(`${name} infers the minimum unlock for legacy input through deck resolution`, () => {
     const master = loadIncrementalSummonCatalog().summons.get(id)!;
     // uncap, level, normal skill boost, main elemental attack, sub elemental attack/HP
     const stages = [
       [0, 1, 80, 0, 0], [1, 100, 80, 0, 0], [2, 100, 80, 0, 0],
       [3, 100, 120, 0, 0], [4, 150, 140, 0, 0], [5, 200, 150, 0, 0],
-      [6, 200, 150, 0, 0], [6, 209, 150, 0, 0], [6, 210, 150, 0, 10],
-      [6, 220, 150, 0, 10], [6, 229, 150, 0, 10], [6, 230, 160, 0, 10],
-      [6, 239, 160, 0, 10], [6, 240, 160, 30, 10], [6, 249, 160, 30, 10], [6, 250, 170, 30, 20],
+      [6, 200, 150, 0, 10], [6, 209, 150, 0, 10], [6, 210, 150, 0, 10],
+      [6, 220, 150, 0, 10], [6, 229, 160, 0, 10], [6, 230, 160, 0, 10],
+      [6, 239, 160, 30, 10], [6, 240, 160, 30, 10], [6, 249, 170, 30, 20], [6, 250, 170, 30, 20],
     ];
     for (const [uncap, level, boost, main, sub] of stages) {
       const aura = resolveCatalogSummonAura(master, uncap, level);
@@ -55,13 +76,27 @@ for (const [id, name, element, prefixes] of series) {
       for (const position of ["grid", "sub"] as const) {
         assert.deepEqual(auraTotals([summon(id, position, level, uncap)], element), [sub, sub, 10000 + sub * 100]);
       }
-      if (level < 250) assert.equal(aura.verificationStatus, "下書き");
+      if (level <= 240) assert.equal(aura.verificationStatus, "下書き");
     }
     assert.deepEqual(resolveCatalogSummonAura(master).auraEffects, master.auraEffects);
     assert.equal(resolveCatalogSummonAura(master, 5, 250).auraEffects.length, 1, "uncap condition overrides inconsistent level");
   });
 
-  test(`${name} restricts auras to their attribute/position and keeps the strongest duplicate`, () => {
+  test(name + " uses unlocked stages at both ends of each level range", () => {
+    for (const [stage, boost, main, sub] of [[1, 150, 0, 10], [2, 150, 0, 10], [3, 160, 0, 10],
+      [4, 160, 30, 10], [5, 170, 30, 20]]) {
+      for (const actual of [190 + stage * 10, 200 + stage * 10]) {
+        const stone = summon(id, "main", actual, 6, stage);
+        assert.equal(stone.aura?.effects.find(e => e.kind === "normal-skill-boost")?.amountPercent, boost);
+        assert.deepEqual(auraTotals([stone], element), [main, 0, 10000]);
+        for (const pos of ["grid", "sub"] as const) {
+          assert.deepEqual(auraTotals([summon(id, pos, actual, 6, stage)], element), [sub, sub, 10000 + sub * 100]);
+        }
+      }
+    }
+  });
+
+    test(`${name} restricts auras to their attribute/position and keeps the strongest duplicate`, () => {
     const sub = summon(id, "sub");
     const grid = summon(id, "grid", 210);
     const main = summon(id, "main");

@@ -1,3 +1,5 @@
+import { windActors, windSupport, type WindActor } from "@gbf/calculator/character/windSupport.js";
+import { windChargeNames } from "@gbf/calculator/character/windCharge.js";
 import { mutinyIds, weaponStackLimits } from "@gbf/calculator/weapon/weaponEventRules.js";
 import { z } from "zod";
 import { debuffEffects, debuffKinds } from "./battleDebuffs.js";
@@ -6,7 +8,7 @@ import { characterWeaponActor } from "@gbf/calculator/character/characterNormalA
 import { calculateWeaponOverskills } from "@gbf/calculator/weapon/weaponOverskills.js";
 import { advanceEnemyCt, drainEnemyCt, enemyCtSchema } from "./enemyCt.js";
 import { assassinSchema } from "./weaponAssassin.js";
-import { allyBuffsSchema, grantCrest } from "./weaponBuffs.js";
+import { allyBuffsSchema, grantCrest, grantGrimnir, grantRhomphaia, rhomphaiaEffects } from "./weaponBuffs.js";
 import { activeChargeWeapon, weaponChargeStateSchema } from "@gbf/calculator/weapon/weaponChargeAttack.js";
 import { resolveCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckResolver.js";
 import { resolveProtagonistNormalAttackSupport } from "@gbf/calculator/protagonist/protagonistNormalAttackSupport.js";
@@ -53,6 +55,7 @@ export const battleActionGenerationRequestSchema = z.object({
       protagonist: actorRateSchema,
       cidala: actorRateSchema,
       sariel: actorRateSchema,
+      anila: actorRateSchema.optional(),
     }).strict().optional().describe("全補正込みの実効DA/TA率。未入力を実測から推定しない。openingFourTurnsは開幕4ターンのみの置換値"),
   }).strict(),
 }).strict().superRefine((value, ctx) => {
@@ -63,7 +66,7 @@ export const battleActionGenerationRequestSchema = z.object({
 
 export type BattleActionGenerationRequest = z.input<typeof battleActionGenerationRequestSchema>;
 type NormalAttackPatch = Pick<NormalAttackCalculationRequest, "attacker" | "mythicalLancerLevel" | "fighterSpiritLevel" | "battleEffects">;
-type ActorKey = "protagonist" | "cidala" | "sariel" | "ilsa";
+type ActorKey = "protagonist" | "cidala" | "sariel" | "ilsa" | WindActor;
 export const battleActionStateSchema = z.object({
   turn: z.number().int().min(1).max(101),
   protagonistHitCount: z.number().int().min(0).max(100000),
@@ -72,6 +75,8 @@ export const battleActionStateSchema = z.object({
   chocolateStacks: z.number().int().min(0).max(10),
   chocolateExpiresAt: z.number().finite().min(0).max(360000),
   ilsa: ilsaBattleStateSchema.optional(),
+  gale: z.object({ slot: z.number().int().min(1).max(3), level: z.number().int().min(0).max(10), hits: z.number().int().nonnegative() }).strict().optional(),
+  narmayaDoubleTurn: z.number().int().positive().optional(),
   weaponCharge: weaponChargeStateSchema.optional(),
   allyBuffs: allyBuffsSchema.optional(),
   assassin: assassinSchema.optional(),
@@ -116,11 +121,13 @@ type GenerationOptions = {
   weaponDoubleAction?: boolean;
   skipAttackSlots?: number[];
   state?: BattleActionState;
+  windCharge?: Map<number, { enabled: boolean; gauge: number }>;
   ilsaCharge?: { enabled: boolean; gauge: number };
   protagonistCharge?: { enabled: boolean; gauge: number };
   fighterLoadout?: string[];
   calculationContext?: Pick<NormalAttackCalculationRequest, "enemy" | "supportSummon" | "battleEffects">;
   resolveAttackCount?: (position: number, patch: NormalAttackPatch, guaranteed: number) => number;
+  guaranteedCritical?: () => boolean;
   resolveAddedHit?: (ratePercent: number) => boolean;
   resolveCalculation?: (patch: NormalAttackPatch) => NormalAttackCalculationRequest;
 };
@@ -144,7 +151,8 @@ export type GeneratedBattleEvent = {
   bladeSwap?: boolean;
   fighterReplacement?: boolean;
   calculationStatus?: "未計算";
-  hitCount: 1;
+  hitCount: 0 | 1;
+  windCharge?: WindActor;
   calculationPatch: NormalAttackPatch;
 } | {
   kind: "automatic-ability";
@@ -160,9 +168,11 @@ export type GeneratedBattleEvent = {
 });
 
 const CHARACTER_KEYS: Record<string, ActorKey> = {
+  ...windActors,
   "3040512000": "cidala", "3040611000": "sariel", "3040456000": "ilsa",
 };
 const NAMES: Record<ActorKey, string> = {
+  anila: "アニラ", grimnir: "グリームニル", narmaya: "ナルメア",
   protagonist: "主人公", cidala: "シンダラ", sariel: "サリエル", ilsa: "イルザ",
 };
 
@@ -202,7 +212,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
   const activeFront = front.filter(c => !options.passiveSlots?.includes(c.slot));
   for (const character of activeFront) {
     if (!supportsFrontAction(character.masterId, character.level)) {
-      throw new Error(`前衛${character.slot}の行動効果は未対応です。現在はLv80以上の闇シンダラ・サリエル・浴衣イルザに対応しています`);
+      throw new Error(`前衛${character.slot}の行動効果は未対応です。現在はLv80以上の闇シンダラ・サリエル・浴衣イルザ・水着アニラ・バレグリームニル・リミナルメアに対応しています`);
     }
   }
   const versusia = deck.summons.find((summon) => summon.masterId === "2040448000" && summon.position === "main" && summon.uncapLevel === 4);
@@ -210,7 +220,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
     position: character.slot, key: CHARACTER_KEYS[character.masterId],
   }))];
   const attackSequences = new Map(actors.map(actor => {
-    const element = actor.position === 0 ? deck.protagonist.elementCode : front.find(c => c.slot === actor.position)?.elementCode ?? "6";
+    const element = actor.position === 0 ? deck.protagonist.elementCode : characterWeaponActor(front.find(c => c.slot === actor.position)!).elementCode;
     const state = options.calculationContext?.battleEffects;
     const conditions = actor.position === 0 ? state : options.resolveCalculation?.({
       attacker: { characterSlot: actor.position, currentHpPercent: 100 },
@@ -235,6 +245,9 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
   if (fighterOrigin?.abilities && (deck.protagonist.job?.level ?? 0) !== 50) throw new Error("オリファイのアビ対応はLv50のみです");
   resolveProtagonistNormalAttackSupport(deck, undefined, fighterOrigin?.level);
   let ilsa = actors.some((actor) => actor.key === "ilsa") ? saved?.ilsa ?? initialIlsaState() : undefined;
+  const grimnir = actors.find(a => a.key === "grimnir");
+  const gale = grimnir && { slot: grimnir.position, level: saved?.gale?.level ?? 0, hits: saved?.gale?.hits ?? 0 };
+  let narmayaDoubleTurn = saved?.narmayaDoubleTurn;
   let ilsaGauge = options.ilsaCharge?.gauge ?? 0;
   let bladeSwap = !!saved?.weaponCasts?.bladeSwap;
   let protagonistGauge = options.protagonistCharge?.gauge ?? 0;
@@ -251,9 +264,10 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
   const turns = [];
 
   function attackCount(key: ActorKey, turn: number): number {
-    if (key === "ilsa" || (key === "sariel" && turn === 1)) return 3;
+    if (key === "grimnir" || key === "narmaya" || key === "ilsa" || (key === "sariel" && turn === 1)) return 3;
     const guaranteed = key === "cidala" || (key === "protagonist" && fighter) ? 2 : 1;
     const configured = request.multiattack.rates?.[key];
+    if (key === "anila" && request.multiattack.mode === "sample" && !configured) throw new Error("水着アニラの実効DA/TA率が必要です");
     const rates = turn <= 4 && configured?.openingFourTurns ? configured.openingFourTurns : configured;
     const da = rates?.doubleAttackRatePercent ?? 0;
     const ta = rates?.tripleAttackRatePercent ?? 0;
@@ -295,6 +309,16 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
       if (saved?.defeatedPositions?.includes(actorPosition)) return;
       events.push({ sequence: ++sequence, kind: "effect", actorPosition, name, effect, value, ...(expiresOnTurn === undefined ? {} : { expiresOnTurn }) });
     }
+    function chargeFollowing(position: number) {
+      for (const other of actors) {
+        if (other.position <= position || saved?.defeatedPositions?.includes(other.position)) continue;
+        const charge = options.windCharge?.get(other.position);
+        if (!charge) continue;
+        const gain = chargeGain(10, attackSequences.get(other.position)!.gainModifier - (other.key === "grimnir" ? 35 : 0));
+        charge.gauge = Math.min(100, charge.gauge + gain);
+        effect("先行奥義：ゲージ上昇", "charge-ready", charge.gauge, other.position);
+      }
+    }
     if (turn === 1 && startCharge) {
       protagonistGauge = Math.min(100, protagonistGauge + startCharge.effectiveAmountPercent);
       effect("テル・イブラームII（開幕）", "charge-ready", protagonistGauge);
@@ -305,14 +329,18 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
         effect("攻撃行動なし（隠者と節制の調和）", "weapon-buff", 0, actor.position);
         continue;
       }
-      const baseActionCount = actor.key === "sariel" && turn === 1 ? 3
+      const weaponActor = actor.position === 0 ? deck.protagonist : characterWeaponActor(front.find(c => c.slot === actor.position)!);
+      const darkAlly = weaponActor.elementCode === "6";
+      const ereshAlly = ereshChargeActive && actor.position > 0 && darkAlly;
+      const baseActionCount = actor.key === "narmaya" && narmayaDoubleTurn === turn ? 2
+        : actor.key === "sariel" && turn === 1 ? 3
         : actor.position === 0 && fighterOrigin?.abilities?.endless ? 2
         : actor.key === "ilsa" && ilsa?.multistrikeTurn === turn ? ilsa.multistrikeActions : 1;
-      const actionCount = Math.max(baseActionCount, actor.position === 0 && options.weaponDoubleAction ? 2 : 1, ereshChargeActive && actor.position > 0 ? 2 : 1);
+      const actionCount = Math.max(baseActionCount, actor.position === 0 && options.weaponDoubleAction ? 2 : 1, ereshAlly ? 2 : 1);
       for (let action = 0; action < actionCount; action++) {
         const coupled = actor.key === "cidala" && turn <= 3;
         const sequenceEffects = attackSequences.get(actor.position)!;
-        const defaultSplit = actor.key === "ilsa" ? 3 : coupled ? 2 : actor.key === "protagonist"
+        const defaultSplit = actor.key === "grimnir" || actor.key === "ilsa" ? 3 : coupled ? 2 : actor.key === "protagonist"
           ? resolveProtagonistNormalAttackSupport(deck, level, fighterOrigin?.level).randomTargetHitCount : 1;
         const split = Math.max(defaultSplit, sequenceEffects.splits[0]);
         const deathActive = turn < deathSentenceExpiresOnTurn;
@@ -328,7 +356,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
             enemyDefenseDownBeyondCapPercent: (options.calculationContext?.battleEffects?.enemyDefenseDownBeyondCapPercent ?? 0) + (deathActive ? 10 : 0),
             enemySupplementalDamage: (options.calculationContext?.battleEffects?.enemySupplementalDamage ?? 0) + chocolateStacks * 3000,
             supportSkillSupplementalDamage: Math.max(options.calculationContext?.battleEffects?.supportSkillSupplementalDamage ?? 0, deathActive ? 30000 : 0),
-            normalAttackSupplementalDamage: Math.max(options.calculationContext?.battleEffects?.normalAttackSupplementalDamage ?? 0, ereshChargeActive && actor.position > 0 ? 50000 : 0),
+            normalAttackSupplementalDamage: Math.max(options.calculationContext?.battleEffects?.normalAttackSupplementalDamage ?? 0, ereshAlly ? 50000 : 0),
             elementAttackPercent: (options.calculationContext?.battleEffects?.elementAttackPercent ?? 0) + (actor.position === 0 ? weaponCharge.darkAttackStacks * 10 : 0),
             enemyDamageTakenAmplificationPercent: Math.max(options.calculationContext?.battleEffects?.enemyDamageTakenAmplificationPercent ?? 0, takenAmplification),
           },
@@ -337,8 +365,10 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
             ...(actor.key === "cidala" ? { coupledConfectionActive: coupled } : {}),
           } }),
         };
+        Object.assign(calculationPatch.battleEffects!, rhomphaiaEffects(buffs, actor.position, turn,
+          context?.enemy.maxHp, calculationPatch.battleEffects));
         calculationPatch.battleEffects = applyIlsaBattleEffects(calculationPatch.battleEffects ?? {}, ilsa, turn,
-          actor.key !== "protagonist" || deck.protagonist.elementCode === "6");
+          darkAlly);
         const beforeFangEffects = calculationPatch.battleEffects;
         calculationPatch.battleEffects = applyBeastFangEffects(beforeFangEffects, fighterOrigin, turn, elapsedSeconds, actor.position === 0);
         if (actor.position === 0 && fighterOrigin?.abilities?.unlimitedPrepared) {
@@ -352,6 +382,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
           effect("無窮の蒼剣：継続強化（数値未計算、次ターンから2行動）", "fighter-buff", 1);
           chargeAttackActions++; ownHits++;
           if (options.protagonistCharge) effect("置換奥義：ゲージ消費なし", "charge-ready", protagonistGauge);
+          chargeFollowing(0);
           if (options.ilsaCharge && ilsaAllyCharge > 0) {
             ilsaGauge = Math.min(100, ilsaGauge + ilsaAllyCharge);
             const ally = actors.find(a => a.key === "ilsa");
@@ -370,7 +401,11 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
             hitCount: 1, calculationPatch, criticalBuff: criticalBuff(0) });
           chargeAttackActions++; ownHits++;
           bladeSwap = false;
-          if (weaponChargeProfile.crestElement) {
+          if (weaponChargeProfile.rhomphaiaStage !== undefined) {
+            const keen = weaponChargeProfile.rhomphaiaStage >= 4;
+            grantRhomphaia(buffs, deck, weaponChargeProfile.rhomphaiaStage, turn, saved?.defeatedPositions ?? []);
+            effect("風属性キャラに風追撃15%" + (keen ? "・クリティカルUP・会心" : "") + "（発動ターン含む4T）", "weapon-buff", 4);
+          } else if (weaponChargeProfile.crestElement) {
             const label = grantCrest(buffs, deck, weaponChargeProfile.crestElement, saved?.defeatedPositions ?? []);
             effect("味方全体に" + label + "＋1", "weapon-buff", 1);
           } else if (weaponChargeProfile.id === "1040423200" && enemyCt && drainEnemyCt(enemyCt)) {
@@ -387,6 +422,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
             effect("敵の強化効果を1個消去", "dispel", 1);
             effect("主人公TA確定・他の闇キャラ再攻撃／通常与ダメージ+50000（このターン）", "weapon-buff", 1);
           }
+          chargeFollowing(0);
           if (options.ilsaCharge && ilsaAllyCharge > 0) {
             ilsaGauge = Math.min(100, ilsaGauge + ilsaAllyCharge);
             const ally = actors.find((entry) => entry.key === "ilsa");
@@ -399,6 +435,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
           effect("バースト・イレイザー：奥義ゲージ消費", "charge-ready", 0, actor.position);
           events.push({ sequence: ++sequence, kind: "charge-attack", actorPosition: actor.position,
             name: "バースト・イレイザー", hitCount: 1, calculationPatch });
+          chargeFollowing(actor.position);
           ilsa = resetIlsaOnCharge(ilsa, turn);
           chargeAttackActions++;
           if (options.protagonistCharge && mcAllyCharge > 0 && !events.some((entry) => entry.kind === "charge-attack" && entry.actorPosition === 0)) {
@@ -407,11 +444,37 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
           }
           continue;
         }
-        const guaranteed = sequenceEffects.guaranteedTA || (actor.position === 0 && (turn < weaponCharge.tripleAttackExpiresOnTurn || fighterOrigin?.abilities?.endless || turn < (fighterOrigin?.abilities?.woolExpiresOnTurn ?? 0))) || actor.key === "ilsa" || (actor.key === "sariel" && turn === 1) ? 3 : actor.key === "cidala" || (actor.position === 0 && fighter) ? 2 : 1;
+        const windGauge = options.windCharge?.get(actor.position);
+        if (windGauge?.enabled && windGauge.gauge >= 100 &&
+          (actor.key === "anila" || actor.key === "grimnir" || actor.key === "narmaya")) {
+          windGauge.gauge = 0;
+          effect("奥義ゲージ消費", "charge-ready", 0, actor.position);
+          events.push({ sequence: ++sequence, kind: "charge-attack", actorPosition: actor.position, windCharge: actor.key,
+            name: windChargeNames[actor.key], hitCount: actor.key === "grimnir" ? 0 : 1, calculationPatch });
+          chargeAttackActions++;
+          if (actor.key === "grimnir" && gale) {
+            gale.level = Math.min(10, gale.level + 2);
+            grantGrimnir(buffs, deck, turn, saved?.defeatedPositions ?? []);
+            effect("天佑神助晄：味方全体にバリア4000、風属性にクリティカルUP・会心、颶風Lv＋2", "party-shield", 4000, actor.position, turn + 4);
+          } else if (actor.key === "anila") {
+            const self = (buffs.allyBuffs ??= {})[actor.position] ??= {};
+            self["6945"] = { count: 1 };
+            effect("夏雲奇峰が即時使用可能・次回全体化（手動使用未対応）", "weapon-buff", 1, actor.position);
+          } else if (actor.key === "narmaya") {
+            narmayaDoubleTurn = turn + 1;
+            effect("次ターン2回行動", "weapon-buff", 1, actor.position);
+          }
+          chargeFollowing(actor.position);
+          continue;
+        }
+        const guaranteedTA = actor.key === "grimnir" || actor.key === "narmaya" || actor.key === "ilsa"
+          || sequenceEffects.guaranteedTA || (actor.key === "sariel" && turn === 1)
+          || (actor.position === 0 && (turn < weaponCharge.tripleAttackExpiresOnTurn
+            || fighterOrigin?.abilities?.endless || turn < (fighterOrigin?.abilities?.woolExpiresOnTurn ?? 0)));
+        const guaranteed = guaranteedTA ? 3 : actor.key === "cidala" || (actor.position === 0 && fighter) ? 2 : 1;
         const count = options.resolveAttackCount?.(actor.position, calculationPatch, guaranteed) ?? Math.max(guaranteed, attackCount(actor.key, turn));
         if (!Number.isInteger(count) || count < guaranteed || count > 3) throw new Error("連続攻撃回数が保証値と一致しません");
         if (count === 3) tripleAttackActions++;
-        const weaponActor = actor.position === 0 ? deck.protagonist : characterWeaponActor(front.find(c => c.slot === actor.position)!);
         const current = options.resolveCalculation?.(calculationPatch);
         const actorHp = actor.position === 0 ? current?.protagonistCurrentHpPercent ?? conditions?.protagonistCurrentHpPercent
           : current?.attacker?.currentHpPercent ?? conditions?.characters.find(c => c.characterSlot === actor.position)?.currentHpPercent;
@@ -422,7 +485,10 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
           ?? (request.multiattack.mode === "minimum" ? addedHitRate === 100 : request.multiattack.mode === "maximum" ? true : random() < addedHitRate / 100));
         const swings = weaponSwings(sequenceEffects, count, split);
         const bodyHitCount = swings.reduce((total, swing) => total + swing.split, 0) + (addedHit ? 1 : 0);
-        const extraFrames = Number(sequenceEffects.destruction) + Number((calculationPatch.battleEffects?.abilityNormalPursuitPercent ?? 0) > 0);
+        const wind = windSupport(deck, weaponActor.elementCode, saved?.defeatedPositions);
+        const criticalEcho = !!wind?.criticalEcho && !!options.guaranteedCritical?.();
+        const extraFrames = Number(count === 3 && !!wind?.tripleEcho) + Number(criticalEcho)
+          + Number(sequenceEffects.destruction) + Number((calculationPatch.battleEffects?.abilityNormalPursuitPercent ?? 0) > 0);
         const pursuitHitCount = bodyHitCount * extraFrames + swings.reduce(
           (total, swing) => total + (swing.pursuitPercent > 0 ? swing.split : 0), 0,
         ) + (addedHit && sequenceEffects.normal.percent > 0 ? 1 : 0);
@@ -432,9 +498,15 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
           ...(addedHit ? { addedHit: true } : {}),
           name: NAMES[actor.key], attackCount: count, splitCount: split, bodyHitCount,
           pursuitHitCount, calculationPatch: structuredClone(calculationPatch), criticalBuff: criticalBuff(actor.position) });
+        if (windGauge && actor.key !== "narmaya") {
+          const gain = normalChargeGain(count, sequenceEffects.gainModifier - (actor.key === "grimnir" ? 35 : 0));
+          windGauge.gauge = Math.min(100, windGauge.gauge + gain);
+          effect("通常攻撃：奥義ゲージ", "charge-ready", windGauge.gauge, actor.position);
+        }
         if (actor.key === "ilsa" && options.ilsaCharge) {
           // TA gains 37%; apply the passive -35% once per attack action, never per split hit.
-          const gain = normalChargeGain(3, ilsaGainModifier);
+          // Ilsa's own -35% still uses her existing aggregate TA model.
+          const gain = ilsaGainModifier < 0 ? chargeGain(37, ilsaGainModifier) : normalChargeGain(3, ilsaGainModifier);
           ilsaGauge = Math.min(100, ilsaGauge + gain);
           effect(`確定TA：奥義ゲージ+${gain}%（上昇量補正${ilsaGainModifier}%）`, "charge-ready", ilsaGauge, actor.position);
         }
@@ -504,6 +576,8 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
     turns.push({ turn, elapsedSeconds, tripleAttackActions, chargeAttackActions, events,
       endState: { turn: turn + 1, mythicalLancerLevel: level, protagonistHitCount: ownHits, otherSelfReady,
         chocolateStacks, chocolateExpiresAt, deathSentenceExpiresOnTurn,
+        ...(gale ? { gale: { ...gale } } : {}),
+        ...(narmayaDoubleTurn && narmayaDoubleTurn > turn ? { narmayaDoubleTurn } : {}),
         ...(fighterOrigin ? { fighterOrigin: { ...fighterOrigin } } : {}),
         ...(enemyCt ? { enemyCt: { ...enemyCt } } : {}),
         ...(buffs.allyBuffs ? { allyBuffs: structuredClone(buffs.allyBuffs) } : {}),

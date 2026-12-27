@@ -76,6 +76,25 @@
 .related-skills { display:flex; flex-wrap:wrap; gap:12px; }
 .effect-detail { padding:8px 0; }
 .effect-detail + .effect-detail { border-top:1px solid var(--outline-soft); }
+.directory-details .skill-explanation { color:var(--primary); font-weight:600; border-left:3px solid currentColor; padding-left:10px; margin:8px 0; }
+.skill-flow { margin:12px 0 6px; counter-reset:step; font-variant-numeric:tabular-nums; }
+.skill-flow > div { display:grid; grid-template-columns:8.2em minmax(0,1fr); padding:6px 0; }
+.skill-flow dt { display:flex; align-items:baseline; gap:8px; font-weight:600; color:var(--primary); }
+.skill-flow dt::before {
+  counter-increment:step; content:counter(step); text-align:center; flex:none;
+  font-size:.8em; width:1.8em; line-height:1.8; color:var(--on-primary-container); background:var(--primary-container); border-radius:var(--radius-full);
+}
+.skill-flow dd { margin:0; }
+.skill-flow small { display:block; color:var(--ink-soft); font-size:.8rem; margin-top:3px; }
+.pact-example { margin-top:12px; padding:14px 16px; border-radius:var(--radius-md); background:var(--surface-container); }
+.pact-inputs, .pact-example output { display:flex; gap:8px 16px; align-items:center; flex-wrap:wrap; }
+.pact-inputs strong { margin-right:auto; }
+.pact-inputs strong span { color:var(--ink-soft); font-weight:400; font-size:.8rem; }
+.pact-inputs label { display:flex; align-items:center; gap:8px; font-size:.8rem; }
+.pact-inputs input, .pact-inputs select { width:auto; font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--outline-soft); padding:6px 8px; border-radius:var(--radius-md); }
+.pact-inputs input { width:12ch; text-align:right; }
+.pact-example output { margin-top:10px; border-top:1px solid var(--outline-soft); padding-top:8px; font-variant-numeric:tabular-nums; }
+.pact-example output strong { margin-left:auto; font-size:1.2rem; color:var(--primary); }
 .directory-details summary { color:var(--primary); cursor:pointer; padding:5px 0; }
 .evidence { color:var(--ink-soft); font-size:.79rem; }
 .missing-reasons { color:var(--error); }
@@ -95,6 +114,8 @@
   .scope-note { max-width:none; }
 }
 @media(max-width:620px) {
+  .skill-flow > div { grid-template-columns:1fr; gap:4px; }
+  .pact-inputs strong { flex-basis:100%; }
   .progress-workspace { width:calc(100% - 24px); gap:14px; }
   .catalog-panel, .directory-picker.surface, .directory-details.surface { padding:14px; }
   .catalog-entry { gap:5px; padding:10px 6px; font-size:.82rem; }

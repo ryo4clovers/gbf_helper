@@ -1,7 +1,7 @@
 import type { Payload } from "@gbf/ui/payload";
 import type { CalculatorDeckConfig } from "@gbf/calculator/types/index.js";
 import { screenState, setFields } from "../screen";
-import { publish, currentFormation, readDeckConfig, writeDeckConfig } from "../formation";
+import { publish, currentFormation, readDeckConfig, writeDeckConfig, setSupportSummon } from "../formation";
 import { validateAbilitySelection } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 import { createCalculatorEnvironment } from "@gbf/storage/calculatorStateStorage.js";
 import { PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS } from "@gbf/calculator/protagonist/protagonistLimitBonusCatalog.js";
@@ -194,8 +194,9 @@ export function applyRequestToForm(request: ReturnType<typeof buildRequest>) {
     request.deckConfig.protagonist,
     catalogJob(request.deckConfig.protagonist.jobId)?.abilities,
   );
+  setSupportSummon(request.supportSummon);
   writeDeckConfig(request.deckConfig);
-  publish({ support: request.supportSummon ?? null, stats: [], battleHp: [], dialog: null });
+  publish({ stats: [], battleHp: [], dialog: null });
   normalizeFormation();
 
   renderEnvironment(createCalculatorEnvironment(request));

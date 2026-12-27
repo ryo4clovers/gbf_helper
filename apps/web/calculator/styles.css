@@ -299,6 +299,13 @@ h1 { margin: 0; font-size: clamp(1.45rem, 2.2vw, 2rem); line-height: 1.1; letter
 .support-summon-slot { max-width: 420px; }
 .support-summon-card { display: grid; grid-template-columns: minmax(0, 1fr); }
 .support-summon-card .weapon-choice { min-height: 94px; }
+.support-summon-notes strong { width: 100%; color: var(--ink); }
+.equipment-strengthening-fields .summon-uncap { grid-column: 1 / -1; }
+.summon-effects { margin: 10px 0 0; font-size: .85rem; line-height: 1.65; }
+.summon-effects > div { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 12px; padding: 10px 0; }
+.summon-effects > div + div { border-top: 1px solid var(--outline-soft); padding-bottom: 0; }
+.summon-effects dt { font-weight: 700; }
+.summon-effects dd { margin: 0; overflow-wrap: anywhere; }
 .support-summon-notes { padding: 8px 12px 11px; border-top: 1px solid var(--outline-soft); display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--ink-soft); background: var(--card-fill); font-size: .72rem; font-weight: 750; }
 
 .weapon-picker.equipment-strengthening { width: min(620px, calc(100vw - 32px)); padding: 0 20px 20px; box-sizing: border-box; overflow-y: auto; scroll-padding-top: 76px; }
@@ -664,6 +671,7 @@ button.ability-slot:hover { background: var(--primary-container); }
 .result-pane .condition-panel { padding-block: 0; }
 .condition-panel > summary { padding-block: 14px; }
 .condition-panel > summary h2 { display: inline; }
+.condition-panel .training-dummy-thumbnail { display: inline-block; width: 50px; height: auto; margin-inline-start: 12px; vertical-align: middle; border-radius: var(--radius-sm); }
 .condition-values { display: inline-block; margin-inline-start: 12px; color: var(--ink-soft); font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .condition-panel[open] .condition-values { display: none; }
 .condition-panel > div { padding-bottom: 16px; }

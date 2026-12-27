@@ -47,7 +47,7 @@ test("summon matrix distinguishes interpolated stats, unregistered stats and abs
   const catalog = loadIncrementalSummonCatalog();
   const withStats = [...catalog.summons.values()].find(summon => summon.levelStats)!;
   assert.equal(summonCoverage(withStats).matrix?.stats.status, "△");
-  const withoutStats = [...catalog.summons.values()].find(summon => !summon.levelStats)!;
+  const withoutStats = { ...withStats, levelStats: undefined };
   assert.equal(summonCoverage(withoutStats).matrix?.stats.status, "×");
   const utilityOnly = { ...withStats, auraEffects: [{ kind: "utility" as const, description: "fixture" }], auraOverrides: undefined };
   const coverage = summonCoverage(utilityOnly);
@@ -101,13 +101,13 @@ test("base aura labels retain level/uncap constraints and match actual resolver 
   const masters = [...loadIncrementalSummonCatalog().summons.values()].filter(summon => ["アグニス", "ヴァルナ", "ティターン", "ゼピュロス", "ゼウス", "ハデス"].includes(summon.name));
   assert.equal(masters.length, 6);
   for (const master of masters) {
-    assert.equal(master.auraMinimumLevel, 250);
+    assert.equal(master.auraMinimumLevel, undefined);
     const baseEffects = summonCoverage(master).effects.filter(effect => effect.name.startsWith("基本登録加護"));
-    assert.ok(baseEffects.every(effect => effect.name.includes("Lv250以上") && effect.name.includes("6凸以上")));
-    const boost = (level: number) => resolveCatalogSummonAura(master, 6, level).auraEffects.find(effect => effect.kind === "normal-skill-boost");
-    assert.equal(boost(249)?.kind === "normal-skill-boost" && boost(249)?.amountPercent, 160);
-    assert.equal(boost(250)?.kind === "normal-skill-boost" && boost(250)?.amountPercent, 170);
-    assert.ok(summonCoverage(master).effects.some(effect => effect.name.startsWith("6凸 Lv230以上")));
+    assert.ok(baseEffects.every(effect => effect.name.includes("超越⑤")));
+    const boost = (stage: number) => resolveCatalogSummonAura(master, 6, 240, stage).auraEffects.find(effect => effect.kind === "normal-skill-boost");
+    assert.equal(boost(4)?.kind === "normal-skill-boost" && boost(4)?.amountPercent, 160);
+    assert.equal(boost(5)?.kind === "normal-skill-boost" && boost(5)?.amountPercent, 170);
+    assert.ok(summonCoverage(master).effects.some(effect => effect.name.startsWith("超越③")));
   }
 });
 

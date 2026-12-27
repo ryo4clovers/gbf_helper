@@ -2,6 +2,7 @@ import { catalogPath } from "@gbf/shared/paths.mjs";
 import { createMasterCache } from "../catalog/masterCache.js";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
+import { legacySummonStage, stageCap, supportSummonLevels } from "./supportSummonLevels.js";
 import type {
   BattleSnapshot,
   ResolvedSupportSummon,
@@ -115,6 +116,7 @@ const summonCatalogSchema = z
           elementCode: z.string().min(1),
           rarityCode: z.string().min(1),
           auraName: z.string().min(1),
+          callDescription: z.string().min(1).optional(),
           auraDescription: z.string().min(1),
           auraEffects: z.array(auraEffectSchema),
           auraMinimumLevel: z.number().int().positive().optional(),
@@ -124,6 +126,7 @@ const summonCatalogSchema = z
                 .object({
                   uncapLevel: z.number().int().nonnegative(),
                   minimumLevel: z.number().int().positive().optional(),
+                  transcendenceStage: z.number().int().min(1).max(5).optional(),
                   auraDescription: z.string().min(1),
                   auraEffects: z.array(auraEffectSchema),
                   verificationStatus: z.enum(["検証済み", "下書き"]),
@@ -159,26 +162,40 @@ export interface IncrementalSummonCatalog {
   summons: Map<string, SummonMasterCatalogEntry>;
 }
 
-/** Uses the highest reached level threshold within the selected uncap stage. */
+/** Optimus unlocks are independent of the stat level. Only old inputs need inference. */
 export function resolveCatalogSummonAura(
   master: SummonMasterCatalogEntry,
   uncapLevel?: number,
   level?: number,
+  transcendenceStage?: number,
 ): Pick<
   SummonMasterCatalogEntry,
   "auraDescription" | "auraEffects" | "verificationStatus" | "source" | "confirmedAt"
-> {
+> & { unregistered?: boolean } {
   const selectedUncap = uncapLevel ?? master.selectionDefaults?.uncapLevel;
-  const selectedLevel = level ?? master.selectionDefaults?.level;
+  if (selectedUncap === 6 && master.auraOverrides?.some(o => o.transcendenceStage != null)) {
+    const stage = transcendenceStage ?? legacySummonStage(level);
+    const unlocked = master.auraOverrides.filter(o => o.uncapLevel === 6 && o.transcendenceStage != null && o.transcendenceStage <= stage);
+    if (!unlocked.length) throw new Error("超越段階に対応する加護がありません");
+    return unlocked.reduce((best, o) => (o.transcendenceStage ?? 0) > (best.transcendenceStage ?? 0) ? o : best);
+  }
+  // Legacy Magna overrides use the unlocked level cap as their stage key.
+  const selectedLevel = selectedUncap === 6 && transcendenceStage != null
+    ? stageCap(transcendenceStage) : level ?? master.selectionDefaults?.level;
   const override = master.auraOverrides?.filter((candidate) => candidate.uncapLevel === selectedUncap
     && (candidate.minimumLevel === undefined || (selectedLevel !== undefined && selectedLevel >= candidate.minimumLevel)))
     .reduce<NonNullable<SummonMasterCatalogEntry["auraOverrides"]>[number] | undefined>((best, candidate) =>
       best === undefined || (candidate.minimumLevel ?? 0) > (best.minimumLevel ?? 0) ? candidate : best, undefined);
-  if (!override && master.auraMinimumLevel !== undefined && ((level !== undefined && level < master.auraMinimumLevel)
-    || (uncapLevel !== undefined && uncapLevel < (master.selectionDefaults?.uncapLevel ?? 0)))) {
-    return { ...master, auraEffects: [{ kind: "utility", description: `この段階の加護は未接続（登録値はLv${master.auraMinimumLevel}）` }] };
+  if (override) return override;
+  const defaults = master.selectionDefaults;
+  if ((defaults && selectedUncap !== defaults.uncapLevel)
+    || (selectedUncap === 6 && transcendenceStage != null && transcendenceStage < 5)
+    || (master.auraMinimumLevel != null && selectedLevel != null && selectedLevel < master.auraMinimumLevel)) {
+    const description = "この段階の加護は未登録";
+    return { unregistered: true, auraDescription: description, auraEffects: [{ kind: "utility", description }],
+      verificationStatus: "下書き", source: master.source };
   }
-  return override ?? master;
+  return master;
 }
 
 // The six original Magna summons share thresholds. Catalog entries hold their Lv250 effects.
@@ -246,17 +263,20 @@ export function resolveBattleSupportSummon(
   if (masterId === undefined) return undefined;
   const master = catalog.summons.get(masterId);
   if (master === undefined || !master.supportSelectable) return undefined;
+  const levels = supportSummonLevels(master, battle.supportSummon);
+  const aura = resolveCatalogSummonAura(master, levels.uncapLevel, undefined, levels.transcendenceStage);
   return {
     masterId,
+    ...levels,
     name: master.name,
     elementCode: master.elementCode,
     aura: {
       name: master.auraName,
-      description: master.auraDescription,
-      effects: structuredClone(master.auraEffects),
-      verificationStatus: master.verificationStatus,
-      source: master.source,
-      confirmedAt: master.confirmedAt,
+      description: aura.auraDescription,
+      effects: structuredClone(aura.auraEffects),
+      verificationStatus: aura.verificationStatus,
+      source: aura.source,
+      confirmedAt: aura.confirmedAt,
     },
   };
 }

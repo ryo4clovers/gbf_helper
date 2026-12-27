@@ -172,6 +172,7 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
   const capContributions = {
     ...(oath ? { bloodOath: 20 } : {}),
     ...(weapons.arcarumDamageCap.effectivePercent ? { arcarumCap: weapons.arcarumDamageCap.effectivePercent } : {}),
+    ...(criticalDamageBonusPercent > 0 && support.wind?.criticalCap ? { windCriticalCap: support.wind.criticalCap } : {}),
     ...(criticalHit?.damageCap ? { weaponCriticalCap: criticalHit.damageCap.effectivePercent } : {}),
     generalCap, battleBuffCap: original.battleEffects?.damageCapPercent ?? 0, weaponGeneralCap: weaponCap("normal-frame-damage-cap-up"),
     ...(charge && profile.bladeSwap ? { bladeSwap: 15 } : {}),
@@ -186,7 +187,9 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
   const capPercent = Object.values(capContributions).reduce((sum, value) => sum + value, 0);
   const authority = !charge && calculation.weaponSkillState?.authority && actor.deck.protagonist.elementCode === "5"
     && resolution.deck.effectiveWeaponSkillEffects?.some(e => e.sourceSkillId === "3015" && e.kind === "weapon-event");
-  const supplementalDamage = baseSupplementalDamage + (criticalHit?.supplementalDamage ?? 0) + (authority ? 30000 : 0);
+  const keen = criticalDamageBonusPercent > 0
+    ? Math.max(0, (original.battleEffects?.criticalSupplementalDamage ?? 0) - mastery.supplementalDamage) : 0;
+  const supplementalDamage = baseSupplementalDamage + (criticalHit?.supplementalDamage ?? 0) + keen + (authority ? 30000 : 0);
   const amplificationPercent = baseAmplificationPercent + (criticalHit?.damageDealt.effectivePercent ?? 0);
   const weaponOverskills = calculateWeaponOverskills(actor.deck, actor.battle.turn, actor.protagonistCurrentHpPercent, original.battleEffects);
   const attenuationProfile = applyDamageCapPenetration(sharpCharge ? { ...profile.attenuation,

@@ -48,7 +48,7 @@ export function prepareAssassin(deck: DeckSnapshot, state: BattleActionState, de
     buff.doubleStrike = false;
     buff.counterUntil = {};
   } else if (opening && !defeated.includes(0)) {
-    buff.level = Math.min(1, observed?.stacks?.["1930"] ?? 0);
+    buff.level = Math.min(2, observed?.stacks?.["1930"] ?? 0);
     grantLightning(buff, setup, 1);
   }
   return setup;

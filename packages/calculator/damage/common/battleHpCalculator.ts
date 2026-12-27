@@ -1,3 +1,4 @@
+import { receivesDivineStampBook } from "../../character/characterIdentity.js";
 import { characterWeaponTraits } from "../../character/characterDisplayedStats.js";
 import { calculateCombatHp, calculateProtagonistHp } from "../../protagonist/protagonistHpCalculator.js";
 import { resolveEffectiveCharacterHpAuras, resolveEffectiveCharacterHpFlatAuras } from "../../summon/summonAuraEffectResolver.js";
@@ -29,7 +30,7 @@ export function calculateBattleHp(deck: DeckSnapshot, supportSummon?: ResolvedSu
     characters: deck.characters.map(character => {
       const perpetuityRingPercent = character.perpetuityRing ? 10 : 0;
       // Same explicitly supported general as the damage model. Never infer from name.
-      const divineStampBookPercent = divineStampBookEnabled && character.masterId === "3040512000" ? 10 : 0;
+      const divineStampBookPercent = divineStampBookEnabled && receivesDivineStampBook(character.masterId) ? 10 : 0;
       const ringOfDeathHpPercent = ringOfDeathHpEnabled && character.elementCode === "6" ? 30 : 0;
       const result = calculateCombatHp({ baseHp: character.hp, elementCode: character.elementCode,
         actor: { allyTraits: characterWeaponTraits(character.masterId) },

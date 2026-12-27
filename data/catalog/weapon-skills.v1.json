@@ -11450,8 +11450,8 @@
         }
       ],
       "verificationStatus": "検証済み",
-      "source": "ユーザー提供のゲーム内武器詳細・編成・バトルレスポンス（2026-09-21）でskill_id・名称・効果文、1本時+50,000、2本時+100,000かつ上限表示、通常攻撃/アビリティ/2hit奥義の実測整合を確認。2026-12-27提供の低HP戦で2本編成の通常攻撃22hitは1本ごとに敵最大HPの1%（最大5万）、合計上限10万と整合。端数切り上げは暫定。2026-12-27提供の編成・戦闘応答で、風の木人に火属性2チェイン、0・1・2本でCBに0・5万・10万を1回加算するモデルと整合（CB補正+5%と途中切り上げを仮定）。CBは減衰後に1回加算する暫定実装（2026-12-27参照 https://gbf.wiki/Supplemental_Damage ）。減衰域での加算順は未確認。",
-      "confirmedAt": "2026-09-21"
+      "source": "ユーザー提供のゲーム内武器詳細・編成・バトルレスポンス（2026-09-21）でskill_id・名称・効果文、1本時+50,000、2本時+100,000かつ上限表示、通常攻撃/アビリティ/2hit奥義の実測整合を確認。2026-12-27提供の低HP戦で2本編成の通常攻撃22hitは1本ごとに敵最大HPの1%（最大5万）、合計上限10万と整合。端数切り上げは暫定。同日提供の風の木人戦で、火属性2チェインは0・1・2本で0・5万・10万の1回加算と整合（途中切り上げを仮定）。火属性3・4チェインのCBは減衰後に1回加算。CB性能+5%で2本分の10万を加え、3チェインは実測1,582,723、4チェインは実測1,887,964と一致。4チェインは0本の2戦も一致（参考 https://gbf.wiki/Supplemental_Damage 2026-12-27参照）。",
+      "confirmedAt": "2026-12-27"
     },
     {
       "skillId": "1789",
@@ -12547,11 +12547,20 @@
           "amountFlat": 3,
           "mainWeaponOnly": true,
           "protagonistOnly": true
+        },
+        {
+          "kind": "enemy-defense-ignore",
+          "amountPercent": 20,
+          "mainWeaponOnly": true,
+          "protagonistOnly": true,
+          "activationCondition": { "kind": "minimum-weapon-level", "level": 210 },
+          "verificationStatus": "下書き",
+          "source": "Lv210の強化分。https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/366910 と https://gbf.wiki/Rhomphaia （2026-12-27参照）。超越後のスキルIDは未照合。"
         }
       ],
       "verificationStatus": "下書き",
-      "source": "ユーザー提供のゲーム内武器詳細レスポンス（2026-09-13）。skill_id・名称・効果文を実機確認、効果量・計算枠は未検証。効果量・条件は https://gbf.wiki/Rhomphaia、https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/366910（2026-12-26参照、二次情報・要実測）",
-      "confirmedAt": "2026-09-13"
+      "source": "ゲーム内武器詳細（2026-09-13、2026-12-27）でID・名称・効果文を照合。2026-12-27提供の5凸Lv200・SLv20の編成でゲージ上昇量−35%。単独戦26Tで通常攻撃21回すべてTA・各打3分割。賢者コンプリート込みでTA＋28と整合。Lv210の強化分は https://gbf.wiki/Rhomphaia、https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/366910（2026-12-27参照、未実測）。",
+      "confirmedAt": "2026-12-27"
     },
     {
       "skillId": "1930",
@@ -12564,12 +12573,12 @@
           "protagonistOnly": true,
           "exclusiveGroup": "skill-1930",
           "verificationStatus": "下書き",
-          "note": "開幕と40hit以上のターン末に稲妻Lv+1。2でリセットし風全体。攻撃30%UP。1ターン持続。武器Lv220で被ダメージ反撃1回・3T、240でリセット時に主人公2回行動。"
+          "note": "開幕と40hit以上のターン末に攻撃大幅UP30%・1T。稲妻Lv+1。発動前にLv2ならリセットし風全体化。武器Lv220で被ダメージ反撃1回・3T、240でリセット時に主人公2回行動。"
         }
       ],
       "verificationStatus": "下書き",
-      "source": "ユーザー提供のゲーム内武器詳細レスポンス（2026-09-13）。skill_id・名称・効果文を実機確認、効果量・計算枠は未検証。2026-12-27参照、効果量・発動条件は下書き。https://gbf.wiki/Rhomphaia、https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/366910。2026-12-27攻撃大幅UPの倍率・消費・上限は暫定。https://gbf.wiki/Assassin_(Buff)",
-      "confirmedAt": "2026-09-13"
+      "source": "ゲーム内武器詳細（2026-09-13、2026-12-27）でID・名称・効果文を照合。2026-12-27提供の5凸Lv200単独戦26Tで開幕の稲妻Lv1・攻撃大幅UP、初回奥義後のLv2維持を確認。風4人・奥義OFFの5Tでは稲妻Lvが開幕1→2→0→1→2→0と推移。2・5T末のみ全員に攻撃大幅UP。39・40hit境界、超越後の強化・上限は要検証。https://gbf.wiki/Rhomphaia、https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/366910、https://gbf.wiki/Assassin_(Buff)（2026-12-27参照）。",
+      "confirmedAt": "2026-12-27"
     },
     {
       "skillId": "1936",

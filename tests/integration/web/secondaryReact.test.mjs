@@ -1,7 +1,9 @@
+import { calculations } from "../../../apps/server/routes/calculations.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { BATTLE_SETUP_STORAGE_KEY } from "../../../packages/battle/battleState.js";
+import { createWeaponSkillDirectory } from "../../../packages/calculator/catalog/weaponSkillDirectory.js";
 function mount(t, api, extra = {}) {
   const { window } = new JSDOM('<header><div id="page-navigation"></div></header><div id="root"></div>', { url: "https://ui.invalid/" });
   const { document, sessionStorage, FormData, HTMLElement, HTMLInputElement } = window;
@@ -165,15 +167,18 @@ test("battle modes, attacks, undo, save, reset and restore", async (t) => {
       enemyMaxHp: 1000,
       initialHpResolved: true,
       protagonistMaxHp: 200,
+      characterMaxHp: {1:200,2:200,3:200},
       request: {
         deckConfig: {
           protagonist: { elementCode: "1", attackOverride: 100, hpOverride: 200, abilityIds: [] },
-          characters: [],
+          characters: ["wind-ssr-anila-summer","3040261000","wind-ssr-narmaya-grand"].map((characterId,i) => ({
+            characterId, slot:i+1, position:"front", level:80, elementCode:"4", hpOverride:200, attackOverride:100,
+          })),
           weapons: [{weaponId:"1040423200", position:"main", level:150}],
           summons: [],
         },
         enemy: { elementCode: "4", name: "敵" },
-        modifiers: {},
+        modifiers: {divineStampBookEnabled:true},
       },
     }),
   );
@@ -182,13 +187,19 @@ test("battle modes, attacks, undo, save, reset and restore", async (t) => {
   assert.equal(find('#page-navigation [aria-current="page"]').textContent, "戦闘シミュレート");
   await wait(() => find("#attack-ougi-off"));
   assert.ok(tools.has("get_battle_state"));
+  assert.ok(find("#enemy-emblem .enemy-emblem"));
+  assert.equal(find("#enemy-emblem img"), null);
   assert.equal(find("#attack-ougi-off").disabled, false, find("#battle-error").textContent);
+  assert.ok(find("#ta-1"));
+  assert.equal(find("#ta-2"),null);
+  assert.equal(find("#ta-3"),null);
   input("#enemy-max-hp-setting", "1200");
   input("#weapon-enemyCt", "0");
   click("[data-simulation-mode=upside]");
   await wait(() => find("[data-simulation-mode=upside]").getAttribute("aria-pressed") === "true");
   click("#attack-ougi-off");
   await wait(() => find("#turn-number").textContent === "2");
+  assert.deepEqual(request.characters.map(c=>c.chargeGauge),[40,30,30]);
   assert.equal(request.calculation.weaponSkillState.enemyCt, 0);
   assert.equal(find("#weapon-enemyCt").disabled, false);
   input("#weapon-enemyCt", "1");
@@ -203,6 +214,37 @@ test("battle modes, attacks, undo, save, reset and restore", async (t) => {
   assert.equal(find("#weapon-enemyCt").value, "1");
   assert.equal(find("#enemy-hp").textContent, "1,100");
 });
+
+for (const [mode, hits] of [["on",[72,65,72,12,90,87,87,65]],["off",[72,65,65,65,65]]]) {
+  test("Rhomphaia example " + mode + " runs the actual simulator without replacing the current deck", async t => {
+    const { find, click, wait } = mount(t, (url, body) =>
+      url === "/api/catalog/jobs" ? {jobs:[]} : calculations.get(url)(body));
+    window.history.replaceState(null,"","/battle.html?example=rhomphaia-" + mode);
+    sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY,"{}");
+    sessionStorage.setItem("gbf-helper-battle-session-v1","unchanged");
+    await import("../../../dist/calculator-ui/battle.js?wind-" + mode);
+    await wait(() => find("#example-step"));
+    const dummy = find("#enemy-emblem img");
+    assert.equal(dummy.getAttribute("src"), "/images/enemy/training-dummy-3.png");
+    dummy.dispatchEvent(new window.Event("error"));
+    await wait(() => find("#enemy-emblem .enemy-emblem"));
+    click("#example-step");
+    await wait(() => find(".example-results tbody tr") && !find("#example-run").disabled);
+    click("#example-run");
+    await wait(() => document.querySelectorAll(".example-results tbody tr").length === hits.length);
+    const rows = [...document.querySelectorAll(".example-results tbody tr")];
+    assert.deepEqual(rows.map(row => parseInt(row.cells[5].textContent)),hits);
+    if (mode === "on") assert.deepEqual([...rows[3].cells].slice(1,5).map(c=>c.textContent),["奥義 0%","奥義 0%","奥義 0%","TA 60%"]);
+    assert.ok(find("#example-step").disabled);
+    click("#save-battle");
+    click("#undo-action");
+    await wait(() => !find("#example-step").disabled);
+    click("#restore-battle");
+    await wait(() => find("#example-step").disabled);
+    assert.equal(sessionStorage.getItem(BATTLE_SETUP_STORAGE_KEY),"{}");
+    assert.equal(sessionStorage.getItem("gbf-helper-battle-session-v1"),"unchanged");
+  });
+}
 
 test("data list keeps independent filters, links skills, and displays all five categories", async (t) => {
   const cell = { status: "△", reason: "sample" };
@@ -341,6 +383,58 @@ test("data list keeps independent filters, links skills, and displays all five c
   const result = await tools.get("search_calculator_catalog").execute({ query: "２７７" });
   assert.equal(result.category, "weapon-skills");
   assert.equal(result.items[0].id, "277");
+});
+test("data list explains Pact rounding and caps, then switches to the selected skill's rules", async t => {
+  const directory = createWeaponSkillDirectory();
+  const { find, wait, input } = mount(t, url => {
+    if (url === "/api/catalog/weapon-skills") return directory;
+    if (url === "/api/catalog/jobs") return [];
+    return { categories: [{ id: "weapons", label: "武器", items: [], stateCounts: {} }] };
+  });
+  window.history.replaceState({}, "", "/progress.html?skill=1788");
+  await import("../../../dist/calculator-ui/progress.js?skill-flow");
+  const result = () => find(".pact-example output")?.textContent ?? "";
+  await wait(() => find(".skill-explanation"));
+  assert.equal(find(".skill-explanation").previousElementSibling.textContent, "火属性キャラの与ダメージ上昇");
+  assert.equal(find(".skill-explanation").textContent, "火属性キャラに敵最大HPの1%（1本あたり最大5万、枠上限10万）の与ダメージ上昇");
+  assert.equal(find("#entry-details h3").textContent, "計算方法");
+  assert.equal(find(".skill-flow").closest("details"), null);
+  assert.equal(find(".pact-example").closest("details"), null);
+  assert.ok(result().includes("＋4,800"));
+  assert.match(find(".skill-flow").textContent, /火属性.*敵最大HP × 1%.*50,000.*100,000/);
+  assert.match(find(".skill-flow").textContent, /減衰後に1回加算。火属性の3・4チェインで2本分の＋10万を確認/);
+  input(".pact-example input", "２４０，００１");
+  await wait(() => result().includes("＋4,802"));
+  input(".pact-example select", "3");
+  await wait(() => result().includes("＋7,203"));
+  input(".pact-example input", "");
+  await wait(() => result().includes("150,000") && result().includes("＋100,000"));
+  input(".pact-example input", "-1");
+  await wait(() => result().includes("整数"));
+  for (const [id, element] of [["1789","水"], ["1790","土"], ["1791","風"], ["1792","光"], ["1793","闇"]]) {
+    input("#catalog-search", id);
+    await wait(() => find(".skill-flow")?.textContent.includes(element + "属性キャラ"));
+    assert.match(find(".skill-flow").textContent, /火属性の3・4チェインの実測に基づく推定/);
+    assert.equal(find(".skill-explanation").textContent, element + "属性キャラに敵最大HPの1%（1本あたり最大5万、枠上限10万）の与ダメージ上昇");
+    assert.ok(result().includes("＋4,800"));
+  }
+  input("#catalog-search", "1794");
+  await wait(() => find(".skill-flow")?.textContent.includes("同じ武器種の本数"));
+  assert.match(find(".skill-flow").textContent, /80%/);
+  assert.match(find(".skill-explanation").textContent, /1本につきEX攻刃8%/);
+  assert.equal(find(".pact-example"), null);
+  input("#catalog-search", "1784");
+  await wait(() => find(".skill-flow")?.textContent.includes("Lv150"));
+  assert.match(find(".skill-flow").textContent, /Lv120.*1040814500.*Lv150.*20%/);
+  assert.ok(find(".skill-amounts table"));
+  input("#catalog-search", "2356");
+  await wait(() => find(".skill-flow")?.textContent.includes("ターン数"));
+  assert.match(find(".skill-flow").textContent, /7%.*通常スキル強化率.*75%/);
+  for (const [id, formula] of [["414", /4x − x³.*400%/], ["73", /HP50%.*方陣/],
+    ["502", /56\.4.*25%未満/], ["1248", /敵が風属性.*最大値/], ["277", /編成枠が最も前/]]) {
+    input("#catalog-search", id);
+    await wait(() => formula.test(find(".skill-flow")?.textContent ?? ""));
+  }
 });
 test("data list follows measurement links even when the job directory is unavailable", async t => {
   const { find, wait, click } = mount(t, url => {

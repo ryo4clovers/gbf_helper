@@ -14,8 +14,8 @@ function request(position: "main" | "grid" | "sub" = "grid", level = 250, uncapL
   return { schemaVersion: 1 as const, deckConfig, enemy: { elementCode: "5", defense: 10, maxHp: 1e9 }, modifiers: {} };
 }
 
-test("Hades sub elemental attack and HP follow transcendence level in both sub slot types", () => {
-  for (const position of ["grid", "sub"] as const) for (const [level, amount] of [[200, 0], [209, 0], [210, 10], [229, 10], [230, 10], [239, 10], [240, 10], [249, 10], [250, 20]]) {
+test("Hades sub elemental attack and HP follow the earliest possible legacy unlock in both sub slot types", () => {
+  for (const position of ["grid", "sub"] as const) for (const [level, amount] of [[200, 10], [209, 10], [210, 10], [229, 10], [230, 10], [239, 10], [240, 10], [249, 20], [250, 20]]) {
     const r = calculateNormalAttackFromRequest(request(position, level)).result;
     assert.equal(r.attackPower.totalElementalSummonAuraPercent, amount, `${position} Lv${level}`);
     assert.equal(r.protagonistHp.summonAuraPercent, amount);
@@ -70,7 +70,7 @@ test("Hades and Shika Kokukirin share the strongest elemental aura when Koku is 
 
 test("Hades level overrides resolve main aura thresholds and preserve default selection", () => {
   const master = loadIncrementalSummonCatalog().summons.get("2040090000")!;
-  for (const [level, boost, main] of [[209, 150, 0], [210, 150, 0], [229, 150, 0], [230, 160, 0], [239, 160, 0], [240, 160, 30], [249, 160, 30], [250, 170, 30]]) {
+  for (const [level, boost, main] of [[209, 150, 0], [210, 150, 0], [229, 160, 0], [230, 160, 0], [239, 160, 30], [240, 160, 30], [249, 170, 30], [250, 170, 30]]) {
     const aura = resolveCatalogSummonAura(master, 6, level);
     assert.equal(aura.auraEffects.find(e => e.kind === "normal-skill-boost")?.amountPercent, boost);
     assert.equal(aura.auraEffects.find(e => e.kind === "elemental-attack-up" && e.activation === "main-only")?.amountPercent ?? 0, main);

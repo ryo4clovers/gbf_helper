@@ -1,5 +1,6 @@
+import { CHARACTER_STAT_PROFILES } from "@gbf/calculator/character/characterDisplayedStats.js";
 import type { Payload } from "@gbf/ui/payload";
-import { publish, readDeckConfig, writeDeckConfig, applyCatalogWeaponLevelStats } from "../formation";
+import { readDeckConfig, writeDeckConfig, applyCatalogWeaponLevelStats, setSupportSummon } from "../formation";
 import { reconcileAbilitySelection } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 import {
   PROTAGONIST_CRITICAL_LIMIT_BONUS_DEFINITIONS,
@@ -67,7 +68,7 @@ export function createSelectionActions(calculate: () => void) {
       elementCode: master.elementCode,
       level: 80,
       displayedStatMode:
-        ["3040456000", "3040512000", "3040611000"].includes(master.masterId) && !master.styleId
+        Object.hasOwn(CHARACTER_STAT_PROFILES, master.masterId) && !master.styleId
           ? "auto"
           : "manual",
       plusMark: 0,
@@ -137,7 +138,7 @@ export function createSelectionActions(calculate: () => void) {
     if (editingSummonSlot == null) return;
     if (editingSummonSlot.position === "support") {
       if (!master.supportSelectable) return;
-      publish({ support: { summonId: master.summonId, nameHint: master.name } });
+      setSupportSummon({ summonId: master.summonId, nameHint: master.name });
 
       void calculate();
       return;
@@ -155,6 +156,7 @@ export function createSelectionActions(calculate: () => void) {
       nameHint: master.name,
       level: master.selectionDefaults?.level,
       uncapLevel: master.selectionDefaults?.uncapLevel,
+      ...(master.selectionDefaults?.uncapLevel === 6 ? { transcendenceStage: 5 } : {}),
       plusMark: master.selectionDefaults?.plusMark ?? 0,
       attackOverride: master.selectionDefaults?.attack,
       hpOverride: master.selectionDefaults?.hp,
@@ -171,7 +173,7 @@ export function createSelectionActions(calculate: () => void) {
   }) {
     if (editingSummonSlot == null) return;
     if (editingSummonSlot.position === "support") {
-      publish({ support: null });
+      setSupportSummon();
 
       void calculate();
       return;

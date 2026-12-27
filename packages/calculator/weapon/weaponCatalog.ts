@@ -16,6 +16,7 @@ export function selectedWeaponSkillId(
   slot: WeaponMasterCatalogEntry["skillSlots"][number],
   { level, skill1Id, skill2Id }: { level?: number; skill1Id?: string; skill2Id?: string },
 ) {
+  if (slot.minimumWeaponLevel !== undefined && (level ?? 1) < slot.minimumWeaponLevel) return null;
   if (slot.sourceKey === "skill1" && slot.skillId === "727" && skill1Id && skill1Id !== slot.skillId) return null;
   if (skill2Id && slot.sourceKey === "skill2" && opusPendulums.has(slot.skillId)) {
     return opusPendulums.has(skill2Id) ? skill2Id : null;
@@ -316,6 +317,7 @@ const weaponsFileSchema = z
               .object({
                 sourceKey: z.enum(["skill1", "skill2", "skill3", "skill4"]),
                 skillId: z.string().min(1),
+                minimumWeaponLevel: z.number().int().positive().optional(),
                 upgrade: z.object({ level: z.number().int().positive(), skillId: z.string().min(1) }).strict().optional(),
               })
               .strict(),

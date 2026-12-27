@@ -176,6 +176,14 @@ test("rejects unknown or out-of-range other LB selections in formation storage",
   assert.throws(() => createCalculatorFormation(outOfRange));
 });
 
+test("migrates legacy support Lv to an independent stage without persisting support stats or Lv", () => {
+  const source = request();
+  const support = { ...source.supportSummon, level: 230, uncapLevel: 6 };
+  source.supportSummon = { ...support, plusMark: 99, attackOverride: 123 };
+  const stored = parseCalculatorFormation(serializeCalculatorFormation(createCalculatorFormation(source)));
+  assert.deepEqual(mergeCalculatorFormation(request(), stored).supportSummon, { ...request().supportSummon, uncapLevel: 6, transcendenceStage: 3 });
+});
+
 test("persists only formation choices including the support summon", () => {
   const formation = createCalculatorFormation(request());
   const serialized = serializeCalculatorFormation(formation);

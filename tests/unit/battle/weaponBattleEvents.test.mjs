@@ -1,3 +1,4 @@
+import { calculateChainBurst } from "../../../packages/calculator/damage/common/chainBurst.ts";
 import { calculateNormalAttackFromRequest as calc } from "../../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -13,6 +14,8 @@ import { resolveCalculatorDeckConfig } from "../../../packages/calculator/deck/c
 import { calculateOtherWeaponSkills } from "../../../packages/calculator/weapon/otherWeaponSkillCalculator.ts";
 
 import { selectEnemyTarget } from "../../../packages/battle/incomingAttack.ts";
+import { grantRhomphaia, rhomphaiaEffects, rhomphaiaLabels, countActiveBuffs } from "../../../packages/battle/weaponBuffs.ts";
+import { prepareAssassin, finishAssassin, sharpSource } from "../../../packages/battle/weaponAssassin.ts";
 
 const directory = createWeaponSkillDirectory();
 const settings = { characters: {}, secondsPerTurn: 15 };
@@ -51,7 +54,7 @@ function localSimulation(ctx) {
   });
   return async (t, weaponSkillState, mode = "downside", action, charge = false) => {
     calls.length = 0;
-    t.state = (await simulateTurn(t.setup, t.state, mode, { ...settings, weaponSkillState }, action, charge)).next;
+    t.state = (await simulateTurn(t.setup, t.state, mode, { ...settings, ...t.settings, weaponSkillState }, action, charge)).next;
     return calls.map(c => c.result);
   };
 }
@@ -152,6 +155,76 @@ function lightning(level = 250, ...extra) {
   return t;
 }
 
+test("Rhomphaia limits buffs to living Wind frontliners and refreshes without stacking", () => {
+  const state = {};
+  const deck = { protagonist: { elementCode: "4" }, characters: [
+    {position:"front",slot:1,elementCode:"4"}, {position:"front",slot:2,elementCode:"3"},
+    {position:"front",slot:3,elementCode:"4"}, {position:"back",slot:4,elementCode:"4"},
+  ] };
+  grantRhomphaia(state,deck,3,1,[3]);
+  assert.deepEqual(Object.keys(state.allyBuffs),["0","1"]);
+  assert.deepEqual(rhomphaiaEffects(state,1,1,1e9),{abilityNormalPursuitPercent:15});
+  grantRhomphaia(state,deck,4,2,[3]);
+  grantRhomphaia(state,deck,5,3,[3]);
+  assert.deepEqual(rhomphaiaEffects(state,1,6,240000,{abilityNormalPursuitPercent:20}), {
+    abilityNormalPursuitPercent:20, criticalDamageBonusPercent:30, criticalSupplementalDamage:2400,
+  });
+  assert.equal(countActiveBuffs(state,{slot:1},6),3);
+  assert.equal(rhomphaiaLabels(state,1,6).length,3);
+  assert.deepEqual(rhomphaiaEffects(state,1,7,1e9),{});
+  assert.equal(rhomphaiaLabels(state,1,7).length,0);
+});
+
+test("Rhomphaia gates Majesty per slot at Lv150 and MC defense ignore at Lv210", () => {
+  for (const level of [149,150,200,209,210]) {
+    const t = lightning(level);
+    if (level === 200) Object.assign(t.deck.weapons[0], { uncapLevel: 5, skillLevel: 20 });
+    const result = resolveCalculatorDeckConfig(t.deck);
+    const effects = result.deck.effectiveWeaponSkillEffects;
+    const majesty = effects.filter(e=>e.sourceSkillId==="1231");
+    assert.equal(majesty.length,level >= 150 ? 2 : 0);
+    assert.ok(!result.issues.some(i=>i.message.includes("終末の神器")));
+    if (level === 200) assert.deepEqual(majesty.map(e=>e.baseAmountPercent),[20,20]);
+    assert.equal(effects.find(e=>e.kind==="enemy-defense-ignore")?.effectiveAmountPercent ?? 0,level>=210 ? 20 : 0);
+    assert.ok(!effects.some(e=>e.sourceSkillId==="3005"));
+  }
+});
+
+test("Rhomphaia Lv200 reproduces 26 turns of gauge, buffs and TA packets, including restore", async ctx => {
+  const run = localSimulation(ctx);
+  const t = lightning(200);
+  Object.assign(t.deck.weapons[0], { uncapLevel: 5, skillLevel: 20, attackOverride: 3579, hpOverride: 401 });
+  Object.assign(t.deck.protagonist, { jobId: "110301", completedJobIds: ["250201"] });
+  t.setup.request.enemy.elementCode = "3";
+  t.state = createInitialBattleState(t.setup);
+  t.state.enemy.attacks = false;
+  t.state.party[0].charge = 30;
+  const initial = structuredClone(t.state);
+  const gauge = [58,86,100,0,28,56,84,100,0,28,56,84,100,0,28,56,84,100,0,28,56,84,100,0,28,56];
+  for (let turn = 1; turn <= gauge.length; turn++) {
+    const [g] = await run(t, undefined, "downside", undefined, true);
+    const action = g.events.find(e => e.kind === "normal" || e.kind === "charge-attack");
+    const sinceCharge = turn < 4 ? Infinity : (turn - 4) % 5;
+    assert.equal(t.state.party[0].charge, gauge[turn-1], "turn " + turn);
+    assert.equal(t.state.actionState.assassin.level, turn < 4 ? 1 : 2);
+    assert.deepEqual(Object.keys(t.state.actionState.allyBuffs?.[0] ?? {}).sort(),
+      sinceCharge <= 2 ? ["1279","1383","6622"] : []);
+    if (sinceCharge === 0) {
+      assert.equal(action.name, "奔霆の槍刃");
+      assert.equal(action.damage.criticalDamageBonusPercent, 0);
+      continue;
+    }
+    const enhanced = sinceCharge <= 3;
+    assert.equal(action.bodyHitCount, 9);
+    assert.equal(action.pursuitHitCount, enhanced ? 9 : 0);
+    assert.equal(action.calculation.abilityPursuitDamage?.effectivePursuitPercentage ?? 0, enhanced ? 15 : 0);
+    assert.equal(action.calculation.protagonistNormalAttackSupport.criticalDamageBonusPercent, enhanced ? 30 : 0);
+    assert.equal(action.calculation.bodyDamageAttenuation.criticalHitBonus?.supplementalDamage ?? 0, enhanced ? 50000 : 0);
+    assert.equal(normalProfile(action.calculation), turn === 1 ? "normal-attack-assassin" : "normal-attack-standard");
+    if (turn === 5) t.state = restoreBattleSession(serializeBattleSession(t.setup,t.state,[],settings,"downside"),t.setup,initial).state;
+  }
+});
+
 test("1831 skips only selected Wind slots, survives save/restore, and is spent on one normal action", async ctx => {
   const run = localSimulation(ctx);
   const t=battle(1831);
@@ -202,6 +275,162 @@ test("1831 survives a non-damaging cast and is consumed by a damage ability with
   assert.equal(normalProfile(normal),"normal-attack-standard");
 });
 
+function windParty() {
+  const t = lightning(200);
+  Object.assign(t.deck.weapons[0], { uncapLevel: 5, skillLevel: 20, attackOverride: 3579, hpOverride: 401 });
+  for (const slot of [2, 3]) t.deck.weapons.push({ weaponId: "1040022000", position: "grid", slot, level: 150, uncapLevel: 4, skillLevel: 15 });
+  t.deck.summons = [{ slot: 1, position: "main", summonId: "2040098000", level: 250, uncapLevel: 6 }];
+  t.setup.request.supportSummon = { summonId: "2040098000" };
+  Object.assign(t.deck.protagonist, { jobId: "110301", completedJobIds: ["250201"] });
+  t.setup.request.modifiers = { chainBurstPerformancePercent: 5 };
+  t.deck.protagonist.memorialItems = { includeExtinctionCrestInLocalResults: true, items: { "9016": { enabled: true } } };
+  t.deck.characters = ["wind-ssr-anila-summer", "3040261000", "wind-ssr-narmaya-grand"].map((characterId, i) =>
+    ({ slot: i + 1, characterId, position: "front", level: 80, uncapLevel: 4, elementCode: "4", displayedStatMode: "auto" }));
+  t.setup.request.enemy.elementCode = "3";
+  t.state = createInitialBattleState(t.setup);
+  t.state.enemy.attacks = false;
+  assert.deepEqual(t.state.party.map(m => m.charge),[30,40,30,30]);
+  return t;
+}
+
+test("Wind party reproduces observed CA on/off hits, gauges, echo duration and 2-chain", async ctx => {
+  const run = localSimulation(ctx);
+  for (const charge of [true, false]) {
+    const t = windParty();
+    const gauges = [[58,77,55,30],[86,87,80,30],[100,100,100,30],[0,0,0,60],
+      [28,22,25,60],[56,32,50,60],[84,42,75,60],[100,52,100,60]];
+    const totals = charge ? [72,65,72,12,90,87,87,65] : [72,65,65,65,65];
+    for (const [i, total] of totals.entries()) {
+      const ta = i === 0 || (charge && i === 2);
+      t.settings = { characters: { 1: { rates: { tripleAttackRatePercent: ta ? 100 : 0,
+        doubleAttackRatePercent: charge && i === 4 ? 100 : 0 } } } };
+      const [g] = await run(t, undefined, "downside", undefined, charge);
+      const events = t.state.events.filter(e => e.turn === i+1);
+      const normals = g.events.filter(e => e.kind === "normal");
+      assert.equal(events.filter(e => ["damage","pursuit"].includes(e.kind)).length, total, "normal + echo T" + (i+1));
+      assert.equal(t.state.actionState.assassin.level, [2,0,1][i%3]);
+      assert.equal(normals.reduce((sum,n) => sum+n.bodyHitCount+n.pursuitHitCount,0),total);
+      assert.equal(t.state.actionState.gale.level, i+1 + Number(charge && i>=3));
+      const off = [[58,77,55,30],[86,87,80,30],[100,97,100,30],[100,100,100,30],[100,100,100,30]];
+      assert.deepEqual(t.state.party.map(m => m.charge),charge ? gauges[i] : off[i]);
+      if (charge && i===3) {
+        assert.deepEqual(g.events.filter(e=>e.kind==="charge-attack").map(e=>e.hitCount),[1,1,0]);
+        assert.equal(g.chainBurst.count,2);
+        assert.equal(calculateChainBurst([780724,450311],g.chainBurst.modifiers).damage,484721);
+        assert.equal(t.state.party[3].shield.amount,4000);
+        assert.equal(normals[0].calculation.protagonistNormalAttackSupport.criticalDamageBonusPercent,60);
+        assert.equal(normals[0].calculation.bodyDamageAttenuation.criticalHitBonus.supplementalDamage,90000);
+      } else {
+        assert.deepEqual(normals.map(e=>e.splitCount),[3,1,3,1]);
+        assert.equal(normals[0].calculation.abilityPursuitDamage?.effectivePursuitPercentage,charge && i>=4 && i<7 ? 15 : undefined);
+      }
+    }
+  }
+});
+
+test("Wind party Gale counts positive hits once per turn, with a 30-hit threshold and level 10 cap", () => {
+  const t = windParty();
+  const request = buildBattleTurnRequest(t.setup,t.state,"downside",settings);
+  const generated = calculateBattleTurn(request);
+  for (const [hits, level, expected] of [[29,0,0],[30,0,1],[60,0,1],[30,10,10]]) {
+    generated.endState.gale.level = level;
+    const packets = Array.from({length:hits+1},(_,i)=>({kind:"damage",actorPosition:0,damage:i===0 ? 0 : 1}));
+    const after = applyGeneratedTurn(t.state,generated,packets);
+    assert.equal(after.actionState.gale.level,expected);
+    assert.equal(after.actionState.gale.hits,0);
+  }
+});
+
+test("Wind party checks each recipient, defeated support, non-critical hits and the stamp book", async ctx => {
+  const t = windParty(), run = localSimulation(ctx);
+  const anila = () => calc({ ...t.setup.request, attacker: { characterSlot: 1, currentHpPercent: 100 } });
+  const stamped = anila();
+  assert.equal(stamped.result.normalAttackSupport.perpetuityAttackPercent,20);
+  assert.equal(stamped.battleHp.characters[0].divineStampBookPercent,10);
+  t.deck.protagonist.memorialItems.items["9016"].enabled = false;
+  assert.equal(anila().result.normalAttackSupport.perpetuityAttackPercent,10);
+  t.state = createInitialBattleState(t.setup);
+  t.state.enemy.attacks = false;
+  assert.equal(t.state.party[1].charge,30);
+  t.state.party[2].debuffs.push({name:"弱体",expiresOnTurn:3});
+  t.setup.request.enemy.elementCode = "1";
+  const [first] = await run(t);
+  const actors = first.events.filter(e=>e.kind==="normal").map(e=>e.calculation);
+  assert.equal(actors[0].normalAttackSupport.perpetuityAttackPercent,10);
+  assert.equal(actors[2].normalAttackSupport.perpetuityAttackPercent,0);
+  assert.equal(actors[2].normalAttackSupport.wind.defense,30);
+  assert.equal(actors[3].normalAttackSupport.normalAttackAmplificationPercent,20);
+  assert.equal(t.state.events.filter(e=>e.kind==="pursuit").length,21);
+  assert.ok(!t.state.events.some(e=>e.note?.includes("ナルメア・クリティカル")));
+  t.state.party[1].hp = 0;
+  t.state.party[3].hp = 0;
+  const [second] = await run(t);
+  assert.equal(second.events.find(e=>e.kind==="normal").calculation.normalAttackSupport.wind,undefined);
+  assert.equal(t.state.events.filter(e=>e.kind==="pursuit" && e.turn===2).length,0);
+  assert.equal(t.state.actionState.gale.level,1);
+});
+
+test("Wind party Narmaya double action lasts one turn and Keen only tops up earring damage", async ctx => {
+  const t = windParty(), run = localSimulation(ctx);
+  t.state.party[3].charge = 100;
+  t.state.party[2].charge = 100;
+  t.deck.characters[2].mastery = {ring:[],earring:[{ bonusId:"160008",name:"与ダメージ上昇",value:12000,unit:"flat" }]};
+  const [first] = await run(t,undefined,"downside",undefined,true);
+  assert.equal(first.chainBurst,undefined);
+  const ca = first.events.find(e=>e.windCharge==="narmaya");
+  assert.equal(ca.damage.trace.supplementalDamage,90000);
+  assert.equal(ca.damage.trace.capContributions.windCriticalCap,3);
+  assert.equal(t.state.party[3].charge,0);
+  for (const count of [2,1]) {
+    const [g] = await run(t);
+    const normals = g.events.filter(e=>e.kind==="normal" && e.actorPosition===3);
+    assert.equal(normals.length,count);
+    const stages = normals[0].calculation.bodyDamageAttenuation;
+    assert.equal(stages.criticalHitBonus.capPercent,3);
+    assert.equal(stages.supplementalDamagePerHit + stages.criticalHitBonus.supplementalDamage,90000);
+    assert.equal(t.state.party[3].charge,0);
+  }
+});
+
+test("Wind party keeps elemental support separate from dark buffs and shields every living ally", async ctx => {
+  const t = windParty(), run = localSimulation(ctx);
+  Object.assign(t.deck.characters[0],{characterId:"3040456000",elementCode:"6"});
+  t.state = createInitialBattleState(t.setup);
+  t.state.enemy.attacks = false;
+  t.state.party[2].charge = 100;
+  await run(t,undefined,"downside",{kind:"ilsa-ability",ability:1,characterSlot:1});
+  const [g] = await run(t,undefined,"downside",undefined,true);
+  const ally = slot => g.events.find(e=>e.kind==="normal" && e.actorPosition===slot).calculation;
+  assert.equal(ally(1).normalAttackSupport.wind,undefined);
+  assert.equal(ally(1).abilityPursuitDamage.effectivePursuitPercentage,20);
+  assert.equal(ally(3).abilityPursuitDamage,undefined);
+  assert.equal(ally(3).normalAttackSupport.criticalDamageBonusPercent,30);
+  assert.equal(t.state.party[1].shield.amount,4000);
+  assert.equal(t.state.actionState.allyBuffs[1]?.["6622"],undefined);
+});
+
+test("1930 with CA off resets on the second and fifth turn ends of the recorded Wind party", () => {
+  const t = lightning(200);
+  Object.assign(t.deck.weapons[0], {uncapLevel:5, skillLevel:20});
+  const deck = resolveCalculatorDeckConfig(t.deck).deck;
+  // Recorded hit counts, independent of each character's attack generation.
+  deck.characters = ["3040288000","3040261000","3040335000"].map((masterId,i) =>
+    ({masterId,slot:i+1,elementCode:"4",position:"front"}));
+  const state = {turn:1};
+  for (const [turn,level] of [2,0,1,2,0].entries()) {
+    const setup = prepareAssassin(deck,state,[]);
+    const buff = state.assassin;
+    assert.equal(sharpSource(buff,0),"1930");
+    assert.equal(sharpSource(buff,1),turn===2 ? "1930" : undefined);
+    buff.hits = 27 + (turn===0 ? 9 : 2) + 27 + 9;
+    assert.equal(finishAssassin(buff,setup,state.turn,[]),turn===0 ? 72 : 65);
+    assert.equal(buff.level,level);
+    assert.deepEqual(buff.fullTurn,level===0 ? [0,1,2,3] : [0]);
+    assert.equal(buff.doubleStrike,false);
+    state.turn++;
+  }
+});
+
 test("1930 opens once, counts actual split hits, and grants two full actions at 240 only on reset", async ctx=>{
   const run=localSimulation(ctx);
   for (const level of [239,240]) {
@@ -212,6 +441,9 @@ test("1930 opens once, counts actual split hits, and grants two full actions at 
     const [plain]=sharpNormals((await run(t,{targetHits:39}))[0]);
     assert.ok(Math.abs(raw(opening)/raw(plain)-1.3)<1e-9);
     assert.equal(t.state.actionState.assassin.level,1);
+    await run(t,{targetHits:40});
+    assert.equal(t.state.actionState.assassin.level,2);
+    assert.equal(t.state.actionState.assassin.doubleStrike,false);
     await run(t,{targetHits:40});
     assert.equal(t.state.actionState.assassin.level,0);
     const attacks=sharpNormals((await run(t,{targetHits:0}))[0]);
@@ -232,7 +464,7 @@ test("1930 rolls up manual packets, echoes and a surviving hit counter at the 40
     assert.equal(manual.actionState.assassin.hits,30);
     t.state=manual;
     const next=applyGeneratedTurn(t.state,calculateBattleTurn(request()),packets.slice(30),{enemyAttack:{damage:300}});
-    assert.equal(next.actionState.assassin.level,level===220?0:1);
+    assert.equal(next.actionState.assassin.level,level===220?2:1);
     assert.equal(next.actionState.assassin.hits,0);
     assert.equal(next.events.filter(e=>e.note?.includes("稲妻の連撃・被ダメージカウンター")).length,level===220?1:0);
   }
@@ -241,6 +473,7 @@ test("1930 rolls up manual packets, echoes and a surviving hit counter at the 40
 test("1831 and 1930 use the stronger first action and keep the turn-long effect on the second",async ctx=>{
   const t=lightning(240,1831);
   const run=localSimulation(ctx);
+  await run(t,{targetHits:40});
   await run(t,{attacked:false,targetHits:40});
   const [first,second]=sharpNormals((await run(t))[0]);
   assert.ok(Math.abs(raw(first)/raw(second)-2/1.3)<1e-9);

@@ -1,9 +1,12 @@
+import { resolveCharacterModelId } from "@gbf/calculator/character/characterIdentity.js";
+import { GRIMNIR, NARMAYA, windActors } from "@gbf/calculator/character/windSupport.js";
 import { PageNavigation } from "../shared/PageNavigation";
 import type { Payload } from "@gbf/ui/payload";
 import { useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "@gbf/ui/components/ui/button";
 import {
+  example as activeExample,
   undo,
   reset,
   save,
@@ -28,6 +31,7 @@ import { Enemy } from "./Enemy";
 import { Log, Rates } from "./BattleLog";
 
 function Battle() {
+  const example = activeExample;
   const {
     state,
     fields,
@@ -46,6 +50,7 @@ function Battle() {
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => changeField(id, e.target.value),
   });
   const reactionField = (id: string) => ({ ...field("reaction-" + id), disabled: actionPending || state.enemy.hp === 0 });
+  const exampleDone = !!example && state.turn > example.swings.length;
   const blocked = actionPending || setupStatIssues.length > 0,
     finished = state.enemy.hp === 0;
   return (
@@ -94,8 +99,36 @@ function Battle() {
           </div>
         </div>
 
+        <div className="battle-examples">
+          <strong>ロムフェーヤの実測編成</strong>
+          <a href="/battle.html?example=rhomphaia-on" aria-current={example?.charge ? "page" : undefined}>奥義ON・8T</a>
+          <a href="/battle.html?example=rhomphaia-off" aria-current={example && !example.charge ? "page" : undefined}>奥義OFF・5T</a>
+          {example && <a href="/battle.html">元の編成へ</a>}
+        </div>
         <Enemy enemy={state.enemy} />
-        <div className="battle-actions">
+        {example ? <>
+          <div className="battle-actions">
+            <button className="attack-button on" id="example-step" disabled={blocked || finished || exampleDone}
+              onClick={() => attack(example.charge)}>
+              <span>奥義 {example.charge ? "ON" : "OFF"}</span>
+              <strong>{exampleDone ? "実測区間終了" : state.turn + "T目を攻撃"}</strong>
+            </button>
+            <Button variant="outline" id="example-run" disabled={blocked || finished || exampleDone}
+              onClick={() => attack(example.charge, undefined, true)}>{example.swings.length}T目まで進める</Button>
+          </div>
+          <p className="action-guidance">スパルタ・ロムフェーヤLv200・泡沫夢幻2本・両面ゼピュロス。アニラの連撃を実測に合わせ、奥義と追撃は戦闘中に判定します。ダメージはLBなどの一部補正を省いた試算です。</p>
+          {!!state.turnSummaries?.length && <div className="example-results">
+            <table>
+              <caption>行動と攻撃後の奥義ゲージ</caption>
+              <thead><tr><th>T</th>{state.party.map((m: Payload) => <th key={m.slot}>{m.name}</th>)}<th>通常＋追撃</th><th>CB試算</th></tr></thead>
+              <tbody>{state.turnSummaries.map((row: Payload) => <tr key={row.turn}>
+                <th>{row.turn}</th>
+                {row.members.map((m: Payload, i: number) => <td key={i}>{m.label} {m.gauge}%</td>)}
+                <td>{row.normalHits} hit</td><td>{row.burst?.toLocaleString("ja-JP") ?? "—"}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>}
+        </> : <div className="battle-actions">
           <button
             id="attack-ougi-off"
             disabled={blocked || finished}
@@ -112,13 +145,13 @@ function Battle() {
             type="button"
             onClick={() => attack(true)}
             disabled={
-              blocked || finished || !state.party.some((m: Payload) => (m.slot === 0 || isIlsa(m)) && m.hp > 0)
+              blocked || finished || !state.party.some((m: Payload) => (m.slot === 0 || isIlsa(m) || Object.hasOwn(windActors, resolveCharacterModelId(m.id))) && m.hp > 0)
             }
           >
             <span>奥義 ON</span>
             <strong>攻撃</strong>
           </button>
-        </div>
+        </div>}
         <div className="simulation-controls" aria-label="シミュレート条件">
           <div className="mode-control">
             <span className="control-label">シミュレートモード</span>
@@ -158,7 +191,7 @@ function Battle() {
           <Rates rates={calculatedMultiattackRates} error={rateError} />
         </div>
         <p id="action-guidance" className="action-guidance">
-          {modeGuidance[simulationMode as keyof typeof modeGuidance]}
+          {example ? "実測編成ではダメージ乱数のみ切り替えられます。通常編成と実測ON・OFFは別々に保存できます。" : modeGuidance[simulationMode as keyof typeof modeGuidance]}
         </p>
         <p id="fighter-scope" className="section-note" hidden={!fighterEnabled}>
           オリファイLv50：装備したアビの発動・ゲージ・闘心・行動回数に対応。ファングは実測照合済み暫定曲線（数値ID未確認）の最終ダメージと自己上限UPに対応し、攻防DOWNは命中を明示したAPI入力で適用します。画面では命中を未確認として扱います。ウールヴの数値強化・追撃、無窮のダメージ・数値強化は未計算です。無窮の自己HP・弱体全回復は対応しています。表示ダメージと敵HPは対応済み成分のみです。アンリミ準備中は奥義OFFでも置換奥義を発動します。
@@ -168,7 +201,7 @@ function Battle() {
         </p>
         <p className="section-note">
           「奥義
-          ON」で主人公と浴衣イルザがゲージ100%時に発動します。武器奥義はフォールン・ソード4凸Lv150、エレシュキガルLv250、トロピカルフェアリー・与力十手・タンザナイトブレイド4凸Lv120以上、プレイ・オブ・テンペランス、ロムフェーヤ、神杖エクス・ハマルティアLv100以上、火のヴァッサーシュパイアー・ウシュムガルLv150以上に対応。双剣の賦性は第2枠の登録済み奥義に切り替わります。刻印武器は奥義本体と刻印付与のみ暫定計算します。浴衣イルザの1〜3アビと、主人公の武器連動に対応したアビリティを使用できます。チェインバーストは2人以上の奥義から試算します。他キャラの奥義・手動アビリティ、召喚・交代・劇毒は未対応。ダメージは下書きで、2アビの減衰は実測候補です。木人の単体攻撃は「攻撃先と被攻撃時の効果」で設定できます。
+          ON」で主人公・浴衣イルザ・水着アニラ・バレグリームニル・リミナルメアがゲージ100%時に発動します。武器奥義はフォールン・ソード4凸Lv150、エレシュキガルLv250、トロピカルフェアリー・与力十手・タンザナイトブレイド4凸Lv120以上、プレイ・オブ・テンペランス、ロムフェーヤ、神杖エクス・ハマルティアLv100以上、火のヴァッサーシュパイアー・ウシュムガルLv150以上に対応。双剣の賦性は第2枠の登録済み奥義に切り替わります。刻印武器は奥義本体と刻印付与のみ暫定計算します。浴衣イルザの1〜3アビと、主人公の武器連動に対応したアビリティを使用できます。チェインバーストはダメージのある奥義2回以上から試算します。他キャラの奥義・手動アビリティ、召喚・交代・劇毒は未対応。ダメージは下書きで、2アビの減衰は実測候補です。木人の単体攻撃は「攻撃先と被攻撃時の効果」で設定できます。
         </p>
         {weaponInputs.length > 0 && (
           <details className="battle-settings" open>
@@ -248,13 +281,13 @@ function Battle() {
             1ターンの経過秒数 <input {...field("seconds-per-turn")} type="number" min="1" max="3600" />
           </label>
           <p className="section-note">
-            キャラ連撃率の自動合成は未対応です。通常モードは全補正込みのDA/TA率を入力してください。未入力の比較シナリオは既知の確定連撃だけを使います。ランダム強化は装備している場合だけ指定します。開始後は設定を固定します。
+            確定TAのキャラは入力不要です。通常モードはそれ以外のキャラに全補正込みのDA/TA率を入力してください。未入力の比較シナリオは既知の確定連撃だけを使います。ランダム強化は装備している場合だけ指定します。開始後は設定を固定します。
           </p>
           <div id="actor-settings">
             {state.party.slice(1).map((m: Payload) => (
               <fieldset key={m.slot}>
                 <legend>{m.name}</legend>
-                {!isIlsa(m) &&
+                {!example && !isIlsa(m) && ![GRIMNIR, NARMAYA].includes(resolveCharacterModelId(m.id)) &&
                   ["da", "ta"].map((key) => (
                     <label key={key}>
                       {key.toUpperCase()}率 (%)
@@ -289,7 +322,7 @@ function Battle() {
           <summary>対応状況・計算の注意点</summary>
           <ul id="battle-warnings">
             {state.warnings?.map((w: string, i: number) => <li key={i}>{w}</li>) ?? (
-              <li>前衛はLv80以上の闇シンダラ・サリエル・浴衣イルザに対応。未対応キャラは攻撃時に通知します。</li>
+              <li>前衛はLv80以上の闇シンダラ・サリエル・浴衣イルザ・水着アニラ・バレグリームニル・リミナルメアに対応。未対応キャラは攻撃時に通知します。</li>
             )}
           </ul>
         </details>

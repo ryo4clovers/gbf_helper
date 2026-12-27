@@ -16,7 +16,8 @@ import {
   summonSlotLabel,
 } from "./formation";
 import { uncapLabel } from "@gbf/calculator/deck/equipmentUncap.js";
-import { createEquipmentLevelOptions } from "@gbf/calculator/deck/equipmentLevelOptions.js";
+import { legacySummonStage, stageCap, stageLabel, summonLevelCaps, transcendenceStages } from "@gbf/calculator/summon/supportSummonLevels.js";
+import type { SelectableSummonCatalogEntry } from "@gbf/calculator/summon/summonCatalogView.js";
 import { Awakening, weaponAwakeningSummary } from "./Awakening";
 import { Art, EditorDialog, NumberField, settingsEvents, SlotSettings, ChangeHighlight, WeaponKindIcon } from "./Controls";
 import { formatDamage } from "./damageView";
@@ -69,7 +70,7 @@ function EquipmentSlot({ state, slot, position }: {state:Payload;slot:number;pos
   const target = position ? "summon" : "weapon";
   const rarity = fallback ? undefined : rarityLabels[master?.rarityCode];
   const pick = () => openEditor(target, slot, position);
-  const settings = occupied && !support ? () => openEditor("equipment", slot, position) : null;
+  const settings = occupied && (!support || master) ? () => openEditor("equipment", slot, position) : null;
   const title = occupied ? name : (support ? "サポート召喚石" : position ? "召喚石" : "武器") + "を選択";
   return (
     <article
@@ -125,13 +126,14 @@ function EquipmentSlot({ state, slot, position }: {state:Payload;slot:number;pos
           )}
           {settings && (
             <span className="weapon-slot-parameters">
-              <UncapStars level={item.uncapLevel} maximum={position
+              <UncapStars level={item.uncapLevel} maximum={support ? summonLevelCaps(master).length - 1 : position
                 ? master?.levelStats?.points.reduce((max: number, point: Payload) => Math.max(max, point.uncapLevel), 0)
                 : master?.uncaps?.maximum} />
               {[
                 item.skillLevel != null && "SLv" + item.skillLevel,
                 !position && weaponAwakeningSummary(item, master?.awakening),
-                "+" + (item.plusMark ?? 0),
+                item.transcendenceStage && stageLabel(item.transcendenceStage),
+                support ? !item.transcendenceStage && uncapLabel(item.uncapLevel) : "+" + (item.plusMark ?? 0),
               ]
                 .filter(Boolean)
                 .join("・")}
@@ -142,7 +144,7 @@ function EquipmentSlot({ state, slot, position }: {state:Payload;slot:number;pos
           )}
         </span>
       </button>
-      {settings && <SlotSettings label={label} open={settings} />}
+      {settings && <SlotSettings label={label} open={settings} action={support ? "解放段階を設定" : undefined} />}
       {fallback && (
         <div className="weapon-slot-controls fallback-summary">
           <span className="fallback-label">仮武器を計算に反映</span>
@@ -150,12 +152,11 @@ function EquipmentSlot({ state, slot, position }: {state:Payload;slot:number;pos
       )}
       {support && master && (
         <div className="support-summon-notes">
-          <span>1ターン目から召喚可能</span>
-          <span>ステータス・サブ効果なし</span>
-          <span>メイン装備時のみの効果なし</span>
+          {state.supportAura && <strong>{state.supportAura}</strong>}
+          <span>HP・攻撃力、メイン限定効果、サブ加護は対象外</span>
         </div>
       )}
-      <ChangeHighlight value={[item?.weaponId ?? item?.summonId, item?.level, item?.uncapLevel, item?.skillLevel, item?.plusMark].join("/")} />
+      <ChangeHighlight value={[item?.weaponId ?? item?.summonId, item?.level, item?.uncapLevel, item?.transcendenceStage, item?.skillLevel, item?.plusMark].join("/")} />
     </article>
   );
 }
@@ -205,27 +206,63 @@ export function WeaponFields({ item, master, name, update }: EquipmentProps) {
     </>
   );
 }
-function SummonFields({ item, master, name, update }: EquipmentProps) {
-  const level = item.level ?? master?.levelStats?.maximumLevel;
-  const options = createEquipmentLevelOptions(master?.levelStats, level);
-  if (!options.length && level != null) options.push({ level, verified: false });
-  return (
-    <label>
-      Lv
-      <select
-        value={level ?? ""}
-        disabled={!master?.levelStats}
-        aria-label={name + "の検証済みレベル"}
-        onChange={(e) => update({ level: Number(e.target.value) })}
-      >
-        {options.map((o) => (
-          <option key={o.level} value={o.level} disabled={!o.verified}>
-            {o.level}
-            {!o.verified && "（未検証）"}
-          </option>
-        ))}
+type SummonLevelProps = Omit<EquipmentProps, "master"> & { master: SelectableSummonCatalogEntry };
+function chooseSummonStage(item: Payload, update: EquipmentProps["update"], support: boolean,
+  uncapLevel: number, maximumLevel: number, transcendenceStage?: number) {
+  const unlock = { uncapLevel, transcendenceStage };
+  if (support) return update(unlock);
+  const level = transcendenceStage
+    ? Math.max(maximumLevel - 10, Math.min(item.level ?? maximumLevel, maximumLevel))
+    : maximumLevel;
+  update({ ...unlock, level });
+}
+
+function selectedSummonStage(item: Payload, master: SelectableSummonCatalogEntry) {
+  const caps = summonLevelCaps(master);
+  const uncap = item.uncapLevel ?? master.selectionDefaults?.uncapLevel ?? caps.length - 1;
+  const stage = uncap === 6 ? item.transcendenceStage ?? legacySummonStage(item.level) : undefined;
+  return { uncap, stage, caps };
+}
+
+function SummonLevelFields({ item, master, name, update, support }: SummonLevelProps & { support: boolean }) {
+  const { uncap, stage, caps } = selectedSummonStage(item, master);
+  const maximum = stage ? stageCap(stage) : caps[uncap];
+  return <>
+    <label className="summon-uncap">
+      解放段階
+      <select aria-label={name + "の上限解放段階"} value={stage ? "stage-" + stage : uncap}
+        onChange={event => {
+          const value = event.target.value;
+          if (value.startsWith("stage-")) {
+            const next = Number(value.slice(6));
+            chooseSummonStage(item, update, support, 6, stageCap(next), next);
+          } else {
+            const uncap = Number(value);
+            chooseSummonStage(item, update, support, uncap, caps[uncap]);
+          }
+        }}>
+        {caps.map((max, uncap) => uncap === 6
+          ? transcendenceStages.map(s => <option key={s} value={"stage-" + s}>{stageLabel(s)}（Lv{stageCap(s)}）</option>)
+          : <option key={"uncap-" + uncap} value={uncap}>{uncapLabel(uncap)}（Lv{max}）</option>)}
       </select>
     </label>
+    {!support && <NumberField label="Lv" aria-label={name + "のレベル"} min={stage ? maximum - 10 : 1} max={maximum}
+      value={item.level} onValue={level => update({ level, uncapLevel: uncap, transcendenceStage: stage })} />}
+  </>;
+}
+function SummonEffects({ item, master, support }: Pick<SummonLevelProps, "item" | "master"> & { support: boolean }) {
+  const { uncap, stage: selected } = selectedSummonStage(item, master);
+  const effects = master.stageEffects.find(stage => stage.uncapLevel === uncap && stage.transcendenceStage === selected);
+  const aura = [effects?.mainAura, !support && effects?.mainOnly].filter(Boolean).join(" / ");
+  return (
+    <dl className="summon-effects" aria-live="polite">
+      <div><dt>召喚効果</dt><dd>{effects?.call ?? "この段階の効果は未登録です"}{effects?.call && <small>（参考）</small>}</dd></div>
+      <div><dt>メイン加護</dt><dd>{aura || "この段階の効果は未登録です"}{effects?.provisional && <small>（暫定）</small>}</dd></div>
+      {!support && <div><dt>サブ加護</dt><dd>
+        {effects ? effects.subAura ?? "なし" : "この段階の効果は未登録です"}
+        {effects?.subAura && effects.provisional && <small>（暫定）</small>}
+      </dd></div>}
+    </dl>
   );
 }
 const measuredSkills: Record<string, [string, string]> = {
@@ -332,9 +369,9 @@ function SkillObservation({ item, update }: Pick<EquipmentProps, "item" | "updat
 export function EquipmentDialog() {
   const state = useFormation();
   const { slot, position } = state.dialog!;
-  const { item, master, name, label } = equipment(state, slot, position);
+  const { item, master, name, label, support } = equipment(state, slot, position);
   const update = (patch: Payload) => editEquipment(state.dialog, patch);
-  const Fields = position ? SummonFields : WeaponFields;
+  const Fields = position ? SummonLevelFields : WeaponFields;
   return (
     <EditorDialog
       id="equipment-strengthening"
@@ -350,25 +387,27 @@ export function EquipmentDialog() {
         </Button>
       }
     >
-      <p id="equipment-strengthening-help" className="settings-help">
-        {label}。
-        {position
-          ? "収集済みの境界Lvと＋値を変更できます。サブ加護枠のHP・ATKは計算へ加算しません。"
-          : "上限解放段階に応じて武器LvとSLvの上限が連動します。変更はすぐ計算へ反映されます。"}
-      </p>
+      {!position && <p id="equipment-strengthening-help" className="settings-help">
+        {label}。上限解放段階に応じて武器LvとSLvの上限が連動します。変更はすぐ計算へ反映されます。
+      </p>}
       <div id="equipment-strengthening-fields" className="equipment-strengthening-fields">
         <div className="weapon-slot-controls equipment-parameter-controls">
-          <Fields {...{ item, master, name, update }} />
-          <NumberField
+          {(!position || master) && <Fields {...{ item, master, name, update, support }} />}
+          {!support && <NumberField
             label="+"
             aria-label={name + "のプラスボーナス"}
             max={99}
             value={item.plusMark ?? 0}
             onValue={(plusMark) => update({ plusMark })}
-          />
-          <span className="weapon-attack">{stats(item)}</span>
+          />}
+          {!support && <span className="weapon-attack">
+            {stats(item)}
+            {position && item.level != null && master?.levelStats && !master.levelStats.points.some((point: Payload) => point.level === item.level) && "（補間値）"}
+            {position === "sub" && "　編成のHP・攻撃力には加算されません"}
+          </span>}
           {!position && <Awakening weapon={item} options={master?.awakening} update={update} />}
         </div>
+        {position && master && <SummonEffects {...{ item, master, support }} />}
         {!position && <SkillObservation item={item} update={update} />}
       </div>
     </EditorDialog>

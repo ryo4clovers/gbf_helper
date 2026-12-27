@@ -36,6 +36,9 @@ export interface BattleSnapshot {
 
 export interface BattleSupportSummon {
   masterId?: string;
+  level?: number;
+  transcendenceStage?: number;
+  uncapLevel?: number;
   name?: string;
   elementCode?: string;
   auraName?: string;
@@ -45,6 +48,8 @@ export interface BattleSupportSummon {
 
 export interface ResolvedSupportSummon {
   masterId: string;
+  transcendenceStage?: number;
+  uncapLevel?: number;
   name: string;
   elementCode: string;
   aura: DeckSummonAura;

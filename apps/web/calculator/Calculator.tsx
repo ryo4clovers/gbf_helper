@@ -1,4 +1,5 @@
 import { ChartColumn, RefreshCw, X } from "lucide-react";
+import { TrainingDummyThumbnail } from "../shared/TrainingDummyThumbnail";
 import { PageNavigation } from "../shared/PageNavigation";
 import { Button } from "@gbf/ui/components/ui/button";
 import { useScreen, useFields } from "./screen";
@@ -138,6 +139,7 @@ function ResultPanel({ drawer }: { drawer: React.RefObject<HTMLDialogElement | n
       }}>
         <summary>
           <h2>戦闘条件</h2>
+          <TrainingDummyThumbnail name={fields["enemy-name"]} elementCode={fields["enemy-element"]} />
           <span className="condition-values">
             敵属性 {elementMeta[fields["enemy-element"]]?.name ?? "—"}・防御値 {fields["enemy-defense"] || "—"}
           </span>

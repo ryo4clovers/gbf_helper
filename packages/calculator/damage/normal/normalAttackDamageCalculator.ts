@@ -1,3 +1,4 @@
+import { receivesDivineStampBook } from "../../character/characterIdentity.js";
 import { calculateWeaponOverskills, applyDamageCapPenetration } from "../../weapon/weaponOverskills.js";
 import {
   calculateDefenseAdjustedBaseDamage,
@@ -290,9 +291,13 @@ export function calculateNormalAttackDamage(
     + battleDamageEffects.normalAttackSupplementalDamage + characterMastery.supplementalDamage
     + characterArtifact.normalAttackSupplementalDamage;
   const criticalHit = otherWeaponSkills.criticalHit;
-  const criticalStages = criticalHit ? { criticalHitBonus: {
-    ...(criticalHit.damageCap ? { capPercent: criticalHit.damageCap.effectivePercent } : {}),
-    amplificationPercent: criticalHit.damageDealt.effectivePercent, supplementalDamage: criticalHit.supplementalDamage,
+  // Earring damage is already present in every hit; Keen replaces only the smaller amount.
+  const keen = Math.max(0, (input.battleEffects?.criticalSupplementalDamage ?? 0) - characterMastery.supplementalDamage);
+  const windCap = support.wind?.criticalCap ?? 0;
+  const criticalStages = criticalHit || keen || windCap ? { criticalHitBonus: {
+    ...(criticalHit?.damageCap || windCap ? { capPercent: (criticalHit?.damageCap?.effectivePercent ?? 0) + windCap } : {}),
+    amplificationPercent: criticalHit?.damageDealt.effectivePercent ?? 0,
+    supplementalDamage: (criticalHit?.supplementalDamage ?? 0) + keen,
   } } : {};
   const bodyDamageAttenuation: NormalAttackBodyAttenuationResult = {
     ...criticalStages,
@@ -343,7 +348,7 @@ export function calculateNormalAttackDamage(
   // Preserve the calibrated low-damage/displayed-base path. Soft caps, split
   // hits and supplemental damage require raw input and the staged model.
   const passive = options.pursuitSourceSkillId === undefined ? sequence.normal.source : undefined;
-  const needsStagedPursuit = !!passive || sequence.variable || !!criticalHit || protagonistNormalAttackSupport.randomTargetHitCount > 1 || supplementalDamagePerHit > 0
+  const needsStagedPursuit = !!passive || sequence.variable || !!criticalHit || windCap > 0 || keen > 0 || protagonistNormalAttackSupport.randomTargetHitCount > 1 || supplementalDamagePerHit > 0
     || !!byHit || targetAmplification > 0
     || battleDamageEffects.enemyDamageTakenAmplificationPercent > 0
     || preAttenuationNominalDamage * (options.multiplierMax ?? 1.05) > bodyAttenuationProfile.lines[0].threshold * (1 + bodyDamageCapUpPercent / 100);
@@ -398,7 +403,7 @@ export function calculateNormalAttackDamage(
         } }) : undefined;
   const criticalBodyDamage = canWeaponSkillCritical
     ? calculateCriticalBodyDamage(input.deck, baseDamage, {
-        ...(criticalHit ? { stagedDamage: (roll: number, multiplier: number) => {
+        ...(criticalHit || keen || windCap ? { stagedDamage: (roll: number, multiplier: number) => {
           const damage = criticalHitDamage(preAttenuationNominalDamage * roll, (multiplier - 1) * 100 + guaranteedCriticalPercent);
           return bodyDamageDistribution.finalRounding === "ceil" ? Math.ceil(damage) : Math.floor(damage);
         } } : {}),
@@ -513,7 +518,7 @@ export function calculateNormalAttackDamage(
       modelScope: input.battleEffects ? "explicit-battle-effects" as const : "abilities-unused" as const,
       unresolvedInputs: [
         ...(character.perpetuityRing === undefined ? ["perpetuityRing"] : []),
-        ...(character.masterId === "3040512000" && input.divineStampBookEnabled === undefined ? ["divineStampBookEnabled"] : []),
+        ...(receivesDivineStampBook(character.masterId) && input.divineStampBookEnabled === undefined ? ["divineStampBookEnabled"] : []),
         ...(character.limitBonuses === undefined ? ["limitBonuses"] : []),
         ...(character.awakening?.formCode === undefined ? ["awakeningForm"] : []),
         ...(character.awakening?.level === undefined ? ["awakeningLevel"] : []),
@@ -555,8 +560,8 @@ export function calculateNormalAttackDamage(
     otherWeaponSkills,
     abilityDamage,
     incomingDamage: input.incomingDamage && predictActorIncoming(input.deck, input.battle.turn ?? 1,
-      input.protagonistCurrentHpPercent ?? 100, input.battleEffects?.bloodOath
-        ? { ...input.incomingDamage, defensePercent: input.incomingDamage.defensePercent - 30 } : input.incomingDamage, target?.elementCode,
+      input.protagonistCurrentHpPercent ?? 100, { ...input.incomingDamage,
+        defensePercent: input.incomingDamage.defensePercent + (support.wind?.defense ?? 0) - (input.battleEffects?.bloodOath ? 30 : 0) }, target?.elementCode,
       { minimum: options.multiplierMin, maximum: options.multiplierMax }, weaponDefenseDownPercent),
     totalDamageDistribution: {
       schemaVersion: 1,

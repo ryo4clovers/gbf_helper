@@ -3,6 +3,7 @@
   "summons": [
     {
       "summonId": "2030016000",
+      "callDescription": "味方全体の風属性攻撃UP/風属性ダメージカット(50%)",
       "name": "カーバンクル・ペリドット",
       "elementCode": "4",
       "rarityCode": "3",
@@ -45,6 +46,7 @@
     },
     {
       "summonId": "2030021000",
+      "callDescription": "味方全体の水属性攻撃UP/水属性ダメージカット(50%)",
       "name": "カーバンクル・アクアマリン",
       "elementCode": "2",
       "rarityCode": "3",
@@ -87,6 +89,7 @@
     },
     {
       "summonId": "2030024000",
+      "callDescription": "味方全体の土属性攻撃UP/土属性ダメージカット(50%)",
       "name": "カーバンクル・ジルコン",
       "elementCode": "3",
       "rarityCode": "3",
@@ -129,6 +132,7 @@
     },
     {
       "summonId": "2030031000",
+      "callDescription": "味方全体の火属性攻撃UP/火属性ダメージカット(50%)",
       "name": "カーバンクル・ガーネット",
       "elementCode": "1",
       "rarityCode": "3",
@@ -171,6 +175,7 @@
     },
     {
       "summonId": "2030039000",
+      "callDescription": "味方全体の闇属性攻撃UP/闇属性ダメージカット(50%)",
       "name": "カーバンクル・オニキス",
       "elementCode": "6",
       "rarityCode": "3",
@@ -213,6 +218,7 @@
     },
     {
       "summonId": "2030042000",
+      "callDescription": "味方全体の光属性攻撃UP/光属性ダメージカット(50%)",
       "name": "カーバンクル・オパール",
       "elementCode": "5",
       "rarityCode": "3",
@@ -255,6 +261,7 @@
     },
     {
       "summonId": "2030051000",
+      "callDescription": "敵に風属性ダメージ(大)",
       "name": "シルフィードベル",
       "elementCode": "4",
       "rarityCode": "3",
@@ -268,11 +275,36 @@
       ],
       "verificationStatus": "検証済み",
       "supportSelectable": true,
-      "source": "ゲーム内deckレスポンスの主召喚石と加護説明で確認",
-      "confirmedAt": "2026-09-05"
+      "source": "ゲーム内deckレスポンスの主召喚石と加護説明で確認。ステータスは https://gbf.wiki/Belle_Sylphid （2026-12-27参照、二次資料・暫定）",
+      "confirmedAt": "2026-09-05",
+      "levelStats": {
+        "maximumLevel": 75,
+        "points": [
+          {
+            "level": 1,
+            "uncapLevel": 0,
+            "attack": 140,
+            "hp": 67
+          },
+          {
+            "level": 75,
+            "uncapLevel": 3,
+            "attack": 865,
+            "hp": 433
+          }
+        ]
+      },
+      "selectionDefaults": {
+        "level": 75,
+        "uncapLevel": 3,
+        "attack": 865,
+        "hp": 433,
+        "plusMark": 0
+      }
     },
     {
       "summonId": "2040003000",
+      "callDescription": "敵全体に自属性20倍ダメージ/味方全体に創世の翼効果/召喚石の再使用間隔を1ターン短縮",
       "name": "バハムート",
       "elementCode": "6",
       "rarityCode": "4",
@@ -333,6 +365,7 @@
     },
     {
       "summonId": "2040020000",
+      "callDescription": "敵全体に風属性ダメージ(極大)/風属性追加ダメージ/攻撃DOWN/味方全体に幻影効果(1回)/風属性攻撃UP",
       "name": "ティアマト・マグナ",
       "elementCode": "4",
       "rarityCode": "4",
@@ -415,6 +448,7 @@
     },
     {
       "summonId": "2040027000",
+      "callDescription": "敵全体に土属性ダメージ(極大)/土属性追加ダメージ/味方全体の回復性能UP/土属性攻撃UP/ランダムな強化効果を2つ付与",
       "name": "ユグドラシル・マグナ",
       "elementCode": "3",
       "rarityCode": "4",
@@ -497,6 +531,7 @@
     },
     {
       "summonId": "2040028000",
+      "callDescription": "敵全体に水属性ダメージ(極大)/水属性追加ダメージ/防御DOWN/味方全体に水属性攻撃UP/被ダメージの一部を反射(3回)",
       "name": "リヴァイアサン・マグナ",
       "elementCode": "2",
       "rarityCode": "4",
@@ -579,6 +614,7 @@
     },
     {
       "summonId": "2040034000",
+      "callDescription": "敵全体に火属性ダメージ(極大)/火属性追加ダメージ/防御DOWN/味方全体にバリア効果/火属性攻撃UP",
       "name": "コロッサス・マグナ",
       "elementCode": "1",
       "rarityCode": "4",
@@ -661,6 +697,7 @@
     },
     {
       "summonId": "2040046000",
+      "callDescription": "敵全体に闇属性ダメージ(極大)/闇属性追加ダメージ/回復性能DOWN/暗闇効果/命中率DOWN/味方全体の闇属性攻撃UP",
       "name": "セレスト・マグナ",
       "elementCode": "6",
       "rarityCode": "4",
@@ -743,6 +780,7 @@
     },
     {
       "summonId": "2040047000",
+      "callDescription": "敵全体に光属性ダメージ(極大)/光属性追加ダメージ/強化効果を一つ無効化/闇属性攻撃DOWN/味方全体に光属性攻撃UP",
       "name": "シュヴァリエ・マグナ",
       "elementCode": "5",
       "rarityCode": "4",
@@ -825,6 +863,7 @@
     },
     {
       "summonId": "2040056000",
+      "callDescription": "敵全体に自属性20倍ダメージ/味方全体に純白の翼効果/HP回復/強化効果が無効化されない",
       "name": "ルシフェル",
       "elementCode": "5",
       "rarityCode": "4",
@@ -885,6 +924,7 @@
     },
     {
       "summonId": "2040057000",
+      "callDescription": "敵全体に闇属性ダメージ(特大)/火と水属性の追加ダメージ",
       "name": "[覚醒魔王]神崎蘭子",
       "elementCode": "6",
       "rarityCode": "4",
@@ -933,6 +973,7 @@
     },
     {
       "summonId": "2040065000",
+      "callDescription": "敵全体に光属性4倍ダメージ/味方全体に調停の翼効果(特殊強化(攻防UP)/吸収効果)/主人公に蒼穹の刃効果",
       "name": "ジ・オーダー・グランデ",
       "elementCode": "5",
       "rarityCode": "4",
@@ -987,6 +1028,7 @@
     },
     {
       "summonId": "2040080000",
+      "callDescription": "敵全体に光属性12倍ダメージ/味方全体にバリア効果/高揚効果",
       "name": "ゼウス",
       "elementCode": "5",
       "rarityCode": "4",
@@ -1076,7 +1118,6 @@
         "attack": 4071,
         "hp": 1450
       },
-      "auraMinimumLevel": 250,
       "auraOverrides": [
         {
           "uncapLevel": 0,
@@ -1206,29 +1247,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 1,
-          "auraDescription": "スキル効果150%UP",
-          "auraEffects": [
-            {
-              "kind": "normal-skill-boost",
-              "elementCode": "5",
-              "amountPercent": 150,
-              "targetSkillNamePrefixes": [
-                "光",
-                "雷電",
-                "天光"
-              ],
-              "activation": "always",
-              "description": "スキル「光」「雷電」「天光」の効果が150%UP"
-            }
-          ],
-          "verificationStatus": "下書き",
-          "source": "段階別加護はGameWith https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/431318 (2026-10-05参照、二次情報)。0〜4凸は既存召喚石ナレッジのGameWith値。枠・重複時の最大値選択は下書き",
-          "confirmedAt": "2026-10-05"
-        },
-        {
-          "uncapLevel": 6,
-          "minimumLevel": 210,
+          "transcendenceStage": 1,
           "auraDescription": "スキル効果150%UP/サブ装備時、光属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -1266,7 +1285,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 230,
+          "transcendenceStage": 3,
           "auraDescription": "スキル効果160%UP/サブ装備時、光属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -1304,7 +1323,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 240,
+          "transcendenceStage": 4,
           "auraDescription": "スキル効果160%UP/メイン装備時、光属性攻撃力30%UP/サブ装備時、光属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -1350,7 +1369,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 250,
+          "transcendenceStage": 5,
           "auraDescription": "スキル効果170%UP/メイン装備時、光属性攻撃力30%UP/サブ装備時、光属性攻撃力20%UP・HP20%UP",
           "auraEffects": [
             {
@@ -1398,6 +1417,7 @@
     },
     {
       "summonId": "2040084000",
+      "callDescription": "敵全体に土属性12倍ダメージ/HPが0になるダメージに耐える/味方全体にブロック効果/与ダメージ上昇",
       "name": "ティターン",
       "elementCode": "3",
       "rarityCode": "4",
@@ -1487,7 +1507,6 @@
         "attack": 3571,
         "hp": 1700
       },
-      "auraMinimumLevel": 250,
       "auraOverrides": [
         {
           "uncapLevel": 0,
@@ -1617,29 +1636,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 1,
-          "auraDescription": "スキル効果150%UP",
-          "auraEffects": [
-            {
-              "kind": "normal-skill-boost",
-              "elementCode": "3",
-              "amountPercent": 150,
-              "targetSkillNamePrefixes": [
-                "土",
-                "大地",
-                "地裂"
-              ],
-              "activation": "always",
-              "description": "スキル「土」「大地」「地裂」の効果が150%UP"
-            }
-          ],
-          "verificationStatus": "下書き",
-          "source": "段階別加護はGameWith https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/431318 (2026-10-05参照、二次情報)。0〜4凸は既存召喚石ナレッジのGameWith値。枠・重複時の最大値選択は下書き",
-          "confirmedAt": "2026-10-05"
-        },
-        {
-          "uncapLevel": 6,
-          "minimumLevel": 210,
+          "transcendenceStage": 1,
           "auraDescription": "スキル効果150%UP/サブ装備時、土属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -1677,7 +1674,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 230,
+          "transcendenceStage": 3,
           "auraDescription": "スキル効果160%UP/サブ装備時、土属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -1715,7 +1712,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 240,
+          "transcendenceStage": 4,
           "auraDescription": "スキル効果160%UP/メイン装備時、土属性攻撃力30%UP/サブ装備時、土属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -1761,7 +1758,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 250,
+          "transcendenceStage": 5,
           "auraDescription": "スキル効果170%UP/メイン装備時、土属性攻撃力30%UP/サブ装備時、土属性攻撃力20%UP・HP20%UP",
           "auraEffects": [
             {
@@ -1809,6 +1806,7 @@
     },
     {
       "summonId": "2040090000",
+      "callDescription": "敵全体に闇属性12倍ダメージ/睡眠効果/ランダムな弱体効果を2つ付与/味方全体の奥義ゲージ上昇量UP",
       "name": "ハデス",
       "elementCode": "6",
       "rarityCode": "4",
@@ -1898,7 +1896,6 @@
         "attack": 4281,
         "hp": 1387
       },
-      "auraMinimumLevel": 250,
       "auraOverrides": [
         {
           "uncapLevel": 0,
@@ -2028,29 +2025,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 1,
-          "auraDescription": "スキル効果150%UP",
-          "auraEffects": [
-            {
-              "kind": "normal-skill-boost",
-              "elementCode": "6",
-              "amountPercent": 150,
-              "targetSkillNamePrefixes": [
-                "闇",
-                "憎悪",
-                "奈落"
-              ],
-              "activation": "always",
-              "description": "スキル「闇」「憎悪」「奈落」の効果が150%UP"
-            }
-          ],
-          "verificationStatus": "下書き",
-          "source": "Lv250のサブ闇属性攻撃20%・HP20%はユーザー提供所持詳細で2026-09-09確認。段階別値はGameWith https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/147575 (2026-10-05参照、二次情報)。紫禍黒麒麟との属性攻撃は同枠最大値（既存下書き）",
-          "confirmedAt": "2026-10-05"
-        },
-        {
-          "uncapLevel": 6,
-          "minimumLevel": 210,
+          "transcendenceStage": 1,
           "auraDescription": "スキル効果150%UP/サブ装備時、闇属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -2088,7 +2063,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 230,
+          "transcendenceStage": 3,
           "auraDescription": "スキル効果160%UP/サブ装備時、闇属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -2126,7 +2101,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 240,
+          "transcendenceStage": 4,
           "auraDescription": "スキル効果160%UP/メイン装備時、闇属性攻撃力30%UP/サブ装備時、闇属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -2172,7 +2147,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 250,
+          "transcendenceStage": 5,
           "auraDescription": "スキル効果170%UP/メイン装備時、闇属性攻撃力30%UP/サブ装備時、闇属性攻撃力20%UP・HP20%UP",
           "auraEffects": [
             {
@@ -2220,6 +2195,7 @@
     },
     {
       "summonId": "2040094000",
+      "callDescription": "敵全体に火属性12倍ダメージ/灼熱効果/味方全体に逆境効果/奥義ゲージUP(25%)",
       "name": "アグニス",
       "elementCode": "1",
       "rarityCode": "4",
@@ -2309,7 +2285,6 @@
         "attack": 4157,
         "hp": 1414
       },
-      "auraMinimumLevel": 250,
       "auraOverrides": [
         {
           "uncapLevel": 0,
@@ -2439,29 +2414,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 1,
-          "auraDescription": "スキル効果150%UP",
-          "auraEffects": [
-            {
-              "kind": "normal-skill-boost",
-              "elementCode": "1",
-              "amountPercent": 150,
-              "targetSkillNamePrefixes": [
-                "火",
-                "業火",
-                "紅蓮"
-              ],
-              "activation": "always",
-              "description": "スキル「火」「業火」「紅蓮」の効果が150%UP"
-            }
-          ],
-          "verificationStatus": "下書き",
-          "source": "段階別加護はGameWith https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/431318 (2026-10-05参照、二次情報)。0〜4凸は既存召喚石ナレッジのGameWith値。枠・重複時の最大値選択は下書き",
-          "confirmedAt": "2026-10-05"
-        },
-        {
-          "uncapLevel": 6,
-          "minimumLevel": 210,
+          "transcendenceStage": 1,
           "auraDescription": "スキル効果150%UP/サブ装備時、火属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -2499,7 +2452,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 230,
+          "transcendenceStage": 3,
           "auraDescription": "スキル効果160%UP/サブ装備時、火属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -2537,7 +2490,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 240,
+          "transcendenceStage": 4,
           "auraDescription": "スキル効果160%UP/メイン装備時、火属性攻撃力30%UP/サブ装備時、火属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -2583,7 +2536,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 250,
+          "transcendenceStage": 5,
           "auraDescription": "スキル効果170%UP/メイン装備時、火属性攻撃力30%UP/サブ装備時、火属性攻撃力20%UP・HP20%UP",
           "auraEffects": [
             {
@@ -2631,6 +2584,7 @@
     },
     {
       "summonId": "2040098000",
+      "callDescription": "敵全体に風属性12倍ダメージ/強化効果を1つ無効化/味方全体の弱体効果を1つ回復/奥義ゲージUP(25%)",
       "name": "ゼピュロス",
       "elementCode": "4",
       "rarityCode": "4",
@@ -2720,7 +2674,6 @@
         "attack": 4121,
         "hp": 1421
       },
-      "auraMinimumLevel": 250,
       "auraOverrides": [
         {
           "uncapLevel": 0,
@@ -2850,29 +2803,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 1,
-          "auraDescription": "スキル効果150%UP",
-          "auraEffects": [
-            {
-              "kind": "normal-skill-boost",
-              "elementCode": "4",
-              "amountPercent": 150,
-              "targetSkillNamePrefixes": [
-                "風",
-                "竜巻",
-                "乱気"
-              ],
-              "activation": "always",
-              "description": "スキル「風」「竜巻」「乱気」の効果が150%UP"
-            }
-          ],
-          "verificationStatus": "下書き",
-          "source": "段階別加護はGameWith https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/431318 (2026-10-05参照、二次情報)。0〜4凸は既存召喚石ナレッジのGameWith値。枠・重複時の最大値選択は下書き",
-          "confirmedAt": "2026-10-05"
-        },
-        {
-          "uncapLevel": 6,
-          "minimumLevel": 210,
+          "transcendenceStage": 1,
           "auraDescription": "スキル効果150%UP/サブ装備時、風属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -2910,7 +2841,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 230,
+          "transcendenceStage": 3,
           "auraDescription": "スキル効果160%UP/サブ装備時、風属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -2948,7 +2879,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 240,
+          "transcendenceStage": 4,
           "auraDescription": "スキル効果160%UP/メイン装備時、風属性攻撃力30%UP/サブ装備時、風属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -2994,7 +2925,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 250,
+          "transcendenceStage": 5,
           "auraDescription": "スキル効果170%UP/メイン装備時、風属性攻撃力30%UP/サブ装備時、風属性攻撃力20%UP・HP20%UP",
           "auraEffects": [
             {
@@ -3042,6 +2973,7 @@
     },
     {
       "summonId": "2040100000",
+      "callDescription": "敵全体に水属性12倍ダメージ/腐敗効果/味方全体のトリプルアタック確率UP/火属性ダメージ軽減",
       "name": "ヴァルナ",
       "elementCode": "2",
       "rarityCode": "4",
@@ -3131,7 +3063,6 @@
         "attack": 3930,
         "hp": 1471
       },
-      "auraMinimumLevel": 250,
       "auraOverrides": [
         {
           "uncapLevel": 0,
@@ -3261,29 +3192,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 1,
-          "auraDescription": "スキル効果150%UP",
-          "auraEffects": [
-            {
-              "kind": "normal-skill-boost",
-              "elementCode": "2",
-              "amountPercent": 150,
-              "targetSkillNamePrefixes": [
-                "水",
-                "渦潮",
-                "霧氷"
-              ],
-              "activation": "always",
-              "description": "スキル「水」「渦潮」「霧氷」の効果が150%UP"
-            }
-          ],
-          "verificationStatus": "下書き",
-          "source": "段階別加護はGameWith https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/431318 (2026-10-05参照、二次情報)。0〜4凸は既存召喚石ナレッジのGameWith値。枠・重複時の最大値選択は下書き",
-          "confirmedAt": "2026-10-05"
-        },
-        {
-          "uncapLevel": 6,
-          "minimumLevel": 210,
+          "transcendenceStage": 1,
           "auraDescription": "スキル効果150%UP/サブ装備時、水属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -3321,7 +3230,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 230,
+          "transcendenceStage": 3,
           "auraDescription": "スキル効果160%UP/サブ装備時、水属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -3359,7 +3268,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 240,
+          "transcendenceStage": 4,
           "auraDescription": "スキル効果160%UP/メイン装備時、水属性攻撃力30%UP/サブ装備時、水属性攻撃力10%UP・HP10%UP",
           "auraEffects": [
             {
@@ -3405,7 +3314,7 @@
         },
         {
           "uncapLevel": 6,
-          "minimumLevel": 250,
+          "transcendenceStage": 5,
           "auraDescription": "スキル効果170%UP/メイン装備時、水属性攻撃力30%UP/サブ装備時、水属性攻撃力20%UP・HP20%UP",
           "auraEffects": [
             {
@@ -3453,6 +3362,7 @@
     },
     {
       "summonId": "2040114000",
+      "callDescription": "敵全体に水属性4倍ダメージ/味方全体の奥義ゲージUP(30%)/奥義ダメージUP/ダメージ上限UP",
       "name": "カグヤ",
       "elementCode": "2",
       "rarityCode": "4",
@@ -3501,6 +3411,7 @@
     },
     {
       "summonId": "2040122000",
+      "callDescription": "敵全体に風属性ダメージ(特大)/味方全体の風属性攻撃UP/土属性ダメージカット(30%)",
       "name": "バイヴカハ",
       "elementCode": "4",
       "rarityCode": "4",
@@ -3549,6 +3460,7 @@
     },
     {
       "summonId": "2040125000",
+      "callDescription": "敵全体に火属性ダメージ(特大)/味方全体の火属性攻撃UP/風属性ダメージカット(30%)",
       "name": "プロメテウス",
       "elementCode": "1",
       "rarityCode": "4",
@@ -3597,6 +3509,7 @@
     },
     {
       "summonId": "2040130000",
+      "callDescription": "敵全体に土属性ダメージ(特大)/味方全体の土属性攻撃UP/水属性ダメージカット(30%)",
       "name": "ギルガメッシュ",
       "elementCode": "3",
       "rarityCode": "4",
@@ -3645,6 +3558,7 @@
     },
     {
       "summonId": "2040134000",
+      "callDescription": "敵全体に闇属性ダメージ(特大)/味方全体の闇属性攻撃UP/光属性ダメージカット(60%)",
       "name": "アヌビス",
       "elementCode": "6",
       "rarityCode": "4",
@@ -3693,6 +3607,7 @@
     },
     {
       "summonId": "2040144000",
+      "callDescription": "敵全体に光属性ダメージ(特大)/味方全体の光属性攻撃UP/闇属性ダメージカット(30%)",
       "name": "ヘクトル",
       "elementCode": "5",
       "rarityCode": "4",
@@ -3741,6 +3656,7 @@
     },
     {
       "summonId": "2040160000",
+      "callDescription": "敵全体に水属性ダメージ(特大)/味方全体の水属性攻撃UP/火属性ダメージカット(60%)",
       "name": "カー・オン",
       "elementCode": "2",
       "rarityCode": "4",
@@ -3789,6 +3705,7 @@
     },
     {
       "summonId": "2040185000",
+      "callDescription": "敵全体に火属性5倍ダメージ/味方全体の攻撃大幅UP(1回)/トリプルアタック確率UP　◆再召喚不可",
       "name": "シヴァ",
       "elementCode": "1",
       "rarityCode": "4",
@@ -3837,6 +3754,7 @@
     },
     {
       "summonId": "2040202000",
+      "callDescription": "敵全体に風属性4倍ダメージ/土属性の敵に雄々しき恐風効果/風属性キャラに幻影効果(1回)/攻防UP(特大)",
       "name": "ラファエル",
       "elementCode": "4",
       "rarityCode": "4",
@@ -3885,6 +3803,7 @@
     },
     {
       "summonId": "2040203000",
+      "callDescription": "敵全体に土属性4倍ダメージ/土属性キャラの攻防UP(特大)/味方全体の奥義ゲージUP(30%)/奥義ゲージ上昇量UP",
       "name": "ウリエル",
       "elementCode": "3",
       "rarityCode": "4",
@@ -3933,6 +3852,7 @@
     },
     {
       "summonId": "2040205000",
+      "callDescription": "味方全体に全属性ダメージカット(100%)/防御10倍UP/自分が攻撃行動時、敵全体に土属性3回ダメージ/敵の強化効果を1つ無効化　◆再召喚不可",
       "name": "ゴッドガード・ブローディア",
       "elementCode": "3",
       "rarityCode": "4",
@@ -3981,6 +3901,7 @@
     },
     {
       "summonId": "2040225000",
+      "callDescription": "敵全体に水属性5倍ダメージ/戦闘不能の味方二人を復活(選択不可)/味方全体に自動復活/自動復活時に攻撃性能UP　◆再召喚不可",
       "name": "エウロペ",
       "elementCode": "2",
       "rarityCode": "4",
@@ -4029,6 +3950,7 @@
     },
     {
       "summonId": "2040234000",
+      "callDescription": "味方全体の光属性攻撃UP(特大)/闇属性ダメージカット(50%)",
       "name": "ケロちゃん",
       "elementCode": "5",
       "rarityCode": "4",
@@ -4083,6 +4005,7 @@
     },
     {
       "summonId": "2040261000",
+      "callDescription": "敵全体に風属性5倍ダメージ/味方全体にバリア効果(10000)/1～6ターン後に敵全体に5倍風属性ダメージ/味方全体にアビリティ与ダメージ上昇(累積)　◆再召喚不可",
       "name": "グリームニル",
       "elementCode": "4",
       "rarityCode": "4",
@@ -4131,6 +4054,7 @@
     },
     {
       "summonId": "2040275000",
+      "callDescription": "敵全体に光属性ダメージ(特大)/敵全体の攻防DOWN(大)/敵全体に永遠の責め苦効果　◆再召喚不可",
       "name": "ハールート・マールート",
       "elementCode": "5",
       "rarityCode": "4",
@@ -4179,6 +4103,7 @@
     },
     {
       "summonId": "2040288000",
+      "callDescription": "敵全体に闇属性ダメージ(特大)/防御DOWN(大)/味方全体のHP回復",
       "name": "モルガナカー",
       "elementCode": "6",
       "rarityCode": "4",
@@ -4233,6 +4158,7 @@
     },
     {
       "summonId": "2040293000",
+      "callDescription": "敵全体に水属性ダメージ(特大)/火属性の敵に氷牢効果/味方全体の奥義ゲージUP(30%)",
       "name": "水着マキュラ・マリウス",
       "elementCode": "2",
       "rarityCode": "4",
@@ -4281,6 +4207,7 @@
     },
     {
       "summonId": "2040294000",
+      "callDescription": "光属性7回ダメージ/味方全体の連続攻撃確率UP / ◆参戦者が合体召喚不可",
       "name": "ジェフティ",
       "elementCode": "5",
       "rarityCode": "4",
@@ -4323,6 +4250,7 @@
     },
     {
       "summonId": "2040306000",
+      "callDescription": "敵全体に現HPに応じた無属性ダメージ/強化効果を1つ無効化/スロウ効果/味方全体に高揚効果",
       "name": "ミカエル",
       "elementCode": "1",
       "rarityCode": "4",
@@ -4371,6 +4299,7 @@
     },
     {
       "summonId": "2040311000",
+      "callDescription": "敵全体に水属性4倍ダメージ/火属性の敵に浄化の激流効果/味方全体の火属性ダメージカット(70%)/弱体効果無効(1回)",
       "name": "ガブリエル",
       "elementCode": "2",
       "rarityCode": "4",
@@ -4419,6 +4348,7 @@
     },
     {
       "summonId": "2040313000",
+      "callDescription": "敵全体に水属性5倍ダメージ/味方全体のHPを平均化/水属性キャラのHP回復　◆参戦者が合体召喚不可",
       "name": "ジャスティス",
       "elementCode": "2",
       "rarityCode": "4",
@@ -4473,6 +4403,7 @@
     },
     {
       "summonId": "2040314000",
+      "callDescription": "敵全体に土属性5倍ダメージ/味方全体の弱体効果を1つ回復/土属性キャラにランダムで強化効果　◆参戦者が合体召喚不可",
       "name": "ザ・ハングドマン",
       "elementCode": "3",
       "rarityCode": "4",
@@ -4527,6 +4458,7 @@
     },
     {
       "summonId": "2040315000",
+      "callDescription": "敵全体に闇属性5倍ダメージ/4番目に配置された闇属性キャラ(主人公とルリアを除く)を戦闘不能にし、闇属性キャラが4ターンの間必ずトリプルアタック　◆参戦者が合体召喚不可",
       "name": "デス",
       "elementCode": "6",
       "rarityCode": "4",
@@ -4683,6 +4615,7 @@
     },
     {
       "summonId": "2040316000",
+      "callDescription": "敵全体に風属性5倍ダメージ/土属性の敵に節制効果 / ◆参戦者が合体召喚不可",
       "name": "テンペランス",
       "elementCode": "4",
       "rarityCode": "4",
@@ -4737,6 +4670,7 @@
     },
     {
       "summonId": "2040317000",
+      "callDescription": "敵全体に火属性5倍ダメージ/赤熱効果/風属性の敵の攻防DOWN(特大) / ◆参戦者が合体召喚不可",
       "name": "ザ・デビル",
       "elementCode": "1",
       "rarityCode": "4",
@@ -4799,6 +4733,7 @@
     },
     {
       "summonId": "2040318000",
+      "callDescription": "自分に塔効果 / ◆参戦者が合体召喚不可",
       "name": "ザ・タワー",
       "elementCode": "3",
       "rarityCode": "4",
@@ -4853,6 +4788,7 @@
     },
     {
       "summonId": "2040319000",
+      "callDescription": "敵全体に光属性5倍ダメージ/光属性キャラに天来効果 / ◆参戦者が合体召喚不可",
       "name": "ザ・スター",
       "elementCode": "5",
       "rarityCode": "4",
@@ -4907,6 +4843,7 @@
     },
     {
       "summonId": "2040320000",
+      "callDescription": "敵全体に水属性5倍ダメージ/5ターンの間水属性キャラの攻防が徐々にUP　◆参戦者が合体召喚不可",
       "name": "ザ・ムーン",
       "elementCode": "2",
       "rarityCode": "4",
@@ -4961,6 +4898,7 @@
     },
     {
       "summonId": "2040321000",
+      "callDescription": "敵全体に火属性5倍ダメージ/3番目までに配置された火属性キャラがターン進行時に攻撃行動を2回行う / ◆参戦者が合体召喚不可",
       "name": "ザ・サン",
       "elementCode": "1",
       "rarityCode": "4",
@@ -5015,6 +4953,7 @@
     },
     {
       "summonId": "2040322000",
+      "callDescription": "敵全体に風属性5倍ダメージ/風属性キャラを復活(選択不可)/復活したキャラに審判効果　◆参戦者が合体召喚不可",
       "name": "ジャッジメント",
       "elementCode": "4",
       "rarityCode": "4",
@@ -5069,6 +5008,7 @@
     },
     {
       "summonId": "2040327000",
+      "callDescription": "敵全体に闇属性4倍ダメージ/光属性の敵に刑死効果/味方全体の奥義ゲージUP(30%)/与ダメージ上昇効果",
       "name": "サリエル",
       "elementCode": "6",
       "rarityCode": "4",
@@ -5245,6 +5185,7 @@
     },
     {
       "summonId": "2040330000",
+      "callDescription": "光属性2回ダメージ/敵全体の強化効果を1つ無効化/命中率DOWN/光属性キャラの攻防UP(特大)",
       "name": "メタトロン",
       "elementCode": "5",
       "rarityCode": "4",
@@ -5293,6 +5234,7 @@
     },
     {
       "summonId": "2040333000",
+      "callDescription": "土属性キャラにバリア効果/活性効果",
       "name": "水着ユグドラシル",
       "elementCode": "3",
       "rarityCode": "4",
@@ -5341,6 +5283,7 @@
     },
     {
       "summonId": "2040335000",
+      "callDescription": "自分に星トモの夏効果/火属性キャラに風属性ダメージカット(20％)　◆敵が特殊技を使用した時、味方全体のHPを回復/弱体効果を1つ回復",
       "name": "水着サテュロス",
       "elementCode": "1",
       "rarityCode": "4",
@@ -5389,6 +5332,7 @@
     },
     {
       "summonId": "2040336000",
+      "callDescription": "風属性キャラにローズパッション効果",
       "name": "水着ローズ",
       "elementCode": "4",
       "rarityCode": "4",
@@ -5437,6 +5381,7 @@
     },
     {
       "summonId": "2040338000",
+      "callDescription": "敵全体に火属性9倍ダメージ/暗闇効果/火属性キャラに業火の刻印を付与/火属性攻撃UP　◆参戦者が合体召喚不可",
       "name": "スルト",
       "elementCode": "1",
       "rarityCode": "4",
@@ -5485,6 +5430,7 @@
     },
     {
       "summonId": "2040340000",
+      "callDescription": "敵全体に水属性9倍ダメージ/水属性キャラに玉水の刻印を付与/水属性攻撃UP/幻影効果(1回)　◆参戦者が合体召喚不可",
       "name": "竜吉公主",
       "elementCode": "2",
       "rarityCode": "4",
@@ -5533,6 +5479,7 @@
     },
     {
       "summonId": "2040342000",
+      "callDescription": "敵全体に土属性9倍ダメージ/水属性の敵に石化効果/土属性キャラに荒土の刻印を付与/土属性攻撃UP　◆参戦者が合体召喚不可",
       "name": "ドグー",
       "elementCode": "3",
       "rarityCode": "4",
@@ -5581,6 +5528,7 @@
     },
     {
       "summonId": "2040344000",
+      "callDescription": "敵全体に風属性9倍ダメージ/風属性キャラに狂風の刻印を付与/風属性攻撃UP/回避率UP　◆参戦者が合体召喚不可",
       "name": "エッリル",
       "elementCode": "4",
       "rarityCode": "4",
@@ -5629,6 +5577,7 @@
     },
     {
       "summonId": "2040347000",
+      "callDescription": "4ターン毎に敵全体か味方全体にランダムな効果　◆再召喚不可/参戦者が合体召喚不可",
       "name": "ベリアル",
       "elementCode": "6",
       "rarityCode": "4",
@@ -5883,6 +5832,7 @@
     },
     {
       "summonId": "2040350000",
+      "callDescription": "敵全体に光属性9倍ダメージ/光属性キャラに極光の刻印を付与/光属性攻撃UP/奥義ゲージUP(10％)　◆参戦者が合体召喚不可",
       "name": "ヘイムダル",
       "elementCode": "5",
       "rarityCode": "4",
@@ -5931,6 +5881,7 @@
     },
     {
       "summonId": "2040352000",
+      "callDescription": "敵全体に闇属性9倍ダメージ/腐敗効果/闇属性キャラに幽闇の刻印を付与/闇属性攻撃UP　◆参戦者が合体召喚不可",
       "name": "ナイアルラトホテップ",
       "elementCode": "6",
       "rarityCode": "4",
@@ -5979,6 +5930,7 @@
     },
     {
       "summonId": "2040361000",
+      "callDescription": "敵全体に火属性9倍ダメージ/火属性キャラに火属性追撃効果/連続攻撃確率UP",
       "name": "セキトバ",
       "elementCode": "1",
       "rarityCode": "4",
@@ -6035,6 +5987,7 @@
     },
     {
       "summonId": "2040363000",
+      "callDescription": "敵全体に水属性9倍ダメージ/水属性キャラに水属性追撃効果/連続攻撃確率UP",
       "name": "カリュブディス",
       "elementCode": "2",
       "rarityCode": "4",
@@ -6083,6 +6036,7 @@
     },
     {
       "summonId": "2040364000",
+      "callDescription": "敵全体に光属性ダメージ(特大)/味方全体の奥義ゲージランダムUP/奥義ダメージUP(1回)",
       "name": "ゴールデンぴにゃこら太",
       "elementCode": "5",
       "rarityCode": "4",
@@ -6131,6 +6085,7 @@
     },
     {
       "summonId": "2040366000",
+      "callDescription": "敵全体に風属性9倍ダメージ/1,3番目に配置された風属性キャラに風属性追撃効果/2,4番目に配置された風属性キャラに連続攻撃確率UP",
       "name": "オウルキャット",
       "elementCode": "4",
       "rarityCode": "4",
@@ -6179,6 +6134,7 @@
     },
     {
       "summonId": "2040368000",
+      "callDescription": "敵全体に土属性9倍ダメージ/土属性キャラに土属性追撃効果/連続攻撃確率UP",
       "name": "マンモス",
       "elementCode": "3",
       "rarityCode": "4",
@@ -6227,6 +6183,7 @@
     },
     {
       "summonId": "2040369000",
+      "callDescription": "火属性キャラに弱体効果無効(1回)/ディスペルガード効果(1回)",
       "name": "水着アテナ",
       "elementCode": "1",
       "rarityCode": "4",
@@ -6275,6 +6232,7 @@
     },
     {
       "summonId": "2040375000",
+      "callDescription": "光属性キャラの奥義ゲージUP(30%)",
       "name": "水着カグヤ",
       "elementCode": "5",
       "rarityCode": "4",
@@ -6323,6 +6281,7 @@
     },
     {
       "summonId": "2040381000",
+      "callDescription": "敵全体に光属性9倍ダメージ/光属性キャラに光属性追撃効果/連続攻撃確率UP",
       "name": "アルテミス",
       "elementCode": "5",
       "rarityCode": "4",
@@ -6371,6 +6330,7 @@
     },
     {
       "summonId": "2040385000",
+      "callDescription": "敵全体に闇属性9倍ダメージ/闇属性キャラに闇属性追撃効果/連続攻撃確率UP",
       "name": "ジルニトラ",
       "elementCode": "6",
       "rarityCode": "4",
@@ -6419,6 +6379,7 @@
     },
     {
       "summonId": "2040388000",
+      "callDescription": "敵全体に闇属性ダメージ(特大)/毒効果/灼熱効果/腐敗効果/睡眠効果",
       "name": "サリエル(クリスマス)",
       "elementCode": "6",
       "rarityCode": "4",
@@ -6467,6 +6428,7 @@
     },
     {
       "summonId": "2040392000",
+      "callDescription": "敵全体のアイテムドロップ率UP(?回)/味方全体が即座に奥義発動可能　◆再召喚不可/参戦者が合体召喚不可",
       "name": "ツチノコ",
       "elementCode": "3",
       "rarityCode": "4",
@@ -6515,6 +6477,7 @@
     },
     {
       "summonId": "2040398000",
+      "callDescription": "火属性1.5倍ダメ(上限約4.85万)×15回 / ・火傷Lvが1上昇(最大10/回復不可)×180秒 / └毎ターンHP1万ダメ×火傷Lv(最大10万) / 火属性キャラの与ダメージ上昇 (最大100,000)×1ターン / ◆参戦者が合体召喚不可 / ※15回ダメには与ダメ加算･上限UP適用不可/天司系のみ○",
       "name": "ウィルナス",
       "elementCode": "1",
       "rarityCode": "4",
@@ -6635,6 +6598,7 @@
     },
     {
       "summonId": "2040401000",
+      "callDescription": "土属性9倍ダメージ(上限約116万) / 敵全体にスロウ効果 / 土属性キャラの与ダメージ上昇 (1T/最大100,000) / ◆参戦者が合体召喚不可",
       "name": "ガレヲン",
       "elementCode": "3",
       "rarityCode": "4",
@@ -6727,6 +6691,7 @@
     },
     {
       "summonId": "2040402000",
+      "callDescription": "敵全体に風属性ダメージ(特大)/風属性防御DOWN/スロウ効果",
       "name": "水着ティアマト",
       "elementCode": "4",
       "rarityCode": "4",
@@ -6775,6 +6740,7 @@
     },
     {
       "summonId": "2040403000",
+      "callDescription": "敵全体に土属性ダメージ(特大)/毒効果/腐敗効果/睡眠効果/暗闇効果",
       "name": "水着マンドラゴラ",
       "elementCode": "3",
       "rarityCode": "4",
@@ -6823,6 +6789,7 @@
     },
     {
       "summonId": "2040405000",
+      "callDescription": "敵全体に風属性4倍ダメージ/防御DOWN(3ターン)/味方全体の奥義性能UP(1回)",
       "name": "桂小太郎&エリザベス",
       "elementCode": "4",
       "rarityCode": "4",
@@ -6871,6 +6838,7 @@
     },
     {
       "summonId": "2040406000",
+      "callDescription": "風属性ダメージ×4回 / 敵全体の強化効果を1ターン短縮 / 風属性キャラの与ダメージ上昇 (1T/最大100,000) / ◆参戦者が合体召喚不可",
       "name": "イーウィヤ",
       "elementCode": "4",
       "rarityCode": "4",
@@ -6963,6 +6931,7 @@
     },
     {
       "summonId": "2040407000",
+      "callDescription": "しずか、ジャイアン、スネ夫の誰かが助けに来てくれるぞ！",
       "name": "しずか&ジャイアン&スネ夫",
       "elementCode": "5",
       "rarityCode": "4",
@@ -7011,6 +6980,7 @@
     },
     {
       "summonId": "2040408000",
+      "callDescription": "敵全体に自属性20倍ダメージ/防御DOWN/弱体耐性DOWN/主人公のトランスLvに応じた追加効果　◆参戦者が合体召喚不可",
       "name": "ベルゼバブ",
       "elementCode": "6",
       "rarityCode": "4",
@@ -7059,6 +7029,7 @@
     },
     {
       "summonId": "2040409000",
+      "callDescription": "光属性9倍ダメージ(上限約112万) / 光属性キャラの与ダメージ上昇 (1T/最大100,000) / 特殊技ダメージDOWN(累積/回復不可) / ◆参戦者が合体召喚不可",
       "name": "ル・オー",
       "elementCode": "5",
       "rarityCode": "4",
@@ -7151,6 +7122,7 @@
     },
     {
       "summonId": "2040410000",
+      "callDescription": "敵全体に闇属性5倍ダメージ/闇属性防御DOWN",
       "name": "シャントットII",
       "elementCode": "6",
       "rarityCode": "4",
@@ -7199,6 +7171,7 @@
     },
     {
       "summonId": "2040411000",
+      "callDescription": "敵全体に自属性5倍ダメージ/味方全体にランダムな強化効果を4つ付与/狡知の魅惑効果　◆再召喚不可/参戦者が合体召喚不可",
       "name": "水着ベリアル",
       "elementCode": "1",
       "rarityCode": "4",
@@ -7247,6 +7220,7 @@
     },
     {
       "summonId": "2040412000",
+      "callDescription": "敵全体に闇属性ダメージ(特大)/味方全体の被ダメージ減少効果",
       "name": "水着スリーピィ",
       "elementCode": "6",
       "rarityCode": "4",
@@ -7295,6 +7269,7 @@
     },
     {
       "summonId": "2040413000",
+      "callDescription": "水属性9回ダメージ / 敵全体の劇毒Lvが1上昇(最大10/回復不可) / 水属性キャラの与ダメージ上昇 (1T/最大100,000) / ◆参戦者が合体召喚不可",
       "name": "ワムデュス",
       "elementCode": "2",
       "rarityCode": "4",
@@ -7387,6 +7362,7 @@
     },
     {
       "summonId": "2040415000",
+      "callDescription": "敵全体に光属性5倍ダメージ/睡眠効果/味方全体の奥義ゲージUP(20%)/テンションUP",
       "name": "ウタ",
       "elementCode": "5",
       "rarityCode": "4",
@@ -7435,6 +7411,7 @@
     },
     {
       "summonId": "2040417000",
+      "callDescription": "味方全体のアビリティ再使用間隔を1ターン短縮/装備中のランダムな2つの召喚石の追加効果を発動　◆サブ加護召喚石と再召喚不可の召喚石を除く/参戦者が合体召喚不可",
       "name": "ヤチマ",
       "elementCode": "2",
       "rarityCode": "4",
@@ -7483,6 +7460,7 @@
     },
     {
       "summonId": "2040418000",
+      "callDescription": "闇属性8回ダメージ / 敵全体に連続攻撃確率DOWN(累積) / 闇属性キャラの与ダメージ上昇(最大100,000) / ◆参戦者が合体召喚不可",
       "name": "フェディエル",
       "elementCode": "6",
       "rarityCode": "4",
@@ -7575,6 +7553,7 @@
     },
     {
       "summonId": "2040420000",
+      "callDescription": "火属性3回ダメージ/火属性キャラに逆境効果/火属性追撃効果 / ◆HPを現在値の25%消費",
       "name": "水着ケルベロス",
       "elementCode": "1",
       "rarityCode": "4",
@@ -7623,6 +7602,7 @@
     },
     {
       "summonId": "2040421000",
+      "callDescription": "無量空処を展開　◆再召喚不可/参戦者が合体召喚不可/五条 悟の領域が場を制し、発動中の個別フィールド効果が消失する",
       "name": "五条 悟",
       "elementCode": "6",
       "rarityCode": "4",
@@ -7671,6 +7651,7 @@
     },
     {
       "summonId": "2040422000",
+      "callDescription": "味方全体に高揚効果/奥義性能UP(1回)",
       "name": "東堂 葵",
       "elementCode": "5",
       "rarityCode": "4",
@@ -7719,6 +7700,7 @@
     },
     {
       "summonId": "2040423000",
+      "callDescription": "敵全体に水属性ダメージ(特大)/水属性キャラの攻撃UP(大)/高揚効果/奥義与ダメージ上昇(1回)",
       "name": "水着ティラノサウルス",
       "elementCode": "2",
       "rarityCode": "4",
@@ -7767,6 +7749,7 @@
     },
     {
       "summonId": "2040425000",
+      "callDescription": "敵全体に火・水・土・風・光属性合計20倍ダメージ/主人公が即時奥義発動可能/奥義再発動(1回)効果 / ◆このダメージは敵の属性耐性を無視する/敵の属性に関わらず弱点をつく/主人公の約束の羽が12枚のときのみ召喚可能/召喚後、約束の羽が終末の羽に変わり召喚技と加護効果が変化/参戦者が合体召喚不可",
       "name": "トリプルゼロ",
       "elementCode": "5",
       "rarityCode": "4",
@@ -7815,6 +7798,7 @@
     },
     {
       "summonId": "2040426000",
+      "callDescription": "敵全体に光属性20倍ダメージ/味方全体の奥義ゲージUP(30%)　◆再召喚不可",
       "name": "オールマイト",
       "elementCode": "5",
       "rarityCode": "4",
@@ -7863,6 +7847,7 @@
     },
     {
       "summonId": "2040428000",
+      "callDescription": "敵全体に光属性ダメージ(特大)/光属性キャラに通常攻撃の与ダメージ上昇効果/光属性追撃効果",
       "name": "水着マーズ",
       "elementCode": "5",
       "rarityCode": "4",
@@ -7911,6 +7896,7 @@
     },
     {
       "summonId": "2040429000",
+      "callDescription": "敵全体に自属性20倍ダメージ/弱体耐性DOWN/黒き檻効果　◆再召喚不可/参戦者が合体召喚不可",
       "name": "水着ベルゼバブ",
       "elementCode": "2",
       "rarityCode": "4",
@@ -7959,6 +7945,7 @@
     },
     {
       "summonId": "2040430000",
+      "callDescription": "敵全体に自属性5倍ダメージ/味方全体の与ダメージ上昇（最大50000）/バリア効果",
       "name": "蒼空の楔",
       "elementCode": "4",
       "rarityCode": "4",
@@ -8083,6 +8070,7 @@
     },
     {
       "summonId": "2040431000",
+      "callDescription": "敵全体に闇属性20倍ダメージ/防御DOWN/火傷Lvが1上昇(最大10)　◆再召喚不可",
       "name": "ミリム・ナーヴァ",
       "elementCode": "6",
       "rarityCode": "4",
@@ -8131,6 +8119,7 @@
     },
     {
       "summonId": "2040433000",
+      "callDescription": "自属性15回ダメージ/味方全体の与ダメージ上昇(最大100000)/主人公に再攻撃効果/HPが最大値になり弱体効果を全回復/1ターンの間、主人公を『涯て』に接続する(1番目のアビリティが「アセンダンス・ブルー」に変化)　◆再召喚不可/参戦者が合体召喚不可",
       "name": "オロロジャイア",
       "elementCode": "6",
       "rarityCode": "4",
@@ -8179,6 +8168,7 @@
     },
     {
       "summonId": "2040434000",
+      "callDescription": "敵全体に光属性3倍ダメージ/現HPに応じた無属性ダメージ/強化効果を1つ無効化",
       "name": "神楽坂明日菜",
       "elementCode": "5",
       "rarityCode": "4",
@@ -8227,6 +8217,7 @@
     },
     {
       "summonId": "2040435000",
+      "callDescription": "敵全体に水属性9倍ダメージ/水属性キャラにストレングス効果/ダメージ上限UP",
       "name": "テトラゴッド",
       "elementCode": "2",
       "rarityCode": "4",
@@ -8269,6 +8260,7 @@
     },
     {
       "summonId": "2040436000",
+      "callDescription": "敵全体に火属性9倍ダメージ/火属性防御DOWN/火傷Lvが1上昇(最大10)/火属性キャラにダメージ上限UP",
       "name": "ソウルインヴォーカー",
       "elementCode": "1",
       "rarityCode": "4",
@@ -8311,6 +8303,7 @@
     },
     {
       "summonId": "2040437000",
+      "callDescription": "敵全体に風属性ダメージ(特大)/3番目までに配置された風属性キャラがターン進行時に攻撃行動を2回行う / ◆参戦者が合体召喚不可",
       "name": "水着バステト",
       "elementCode": "4",
       "rarityCode": "4",
@@ -8359,6 +8352,7 @@
     },
     {
       "summonId": "2040438000",
+      "callDescription": "敵全体に土属性9倍ダメージ/被ダメージ上昇/土属性キャラにダメージ上限UP",
       "name": "デストロイヤーズコマンダー",
       "elementCode": "3",
       "rarityCode": "4",
@@ -8401,6 +8395,7 @@
     },
     {
       "summonId": "2040441000",
+      "callDescription": "敵全体に闇属性9倍ダメージ/闇属性キャラのクリティカル確率UP/ダメージ上限UP",
       "name": "ウェパル",
       "elementCode": "6",
       "rarityCode": "4",
@@ -8558,6 +8553,7 @@
     },
     {
       "summonId": "2040442000",
+      "callDescription": "敵全体に光属性9倍ダメージ/光属性キャラのアビリティ性能UP/ダメージ上限UP",
       "name": "フェアリープリンセス",
       "elementCode": "5",
       "rarityCode": "4",
@@ -8600,6 +8596,7 @@
     },
     {
       "summonId": "2040443000",
+      "callDescription": "敵全体に風属性9倍ダメージ/アビリティ被ダメージ上昇/風属性キャラのダメージ上限UP",
       "name": "カシオペア",
       "elementCode": "4",
       "rarityCode": "4",
@@ -8642,6 +8639,7 @@
     },
     {
       "summonId": "2040445000",
+      "callDescription": "風属性3回ダメージ/攻防DOWN/強化効果を1つ無効化",
       "name": "マリ＆８号機",
       "elementCode": "4",
       "rarityCode": "4",
@@ -8690,6 +8688,7 @@
     },
     {
       "summonId": "2040446000",
+      "callDescription": "敵全体に火属性ダメージ(特大)/強化効果を1つ無効化/連続攻撃確率DOWN",
       "name": "ベルメルヴォルク",
       "elementCode": "1",
       "rarityCode": "4",
@@ -8867,6 +8866,7 @@
     },
     {
       "summonId": "2040447000",
+      "callDescription": "敵全体に水属性ダメージ(特大)/水属性防御DOWN/ランダムな弱体効果を2つ付与",
       "name": "ニフイヴィンテ",
       "elementCode": "2",
       "rarityCode": "4",
@@ -8928,6 +8928,7 @@
     },
     {
       "summonId": "2040448000",
+      "callDescription": "敵全体に破壊属性10回ダメージ/味方全体に猛乱撃効果(1回)/主人公に他化自在効果　◆他化自在効果中、攻撃行動時に消費して敵に2回破壊属性ダメージ/被ダメージUP/強化効果を1つ無効化/参戦者が合体召喚不可",
       "name": "ヴェルサシア",
       "elementCode": "1",
       "rarityCode": "4",
@@ -9045,6 +9046,7 @@
     },
     {
       "summonId": "2040450000",
+      "callDescription": "敵全体に闇属性ダメージ。闇属性キャラに通常攻撃与ダメージ10%UP（3ターン）、稀に闇属性30%追撃（1ターン）。",
       "name": "紫禍黒麒麟",
       "elementCode": "6",
       "rarityCode": "4",
@@ -9117,7 +9119,7 @@
         }
       ],
       "verificationStatus": "下書き",
-      "source": "ユーザー提供の編成記録でmaster IDを確認。GameWith 紫禍黒麒麟（2026-10-03閲覧）: https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/537603",
+      "source": "ユーザー提供の編成記録でmaster IDを確認。GameWith 紫禍黒麒麟（2026-10-03閲覧）: https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/537603。ステータスは https://gbf.wiki/Stygian_Qilin （2026-12-27参照、二次資料・暫定） と上記GameWithのLv100・150・200を使用",
       "confirmedAt": "2026-10-03",
       "supportSelectable": true,
       "selectionDefaults": {
@@ -9126,10 +9128,40 @@
         "plusMark": 0,
         "attack": 2704,
         "hp": 1051
+      },
+      "levelStats": {
+        "maximumLevel": 200,
+        "points": [
+          {
+            "level": 1,
+            "uncapLevel": 0,
+            "attack": 320,
+            "hp": 93
+          },
+          {
+            "level": 100,
+            "uncapLevel": 3,
+            "attack": 1682,
+            "hp": 640
+          },
+          {
+            "level": 150,
+            "uncapLevel": 4,
+            "attack": 2363,
+            "hp": 914
+          },
+          {
+            "level": 200,
+            "uncapLevel": 5,
+            "attack": 2704,
+            "hp": 1051
+          }
+        ]
       }
     },
     {
       "summonId": "2040451000",
+      "callDescription": "敵全体に土属性ダメージ(特大)/強化効果を1つ無効化/弱体耐性DOWN",
       "name": "ナロフィルミダス",
       "elementCode": "3",
       "rarityCode": "4",
@@ -9185,6 +9217,7 @@
     },
     {
       "summonId": "2040452000",
+      "callDescription": "敵全体に風属性ダメージ(特大)/攻防DOWN(累積)/被ダメージ上昇",
       "name": "マクタンマカル",
       "elementCode": "4",
       "rarityCode": "4",
@@ -9240,6 +9273,7 @@
     },
     {
       "summonId": "2040453000",
+      "callDescription": "敵全体に光属性ダメージ(特大)/弱体耐性DOWN/光属性防御DOWN(累積)",
       "name": "パパルクルヴァ",
       "elementCode": "5",
       "rarityCode": "4",
@@ -9301,6 +9335,7 @@
     },
     {
       "summonId": "2040454000",
+      "callDescription": "敵全体に闇属性ダメージ(特大)/攻防DOWN(大)/闇属性キャラにバリア効果",
       "name": "ザマルヴォッチ",
       "elementCode": "6",
       "rarityCode": "4",
@@ -9362,6 +9397,7 @@
     },
     {
       "summonId": "2040457000",
+      "callDescription": "敵全体に火属性9倍ダメージ/強化効果を1つ無効化/火傷Lvが1上昇(最大10)/被ダメージ上昇",
       "name": "ローダーン",
       "elementCode": "1",
       "rarityCode": "4",
@@ -9404,6 +9440,7 @@
     },
     {
       "summonId": "2040458000",
+      "callDescription": "敵全体に自属性15倍ダメージ/防御DOWN/弱体耐性DOWN　◆参戦者が合体召喚不可",
       "name": "至高無上の金剛覇者",
       "elementCode": "6",
       "rarityCode": "4",
@@ -9452,6 +9489,7 @@
     },
     {
       "summonId": "2040459000",
+      "callDescription": "朽木白哉、更木剣八、涅マユリの誰かが加勢してくれる",
       "name": "朽木白哉&更木剣八&涅マユリ",
       "elementCode": "4",
       "rarityCode": "4",
@@ -9500,6 +9538,7 @@
     },
     {
       "summonId": "2040461000",
+      "callDescription": "敵全体に土属性3倍ダメージ/土属性キャラに吸収効果/水属性ダメージ軽減",
       "name": "水着タル子マン",
       "elementCode": "3",
       "rarityCode": "4",

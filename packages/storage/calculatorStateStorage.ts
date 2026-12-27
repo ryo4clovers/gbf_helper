@@ -1,3 +1,4 @@
+import { legacySummonStage } from "@gbf/calculator/summon/supportSummonLevels.js";
 import type { CalculatorDeckConfig } from "@gbf/calculator/types/index.js";
 type DataRecord = Record<string, unknown>;
 type DeckRequest = { schemaVersion: number; deckConfig: CalculatorDeckConfig; supportSummon?: DataRecord; modifiers?: DataRecord; random?: DataRecord };
@@ -60,7 +61,7 @@ function sanitizeOtherLimitBonusLevels(value: unknown) {
 const weaponKeys = [
   "slot", "position", "weaponId", "isJobFallback", "nameHint", "level", "skillLevel", "uncapLevel", "plusMark", "awakening",
 ];
-const summonKeys = ["slot", "position", "summonId", "nameHint", "level", "uncapLevel", "plusMark"];
+const summonKeys = ["slot", "position", "summonId", "nameHint", "level", "uncapLevel", "transcendenceStage", "plusMark"];
 const characterKeys = ["slot", "position", "characterId", "nameHint", "level", "uncapLevel", "plusMark",
   "displayedStatMode", "limitBonuses", "awakening", "mastery", "artifact", "perpetuityRing", "elementCode"];
 const personalProtagonistKeys = [
@@ -214,6 +215,11 @@ export function createCalculatorFormation(request: DeckRequest) {
     throw new Error("計算リクエストの形式が正しくありません");
   }
   const deck = request.deckConfig;
+  const support = request.supportSummon;
+  const supportSummon = support && pick(support, ["summonId", "nameHint", "uncapLevel", "transcendenceStage"]);
+  if (supportSummon?.uncapLevel === 6 && supportSummon.transcendenceStage == null) {
+    supportSummon.transcendenceStage = legacySummonStage(typeof support?.level === "number" ? support.level : undefined);
+  }
   return assertFormation({
     schemaVersion: 1,
     deckConfig: {
@@ -225,9 +231,7 @@ export function createCalculatorFormation(request: DeckRequest) {
       summons: (deck.summons ?? []).map((entry) => pick(entry, summonKeys)),
       characters: (deck.characters ?? []).map((entry) => pick(entry, characterKeys)),
     },
-    ...(request.supportSummon
-      ? { supportSummon: pick(request.supportSummon, ["summonId", "nameHint"]) }
-      : {}),
+    ...(supportSummon ? { supportSummon } : {}),
   });
 }
 

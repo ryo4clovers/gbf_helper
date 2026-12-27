@@ -80828,7 +80828,8 @@
         },
         {
           "sourceKey": "skill3",
-          "skillId": "1231"
+          "skillId": "1231",
+          "minimumWeaponLevel": 150
         },
         {
           "sourceKey": "skill4",
@@ -80838,22 +80839,27 @@
       "listedSkills": [
         {
           "sourceKey": "skill1",
-          "name": "Cyclonic Strike II",
-          "description": "'''When main weapon (MC only):'''<br />Guaranteed triple attacks, 35% hit to charge bar gain, and normal attacks deal 3-hit damage to random foes. <span class=\"tooltip\" >Ignore 20% of foes' DEF<span class=\"tooltiptext\" style=\"\">Stack additively with <span class=\"label-template label-img mw-no-invert\" data-label=\"def ignore\" style=\"height: 26px;\" title=\"\"></span> weapon skills'\"`UNIQ--ref-0000000F-QINU`\"'</span></span>'\"`UNIQ--ref-00000010-QINU`\"'"
+          "name": "荒嵐の乱突",
+          "description": "必ずトリプルアタックするが奥義ゲージが溜まりにくい/通常攻撃1回毎にランダムターゲットで3ヒットする ◆メイン装備時/主人公のみ"
         },
         {
           "sourceKey": "skill2",
-          "name": "Electrifying Onslaught II",
-          "description": "'''When main weapon (MC only):'''<br />'''At battle start and at end of turn when allies deal damage 40 or more times to the current target in 1 turn:'''<br/>MC gains <span class=\"image_link\"><span class=\"tooltip\" style=\"border-bottom: 0;\">[[File:Status Defiance.png|25px|link=Assassin (Buff)]][[Assassin (Buff)|30% Sharp ATK Up]]<span class=\"tooltiptext\">ATK is sharply boosted<br /><span class=\"hr\"></span><strong>Strength</strong>: 30%<span class=\"hr\"></span><strong>Multiplier</strong>: [[Damage_Formula/Detailed_Damage_Formula#Assassin boost|Assassin]]<span class=\"hr\"></span><strong>Duration</strong>: 1 turn </span></span></span> and <span class=\"image_link\"><span class=\"tooltip\" style=\"border-bottom: 0;\">[[File:Status Counter.png|25px|link=Counter]][[Counter|Tank-and-Counter]]<span class=\"tooltiptext\">Counters upon taking DMG<br /><span class=\"hr\"></span><strong>Duration</strong>: 3 turns<span class=\"hr\"></span>Counter attacks grant 5% charge bar per hit.</span></span></span>.<br/>Raise <span class=\"image_link\"><span class=\"tooltip\" style=\"border-bottom: 0;\">[[File:status_7687_1.png|25px|link=Status Effects]][[Status Effects|Electrifying Onslaught]]<span class=\"tooltiptext\">At end of turn when allies deal DMG 40 or more times to the current target: Lvl rises by 1 / When lvl is 2: Reset lvl / Electrifying Onslaught II affects wind allies (Max: Lvl 2 / Can't be removed)<br /><span class=\"hr\"></span><strong>Duration</strong>: Indefinite</span></span></span> lvl by 1 (Max: 2).<br/>('''When <span class=\"image_link\"><span class=\"tooltip\" style=\"border-bottom: 0;\">[[File:status_7687_1.png|25px|link=Status Effects]][[Status Effects|Electrifying Onslaught]]<span class=\"tooltiptext\">At end of turn when allies deal DMG 40 or more times to the current target: Lvl rises by 1 / When lvl is 2: Reset lvl / Electrifying Onslaught II affects wind allies (Max: Lvl 2 / Can't be removed)<br /></span></span></span> lvl is raised at 2:''' Reset lvl. <span class=\"image_link\"><span class=\"tooltip\" style=\"border-bottom: 0;\">[[File:Status Defiance.png|25px|link=Assassin (Buff)]][[Assassin (Buff)|30% Sharp ATK Up]]<span class=\"tooltiptext\">ATK is sharply boosted<br /><span class=\"hr\"></span><strong>Strength</strong>: 30%<span class=\"hr\"></span><strong>Multiplier</strong>: [[Damage_Formula/Detailed_Damage_Formula#Assassin boost|Assassin]]<span class=\"hr\"></span><strong>Duration</strong>: 1 turn </span></span></span> and <span class=\"image_link\"><span class=\"tooltip\" style=\"border-bottom: 0;\">[[File:Status Counter.png|25px|link=Counter]][[Counter|Tank-and-Counter]]<span class=\"tooltiptext\">Counters upon taking DMG<br /><span class=\"hr\"></span><strong>Duration</strong>: 3 turns<span class=\"hr\"></span>Counter attacks grant 5% charge bar per hit.</span></span></span> affects Wind allies.)"
+          "name": "稲妻の連撃",
+          "description": "バトル開始時と味方全体でターゲット中の敵に40回以上の攻撃を与えたターンの終了時、主人公に攻撃大幅UP/稲妻の連撃Lvが1上昇(最大2) ◆メイン装備時/主人公のみ/稲妻の連撃Lvが2の時、Lvをリセットし対象が風属性キャラに変化"
         },
         {
           "sourceKey": "skill3",
-          "name": "Ventosus's Majesty",
-          "description": "Big boost to wind allies' ATK and max HP"
+          "name": "乱気の神威",
+          "description": "風属性キャラの攻撃力と最大HPが上昇(大)"
+        },
+        {
+          "sourceKey": "skill4",
+          "name": "裂天の鋒芒",
+          "description": "風属性キャラがターン進行時に2回目以降の攻撃行動を行う際、通常攻撃の与ダメージ上昇 ◆メイン装備時"
         }
       ],
       "verificationStatus": "下書き",
-      "source": "ゲーム内武器詳細レスポンス（2026-09-13）で武器ID・名称・属性・スキルID/文を確認。武器種・上限解放境界ステータス等はgbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照した下書き",
+      "source": "2026-12-27提供のゲーム内武器詳細でシリーズ35・5凸Lv200/SLv20（攻撃3579・HP401）・奥義「奔霆の槍刃」と4枠のID・解放Lv・説明文を照合。表示文はLv200時点。その他の段階は https://gbf.wiki/Rhomphaia （2026-12-27参照）の下書き。",
       "uncaps": {
         "minimum": 3,
         "base": 3,
@@ -80861,7 +80867,8 @@
         "reduced": 0,
         "verificationStatus": "下書き",
         "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
+      },
+      "seriesId": "35"
     },
     {
       "weaponId": "1040217500",

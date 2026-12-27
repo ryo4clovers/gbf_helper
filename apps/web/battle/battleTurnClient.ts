@@ -1,3 +1,5 @@
+import { resolveCharacterModelId } from "@gbf/calculator/character/characterIdentity.js";
+import { windActors } from "@gbf/calculator/character/windSupport.js";
 import type { BattleState } from "@gbf/battle/battleState.js";
 import type { Payload } from "@gbf/ui/payload";
 /** Build each turn from current HP, never from the calculator's selected single-hit actor. */
@@ -36,6 +38,7 @@ export function buildBattleTurnRequest(
       protagonistCurrentHpPercent: state.party[0].hp > 0 ? hpPercent(state.party[0]) : 100,
     },
     state: state.actionState,
+    ...(state.party.some(m => m.debuffs?.length) ? { debuffedSlots: state.party.filter(m => m.debuffs?.length).map(m => m.slot) } : {}),
     action,
     ilsaChargeEnabled,
     protagonistCharge: { enabled: ilsaChargeEnabled, gauge: state.party[0].charge },
@@ -51,7 +54,7 @@ export function buildBattleTurnRequest(
         characterSlot: member.slot,
         ...settings.characters[member.slot],
         currentHpPercent: hpPercent(member),
-        ...(["3040456000", "dark-ssr-ilsa-yukata"].includes(member.id) ? { chargeGauge: member.charge } : {}),
+        ...(Object.hasOwn(windActors, resolveCharacterModelId(member.id)) || ["3040456000", "dark-ssr-ilsa-yukata"].includes(member.id) ? { chargeGauge: member.charge } : {}),
       })),
   };
 }
@@ -73,6 +76,7 @@ export function automaticAbilityPackets(event: Payload, mode: string, random = M
       },
     ];
   }
+  if (event.kind === "charge-attack" && event.windCharge === "grimnir") return [];
   if (!event.damage) throw new Error(`${event.name}のダメージが未計算です`);
   return Array.from({ length: event.hitCount }, (_, index) => {
     const critical =

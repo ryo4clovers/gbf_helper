@@ -3,7 +3,7 @@ import { normalSkills, endSkills, weaponAbilities } from "./weaponAutomaticAbili
 import { castWeaponAbility } from "./weaponAbilityCasts.js";
 import { planDebuffs, debuffSettingsSchema } from "./weaponDebuffs.js";
 import { consumeSharp, prepareAssassin } from "./weaponAssassin.js";
-import { prepareAllyBuffs, hasOath } from "./weaponBuffs.js";
+import { prepareAllyBuffs, hasOath, rhomphaiaEffects } from "./weaponBuffs.js";
 import { planWeaponBattle } from "./weaponBattlePlan.js";
 import { addWeaponStacks, countWeaponAbilityHits } from "@gbf/calculator/weapon/weaponEventRules.js";
 import { z } from "zod";
@@ -15,6 +15,8 @@ import { planIncomingAttack, reactionSettingsSchema } from "./incomingAttack.js"
 import { battleActionStateSchema, generateBattleActions, supportsFrontAction } from "./battleActionGenerator.js";
 import { calculateNormalAttackFromRequest, resolveDamageCalculationRequest, normalAttackCalculationRequestSchema, type NormalAttackCalculationRequest } from "@gbf/calculator/damage/normal/normalAttackCalculationRequest.js";
 import { applyIlsaBattleEffects, castIlsaAbility, initialIlsaState, ilsaOnAllyDefeat, ILSA_ID } from "@gbf/calculator/character/ilsaBattleState.js";
+import { windActors } from "@gbf/calculator/character/windSupport.js";
+import { calculateWindCharge } from "@gbf/calculator/character/windCharge.js";
 import { calculateIlsaDamage } from "@gbf/calculator/character/ilsaDamage.js";
 import { resolveCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckResolver.js";
 import type { DeckSnapshot } from "@gbf/calculator/types/index.js";
@@ -51,6 +53,7 @@ export const battleTurnRequestSchema = z.object({
       after: z.number().int().nonnegative() }).strict().refine(v => v.absorbed <= v.before && v.after === v.before - v.absorbed,
       { message: "バリアの吸収前・吸収量・残量が一致しません" }).optional(),
   }).strict().optional().describe("主人公への1hitの実HP変化（バリア後）。オリファイ限定。被弾ゲージは明示量のみ、カウンターは行動/+5のみでダメージ未接続。有効バリアのある状態へAPI単独適用する場合はbarrierの明示観測が必要"),
+  debuffedSlots: z.array(z.number().int().min(0).max(3)).max(4).optional(),
   defeatedPositions: z.array(z.number().int().min(0).max(3)).max(4).optional(),
   mode: z.enum(["normal", "downside", "upside"]),
   secondsPerTurn: z.number().finite().positive().max(3600),
@@ -111,7 +114,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   const normals: ReturnType<typeof calculateNormalAttackFromRequest>["result"][] = [];
   const warnings = new Set<string>([
     "下書き：自動アビリティは実測未一致の候補値。武器技巧100%以上・イルザ1アビは適用。総ダメージも参考値です。",
-    "手動アビリティは武器連動の対応アビ、浴衣イルザとLv50オリファイ、奥義は対応メイン武器と浴衣イルザ。オリファイ置換奥義のダメージ、召喚・交代・劇毒は未対応です。",
+    "手動アビリティは武器連動の対応アビ、浴衣イルザとLv50オリファイ、奥義は対応メイン武器・浴衣イルザ・水着アニラ・バレグリームニル・リミナルメア。オリファイ置換奥義のダメージ、召喚・交代・劇毒は未対応です。",
   ]);
   const ring = resolveRingOfDeathSettings(parseCalculatorDeckConfig(request.calculation.deckConfig).protagonist.memorialItems, request.calculation.modifiers);
   if (ring.hpEnabled || ring.damageEnabled) warnings.add(RING_OF_DEATH_WARNING);
@@ -179,13 +182,20 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     const position = patch.attacker?.characterSlot;
     const character = request.characters.find((entry) => entry.characterSlot === position);
     if (position !== undefined && !character) throw new Error(`前衛${position}のHP設定が必要です`);
-    const base = debuffs.patch(patch.battleEffects ?? request.calculation.battleEffects);
+    const effects = patch.battleEffects ?? request.calculation.battleEffects;
+    // Attack-phase patches already include buffs at the time of each action.
+    const base = debuffs.patch(request.action ? {
+      ...effects, ...rhomphaiaEffects(state, position ?? 0, state.turn, request.calculation.enemy.maxHp, effects),
+    } : effects);
     const battleEffects = hasOath(state, position ?? 0) ? { ...base, bloodOath: true } : base;
     return { ...request.calculation, ...patch, turn: state.turn,
       weaponSkillState: weaponPlan.forActor(position, patch.battleEffects?.attackActionNumber),
-      ...(battleEffects || character?.buffCount !== undefined || character?.waterDamageCut ||
+      ...(battleEffects || defeated.length || request.debuffedSlots?.length || character?.buffCount !== undefined || character?.waterDamageCut ||
         character?.divinity || character?.activeWeaponSkillTypeCount !== undefined ? { battleEffects: {
-        ...battleEffects, buffCount: position === undefined ? battleEffects?.buffCount : character?.buffCount,
+        ...battleEffects,
+        ...(defeated.length ? { defeatedPositions: defeated } : {}),
+        ...(request.debuffedSlots?.includes(position ?? 0) ? { allyDebuffed: true } : {}),
+        buffCount: position === undefined ? battleEffects?.buffCount : character?.buffCount,
         divinity: position === undefined ? battleEffects?.divinity : character?.divinity,
         activeWeaponSkillTypeCount: position === undefined ? battleEffects?.activeWeaponSkillTypeCount : character?.activeWeaponSkillTypeCount,
         waterDamageCut: position === undefined ? battleEffects?.waterDamageCut : character?.waterDamageCut,
@@ -274,6 +284,14 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
         : [{ sequence: 1, kind: "effect" as const, effect: "ability-used" as const, actorPosition: characterSlot, name, value: ability }],
     };
   }
+  const windCharge = new Map<number, { enabled: boolean; gauge: number }>();
+  for (const actor of deck.characters) {
+    if (actor.position !== "front" || !Object.hasOwn(windActors, actor.masterId) || defeated.includes(actor.slot)) continue;
+    const config = request.characters.find(c => c.characterSlot === actor.slot);
+    const enabled = !!request.protagonistCharge?.enabled && !config?.chargeSealed;
+    if (enabled && config?.chargeGauge === undefined) throw new Error("前衛" + actor.slot + "の奥義ゲージが必要です");
+    if (config?.chargeGauge !== undefined) windCharge.set(actor.slot, { enabled, gauge: config.chargeGauge });
+  }
   const ilsaSettings = request.characters.find((entry) => entry.characterSlot === ilsaCharacter?.slot);
   if (request.ilsaChargeEnabled && ilsaCharacter && ilsaSettings?.chargeGauge === undefined) throw new Error("イルザの奥義ゲージが必要です");
   if (ilsaSettings?.chargeGauge !== undefined) warnings.add("イルザの通常TAゲージは固有−35%と武器の上昇量補正を合算。低下時の端数処理は暫定です。");
@@ -290,7 +308,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   const plan = generateBattleActions({ schemaVersion: 1, deckConfig: request.calculation.deckConfig,
     turns: request.state?.turn ?? 1, secondsPerTurn: request.secondsPerTurn, chargeAttack: false, manualAbilities: false,
     multiattack: { mode: "minimum", seed: 1 },
-  }, { state, passiveSlots, skipAttackSlots: assassin?.skipped, weaponDoubleAction: !!state.assassin?.doubleStrike || state.turn < (state.weaponCasts?.diptychUntil ?? 0) ||
+  }, { state, windCharge, passiveSlots, skipAttackSlots: assassin?.skipped, weaponDoubleAction: !!state.assassin?.doubleStrike || state.turn < (state.weaponCasts?.diptychUntil ?? 0) ||
       (active("3017") && levels.thunderstruck === 10) || (active("1836") && observed?.multistrike === true),
     calculationContext: request.calculation, protagonistCharge: request.protagonistCharge && {
       ...request.protagonistCharge, enabled: request.protagonistCharge.enabled &&
@@ -298,6 +316,10 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     },
     resolveCalculation: patch => calculationFor(patch),
     ilsaCharge: ilsaSettings?.chargeGauge === undefined ? undefined : { enabled: request.ilsaChargeEnabled && !ilsaSettings.chargeSealed, gauge: ilsaSettings.chargeGauge },
+    guaranteedCritical: () => {
+      const preview = normals.at(-1);
+      return !!preview?.guaranteedCriticalBodyDamageDistribution || preview?.criticalBodyDamage?.effectiveWeaponSkillCriticalRatePercent === 100;
+    },
     resolveAddedHit: rate => request.mode === "downside" ? rate === 100 : request.mode === "upside" ? rate > 0 : random() < rate / 100,
     resolveAttackCount: (position, patch, guaranteed) => {
     const response = calculateNormalAttackFromRequest(calculationFor(patch));
@@ -367,12 +389,14 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       return { ...event, calculation };
     }
     if (event.kind === "charge-attack") {
+      if (event.windCharge === "grimnir") return { ...event, damage: null };
       if (event.fighterReplacement) {
         consumeSharp(state.assassin, event.actorPosition);
         return { ...event, damage: null };
       }
       const calculation = calculationFor(event.calculationPatch);
       const damage = event.actorPosition === 0 ? calculateWeaponChargeDamage(calculation, 0, event.bladeSwap)
+        : event.windCharge ? calculateWindCharge(calculation, event.windCharge)
         : calculateIlsaDamage(calculation, "charge", state.ilsa?.flowers ?? 1);
       const criticalBuff = ["5", "7"].includes(request.calculation.enemy.elementCode) ? event.criticalBuff : undefined;
       const criticalDamage = criticalBuff && event.actorPosition === 0 ? calculateWeaponChargeDamage(calculation, criticalBuff.damagePercent, event.bladeSwap) : undefined;
@@ -477,7 +501,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     addWeaponStacks(weaponPlan.stacks, tracking.mutiny, 1, turn.turn);
   const incomingAttack = request.protagonistIncoming ? undefined : planIncomingAttack(deck, state, defeated,
     request.characters, weaponPlan.main, request.mode, request.reactionSettings, random, calculationFor({}).enemy,
-    request.debuffSettings?.incomingChance, warnings);
+    request.debuffSettings?.incomingChance, warnings, request.debuffedSlots);
   // An ally using a charge attack may still need a normal-hit profile for the counter.
   const slot = incomingAttack?.slot;
   const counterCalculation = slot && incomingAttack.chance && !passiveSlots.includes(slot) &&

@@ -3,7 +3,8 @@ export const mutinyIds = ["475", "476", "478", "479"];
 export const sharpPercent = { "1831": 100, "1930": 30 };
 export const sharpChargeCap = 500000;
 export function lightningProc(level: number) {
-  return { nextStacks: level >= 1 ? 0 : 1, target: level >= 1 ? "wind" : "mc",
+  // Lv200, CA off: the recorded turn ends were 2, 0, 1, 2, 0 after opening at 1.
+  return { nextStacks: level >= 2 ? 0 : level + 1, target: level >= 2 ? "wind" : "mc",
     assassinPercent: sharpPercent["1930"], turns: 1, normalCap: 1160000, chargeCapIncrease: sharpChargeCap };
 }
 export const mutinyDuration = 3;

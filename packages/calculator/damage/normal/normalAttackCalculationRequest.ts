@@ -1,3 +1,4 @@
+import { divineStampBookEnabled } from "../../character/characterIdentity.js";
 import { resolveRingOfDeathSettings, ringOfDeathDamageModifiers, RING_OF_DEATH_WARNING } from "../../environment/ringOfDeath.js";
 import { z } from "zod";
 import { resolveWeaponEvents, weaponSkillStateSchema } from "../../weapon/weaponSkillEvents.js";
@@ -16,6 +17,7 @@ import {
 import type {
   AccountBonusSnapshot,
   BattleSnapshot,
+  DeckSummonAura,
   DamageCalculationInput,
   EffectiveWeaponSkillEffect,
   DamageModifier,
@@ -45,6 +47,9 @@ export const normalAttackCalculationRequestSchema = z
     battleEffects: z.object({
       elementAttackPercent: optionalPercent,
       criticalDamageBonusPercent: optionalPercent,
+      defeatedPositions: z.array(z.number().int().min(0).max(3)).max(4).optional(),
+      allyDebuffed: z.boolean().optional(),
+      criticalSupplementalDamage: z.number().finite().min(0).max(1_000_000).optional(),
       damageCapPercent: optionalPercent,
       abilityNormalPursuitPercent: optionalPercent,
       bloodOath: z.boolean().optional(),
@@ -74,6 +79,9 @@ export const normalAttackCalculationRequestSchema = z
     supportSummon: z
       .object({
         summonId: z.string().min(1),
+        level: z.number().int().min(1).max(250).optional(),
+        uncapLevel: z.number().int().min(0).max(6).optional(),
+        transcendenceStage: z.number().int().min(1).max(5).optional(),
         nameHint: z.string().min(1).max(100).optional(),
       })
       .strict()
@@ -146,6 +154,9 @@ export interface NormalAttackCalculationResponse {
   supportSummon?: {
     summonId: string;
     name: string;
+    transcendenceStage?: number;
+    uncapLevel?: number;
+    auraSummary?: string;
     callableFromTurn: 1;
     statsIncluded: false;
     subAuraIncluded: false;
@@ -203,6 +214,9 @@ export function resolveDamageCalculationRequest(input: unknown) {
         : {
             masterId: request.supportSummon.summonId,
             name: request.supportSummon.nameHint,
+            level: request.supportSummon.level,
+            uncapLevel: request.supportSummon.uncapLevel,
+            transcendenceStage: request.supportSummon.transcendenceStage,
           },
   };
   const supportSummon = resolveBattleSupportSummon(battle);
@@ -214,7 +228,8 @@ export function resolveDamageCalculationRequest(input: unknown) {
     ? resolution.deck.characters.find((character) => character.slot === request.attacker!.characterSlot)?.elementCode ?? "6"
     : resolution.deck.protagonist.elementCode;
   const weaponEvents = resolveWeaponEvents(resolution.deck, request, protagonistElementCode, resolution.healing);
-  const ringOfDeath = resolveRingOfDeathSettings(parseCalculatorDeckConfig(request.deckConfig).protagonist.memorialItems, request.modifiers);
+  const memorialItems = parseCalculatorDeckConfig(request.deckConfig).protagonist.memorialItems;
+  const ringOfDeath = resolveRingOfDeathSettings(memorialItems, request.modifiers);
   const accountModifiers: DamageModifier[] = [
     ...ringOfDeathDamageModifiers(ringOfDeath.damageEnabled),
     ...modifier(
@@ -297,7 +312,7 @@ export function resolveDamageCalculationRequest(input: unknown) {
   const protagonist = parseCalculatorDeckConfig(request.deckConfig).protagonist;
   const calculationInput: DamageCalculationInput = {
     schemaVersion: 1,
-    divineStampBookEnabled: request.modifiers.divineStampBookEnabled,
+    divineStampBookEnabled: divineStampBookEnabled(memorialItems, request.modifiers),
     deck: resolution.deck,
     attacker: request.attacker,
     battle,
@@ -322,6 +337,13 @@ export function resolveDamageCalculationRequest(input: unknown) {
   return { request, calculationInput, resolution, supportSummon, weaponEvents };
 }
 
+function supportAuraSummary(aura: DeckSummonAura) {
+  const summary = aura.effects.filter(effect => "activation" in effect && effect.activation === "always")
+    .map(effect => effect.description).join(" / ");
+  if (!summary) return "この段階で計算に反映できるサポート加護はありません";
+  return aura.verificationStatus === "下書き" ? summary + "（暫定）" : summary;
+}
+
 export function calculateNormalAttackFromRequest(input: unknown,
   diagnostics: Pick<NormalAttackDamageOptions, "compareDestructionPursuitRounding"> = {}): NormalAttackCalculationResponse {
   const { request, calculationInput, resolution, supportSummon, weaponEvents } = resolveDamageCalculationRequest(input);
@@ -338,7 +360,7 @@ export function calculateNormalAttackFromRequest(input: unknown,
     warnings: [...(resolution.deck.protagonist.job?.masterId === FIGHTER_ORIGIN_ID ? [FIGHTER_ORIGIN_UNRESOLVED] : []), ...(calculationInput.accountBonuses?.issues ?? [])],
     characterStats: resolution.characterStats,
     ...(positionWeaponEffects?.length ? { positionWeaponEffects } : {}),
-    battleHp: calculateBattleHp(resolution.deck, supportSummon, request.modifiers.divineStampBookEnabled, calculationInput.accountBonuses?.ringOfDeath?.hpEnabled),
+    battleHp: calculateBattleHp(resolution.deck, supportSummon, calculationInput.divineStampBookEnabled, calculationInput.accountBonuses?.ringOfDeath?.hpEnabled),
     result: calculateNormalAttackDamage(calculationInput, {
       ...diagnostics,
       baseDamageModel: request.calculationModel,
@@ -352,6 +374,11 @@ export function calculateNormalAttackFromRequest(input: unknown,
         : {
             summonId: supportSummon.masterId,
             name: supportSummon.name,
+            ...(request.supportSummon?.level !== undefined || request.supportSummon?.uncapLevel !== undefined || request.supportSummon?.transcendenceStage !== undefined ? {
+              transcendenceStage: supportSummon.transcendenceStage,
+              uncapLevel: supportSummon.uncapLevel,
+              auraSummary: supportAuraSummary(supportSummon.aura),
+            } : {}),
             callableFromTurn: 1,
             statsIncluded: false,
             subAuraIncluded: false,

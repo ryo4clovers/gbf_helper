@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { DeckSnapshot } from "@gbf/calculator/types/index.js";
+import type { BattleDamageEffects } from "@gbf/calculator/damage/common/battleDamageEffects.js";
 import type { BattleActionState } from "./battleActionGenerator.js";
 
 // ブラッド・オウス・マーカー (203651). Count partners by formation slot, not casts.
@@ -51,6 +52,48 @@ export const allyBuffsSchema = z.record(z.string().regex(/^[0-3]$/), z.record(
 ));
 type Buffs = z.infer<typeof allyBuffsSchema>;
 type Owner = { allyBuffs?: Buffs };
+
+// Status IDs from the Lv200 charge attack messages, 2026-12-27.
+const windEcho = "1383", critical = "1279", keen = "6622";
+export function grantRhomphaia(owner: Owner, deck: DeckSnapshot, stage: number, turn: number, defeated: number[]) {
+  const ids = stage >= 4 ? [windEcho, critical, keen] : [windEcho];
+  const targets = [{ slot: 0, elementCode: deck.protagonist.elementCode }, ...deck.characters.filter(c => c.position === "front")];
+  for (const target of targets) {
+    if (target.elementCode !== "4" || defeated.includes(target.slot)) continue;
+    const buffs = (owner.allyBuffs ??= {})[target.slot] ??= {};
+    for (const id of ids) buffs[id] = { count: 1, expiresOnTurn: turn + 4 };
+  }
+}
+
+export function grantGrimnir(owner: Owner, deck: DeckSnapshot, turn: number, defeated: number[]) {
+  const targets = [{ slot: 0, elementCode: deck.protagonist.elementCode }, ...deck.characters.filter(c => c.position === "front")];
+  for (const { slot, elementCode } of targets) {
+    if (elementCode !== "4" || defeated.includes(slot)) continue;
+    const buffs = (owner.allyBuffs ??= {})[slot] ??= {};
+    // Distinct critical statuses, shared Keen. Shield HP is tracked by the combatant.
+    for (const id of ["1279_4", keen]) buffs[id] = { count: 1, expiresOnTurn: turn + 4 };
+  }
+}
+
+export function rhomphaiaEffects(owner: Owner, slot: number, turn: number, maxHp: number | undefined,
+  current: BattleDamageEffects = {}): BattleDamageEffects {
+  const active = (id: string) => (owner.allyBuffs?.[slot]?.[id]?.expiresOnTurn ?? 0) > turn;
+  const effects: BattleDamageEffects = {};
+  if (active(windEcho)) effects.abilityNormalPursuitPercent = Math.max(15, current.abilityNormalPursuitPercent ?? 0);
+  const bonus = (Number(active(critical)) + Number(active("1279_4"))) * 30;
+  if (bonus) effects.criticalDamageBonusPercent = (current.criticalDamageBonusPercent ?? 0) + bonus;
+  if (active(keen)) effects.criticalSupplementalDamage = Math.max(current.criticalSupplementalDamage ?? 0,
+    maxHp === undefined ? 50_000 : Math.min(50_000, Math.ceil(maxHp / 100)));
+  return effects;
+}
+
+export function rhomphaiaLabels(owner: Owner, slot: number, turn: number) {
+  const labels: Record<string, string> = { [windEcho]: "風追撃15%", [critical]: "クリティカル（確率100%・倍率30%）", [keen]: "会心", "1279_4": "天佑神助晄・クリティカル（確率100%・倍率30%）" };
+  return Object.entries(labels).flatMap(([id, name]) => {
+    const turns = (owner.allyBuffs?.[slot]?.[id]?.expiresOnTurn ?? 0) - turn;
+    return turns > 0 ? [name + " あと" + turns + "T"] : [];
+  });
+}
 
 export function grantCrest(owner: Owner, deck: DeckSnapshot, element: string, defeated: number[], matchingOnly = false) {
   const id = crestByElement[element];

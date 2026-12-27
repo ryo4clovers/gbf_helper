@@ -7,7 +7,8 @@ const MAX_BYTES = 1_048_576;
 export function createLocalImageStore(directory: string) {
   return {
     async get(key: string): Promise<{ bytes: Buffer; contentType: string } | undefined> {
-      if (!/^(job|character|weapon|summon|ability|bufficon)\/[A-Za-z0-9][A-Za-z0-9_-]*\.(jpg|png)$/.test(key)) return undefined;
+      if (!/^enemy\/training-dummy-[1-7]\.png$/.test(key)
+        && !/^(job|character|weapon|summon|ability|bufficon)\/[A-Za-z0-9][A-Za-z0-9_-]*\.(jpg|png)$/.test(key)) return undefined;
       try {
         const root = await realpath(directory);
         const target = await realpath(path.join(root, key));

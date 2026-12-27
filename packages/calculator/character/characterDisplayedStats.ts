@@ -3,6 +3,9 @@ import { resolveCharacterModelId } from "./characterIdentity.js";
 
 // Lv80 only. Do not interpolate unverified growth curves or borrow another style.
 export const CHARACTER_STAT_PROFILES: Record<string, { attack: number; hp: number; weaponKinds: string[]; isPrimal?: boolean; source: string }> = {
+  "3040288000": { attack: 8990, hp: 1400, weaponKinds: ["3", "7"], source: "https://gbf.wiki/Anila_(Summer)" },
+  "3040261000": { attack: 9900, hp: 1214, weaponKinds: ["3", "5"], isPrimal: true, source: "https://gbf.wiki/Grimnir_(Valentine)" },
+  "3040335000": { attack: 11830, hp: 1000, weaponKinds: ["10"], source: "https://gbf.wiki/Narmaya_(Grand)" },
   "3040456000": { attack: 11200, hp: 1266, weaponKinds: ["6", "8"], source: "https://gbf.wiki/Ilsa_(Yukata)" },
   "3040512000": { attack: 8810, hp: 1118, weaponKinds: ["4"], source: "https://gbf.wiki/Cidala_(Valentine)" },
   "3040611000": { attack: 9190, hp: 1042, isPrimal: true, weaponKinds: ["4"], source: "https://gbf.wiki/Sariel" },
@@ -32,7 +35,7 @@ export function calculateCharacterDisplayedStats(character: CalculatorDeckCharac
   const base = CHARACTER_STAT_PROFILES[resolveCharacterModelId(character.characterId)];
   const issues: string[] = [];
   if (mode === "manual") return { slot: character.slot, mode, attack: character.attackOverride, hp: character.hpOverride, issues };
-  if (!base || character.level !== 80) issues.push("自動算出は浴衣イルザ・闇シンダラ・サリエルのLv80に対応。その他は表示値を直接入力してください");
+  if (!base || character.level !== 80) issues.push("自動算出は浴衣イルザ・闇シンダラ・サリエル・水着アニラ・バレグリームニル・リミナルメアのLv80に対応。その他は表示値を直接入力してください");
   if (weapons.some(w => !w.stats || !w.weaponKindCode) || summons.some(s => !s)) issues.push("装備ステータスまたは武器種が未解決です");
   if (character.awakening && (character.awakening.level === undefined || character.awakening.formCode === undefined)) issues.push("覚醒タイプとLvの両方を設定してください");
   if (issues.length) return { slot: character.slot, mode, issues };

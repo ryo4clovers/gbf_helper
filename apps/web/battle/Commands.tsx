@@ -1,3 +1,4 @@
+import { stageLabel } from "@gbf/calculator/summon/supportSummonLevels.js";
 import type { BattleState } from "@gbf/battle/battleState.js";
 import { consumeItem } from "./session.js";
 
@@ -20,7 +21,9 @@ export function Commands({ state, blocked }: { state: BattleState; blocked: bool
           {state.summons.length ? (
             state.summons.map((s, i) => (
               <button key={i} className="summon-button" disabled title="召喚効果は未対応です">
-                {s.name}
+                {s.id === "support" && "サポート・"}{s.name}
+                {s.level != null && " Lv" + s.level}
+                {s.transcendenceStage ? " " + stageLabel(s.transcendenceStage) : s.uncapLevel != null && " " + s.uncapLevel + "凸"}
                 {s.used && "（使用済み）"}
               </button>
             ))

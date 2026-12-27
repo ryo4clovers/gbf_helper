@@ -1,3 +1,4 @@
+import { GRIMNIR, windSupport } from "@gbf/calculator/character/windSupport.js";
 import { z } from "zod";
 import { characterWeaponActor } from "@gbf/calculator/character/characterNormalAttack.js";
 import { predictActorIncoming } from "@gbf/calculator/damage/common/incomingDamageCalculator.js";
@@ -46,7 +47,7 @@ export function selectEnemyTarget(living: number[], hostility: number, mode: Bat
 export function planIncomingAttack(deck: DeckSnapshot, state: BattleActionState, defeated: number[],
   characters: { characterSlot: number; currentHpPercent: number }[], main: ReadonlyMap<string, unknown>,
   mode: BattleMode, settings: Settings = {}, random: () => number, enemy: { attack?: number; elementCode: string },
-  incomingChance: number | undefined, warnings: Set<string>) {
+  incomingChance: number | undefined, warnings: Set<string>, debuffedSlots: number[] = []) {
   if (settings.enabled === false || enemy.attack === 0) return;
   const front = deck.characters.filter(c => c.position === "front").sort((a,b) => a.slot - b.slot);
   const living = [0, ...front.map(c => c.slot)].filter(slot => !defeated.includes(slot));
@@ -71,9 +72,9 @@ export function planIncomingAttack(deck: DeckSnapshot, state: BattleActionState,
   const clarity = skills.dodgeCounter;
   if (stance || gemBarrier || clarity || counterChance)
     warnings.add("反撃は単体通常攻撃1回が対象。優先順、倍率、減衰とゲージは暫定です。");
-  if (ally) warnings.add("仲間の被ダメージは武器・召喚石の防御補正と属性軽減を適用。個別LB・サポアビ等は未反映です。");
+  if (ally) warnings.add("仲間の被ダメージは武器・召喚石の防御補正と属性軽減を適用。個別LB・常夏の装い以外のサポアビ等は未反映です。");
   const gain = resolveWeaponAttackSequence(deck, {}, actor.elementCode, !ally).gainModifier
-    - (ally?.masterId === "3040456000" ? 35 : 0);
+    - (ally?.masterId === "3040456000" || ally?.masterId === GRIMNIR ? 35 : 0);
   const hp = characters.find(c => c.characterSlot === slot)?.currentHpPercent;
   return { ...selection, ...(feral ? { feral: true } : {}), mode, stance, gemBarrier, cut, dodgeHeal, counterChance,
     dodge: settings.dodge?.[String(slot) as "0"|"1"|"2"|"3"] ?? 0, extraCut: settings.extraCut ?? 0,
@@ -81,5 +82,6 @@ export function planIncomingAttack(deck: DeckSnapshot, state: BattleActionState,
     damageUp: clarity?.damageUp.effectivePercent ?? 0,
     ...(incomingChance === undefined ? {} : { incomingChance: debuffChance(incomingChance, 0, skills.debuffResistance.effectivePercent) }),
     ...(ally ? { incomingDamage: predictActorIncoming(view, state.turn, hp ?? 100,
-      { enemyAttack: enemy.attack ?? 10000, defensePercent: hasOath(state, slot) ? -30 : 0, elementalDamageReductionPercents: [] }, enemy.elementCode) } : {}) };
+      { enemyAttack: enemy.attack ?? 10000, defensePercent: (hasOath(state, slot) ? -30 : 0)
+        + (windSupport(deck, actor.elementCode, defeated, debuffedSlots.includes(slot))?.defense ?? 0), elementalDamageReductionPercents: [] }, enemy.elementCode) } : {}) };
 }

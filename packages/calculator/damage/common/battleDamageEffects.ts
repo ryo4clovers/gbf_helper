@@ -3,6 +3,10 @@ export interface BattleDamageEffects {
   elementAttackPercent?: number;
   /** Guaranteed critical buff (advantage only), general cap, and Skill Side A echo. */
   criticalDamageBonusPercent?: number;
+  defeatedPositions?: number[];
+  allyDebuffed?: boolean;
+  /** Keen competes with earring supplemental damage, independently of weapon supplements. */
+  criticalSupplementalDamage?: number;
   damageCapPercent?: number;
   abilityNormalPursuitPercent?: number;
   bloodOath?: boolean;
@@ -43,7 +47,8 @@ export function resolveBattleDamageEffects(effects: BattleDamageEffects = {}, pr
     throw new Error("Normal attack support supplemental damage must be finite and non-negative");
   }
   for (const [key, value] of Object.entries(effects)) {
-    if ((key === "bloodOath" || key === "arcarum" || key === "enemyPetrified" || key === "enemyCharmed" ||
+    if (key === "defeatedPositions" && Array.isArray(value) && value.every(slot => Number.isInteger(slot) && slot >= 0 && slot <= 3)) continue;
+    if ((key === "allyDebuffed" || key === "bloodOath" || key === "arcarum" || key === "enemyPetrified" || key === "enemyCharmed" ||
         key === "enemyRedHeat" || key === "divinity" ||
         key === "enemyBlinded" || key === "enemyInBreak" || key === "enemyOnslaught" || key === "flare" || key === "waterDamageCut") && typeof value === "boolean") continue;
     if (value !== undefined && (!Number.isFinite(value) || value < 0)) throw new Error(`${key} must be finite and non-negative`);

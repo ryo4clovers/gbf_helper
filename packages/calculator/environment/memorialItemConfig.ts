@@ -22,7 +22,7 @@ export const MEMORIAL_ITEM_DEFINITIONS = [
   { id: "9013", name: "シグナム・へレディス", group: "その他", kind: "all-element-attack", effect: "全属性攻撃力+3%", amountPercent: 3 },
   { id: "9014", name: "オプリメル・フラゴル", group: "その他", kind: "damage-cap", effect: "全属性キャラのダメージ上限+3%", amountPercent: 3 },
   { id: "9015", name: "シンボルム・アミキティアエ", group: "その他", kind: "damage-dealt", effect: "全属性キャラの与ダメージUP（上限5%）", defaultAmountPercent: 3.6, maxAmountPercent: 5 },
-  { id: "9016", name: "十二神将の御朱印帳", group: "その他", kind: "character-deferred", effect: "バトル開始時に十二神将のステータスと奥義ゲージUP" },
+  { id: "9016", name: "十二神将の御朱印帳", group: "その他", kind: "divine-stamp-book", effect: "水着アニラ・闇シンダラの攻撃・HP・開幕奥義ゲージ各＋10%（暫定）" },
   { id: "9017", name: "三界の繋環", group: "その他", kind: "chain-burst", effect: "チェインバースト性能+5%", amountPercent: 5 },
 ];
 

@@ -125,7 +125,7 @@ test("local result area exposes HP, critical rate, DA/TA, and the crest toggle",
   assert.match(metrics, /召喚石固定HP \+\$\{formatDamage\(hp\.summonAuraFlatHp\)\}/u);
   assert.match(metrics, /基礎HPの基準は要検証/u);
   const hpSliderPosition = html.indexOf('id="protagonist-hp-percent"');
-  assert.match(html, /<summary><h2>戦闘条件<\/h2><span class="condition-values">敵属性 火・防御値 10<\/span><\/summary>/u);
+  assert.match(html, /<summary><h2>戦闘条件<\/h2><img [^>]*src="\/images\/enemy\/training-dummy-1\.png"[^>]*><span class="condition-values">敵属性 火・防御値 10<\/span><\/summary>/u);
   assert.match(html, /<summary><h2>ダメージ計算条件<\/h2><span class="condition-values">現在HP 100%<\/span><\/summary>/u);
   assert.ok(html.indexOf('id="enemy-defense"') < hpSliderPosition);
   assert.ok(hpSliderPosition < html.indexOf('class="surface result-group prediction-group"'));

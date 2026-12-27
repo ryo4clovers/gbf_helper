@@ -133,10 +133,10 @@ export function EditorDialog({
     </dialog>
   );
 }
-export function SlotSettings({ label, open }: { label: string; open: () => void }) {
+export function SlotSettings({ label, open, action = "Lv・強化設定" }: { label: string; open: () => void; action?: string }) {
   return (
     <button type="button" className="slot-settings" aria-haspopup="dialog" onClick={open}
-      aria-label={label + "のLv・強化設定"} title={label + "のLv・強化設定"}>
+      aria-label={label + "の" + action} title={label + "の" + action}>
       <Settings size={16} />
     </button>
   );

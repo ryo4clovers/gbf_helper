@@ -3,6 +3,27 @@ import assert from "node:assert/strict";
 import { calculateNormalAttackFromRequest } from "../../../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
 import { request, agniRequest } from "./normalAttackRequests.ts";
 
+test("support stages change only the eligible Agni aura without an actual Lv", () => {
+  const run = (uncapLevel: number, transcendenceStage?: number) => calculateNormalAttackFromRequest({
+    ...agniRequest(), supportSummon: { summonId: "2040094000", uncapLevel, transcendenceStage },
+  });
+  const base = calculateNormalAttackFromRequest(agniRequest());
+  for (const [uncap, stage, boost] of [[0, 0, 80], [3, 0, 120], [4, 0, 140], [5, 0, 150],
+    [6, 1, 150], [6, 2, 150], [6, 3, 160], [6, 4, 160], [6, 5, 170]]) {
+    const result = run(uncap, stage || undefined);
+    assert.equal(result.result.attackPower.totalEffectiveNormalAttackPercent, 90 + boost * 0.3);
+    assert.equal(result.result.attackPower.totalElementalSummonAuraPercent, 30);
+    assert.equal(result.result.attackPower.baseAttack, base.result.attackPower.baseAttack);
+    assert.deepEqual(result.battleHp, base.battleHp);
+    assert.equal(result.supportSummon?.transcendenceStage, stage || undefined);
+    assert.match(result.supportSummon!.auraSummary!, new RegExp(boost + "%"));
+    assert.doesNotMatch(result.supportSummon!.auraSummary!, /メイン|サブ/);
+  }
+  assert.throws(() => run(5, 1), /超越段階/);
+  assert.throws(() => run(6, 0));
+  assert.throws(() => run(7, 5));
+});
+
 test("serves the same normal attack calculation to Web and MCP callers", () => {
   const response = calculateNormalAttackFromRequest(request());
 

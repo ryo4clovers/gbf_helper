@@ -21,7 +21,7 @@ export function registerCalculatorTools(server: McpServer): void {
     "generate_battle_actions",
     {
       title: "編成から行動生成（奥義OFF）",
-      description: "編成と初期条件から通常攻撃・自動発動順・単発計算用状態を生成する下書きモデル。ジョブ・武器・前衛・召喚石の対応済み効果を個別適用。前衛はLv80以上の闇シンダラ、サリエル、浴衣イルザで人数・並び順を変更可能。ランサー・オリジンはLv40以上。実効連撃率を指定した再現可能な抽選、または最低/最大連撃シナリオ。automaticAbilityConditionsで自動アビリティの候補ダメージを計算（主人公アビリティは闇ランサー・オリジンに限る）。この一括生成APIは敵HP推移と総ダメージを計算しない。",
+      description: "編成と初期条件から通常攻撃・自動発動順・単発計算用状態を生成する下書きモデル。ジョブ・武器・前衛・召喚石の対応済み効果を個別適用。前衛はLv80以上の闇シンダラ、サリエル、浴衣イルザ、水着アニラ、バレグリームニル、リミナルメアで人数・並び順を変更可能。ランサー・オリジンはLv40以上。実効連撃率を指定した再現可能な抽選、または最低/最大連撃シナリオ。automaticAbilityConditionsで自動アビリティの候補ダメージを計算（主人公アビリティは闇ランサー・オリジンに限る）。この一括生成APIは敵HP推移と総ダメージを計算しない。",
       inputSchema: battleActionGenerationRequestSchema.innerType().shape,
       annotations: READ_ONLY_ANNOTATIONS,
     },
@@ -111,7 +111,7 @@ export function registerCalculatorTools(server: McpServer): void {
     {
       title: "通常攻撃ダメージ計算",
       description:
-        "CalculatorDeckConfig v1、敵属性・防御値、船炉・大事なものと攻撃時点のジョブLv・敵弱体から、主人公またはattackerで指定した前衛キャラの通常攻撃本体・自属性追撃・破壊属性追撃を計算する。闇シンダラ・サリエル・浴衣イルザのアビリティ未使用時を下書き接続。未対応のクリティカルLBはエラー。効果の発動や期限は自動進行しない。",
+        "CalculatorDeckConfig v1、敵属性・防御値、船炉・大事なものと攻撃時点のジョブLv・敵弱体から、主人公またはattackerで指定した前衛キャラの通常攻撃本体・自属性追撃・破壊属性追撃を計算する。闇シンダラ・サリエル・浴衣イルザ・水着アニラ・バレグリームニル・リミナルメアのアビリティ未使用時を下書き接続。未対応のクリティカルLBはエラー。効果の発動や期限は自動進行しない。",
       inputSchema: normalAttackCalculationRequestSchema.shape,
       annotations: READ_ONLY_ANNOTATIONS,
     },

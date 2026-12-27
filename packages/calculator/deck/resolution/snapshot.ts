@@ -112,7 +112,7 @@ export function buildSnapshot(context: DeckContext, stats: DeckStatsResult): Dec
       const master = summonCatalog.summons.get(summon.summonId);
       const calculatedStats = resolvedSummonStats[index];
       const resolvedAura =
-        master === undefined ? undefined : resolveCatalogSummonAura(master, summon.uncapLevel, summon.level);
+        master === undefined ? undefined : resolveCatalogSummonAura(master, summon.uncapLevel, summon.level, summon.transcendenceStage);
       return {
         slot: summon.slot,
         position: summon.position,
@@ -122,6 +122,7 @@ export function buildSnapshot(context: DeckContext, stats: DeckStatsResult): Dec
         rarityCode: master?.rarityCode,
         level: summon.level,
         uncapLevel: summon.uncapLevel,
+        transcendenceStage: summon.transcendenceStage,
         plusMark: summon.plusMark,
         attack: calculatedStats?.attack,
         hp: calculatedStats?.hp,

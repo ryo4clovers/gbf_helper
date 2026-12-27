@@ -1,3 +1,4 @@
+import { summarizeTurn } from "./windExample.js";
 import { countWeaponAbilityHits } from "@gbf/calculator/weapon/weaponEventRules.js";
 import { calculateChainBurst } from "@gbf/calculator/damage/common/chainBurst.js";
 import type { BattleState } from "@gbf/battle/battleState.js";
@@ -37,6 +38,7 @@ function damagePacketsForHit(
   note: string,
   criticalBuff: Payload,
   hitNumber: number,
+  attackCount: number,
   addedHit = false,
 ) {
   const swingBonus = result.multiattackSupplements?.[hitNumber - 2];
@@ -111,6 +113,24 @@ function damagePacketsForHit(
       note: `自属性追撃${pursuit.effectivePursuitPercentage}%（アビ通常枠）`,
     });
   }
+  const wind = result.protagonistNormalAttackSupport.wind;
+  if (wind) {
+    // Both supports inherit this body hit's critical roll; neither replaces the weapon/CA echo.
+    for (const [name, percent] of [
+      ["アニラ・TA", attackCount === 3 ? wind.tripleEcho : 0],
+      ["ナルメア・クリティカル", criticalTriggered ? wind.criticalEcho : 0],
+    ] as const) {
+      if (!percent) continue;
+      packets.push({
+        kind: "pursuit",
+        damage: bodyDamageForMultiplier(result, randomMultiplier(request, mode), criticalDamageBonusPercent, {
+          pursuitPercent: percent, finalRounding: "floor",
+          attenuation: { ...result.bodyDamageAttenuation, beforePursuitRounding: "ceil" },
+        }),
+        note: name + "追撃" + percent + "%",
+      });
+    }
+  }
   if (result.destructionPursuitDamage) {
     const pursuit = result.destructionPursuitDamage;
     const multiplier = randomMultiplier(request, mode);
@@ -174,14 +194,14 @@ function damagePackets(
             ? `${hitNote}・分割${randomHit + 1}/${split}`
             : hitNote,
           criticalBuff,
-          hit,
+          hit, attackCount,
         ),
       );
     }
   }
   if (addedHit)
     packets.push(
-      ...damagePacketsForHit(result, request, mode, "オーバースキル・マルチ追加hit", criticalBuff, attackCount + 1, true),
+      ...damagePacketsForHit(result, request, mode, "オーバースキル・マルチ追加hit", criticalBuff, attackCount + 1, attackCount, true),
     );
   return packets;
 }
@@ -279,5 +299,9 @@ export async function simulateTurn(
       }
     }
   }
-  return { next: finishGeneratedTurn(next, generated, endPackets), protagonistResult };
+  const finished = finishGeneratedTurn(next, generated, endPackets);
+  if (setup.example && !action) {
+    (finished.turnSummaries ??= []).push(summarizeTurn(snapshot.turn, generated.events, packets, finished.party));
+  }
+  return { next: finished, protagonistResult };
 }

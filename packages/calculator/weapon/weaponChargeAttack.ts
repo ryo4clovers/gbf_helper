@@ -51,7 +51,8 @@ export function resolveWeaponChargeAttack(main?: { masterId: string; level?: num
   if (main && (main.masterId === "1040418200" || main.masterId === "1040217400")) {
     const staff = main.masterId === "1040418200";
     const stage = main.uncapLevel ?? ((main.level ?? 1) > 150 ? 5 : (main.level ?? 1) > 100 ? 4 : (main.level ?? 1) > 80 ? 3 : 0);
-    return { id: main.masterId, name: staff ? "イェソド" : "雷雲の槍刃",
+    return { id: main.masterId, name: staff ? "イェソド" : stage >= 5 ? "奔霆の槍刃" : "雷雲の槍刃",
+      rhomphaiaStage: staff ? undefined : stage,
       multiplier: staff ? (stage >= 5 ? 12.5 : stage === 4 ? 12 : stage === 3 ? 10 : 9.5) : stage >= 4 ? 10.5 : 10,
       attenuation: { id: "wind-unworldly-candidate", name: "極大奥義・標準表1.5倍の候補",
         lines: TABLES.chargeAttackMassive.lines.map(line => ({ ...line, threshold: line.threshold * 1.5 })) },
@@ -87,7 +88,9 @@ export function calculateWeaponChargeDamage(calculation: NormalAttackCalculation
       weapon.id === "1040908800" ? "タンザナイトブレイドは4凸特大から5倍・固定4000と仮定。SLv・HP率が一致する実測差分のみ加算。奥義後の連撃・回避強化は未反映"
       : sword ? "火剣奥義は4凸5倍・5凸5.5倍、固定4000の候補。奥義の累積強化・追加ダメージ・弱体は未加算" : weapon.id === "1040423200"
       ? "エクス・ハマルティアの倍率・固定4000とCT吸収成功は暫定。CT不明時は吸収せず、奥義後の追撃は未加算"
-      : weapon.id === "1040418200" || weapon.id === "1040217400"
+      : weapon.id === "1040217400"
+      ? "ロムフェーヤの奥義倍率・固定4000・減衰は暫定。風追撃はアビリティA枠の最大値、会心はクリティカル時に敵最大HPの1%（最大5万）で試算"
+      : weapon.id === "1040418200"
       ? "風の極大奥義の倍率・固定4000・攻撃大幅UPの補正は暫定。奥義の追撃・会心・クリティカルは未加算"
       : weapon.crestElement ? "刻印武器の奥義本体は5倍・固定4000の候補。与力十手の追加hit、トロピカルフェアリーの灼熱・幻影は未加算" : weapon.id === "fallen-sword"
       ? "フォールンの固定加算4000は提供ログの奥義4発に一致する候補。独立した編成・境界で要検証"

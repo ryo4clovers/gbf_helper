@@ -58,9 +58,8 @@ export function chargeGain(base: number, modifier: number) {
 }
 
 export function normalChargeGain(count: number, modifier: number, completion = 0) {
-  // Positive gains round up per swing. Keep the provisional aggregate for reductions.
-  const gain = modifier > 0
-    ? [10, 12, 15].slice(0, count).reduce((sum, base) => sum + chargeGain(base, modifier), 0)
-    : chargeGain([0, 10, 22, 37][count], modifier);
+  // Round each swing, not each split or echo. At -35%, TA gives 7+8+10 before completion.
+  const rate = Math.max(0, 100 + modifier);
+  const gain = [10, 12, 15].slice(0, count).reduce((sum, base) => sum + Math.ceil(base * rate / 100), 0);
   return gain + count * completion;
 }

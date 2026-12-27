@@ -194,6 +194,7 @@ export interface WeaponMasterCatalogEntry {
   skillSlots: Array<{
     sourceKey: DeckSkill["sourceKey"];
     skillId: string;
+    minimumWeaponLevel?: number;
     upgrade?: { level: number; skillId: string };
   }>;
   /** Wiki-listed names/descriptions whose game skill_id and numeric effects are not verified yet. */

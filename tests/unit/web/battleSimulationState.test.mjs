@@ -36,7 +36,7 @@ function setup() {
         ],
         summons: [{ slot: 1, position: "main", summonId: "agni", nameHint: "アグニス" }],
       },
-      supportSummon: { summonId: "agni", nameHint: "アグニス" },
+      supportSummon: { summonId: "agni", nameHint: "アグニス", uncapLevel: 6, transcendenceStage: 3 },
       enemy: { name: "オールド・木人", elementCode: "4" },
     },
   };
@@ -61,6 +61,8 @@ test("battle starts at turn 1 with the front party and support summon", () => {
   assert.deepEqual(state.party.map((member) => member.charge), [30, 30]);
   assert.equal(state.items.curePotion, 2);
   assert.deepEqual(state.summons.map((summon) => summon.id), ["deck:main:1", "support"]);
+  assert.equal(state.summons[1].transcendenceStage, 3);
+  assert.equal(state.summons[1].uncapLevel, 6);
 });
 
 test("character combat HP is mapped by slot and drives potion healing without changing display HP", () => {

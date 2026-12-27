@@ -1,3 +1,4 @@
+import { windExample, exampleRates } from "./windExample.js";
 import type { BattleState } from "@gbf/battle/battleState.js";
 import type { Payload } from "@gbf/ui/payload";
 import { battleTools, registerPageTools } from "../shared/calculatorWebMcp.js";
@@ -60,7 +61,8 @@ function loadSetup() {
   };
 }
 
-const setup = loadSetup();
+export const example = windExample(window.location.search);
+const setup = example?.setup ?? loadSetup();
 export const canBloodsip = setup.request.deckConfig.weapons.some((w: Payload) =>
   w.position === "main" && w.weaponId === "1040003100" && w.level >= 120);
 export const debuffInputs = [
@@ -169,7 +171,7 @@ let simulationMode: string = SIMULATION_MODES.downside;
 let calculatedMultiattackRates: Payload | null = null,
   rateError = "";
 const fighterEnabled = fighterEnabledForSetup();
-const battleSaveKey = "gbf-helper-battle-session-v1";
+const battleSaveKey = "gbf-helper-battle-session-v1" + (example ? "-" + example.key : "");
 
 const modeGuidance = {
   normal: "通常：連撃と通常攻撃のクリティカルを抽選。キャラの実効DA/TA率は追加設定が必要です。",
@@ -241,23 +243,21 @@ function commit(nextState: BattleState) {
   publish();
 }
 
-export async function attack(ougiEnabled: boolean, action?: Payload) {
+export async function attack(ougiEnabled: boolean, action?: Payload, throughEnd = false) {
   if (setupStatIssues.length || actionPending || state.enemy.hp === 0) return;
   const selectedMode = simulationMode;
   actionPending = true;
   errorMessage = "";
   publish();
   try {
-    const { next, protagonistResult } = await simulateTurn(
-      setup,
-      state,
-      selectedMode,
-      readSettings(),
-      action,
-      ougiEnabled,
-    );
-    if (protagonistResult) calculatedMultiattackRates = protagonistResult.multiattackRates;
-    commit(next);
+    const last = example && throughEnd && !action ? example.swings.length : state.turn;
+    for (let turn = state.turn; turn <= last && state.enemy.hp > 0; turn++) {
+      const { next, protagonistResult } = await simulateTurn(
+        setup, state, selectedMode, readSettings(), action, ougiEnabled,
+      );
+      if (protagonistResult) calculatedMultiattackRates = protagonistResult.multiattackRates;
+      commit(next);
+    }
   } catch (error) {
     errorMessage =
       error instanceof Error ? (error instanceof Error ? error.message : String(error)) : "攻撃計算に失敗しました";
@@ -310,6 +310,7 @@ function readSettings() {
           }),
     };
   }
+  if (example) characters[1].rates = exampleRates(example.swings[state.turn - 1] ?? 1);
   const debuffSettings: Record<string, number> = {};
   for (const { id, label, max } of debuffInputs) {
     const value = fields["debuff-" + id];
