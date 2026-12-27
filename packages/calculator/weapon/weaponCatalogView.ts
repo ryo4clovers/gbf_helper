@@ -1,5 +1,5 @@
 import { loadIncrementalWeaponCatalog } from "./weaponCatalog.js";
-import { weaponAwakeningOptions } from "./weaponAwakening.js";
+import { loadWeaponAwakeningOptions, type weaponAwakeningOptions } from "./weaponAwakening.js";
 
 export interface SelectableWeaponCatalogEntry {
   weaponId: string;
@@ -52,6 +52,7 @@ export interface SelectableWeaponCatalog {
 /** Browser-safe view model. It contains master data only, never inventory data. */
 export function createSelectableWeaponCatalog(): SelectableWeaponCatalog {
   const catalog = loadIncrementalWeaponCatalog();
+  const awakenings = loadWeaponAwakeningOptions();
   const weapons = [...catalog.weapons.values()]
     .map((weapon): SelectableWeaponCatalogEntry => ({
       weaponId: weapon.weaponId,
@@ -62,7 +63,7 @@ export function createSelectableWeaponCatalog(): SelectableWeaponCatalog {
       weaponKindCode: weapon.weaponKindCode,
       rarityCode: weapon.rarityCode,
       seriesId: weapon.seriesId,
-      ...(weaponAwakeningOptions(weapon.weaponId) ? { awakening: weaponAwakeningOptions(weapon.weaponId) } : {}),
+      ...(awakenings.has(weapon.weaponId) ? { awakening: awakenings.get(weapon.weaponId) } : {}),
       selectionDefaults: weapon.selectionDefaults,
       levelStats: weapon.levelStats,
       uncaps: weapon.uncaps,

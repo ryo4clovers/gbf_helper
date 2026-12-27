@@ -1,4 +1,5 @@
 import { calculateStaminaAmountPercent } from "../damage/normal/hpDependentAttackCalculator.js";
+import { createMasterCache } from "../catalog/masterCache.js";
 import { catalogPath } from "@gbf/shared/paths.mjs";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
@@ -542,8 +543,17 @@ export function destroyerEffects(
   ];
 }
 
-function readJson(relativePath: string): unknown {
-  const path = catalogPath(relativePath);
+const catalogFiles = {
+  weapons: catalogPath("weapons.v1.json"),
+  skills: catalogPath("weapon-skills.v1.json"),
+  normalAttack: catalogPath("weapon-skill-normal-attack-tables.v1.json"),
+  normalHp: catalogPath("weapon-skill-normal-hp-tables.v1.json"),
+  rates: catalogPath("weapon-skill-rate-tables.v1.json"),
+  hpDependent: catalogPath("weapon-skill-hp-dependent-attack-tables.v1.json"),
+};
+const weaponCache = createMasterCache<IncrementalWeaponCatalog>();
+
+function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
@@ -557,21 +567,25 @@ function uniqueMap<T>(items: T[], getId: (item: T) => string, label: string): Ma
   return result;
 }
 
-/** Loads and validates the small on-demand weapon/skill catalog on every call. */
 export function loadIncrementalWeaponCatalog(): IncrementalWeaponCatalog {
-  const weaponFile = weaponsFileSchema.parse(readJson("weapons.v1.json"));
-  const skillFile = skillsFileSchema.parse(readJson("weapon-skills.v1.json"));
+  const catalog = weaponCache(Object.values(catalogFiles), buildWeaponCatalog);
+  return { ...catalog, weapons: new Map(catalog.weapons), skills: new Map(catalog.skills) };
+}
+
+function buildWeaponCatalog(): IncrementalWeaponCatalog {
+  const weaponFile = weaponsFileSchema.parse(readJson(catalogFiles.weapons));
+  const skillFile = skillsFileSchema.parse(readJson(catalogFiles.skills));
   const normalAttackTableFile = skillAmountTablesFileSchema.parse(
-    readJson("weapon-skill-normal-attack-tables.v1.json"),
+    readJson(catalogFiles.normalAttack),
   );
   const normalHpTableFile = skillAmountTablesFileSchema.parse(
-    readJson("weapon-skill-normal-hp-tables.v1.json"),
+    readJson(catalogFiles.normalHp),
   );
   const rateTableFile = skillAmountTablesFileSchema.parse(
-    readJson("weapon-skill-rate-tables.v1.json"),
+    readJson(catalogFiles.rates),
   );
   const hpDependentTableFile = hpDependentAmountTablesFileSchema.parse(
-    readJson("weapon-skill-hp-dependent-attack-tables.v1.json"),
+    readJson(catalogFiles.hpDependent),
   );
   const weapons = uniqueMap(weaponFile.weapons, (weapon) => weapon.weaponId, "weapon");
   const normalAttackTables = uniqueMap(

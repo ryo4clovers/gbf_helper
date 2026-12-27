@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test, { type TestContext } from "node:test";
+import { createMasterCache } from "../../../../packages/calculator/catalog/masterCache.js";
+import { createSelectableJobCatalog } from "../../../../packages/calculator/catalog/jobCatalogView.js";
+import { loadJobFallbackWeaponCatalog } from "../../../../packages/calculator/catalog/jobFallbackWeaponCatalog.js";
+import { createSelectableCharacterCatalog, readCharacterCatalogRecords } from "../../../../packages/calculator/character/characterCatalogView.js";
+import { loadIncrementalWeaponCatalog } from "../../../../packages/calculator/weapon/weaponCatalog.js";
+import { weaponAwakeningOptions } from "../../../../packages/calculator/weapon/weaponAwakening.js";
+import { loadIncrementalSummonCatalog, resolveBattleSupportSummon } from "../../../../packages/calculator/summon/summonCatalog.js";
+
+function fixture(t: TestContext) {
+  const root = mkdtempSync(path.join(tmpdir(), "gbf-master-cache-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  return root;
+}
+
+test("a cache validates all dependencies and retries failed edits without serving old data", t => {
+  const root = fixture(t);
+  const first = path.join(root, "first.json");
+  const second = path.join(root, "second.json");
+  writeFileSync(first, "10");
+  writeFileSync(second, "20");
+  const cache = createMasterCache<{ sum: number }>();
+  let builds = 0;
+  const get = () => cache([first, second], () => {
+    builds++;
+    return { sum: JSON.parse(readFileSync(first, "utf8")) + JSON.parse(readFileSync(second, "utf8")) };
+  });
+  assert.equal(get().sum, 30);
+  assert.equal(get(), get());
+  assert.equal(builds, 1);
+  writeFileSync(second, "21");
+  utimesSync(second, 100, 100);
+  assert.equal(get().sum, 31);
+  const replacement = path.join(root, "new.json");
+  writeFileSync(replacement, "22");
+  utimesSync(replacement, 100, 100);
+  renameSync(replacement, second);
+  assert.equal(get().sum, 32);
+  writeFileSync(first, "{");
+  assert.throws(get, SyntaxError);
+  assert.throws(get, SyntaxError);
+  unlinkSync(first);
+  assert.throws(get, /ENOENT/);
+  writeFileSync(first, "100");
+  assert.equal(get().sum, 122);
+  assert.equal(get(), get());
+  assert.equal(builds, 6);
+});
+
+test("job and character files refresh independently on edits, additions, moves and removals", t => {
+  const root = fixture(t);
+  const jobs = path.join(root, "jobs", "test");
+  const characters = path.join(root, "characters");
+  mkdirSync(jobs, { recursive: true });
+  mkdirSync(characters);
+  const job = path.join(jobs, "test.md");
+  const character = path.join(characters, "fire-test.md");
+  writeFileSync(job, "---\njob_id: 1\nname_jp: 剣士\nname_en: Sword\nclass_tier: ClassI\nweapon_type: 剣\nstatus: 下書き\n---\n");
+  const getJobs = () => createSelectableJobCatalog(root);
+  const getCharacters = () => createSelectableCharacterCatalog(root).characters;
+  const initial = getJobs();
+  assert.equal(initial.jobs[0].name, "剣士");
+  assert.equal(getCharacters().length, 0);
+  writeFileSync(character, "---\nid: fire-test\nname_jp: 火\nname_en: Fire\nrarity: SSR\nelement: 火\nstatus: 下書き\n---\n");
+  assert.equal(getCharacters()[0].name, "火");
+  const records = readCharacterCatalogRecords(root);
+  assert.equal(getJobs(), initial);
+  writeFileSync(job, readFileSync(job, "utf8").replace("剣士", "剣士改"));
+  assert.equal(getJobs().jobs[0].name, "剣士改");
+  assert.equal(initial.jobs[0].name, "剣士");
+  assert.equal(readCharacterCatalogRecords(root), records);
+  renameSync(character, path.join(characters, "renamed.md"));
+  assert.notEqual(readCharacterCatalogRecords(root), records);
+  writeFileSync(path.join(characters, "renamed.md"), "invalid");
+  assert.throws(getCharacters);
+  unlinkSync(path.join(characters, "renamed.md"));
+  assert.equal(getCharacters().length, 0);
+  unlinkSync(job);
+  assert.deepEqual(getJobs().jobs, []);
+  assert.ok(createSelectableJobCatalog().jobs.length > 1);
+});
+
+test("loaders share immutable master records and isolate mutable indexes and battle effects", () => {
+  const weapons = loadIncrementalWeaponCatalog();
+  const skill = weapons.skills.get("1275")!;
+  assert.ok(Object.isFrozen(skill.effects[0]));
+  weapons.skills.clear();
+  assert.equal(loadIncrementalWeaponCatalog().skills.get("1275"), skill);
+  const fallback = loadJobFallbackWeaponCatalog();
+  fallback.byWeaponId.clear();
+  assert.ok(loadJobFallbackWeaponCatalog().byWeaponId.size);
+  const jobs = createSelectableJobCatalog();
+  assert.ok(Object.isFrozen(jobs.jobs[0].abilities!.candidates));
+  assert.equal(createSelectableJobCatalog(), jobs);
+  const summons = loadIncrementalSummonCatalog();
+  const id = "2040020000";
+  const stone = summons.summons.get(id)!;
+  const support = resolveBattleSupportSummon({ schemaVersion: 1, enemies: [], supportSummon: { masterId: id } })!;
+  support.aura.effects.length = 0;
+  summons.summons.clear();
+  assert.equal(loadIncrementalSummonCatalog().summons.get(id), stone);
+  assert.ok(stone.auraEffects.length);
+  const awakening = weaponAwakeningOptions("1040014300")!;
+  assert.ok(awakening);
+  assert.equal(weaponAwakeningOptions("1040014300"), awakening);
+});

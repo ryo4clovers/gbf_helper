@@ -1,4 +1,5 @@
 import { catalogPath } from "@gbf/shared/paths.mjs";
+import { createMasterCache } from "../catalog/masterCache.js";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import type {
@@ -206,9 +207,15 @@ function magnaAuraStages(master: SummonMasterCatalogEntry): NonNullable<SummonMa
   }];
 }
 
-/** Loads the small on-demand summon/aura catalog. */
+const summonCache = createMasterCache<IncrementalSummonCatalog>();
+
 export function loadIncrementalSummonCatalog(): IncrementalSummonCatalog {
   const path = catalogPath("summons.v1.json");
+  const catalog = summonCache([path], () => buildSummonCatalog(path));
+  return { ...catalog, summons: new Map(catalog.summons) };
+}
+
+function buildSummonCatalog(path: string): IncrementalSummonCatalog {
   const file = summonCatalogSchema.parse(JSON.parse(readFileSync(path, "utf8")));
   const summons = new Map<string, SummonMasterCatalogEntry>();
   for (const summon of file.summons) {
@@ -246,7 +253,7 @@ export function resolveBattleSupportSummon(
     aura: {
       name: master.auraName,
       description: master.auraDescription,
-      effects: master.auraEffects,
+      effects: structuredClone(master.auraEffects),
       verificationStatus: master.verificationStatus,
       source: master.source,
       confirmedAt: master.confirmedAt,

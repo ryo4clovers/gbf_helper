@@ -1,3 +1,4 @@
+import { createMasterCache } from "../catalog/masterCache.js";
 import { catalogPath } from "@gbf/shared/paths.mjs";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
@@ -19,28 +20,36 @@ const catalogSchema = z.object({
   }).strict()),
 }).strict();
 
-const catalog = catalogSchema.parse(JSON.parse(readFileSync(catalogPath("weapon-awakenings.v1.json"), "utf8")));
-const revans = catalogSchema.parse(JSON.parse(readFileSync(catalogPath("weapon-awakenings-revans.v1.json"), "utf8")));
-const exo = catalogSchema.parse(JSON.parse(readFileSync(catalogPath("weapon-awakenings-exo.v1.json"), "utf8")));
-const catalogs = [catalog, revans, exo];
-const types = new Map(catalogs.flatMap(c => c.types).map(type => [type.formCode, type]));
-const weapons = new Map(catalogs.flatMap(c => c.weapons).map(weapon => [weapon.weaponId, weapon]));
-if (types.size !== catalogs.reduce((n,c) => n+c.types.length,0) || weapons.size !== catalogs.reduce((n,c) => n+c.weapons.length,0)
-  || catalogs.flatMap(c => c.weapons).some(weapon => new Set(weapon.types).size !== weapon.types.length || weapon.types.some(type => !types.has(type))
-    || Object.values(weapon.observedGameForms ?? {}).some(type => !weapon.types.includes(type)))) {
-  throw new Error("Weapon awakening catalog has duplicate or unresolved IDs");
+const files = ["weapon-awakenings", "weapon-awakenings-revans", "weapon-awakenings-exo"]
+  .map(name => catalogPath(name + ".v1.json"));
+const awakeningCache = createMasterCache<ReturnType<typeof buildAwakeningCatalog>>();
+
+function buildAwakeningCatalog() {
+  const catalogs = files.map(file => catalogSchema.parse(JSON.parse(readFileSync(file, "utf8"))));
+  const types = new Map(catalogs.flatMap(c => c.types).map(type => [type.formCode, type]));
+  const weapons = new Map(catalogs.flatMap(c => c.weapons).map(weapon => [weapon.weaponId, weapon]));
+  if (types.size !== catalogs.reduce((n,c) => n+c.types.length,0) || weapons.size !== catalogs.reduce((n,c) => n+c.weapons.length,0)
+    || catalogs.flatMap(c => c.weapons).some(weapon => new Set(weapon.types).size !== weapon.types.length || weapon.types.some(type => !types.has(type))
+      || Object.values(weapon.observedGameForms ?? {}).some(type => !weapon.types.includes(type)))) {
+    throw new Error("Weapon awakening catalog has duplicate or unresolved IDs");
+  }
+  return new Map(catalogs.flatMap(catalog => catalog.weapons.map(weapon => [weapon.weaponId, {
+    minimumWeaponLevel: catalog.minimumWeaponLevel, minimumUncapLevel: catalog.minimumUncapLevel,
+    maximumLevel: catalog.maximumLevel, verificationStatus: catalog.verificationStatus,
+    sources: catalog.sources, types: weapon.types.map(code => ({ ...types.get(code)!,
+      gameFormCodes: Object.entries(weapon.observedGameForms ?? {}).filter(([, type]) => type === code).map(([form]) => form),
+    })),
+  }] as const)));
+}
+
+/** Check the three source files once per catalog view, not once per weapon. */
+export function loadWeaponAwakeningOptions() {
+  return new Map(awakeningCache(files, buildAwakeningCatalog));
 }
 
 /** Public master data; observed game form codes are scoped to the weapon master, never inventory IDs. */
 export function weaponAwakeningOptions(weaponId: string) {
-  const weapon = weapons.get(weaponId);
-  if (!weapon) return undefined;
-  const catalog = catalogs.find(c => c.weapons.some(w => w.weaponId === weaponId))!;
-  return { minimumWeaponLevel: catalog.minimumWeaponLevel, minimumUncapLevel: catalog.minimumUncapLevel,
-    maximumLevel: catalog.maximumLevel, verificationStatus: catalog.verificationStatus,
-    sources: catalog.sources, types: weapon.types.map(code => ({ ...types.get(code)!,
-      gameFormCodes: Object.entries(weapon.observedGameForms ?? {}).filter(([, type]) => type === code).map(([form]) => form),
-    })) };
+  return awakeningCache(files, buildAwakeningCatalog).get(weaponId);
 }
 
 export type WeaponAwakeningIssueCode = "weapon-awakening-unresolved" | "weapon-awakening-inactive" | "weapon-awakening-unverified";

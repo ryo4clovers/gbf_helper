@@ -4,7 +4,8 @@ import path from "node:path";
 import matter from "gray-matter";
 import { z } from "zod";
 import { KNOWLEDGE_BASE_PATH } from "@gbf/knowledge/constants.js";
-import { createJobAbilityConfigs } from "./jobAbilityCatalog.js";
+import { createMasterCache } from "./masterCache.js";
+import { createJobAbilityConfigs, jobAbilityFile } from "./jobAbilityCatalog.js";
 import type { JobAbilityConfig } from "../protagonist/protagonistAbilities.js";
 
 const jobFrontmatterSchema = z
@@ -31,7 +32,7 @@ const weaponKindCodes: Record<string, string> = {
   楽器: "9",
   刀: "10",
 };
-let cachedAbilityConfigs: Map<string, JobAbilityConfig> | undefined;
+const jobCache = createMasterCache<SelectableJobCatalog>();
 
 export interface SelectableJobCatalogEntry {
   abilities?: JobAbilityConfig;
@@ -135,10 +136,16 @@ export function createSelectableJobCatalog(
   knowledgeBasePath = KNOWLEDGE_BASE_PATH,
 ): SelectableJobCatalog {
   const jobsPath = path.join(knowledgeBasePath, "jobs");
+  const files = knowledgeFilesSync(jobsPath).map(name => path.join(jobsPath, name));
+  const dependencies = knowledgeBasePath === KNOWLEDGE_BASE_PATH ? [...files, jobAbilityFile(knowledgeBasePath)] : files;
+  return jobCache(dependencies, () => buildJobCatalog(knowledgeBasePath, files));
+}
+
+function buildJobCatalog(knowledgeBasePath: string, files: string[]): SelectableJobCatalog {
   const documents: { slug: string; jobId: string; classTier: string; markdown: string }[] = [];
-  const jobs = knowledgeFilesSync(jobsPath)
+  const jobs = files
     .map((name): SelectableJobCatalogEntry => {
-      const document = matter(readFileSync(path.join(jobsPath, name), "utf8"));
+      const document = matter(readFileSync(name, "utf8"));
       const frontmatter = jobFrontmatterSchema.parse(document.data);
       documents.push({ slug: path.basename(name, ".md"), jobId: frontmatter.job_id, classTier: frontmatter.class_tier, markdown: document.content });
       const baseRates = baseMultiattackRates(document.content);
@@ -180,7 +187,7 @@ export function createSelectableJobCatalog(
     .sort((left, right) => left.name.localeCompare(right.name, "ja"));
   // Custom fixture knowledge directories may intentionally omit the ability catalog.
   if (knowledgeBasePath === KNOWLEDGE_BASE_PATH) {
-    const configs = cachedAbilityConfigs ??= createJobAbilityConfigs(knowledgeBasePath, documents);
+    const configs = createJobAbilityConfigs(knowledgeBasePath, documents);
     for (const job of jobs) job.abilities = configs.get(job.jobId);
   }
   return { schemaVersion: 1, jobs };

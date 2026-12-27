@@ -1,4 +1,5 @@
 import { catalogPath } from "@gbf/shared/paths.mjs";
+import { createMasterCache } from "./masterCache.js";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 
@@ -43,9 +44,16 @@ export interface JobFallbackWeaponCatalogView {
   weapons: JobFallbackWeapon[];
 }
 
+const fallbackCache = createMasterCache<JobFallbackWeaponCatalog>();
+
 /** Loads the verified fixed N weapon used when each main-weapon kind is empty. */
 export function loadJobFallbackWeaponCatalog(): JobFallbackWeaponCatalog {
   const path = catalogPath("job-fallback-weapons.v1.json");
+  const catalog = fallbackCache([path], () => buildFallbackCatalog(path));
+  return { ...catalog, byWeaponKindCode: new Map(catalog.byWeaponKindCode), byWeaponId: new Map(catalog.byWeaponId) };
+}
+
+function buildFallbackCatalog(path: string): JobFallbackWeaponCatalog {
   const file = fallbackCatalogSchema.parse(JSON.parse(readFileSync(path, "utf8")));
   const byWeaponKindCode = new Map<string, JobFallbackWeapon>();
   const byWeaponId = new Map<string, JobFallbackWeapon>();

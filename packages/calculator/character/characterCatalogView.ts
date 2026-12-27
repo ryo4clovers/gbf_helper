@@ -1,4 +1,5 @@
 import { knowledgeFilesSync } from "../../shared/knowledgeFiles.mjs";
+import { createMasterCache } from "../catalog/masterCache.js";
 import { catalogPath } from "@gbf/shared/paths.mjs";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -47,14 +48,20 @@ export interface CharacterCatalogRecord {
   data: z.infer<typeof characterFrontmatterSchema>;
   content: string;
 }
-/** Read once per request; raw knowledge records stay server-side. */
+const recordCache = createMasterCache<CharacterCatalogRecord[]>();
+const imageSchema = z.object({ entries: z.record(z.object({
+  masterId: z.string().regex(/^30[234]\d{7}$/), wikiPage: z.string(), styleId: z.literal(2).optional(),
+})) });
+const imageCache = createMasterCache<z.infer<typeof imageSchema>>();
+
+/** Raw knowledge records stay server-side. */
 export function readCharacterCatalogRecords(knowledgeBasePath = KNOWLEDGE_BASE_PATH): CharacterCatalogRecord[] {
   const charactersPath = path.join(knowledgeBasePath, "characters");
-  return knowledgeFilesSync(charactersPath)
-    .map(name => {
-      const parsed = matter(readFileSync(path.join(charactersPath, name), "utf8"));
-      return { data: characterFrontmatterSchema.parse(parsed.data), content: parsed.content };
-    });
+  const files = knowledgeFilesSync(charactersPath).map(name => path.join(charactersPath, name));
+  return recordCache(files, () => files.map(file => {
+    const parsed = matter(readFileSync(file, "utf8"));
+    return { data: characterFrontmatterSchema.parse(parsed.data), content: parsed.content };
+  }));
 }
 
 /** Browser-safe character metadata. Character instance and account data are never included. */
@@ -62,9 +69,8 @@ export function createSelectableCharacterCatalog(
   knowledgeBasePath = KNOWLEDGE_BASE_PATH,
   records = readCharacterCatalogRecords(knowledgeBasePath),
 ): SelectableCharacterCatalog {
-  const imageCatalog = z.object({ entries: z.record(z.object({
-    masterId: z.string().regex(/^30[234]\d{7}$/), wikiPage: z.string(), styleId: z.literal(2).optional(),
-  })) }).parse(JSON.parse(readFileSync(catalogPath("character-images.v1.json"), "utf8")));
+  const file = catalogPath("character-images.v1.json");
+  const imageCatalog = imageCache([file], () => imageSchema.parse(JSON.parse(readFileSync(file, "utf8"))));
   const characters = records.map(({ data: frontmatter }): SelectableCharacterCatalogEntry => {
       const image = imageCatalog.entries[frontmatter.id];
       return {

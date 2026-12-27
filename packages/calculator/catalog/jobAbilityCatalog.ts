@@ -13,9 +13,13 @@ function section(markdown: string, heading: string) {
   return markdown.split(`## ${heading}`)[1]?.split(/\n## /)[0] ?? "";
 }
 
+export function jobAbilityFile(knowledgeBasePath: string) {
+  return path.join(knowledgeBasePath, "abilities", "free-slot-candidates.json");
+}
+
 /** Existing sanitized knowledge only; no account/capture files or new numeric combat claims. */
 export function createJobAbilityConfigs(knowledgeBasePath: string, documents: { slug: string; jobId: string; classTier: string; markdown: string }[]): Map<string, JobAbilityConfig> {
-  const data: CandidateData = JSON.parse(readFileSync(path.join(knowledgeBasePath, "abilities", "free-slot-candidates.json"), "utf8"));
+  const data: CandidateData = JSON.parse(readFileSync(jobAbilityFile(knowledgeBasePath), "utf8"));
   // Resolve icons from existing Markdown evidence; ambiguous names keep the text fallback.
   const iconsByName = new Map<string, Set<string>>();
   const ownIcons = new Map<string, Map<string, Set<string>>>();
