@@ -15,7 +15,7 @@ const groups = [
     label: "データ",
     pages: [
       { href: "/progress.html", label: "計算機カタログ", icon: BookOpen },
-      { href: "/measurements.html", label: "実測データ募集", icon: ClipboardList },
+      { href: "/measurements.html", label: "募集データ", icon: ClipboardList },
       { href: "/artifacts.html", label: "AFデータ一覧", icon: Gem },
     ],
   },

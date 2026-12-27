@@ -292,13 +292,24 @@ test("catalog keeps independent filters and exposes summon coverage", async (t) 
 test("measurement requests have their own navigation and link to a skill", async (t) => {
   const { wait, find, input } = mount(t, url => {
     assert.equal(url, "/api/catalog/weapon-skills");
-    return [{ id: "277", name: "先制の障壁", description: "バリア", effects: [],
-      weapons: [{ id: "123", name: "ミトロンの籠手", element: "5" }] }];
+    return [{ id: "277", name: "先制の障壁", description: "バリア", effects: [], effectKinds: ["battle-start-shield"],
+      weapons: [{ id: "1040609900", name: "ミトロンの籠手", element: "5", weaponKindCode: "7" }] }];
   });
   window.history.replaceState({}, "", "/measurements.html");
   await import("../../../dist/calculator-ui/progress.js?measurements");
   await wait(() => find(".request-target a"));
-  assert.equal(find('#page-navigation [aria-current="page"]').textContent, "実測データ募集");
+  assert.equal(find('#page-navigation [aria-current="page"]').textContent, "募集データ");
+  const panel = find(".progress-workspace > .surface:only-child");
+  assert.ok(panel.querySelector(".progress-intro .scope-note"));
+  assert.ok(panel.querySelector(".skill-search"));
+  assert.ok(panel.querySelector(".request-list .request-item"));
+  assert.ok(find(".request-target a .request-skill-icon svg"));
+  const thumbnail = find(".request-weapon-thumbnail img");
+  assert.equal(thumbnail.getAttribute("src"), "/images/weapon/1040609900_low.jpg");
+  assert.equal(thumbnail.getAttribute("loading"), "lazy");
+  thumbnail.dispatchEvent(new window.Event("error"));
+  await wait(() => find(".request-weapon-thumbnail svg"));
+  assert.match(find(".request-target").textContent, /ミトロンの籠手.*1040609900/);
   assert.equal(find(".request-target a").getAttribute("href"), "/progress.html?skill=277");
   assert.equal(find(".catalog-tab"), null);
   input(".skill-search input", "別の武器");

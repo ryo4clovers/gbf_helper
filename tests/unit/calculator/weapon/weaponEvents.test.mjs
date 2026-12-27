@@ -36,6 +36,8 @@ function values(id, state, turn = 1, level = 150) {
 test("the skill directory contains unreferenced IDs, selected alternatives and scoped observations", () => {
   const ids = new Set(directory.map(s => s.id));
   assert.equal(directory.length, ids.size);
+  assert.ok(directory.find(s => s.id === "808").effectKinds.includes("double-attack-rate-up"));
+  assert.equal(directory.find(s => s.id === "808").weapons[0].weaponKindCode, "1");
   for (const r of measurementRequests) for (const id of r.ids) assert.ok(ids.has(id), id);
   assert.deepEqual(directory.find(s => s.id === "277").observations.map(o => o.level), [1,15]);
   assert.equal(directory.find(s => s.id === "2228").weapons.filter(w => w.selectable).length, 2);

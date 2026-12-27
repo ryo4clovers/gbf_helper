@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { ChevronsRight, Crosshair, Shield, ShieldCheck, Sparkles, Sword, Swords, Zap } from "lucide-react";
+import { weaponKindIcons } from "../shared/weaponKindIcons";
 import type { createWeaponSkillDirectory } from "@gbf/calculator/catalog/weaponSkillDirectory.js";
 import { Input } from "@gbf/ui/components/ui/input";
 import { Button } from "@gbf/ui/components/ui/button";
@@ -26,8 +28,31 @@ export function loadSkillDirectory() {
   });
 }
 
-function WeaponNames({ skill }: { skill: Skill }) {
+// These icons describe the registered effects, independent of the game's artwork IDs.
+function SkillIcon({ skill }: { skill: Skill }) {
+  const kinds = skill.effectKinds ?? [];
+  const Icon = kinds.includes("battle-start-shield") ? Shield
+    : kinds.includes("dodge-counter-rate-up") ? ShieldCheck
+    : kinds.includes("double-attack-rate-up") || kinds.includes("triple-attack-rate-up") ? ChevronsRight
+    : kinds.includes("debuff-success-up") ? Crosshair
+    : kinds.includes("charge-damage-up") ? Zap
+    : kinds.includes("supplemental-damage") || kinds.includes("passive-pursuit") ? Swords
+    : Sparkles;
+  return <span className="request-skill-icon" aria-hidden="true"><Icon size={19} /></span>;
+}
+
+function WeaponThumbnail({ weapon }: { weapon: Skill["weapons"][number] }) {
+  const [failed, setFailed] = useState(false);
+  const Icon = weaponKindIcons[weapon.weaponKindCode] ?? Sword;
+  return <span className="request-weapon-thumbnail" aria-hidden="true">
+    {failed ? <Icon size={20} /> : <img src={`/images/weapon/${weapon.id}_low.jpg`} alt=""
+      width={63} height={36} loading="lazy" decoding="async" onError={() => setFailed(true)} />}
+  </span>;
+}
+
+function WeaponNames({ skill, thumbnails = false }: { skill: Skill; thumbnails?: boolean }) {
   return <>{skill.weapons.map(w => <span className="skill-weapon" key={w.id}>
+    {thumbnails && <WeaponThumbnail weapon={w} />}
     <span className={"catalog-badge element-" + w.element}>{elementLabels[w.element] ?? "不明"}</span>
     {w.name}{w.selectable && "（選択式）"} <small>{w.id}</small>
   </span>)}{!skill.weapons.length && "参照武器未登録"}</>;
@@ -97,13 +122,15 @@ export function SkillDirectory({ requests = false }: { requests?: boolean }) {
     <p role="status" className="coverage-legend">{requests ? "募集項目" : "武器スキル"}　{count} / {requests ? measurementRequests.length : skills.length}件</p>
     {!count ? <p className="empty-state">条件に一致する項目がありません。</p> :
     requests ? <div className="request-list">{jobs.map(job => <article className="request-item" key={job.title}>
-      <div className="request-meta"><span className={"catalog-badge " + (job.priority === "優先" ? "skill-partial" : "")}>{job.priority}</span> {job.place}</div>
-      <h3>{job.title}</h3>
+      <div className="request-heading">
+        <h3>{job.title}</h3>
+        <div className="request-meta"><span className={"catalog-badge " + (job.priority === "優先" ? "skill-partial" : "")}>{job.priority}</span> {job.place}</div>
+      </div>
       <dl><dt>条件</dt><dd>{job.setup}</dd><dt>記録</dt><dd>{job.record}</dd>
         {job.known && <><dt>確認状況</dt><dd>{job.known}</dd></>}</dl>
       {job.targets.map(s => <div className="request-target" key={s.id}>
-        <a href={"/progress.html?skill=" + s.id}>{s.name}　#{s.id} ↗</a>
-        <div className="skill-weapons"><WeaponNames skill={s} /></div>
+        <a href={"/progress.html?skill=" + s.id}><SkillIcon skill={s} /><span>{s.name}　#{s.id} ↗</span></a>
+        <div className="skill-weapons"><WeaponNames skill={s} thumbnails /></div>
         <small>{s.description}</small>
       </div>)}
     </article>)}</div> : <SkillRows key={[query, filter, element].join("/")} rows={rows} />}
@@ -112,10 +139,15 @@ export function SkillDirectory({ requests = false }: { requests?: boolean }) {
 
 export function Measurements() {
   return <main className="progress-workspace">
-    <section className="surface progress-intro"><div><span className="step">実測</span><div>
-      <h2>確認したい武器スキル</h2>
-      <p>手持ちの武器名で検索できます。既存の記録で分かる範囲だけで十分です。</p>
-    </div></div><p className="scope-note">共有時はアカウント情報・所持個体IDを除き、必要な数値や該当箇所だけをお知らせください。</p></section>
-    <section className="surface catalog-panel"><SkillDirectory requests /></section>
+    <section className="surface catalog-panel" aria-labelledby="measurement-title">
+      <div className="progress-intro">
+        <header>
+          <h2 id="measurement-title">確認したい武器スキル</h2>
+          <p>手持ちの武器名で検索できます。既存の記録で分かる範囲だけで十分です。</p>
+        </header>
+        <p className="scope-note">共有時はアカウント情報・所持個体IDを除き、必要な数値や該当箇所だけをお知らせください。</p>
+      </div>
+      <SkillDirectory requests />
+    </section>
   </main>;
 }
