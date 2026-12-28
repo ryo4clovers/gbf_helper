@@ -28,12 +28,13 @@ main { display: grid; gap: 12px; }
 .tool-list #stopCalculator:enabled:is(:hover, :focus-visible) { background: light-dark(#ffe8e3, #492320); }
 .tool-notice:not(:empty) { margin-top: 10px; font-size: 13px; }
 .recording-label { color: var(--error); font-size: 12px; font-weight: 700; }
-#scanProgress, .panel #status, #exportStatus { color: var(--ink-soft); font-size: 13px; overflow-wrap: anywhere; }
-.recorder, .record-list { display: grid; gap: 10px; min-width: 0; }
+#scanProgress, .panel #status { color: var(--ink-soft); font-size: 13px; overflow-wrap: anywhere; }
+.af-panel, .recorder, .record-list { display: grid; gap: 10px; min-width: 0; }
 .recorder #toggle svg, .recorder #toggle[data-recording="true"] { color: var(--error); }
 .recorder #toggle[data-recording="true"] { border-color: var(--error); }
-.record-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.record-tools button { padding-inline: 4px; }
+.af-tools, .record-tools { display: grid; gap: 8px; }
+.record-tools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.af-tools button, .record-tools button { padding-inline: 4px; }
 .record-list [data-slot="tabs"] { min-width: 0; }
 .record-list [data-slot="tabs-content"]:not([hidden]) { display: grid; gap: 10px; }
 .record-list #summary { padding-block: 10px; }
@@ -92,18 +93,19 @@ main { display: grid; gap: 12px; }
 }
 .inbox-option { display: flex; gap: 8px; align-items: center; font-weight: 650; cursor: pointer; }
 .inbox-option input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
-#exportStatus { margin: 0; }
 #error, .panel-error { color: var(--error); white-space: pre-wrap; overflow-wrap: anywhere; }
-#error:empty, #exportStatus:empty, #scanProgress:empty, #items:empty { display: none; }
-.panel .scan-card { background: var(--surface-container); }
-#scanProgress { margin-top: 8px; }
+#error:empty, #scanProgress:empty, #items:empty { display: none; }
+.af-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #scanToggle { transition: none; }
-#scanMeter { display: block; width: 100%; height: 8px; margin-top: 12px; border: 0; border-radius: var(--radius-full); overflow: hidden; accent-color: var(--primary); }
+#scanToggle svg { color: var(--focus); }
+#scanToggle[data-scanning="true"], #scanToggle[data-scanning="true"] svg { color: var(--error); border-color: var(--error); }
+#scanMeter { display: block; width: 100%; height: 6px; border: 0; border-radius: var(--radius-full); overflow: hidden; accent-color: var(--focus); }
 #scanMeter::-webkit-progress-bar { background: var(--outline-soft); }
-#scanMeter::-webkit-progress-value { background: var(--primary); border-radius: var(--radius-full); }
-.inventory { padding: clamp(9px, 2vw, 16px); }
+#scanMeter::-webkit-progress-value { background: var(--focus); border-radius: var(--radius-full); }
+.inventory .section-row { min-height: 38px; }
+.inventory h2 { font-size: 15px; }
 .panel #status { margin: 8px 0; white-space: pre-line; }
 #items { margin: 10px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; }
 #items li { min-width: 0; padding: 3px; border-radius: var(--radius-xl); background: var(--surface-container); overflow-wrap: anywhere; font-size: 12px; }
 #items small { display: block; color: var(--ink-soft); }
-.inventory-actions button { width: 100%; }
+#items .af-placeholder { align-self: start; }

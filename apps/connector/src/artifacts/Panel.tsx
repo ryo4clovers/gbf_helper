@@ -1,17 +1,20 @@
 import type { Payload } from "@gbf/ui/payload";
 import { useState, useEffect, useRef } from "react";
 import { Button, send } from "../shared/ui";
-import { downloadBlob } from "@gbf/ui/download";
+import { Circle, ExternalLink, PlugZap, RefreshCw, Square } from "lucide-react";
 import { managementLabels } from "@gbf/ui/af-thumbnail.js";
 import { Thumbnail } from "@gbf/ui/Thumbnail";
-function scanText(scan: Payload | null | undefined, connected: boolean | undefined) {
-  if (!scan) return connected ? "ONにすると、絞り込みなしで開いたページを保存します。" : "";
+
+const gameAfUrl = "https://game.granbluefantasy.jp/#list/-1/1/0/4";
+
+function scanText(scan: Payload | null | undefined) {
+  if (!scan) return "";
   const details = scan.next
     ? ` · 未取得の先頭は ${scan.next} ページ`
     : scan.total
       ? " · 全ページ取得済み"
       : "";
-  return `保存済み ${scan.pages} / ${scan.total ?? "?"} ページ · AF ${scan.items}件${details}`;
+  return `${scan.active ? "スキャン中" : "停止中"} · 保存済み ${scan.pages} / ${scan.total ?? "?"} ページ · AF ${scan.items}件${details}`;
 }
 function Card({ artifact, review }: {artifact:Payload;review?:Payload}) {
   const details = [
@@ -77,7 +80,7 @@ function usePanel() {
       disconnect();
       tabId = id;
       if (id == null) {
-        setView({ message: "このウィンドウでグラブルのタブを選択してください。" });
+        setView({ message: "「本家AFページ」を開くか、グラブルのタブを選択してください。" });
         return;
       }
       setView({ message: "ゲームタブに接続しています…" });
@@ -133,19 +136,15 @@ function usePanel() {
   }, [attempt]);
   return { view, setView, port, reconnect };
 }
-async function requestDb(message: Payload) {
-  return (await send(message)).result;
-}
 export function ArtifactPanel() {
   const { view, setView, port, reconnect } = usePanel();
   const { page, candidates, message, scan, connected, retry } = view;
-  const [opening, setOpening] = useState(false),
-    [exporting, setExporting] = useState(false),
-    [exportStatus, setExportStatus] = useState("");
-  async function openEditor() {
+  const [opening, setOpening] = useState(false);
+  async function openPage(target: "game" | "editor") {
     setOpening(true);
     try {
-      await send({ type: "OPEN_AF_EDITOR" });
+      if (target === "game") await chrome.tabs.create({ url: gameAfUrl });
+      else await send({ type: "OPEN_AF_EDITOR" });
     } catch (e) {
       setView((prev) => ({ ...prev, message: (e instanceof Error ? e.message : String(e)) }));
     } finally {
@@ -156,106 +155,56 @@ export function ArtifactPanel() {
     if (!page) return;
     const update = (data:Payload) => setView((prev) => (prev.page === page ? { ...prev, ...data } : prev));
     try {
-      const data = await requestDb({ type: "AF_CANDIDATES", ids: page.items.map((item: Payload) => item.id) });
-      update(pageState(page, data));
+      const { result } = await send({ type: "AF_CANDIDATES", ids: page.items.map((item: Payload) => item.id) });
+      update(pageState(page, result));
     } catch (e) {
       update({ message: (e instanceof Error ? e.message : String(e)) });
     }
   }
-  async function exportAll() {
-    setExporting(true);
-    try {
-      const artifacts = [];
-      for (;;) {
-        const rows = await requestDb({ type: "AF_EXPORT_PAGE", after: artifacts.at(-1)?.id });
-        if (!rows.length) break;
-        for (const row of rows) artifacts.push(row.artifact);
-      }
-      if (artifacts.length) {
-        downloadBlob(
-          new Blob([JSON.stringify(artifacts)], { type: "application/json" }),
-          "gbf-af-inventory.json",
-        );
-      }
-      setExportStatus(
-        artifacts.length ? `${artifacts.length}件を書き出しました。` : "記録済みの個体はありません。",
-      );
-    } catch (error) {
-      setExportStatus("書き出せませんでした。" + (error instanceof Error ? error.message : String(error)));
-    } finally {
-      setExporting(false);
-    }
-  }
   return (
-    <main>
-      <Button id="openEditor" disabled={opening} onClick={openEditor} type="button">
-        AFデータ一覧を開く
-      </Button>
-      <section className="scan-card card" aria-labelledby="scanTitle">
-        <div className="section-row">
-          <h2 id="scanTitle">手動スキャン</h2>
-          <Button
-            variant="outline"
-            id="scanToggle"
-            type="button"
-            aria-pressed={!!scan?.active}
-            disabled={!connected}
-            onClick={() => port.current?.postMessage({ type: "SET_AF_SCAN", active: !scan?.active })}
-          >
-            AFスキャン {scan?.active ? "ON" : "OFF"}
-          </Button>
-        </div>
-        <progress
-          id="scanMeter"
-          aria-label="保存済みページの割合"
-          hidden={!scan?.total}
-          max={scan?.total || 1}
-          value={scan?.pages || 0}
-        ></progress>
-        <div id="scanProgress" role="status">
-          {scanText(scan, connected)}
-        </div>
-      </section>
-      <section className="inventory card" aria-labelledby="pageTitle">
+    <main className="af-panel" aria-label="AF管理">
+      <div className="section-row">
+        <Button variant="outline" id="scanToggle" type="button" data-scanning={!!scan?.active}
+          title={scan?.active ? "スキャンを停止" : "絞り込みなしで開いたページを保存します"}
+          disabled={!connected}
+          onClick={() => port.current?.postMessage({ type: "SET_AF_SCAN", active: !scan?.active })}>
+          {scan?.active ? <><Square aria-hidden fill="currentColor" />スキャン停止</> : <><Circle aria-hidden />スキャン開始</>}
+        </Button>
+      </div>
+      <div className="af-tools">
+        <Button variant="outline" id="openGameList" type="button" title="本家AFページを別タブで開く"
+          disabled={opening} onClick={() => openPage("game")}>
+          <ExternalLink aria-hidden />本家AFページ
+        </Button>
+        <Button variant="outline" id="openEditor" type="button" title="AFデータ一覧を別タブで開く"
+          disabled={opening} onClick={() => openPage("editor")}>
+          <ExternalLink aria-hidden />AFデータ一覧
+        </Button>
+      </div>
+      <progress id="scanMeter" aria-label="保存済みページの割合" hidden={!scan?.total}
+        max={scan?.total || 1} value={scan?.pages || 0} />
+      <div id="scanProgress" role="status">{scanText(scan)}</div>
+      <section className="inventory" aria-labelledby="pageTitle">
         <div className="section-row">
           <h2 id="pageTitle">表示中のAF</h2>
-          <Button
-            variant="ghost"
-
-            id="loadCandidates"
-            type="button"
-            hidden={!page?.items.some((item: Payload) => item.id)}
-            onClick={loadCandidates}
-          >
-            候補を再読み込み
-          </Button>
+          {retry ? (
+            <Button variant="outline" id="retry" type="button" onClick={() => reconnect((n) => n + 1)}>
+              <PlugZap aria-hidden />再接続
+            </Button>
+          ) : page?.items.some((item: Payload) => item.id) && (
+            <Button variant="ghost" size="icon-sm" id="loadCandidates" type="button"
+              aria-label="候補を更新" title="候補を更新" onClick={loadCandidates}>
+              <RefreshCw aria-hidden />
+            </Button>
+          )}
         </div>
-        <p id="status" role="status">
-          {message}
-        </p>
-        <Button
-          variant="outline"
-          id="retry"
-          type="button"
-          hidden={!retry}
-          onClick={() => reconnect((n) => n + 1)}
-        >
-          再接続
-        </Button>
+        <p id="status" role="status">{message}</p>
         <ol id="items" aria-label="このページのアーティファクト">
           {page?.items.map((item: Payload, i: number) => (
             <Card key={item.id || i} artifact={item} review={candidates?.[item.id]} />
           ))}
         </ol>
       </section>
-      <div className="inventory-actions">
-        <Button variant="outline" id="exportInventory" disabled={exporting} onClick={exportAll} type="button">
-          観測済みのAFをJSONで保存
-        </Button>
-      </div>
-      <p id="exportStatus" role="status">
-        {exportStatus}
-      </p>
     </main>
   );
 }

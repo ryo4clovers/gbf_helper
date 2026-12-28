@@ -241,12 +241,11 @@ async function stopRecording() {
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     switch (msg.type) {
-      case "AF_EXPORT_PAGE":
       case "AF_CANDIDATES": {
         try {
           if (sender.url !== chrome.runtime.getURL("af-panel.html")) throw Error("AF管理から操作してください。");
-          const request = msg.type === "AF_EXPORT_PAGE" ? { action: "list", after: msg.after } : { action: "reviews", ids: msg.ids };
-          sendResponse({ ok: true, result: await afRequest(request) });
+          const result = await afRequest({ action: "reviews", ids: msg.ids });
+          sendResponse({ ok: true, result });
         } catch (error) { sendResponse({ ok: false, error: error.message }); }
         break;
       }

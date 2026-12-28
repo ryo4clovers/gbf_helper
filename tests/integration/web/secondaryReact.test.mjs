@@ -789,6 +789,8 @@ function recorderDb() {
 }
 test("side panel restores the recorder, switches per window and keeps recording across AF scans", async (t) => {
   const ports = [], messages = [], recordings = [];
+  const newTabs = [];
+  let tabUrl = "https://game.granbluefantasy.jp/";
   const { rows, indexedDB } = recorderDb();
   let id = 1, recordingTabId = null;
   const onChanged = eventHub();
@@ -830,7 +832,8 @@ test("side panel restores the recorder, switches per window and keeps recording 
     tabs: {
       onUpdated: eventHub(),
       onActivated: eventHub(),
-      query: async () => [{ id, url: "https://game.granbluefantasy.jp/" }],
+      query: async () => [{ id, url: tabUrl }],
+      create: async (options) => newTabs.push(options),
     },
   };
   const IDBKeyRange = { lowerBound: (id) => id };
@@ -901,24 +904,60 @@ test("side panel restores the recorder, switches per window and keeps recording 
   const recorder = find('[data-variant="browser"] [role="tab"]:last-child');
   assert.equal(recorder.getAttribute("aria-selected"), "true");
   assert.equal(find('[role="tabpanel"]:not([hidden])').id, recorder.getAttribute("aria-controls"));
+  tabUrl = "https://example.invalid/";
   recorder.focus();
   recorder.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+  await wait(() => find("#status")?.textContent.includes("本家AFページ"));
+  assert.equal(find("#scanToggle").disabled, true);
+  assert.equal(find("#openGameList").disabled, false);
+  assert.equal(newTabs.length, 0);
+  const gameAfUrl = "https://game.granbluefantasy.jp/#list/-1/1/0/4";
+  click("#openGameList");
+  await wait(() => newTabs.length === 1);
+  assert.deepEqual(newTabs, [{ url: gameAfUrl }]);
+  tabUrl = gameAfUrl;
+  chrome.tabs.onActivated.emit({ windowId: 7 });
   await wait(() => ports.length);
   assert.equal(af.getAttribute("aria-selected"), "true");
   assert.equal(find('[role="tabpanel"]:not([hidden])').getAttribute("aria-labelledby"), af.id);
   assert.equal(find("#toggle"), null);
   const page = { current: 1, last: 2, unfiltered: true, items: [{ id: "1", name: "sample" }] };
-  ports[0].onMessage.emit({ scan: { active: false, pages: 1, total: 2, items: 1 }, page });
+  ports[0].onMessage.emit({ scan: null, page });
   await wait(() => find("#items li"));
   assert.equal(messages.length, 0);
+  assert.equal(find("#exportInventory, #exportStatus"), null);
+  assert.equal(find(".af-tools #openGameList").textContent, "本家AFページ");
+  assert.equal(find(".af-tools #openEditor").textContent, "AFデータ一覧");
+  assert.equal(find(".inventory #loadCandidates").getAttribute("aria-label"), "候補を更新");
+  for (const id of ["openEditor", "openGameList", "scanToggle", "loadCandidates"]) {
+    assert.ok(find(`#${id} svg[aria-hidden="true"]`));
+  }
+  click("#openGameList");
+  await wait(() => newTabs.length === 2);
+  assert.deepEqual(newTabs[1], { url: gameAfUrl });
+  assert.equal(messages.length, 0);
+  assert.equal(find("#scanToggle").textContent, "スキャン開始");
   click("#scanToggle");
   assert.deepEqual(messages, [{ type: "SET_AF_SCAN", active: true }]);
+  const progress = { active: true, pages: 1, total: 2, items: 1, next: 2 };
+  ports[0].onMessage.emit({ scan: progress });
+  await wait(() => find("#scanToggle").textContent === "スキャン停止");
+  assert.match(find("#scanProgress").textContent, /スキャン中.*1 \/ 2/);
+  click("#scanToggle");
+  assert.deepEqual(messages[1], { type: "SET_AF_SCAN", active: false });
+  ports[0].onMessage.emit({ scan: { ...progress, active: false } });
+  await wait(() => find("#scanToggle").textContent === "スキャン開始");
+  assert.match(find("#scanProgress").textContent, /停止中.*1 \/ 2/);
   id = 2;
   chrome.tabs.onActivated.emit({ windowId: 7 });
   await wait(() => ports.length === 2);
   ports[0].onMessage.emit({ page });
   ports[1].onMessage.emit({ waiting: true });
   await wait(() => !find("#items li") && find("#status").textContent.includes("AF一覧"));
+  assert.equal(find("#loadCandidates"), null);
+  ports[1].onMessage.emit({ error: "接続できません", retry: true });
+  await wait(() => find('#retry svg[aria-hidden="true"]'));
+  assert.equal(find("#loadCandidates"), null);
   onChanged.emit({ "connectorPanel:7": { newValue: "recorder" } });
   await wait(() => find("#toggle")?.textContent === "記録停止");
   assert.deepEqual(recordings, ["START_RECORDING"]);
