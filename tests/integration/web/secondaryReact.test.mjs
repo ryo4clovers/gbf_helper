@@ -277,7 +277,7 @@ test("data list keeps independent filters, links skills, and displays all five c
     jobs: [{ jobId: "110001", name: "ファイター", classTier: "ClassI", verificationStatus: "下書き",
       weaponKinds: [{ name: "剣" }], baseDoubleAttackRate: 0, maximumJobLevel: 20, jobLevelBonuses: [] }],
   } : url === "/api/catalog/weapon-skills" ? [{
-    id: "277", name: "先制の障壁", description: "バリア", connection: "connected", status: "下書き",
+    id: "277", imageUrl: "/images/skill/skill_barrier_5.png", name: "先制の障壁", description: "バリア", connection: "connected", status: "下書き",
     effects: [{ name: "バリア", amounts: ["SLv15 1250", "SLv1 300", "SLv10 1000"] }], observations: [], weapons: [{ id: "123", name: "ミトロンの籠手", element: "5" }],
   }] : ({
     categories: [weapons, category("summons"), category("characters")],
@@ -360,6 +360,11 @@ test("data list keeps independent filters, links skills, and displays all five c
   await wait(() => detail() === "武器0");
   click(".related-skills button");
   await wait(() => detail() === "先制の障壁");
+  const icon = find("#entry-details .request-skill-icon img");
+  assert.equal(icon.getAttribute("src"), "/images/skill/skill_barrier_5.png");
+  icon.dispatchEvent(new window.Event("error"));
+  await wait(() => find("#entry-details .request-skill-icon svg"));
+  assert.ok(find(".catalog-entry .request-skill-icon img"));
   assert.match(find("#entry-details").textContent, /ミトロンの籠手/);
   assert.deepEqual([...document.querySelectorAll(".skill-amounts th[scope=col]")].map(t => t.textContent), ["1", "10", "15"]);
   assert.deepEqual([...document.querySelectorAll(".skill-amounts td")].map(t => t.textContent), ["300", "1000", "1250"]);

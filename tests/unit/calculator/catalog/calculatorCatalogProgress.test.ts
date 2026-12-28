@@ -18,12 +18,12 @@ test("summarizes calculator catalog targets and exposes browser-safe entry lists
       exceedsTarget,
     })),
     [
-      { id: "weapons", registeredCount: 2971, targetCount: 2967, remainingCount: 0, coveragePercent: 100.1, exceedsTarget: true },
+      { id: "weapons", registeredCount: 2962, targetCount: 2967, remainingCount: 5, coveragePercent: 99.8, exceedsTarget: false },
       { id: "summons", registeredCount: 124, targetCount: 461, remainingCount: 337, coveragePercent: 26.9, exceedsTarget: false },
       { id: "characters", registeredCount: 1018, targetCount: 1017, remainingCount: 0, coveragePercent: 100.1, exceedsTarget: true },
     ],
   );
-  assert.equal(byId.get("weapons")?.items.length, 2971);
+  assert.equal(byId.get("weapons")?.items.length, 2962);
   assert.equal(byId.get("summons")?.items.length, 124);
   assert.equal(byId.get("characters")?.items.length, 1018);
   const weapon = byId.get("weapons")!.items.find(w => w.id === "1040609900")!;

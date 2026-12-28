@@ -1,6 +1,7 @@
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { excludedWeaponIds } from "./excluded-weapons.mjs";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDirectory, "../..");
@@ -166,6 +167,7 @@ const addedSkillIds = new Set();
 const updatedSkillIds = new Set();
 
 for (const [weaponId, { file, row }] of uniqueRows) {
+  if (excludedWeaponIds.has(weaponId)) continue;
   const observed = {
     name: normalizeText(row.master?.name),
     elementCode: String(row.master?.attribute ?? ""),

@@ -15,7 +15,13 @@ function selectSkillLevelAmounts(
 test("loads the initial incremental weapon and skill catalog", () => {
   const catalog = loadIncrementalWeaponCatalog();
 
-  assert.equal(catalog.weapons.size, 2971);
+  assert.equal(catalog.weapons.size, 2962);
+  for (const id of [
+    "1020001000", "1020100100", "1020500400", "1030001000", "1030100400",
+    "1030300400", "1030300500", "1030500700", "1030600300",
+  ]) {
+    assert.equal(catalog.weapons.has(id), false, id);
+  }
   assert.equal(catalog.skills.size, 779);
   assert.deepEqual(catalog.weapons.get("1020500200")?.skillSlots, [
     { sourceKey: "skill1", skillId: "1" },

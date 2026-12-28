@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
+import { excludedWeaponIds } from "./excluded-weapons.mjs";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const KNOWLEDGE_CATALOG = join(ROOT, "data", "sources", "weapons", "wiki-catalog.v1.json");
@@ -223,6 +224,10 @@ const skipped = [];
 let added = 0;
 let refreshed = 0;
 for (const entry of entries) {
+  if (excludedWeaponIds.has(entry.weaponId)) {
+    skipped.push({ wikiId: entry.wikiId, name: entry.nameJa ?? entry.nameEn, reason: "GBF Helperの武器除外リストに該当" });
+    continue;
+  }
   const weapon = calculatorEntry(entry);
   if (!weapon) {
     skipped.push({ wikiId: entry.wikiId, name: entry.nameJa ?? entry.nameEn, reason: entry.weaponId ? "計算機用属性・武器種・レアリティ不足" : "実マスターIDではない説明行" });

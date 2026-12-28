@@ -27,8 +27,8 @@ export function loadSkillDirectory() {
   });
 }
 
-// These icons describe the registered effects, independent of the game's artwork IDs.
 export function SkillIcon({ skill }: { skill: Skill }) {
+  const [failedUrl, setFailedUrl] = useState<string>();
   const kinds = skill.effectKinds ?? [];
   const Icon = kinds.includes("battle-start-shield") ? Shield
     : kinds.includes("dodge-counter-rate-up") ? ShieldCheck
@@ -37,7 +37,11 @@ export function SkillIcon({ skill }: { skill: Skill }) {
     : kinds.includes("charge-damage-up") ? Zap
     : kinds.includes("supplemental-damage") || kinds.includes("passive-pursuit") ? Swords
     : Sparkles;
-  return <span className="request-skill-icon" aria-hidden="true"><Icon size={19} /></span>;
+  return <span className="request-skill-icon" aria-hidden="true">
+    {skill.imageUrl && skill.imageUrl !== failedUrl
+      ? <img src={skill.imageUrl} alt="" loading="lazy" onError={() => setFailedUrl(skill.imageUrl)} />
+      : <Icon size={19} />}
+  </span>;
 }
 
 function WeaponThumbnail({ weapon }: { weapon: Skill["weapons"][number] }) {

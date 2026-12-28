@@ -1,6 +1,7 @@
 import { knowledgeFilesSync } from "../../packages/shared/knowledgeFiles.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
+import { excludedWeaponIds } from "./excluded-weapons.mjs";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const KNOWLEDGE_DIR = join(ROOT, "knowledge", "weapons");
@@ -216,6 +217,7 @@ for (const file of knowledgeFilesSync(KNOWLEDGE_DIR)) {
   let values = frontmatter(text);
   report.knowledgeFiles += 1;
   const weaponId = String(values.get("weapon_id") ?? "");
+  if (excludedWeaponIds.has(weaponId)) continue;
   const wiki = wikiEntries.get(weaponId);
   let wikiComparison;
   if (wiki) {

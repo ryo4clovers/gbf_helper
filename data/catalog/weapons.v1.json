@@ -4157,53 +4157,6 @@
       }
     },
     {
-      "weaponId": "1020001000",
-      "name": "バスターソード",
-      "nameEn": "Buster Sword",
-      "elementCode": "3",
-      "weaponKindCode": "1",
-      "rarityCode": "2",
-      "selectionDefaults": {
-        "level": 40,
-        "uncapLevel": 3,
-        "attack": 1205,
-        "hp": 104
-      },
-      "levelStats": {
-        "maximumLevel": 40,
-        "points": [
-          {
-            "level": 1,
-            "attack": 190,
-            "hp": 18
-          },
-          {
-            "level": 40,
-            "attack": 1205,
-            "hp": 104
-          }
-        ]
-      },
-      "skillSlots": [],
-      "listedSkills": [
-        {
-          "sourceKey": "skill1",
-          "name": "Earth's Aegis",
-          "description": "Small boost to earth allies' max HP"
-        }
-      ],
-      "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
-      "uncaps": {
-        "minimum": 0,
-        "base": 3,
-        "maximum": 3,
-        "reduced": 0,
-        "verificationStatus": "下書き",
-        "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
-    },
-    {
       "weaponId": "1020001100",
       "name": "インペリアルショテル",
       "nameEn": "Imperial Shotel",
@@ -5118,53 +5071,6 @@
         ]
       },
       "skillSlots": [],
-      "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
-      "uncaps": {
-        "minimum": 0,
-        "base": 3,
-        "maximum": 3,
-        "reduced": 0,
-        "verificationStatus": "下書き",
-        "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
-    },
-    {
-      "weaponId": "1020100100",
-      "name": "ククリ",
-      "nameEn": "Kukri",
-      "elementCode": "4",
-      "weaponKindCode": "2",
-      "rarityCode": "2",
-      "selectionDefaults": {
-        "level": 40,
-        "uncapLevel": 3,
-        "attack": 1030,
-        "hp": 102
-      },
-      "levelStats": {
-        "maximumLevel": 40,
-        "points": [
-          {
-            "level": 1,
-            "attack": 175,
-            "hp": 16
-          },
-          {
-            "level": 40,
-            "attack": 1030,
-            "hp": 102
-          }
-        ]
-      },
-      "skillSlots": [],
-      "listedSkills": [
-        {
-          "sourceKey": "skill1",
-          "name": "Wind's Aegis",
-          "description": "Small boost to wind allies' max HP"
-        }
-      ],
       "verificationStatus": "下書き",
       "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
       "uncaps": {
@@ -9501,53 +9407,6 @@
       }
     },
     {
-      "weaponId": "1020500400",
-      "name": "サーペンタイン",
-      "nameEn": "Serpentine",
-      "elementCode": "6",
-      "weaponKindCode": "6",
-      "rarityCode": "2",
-      "selectionDefaults": {
-        "level": 40,
-        "uncapLevel": 3,
-        "attack": 1175,
-        "hp": 73
-      },
-      "levelStats": {
-        "maximumLevel": 40,
-        "points": [
-          {
-            "level": 1,
-            "attack": 190,
-            "hp": 14
-          },
-          {
-            "level": 40,
-            "attack": 1175,
-            "hp": 73
-          }
-        ]
-      },
-      "skillSlots": [],
-      "listedSkills": [
-        {
-          "sourceKey": "skill1",
-          "name": "Dark's Aegis",
-          "description": "Small boost to dark allies' max HP"
-        }
-      ],
-      "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
-      "uncaps": {
-        "minimum": 0,
-        "base": 3,
-        "maximum": 3,
-        "reduced": 0,
-        "verificationStatus": "下書き",
-        "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
-    },
-    {
       "weaponId": "1020500500",
       "name": "ジェザイル",
       "nameEn": "Jezail",
@@ -12310,53 +12169,6 @@
           "sourceKey": "skill1",
           "name": "Hellfire's Might",
           "description": "Medium boost to fire allies' ATK"
-        }
-      ],
-      "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
-      "uncaps": {
-        "minimum": 0,
-        "base": 3,
-        "maximum": 3,
-        "reduced": 0,
-        "verificationStatus": "下書き",
-        "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
-    },
-    {
-      "weaponId": "1030001000",
-      "name": "ティソーナ",
-      "nameEn": "Tizona",
-      "elementCode": "2",
-      "weaponKindCode": "1",
-      "rarityCode": "3",
-      "selectionDefaults": {
-        "level": 60,
-        "uncapLevel": 3,
-        "attack": 1735,
-        "hp": 151
-      },
-      "levelStats": {
-        "maximumLevel": 60,
-        "points": [
-          {
-            "level": 1,
-            "attack": 280,
-            "hp": 27
-          },
-          {
-            "level": 60,
-            "attack": 1735,
-            "hp": 151
-          }
-        ]
-      },
-      "skillSlots": [],
-      "listedSkills": [
-        {
-          "sourceKey": "skill1",
-          "name": "Tsunami's Might",
-          "description": "Medium boost to water allies' ATK"
         }
       ],
       "verificationStatus": "下書き",
@@ -16801,53 +16613,6 @@
           "sourceKey": "skill1",
           "name": "Mountain's Might",
           "description": "Medium boost to earth allies' ATK"
-        }
-      ],
-      "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
-      "uncaps": {
-        "minimum": 0,
-        "base": 3,
-        "maximum": 3,
-        "reduced": 0,
-        "verificationStatus": "下書き",
-        "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
-    },
-    {
-      "weaponId": "1030100400",
-      "name": "パナバス",
-      "nameEn": "Panabas",
-      "elementCode": "6",
-      "weaponKindCode": "2",
-      "rarityCode": "3",
-      "selectionDefaults": {
-        "level": 60,
-        "uncapLevel": 3,
-        "attack": 1680,
-        "hp": 162
-      },
-      "levelStats": {
-        "maximumLevel": 60,
-        "points": [
-          {
-            "level": 1,
-            "attack": 295,
-            "hp": 24
-          },
-          {
-            "level": 60,
-            "attack": 1680,
-            "hp": 162
-          }
-        ]
-      },
-      "skillSlots": [],
-      "listedSkills": [
-        {
-          "sourceKey": "skill1",
-          "name": "Hatred's Might",
-          "description": "Medium boost to dark allies' ATK"
         }
       ],
       "verificationStatus": "下書き",
@@ -24399,100 +24164,6 @@
       }
     },
     {
-      "weaponId": "1030300400",
-      "name": "ブージ",
-      "nameEn": "Bhuj",
-      "elementCode": "5",
-      "weaponKindCode": "4",
-      "rarityCode": "3",
-      "selectionDefaults": {
-        "level": 60,
-        "uncapLevel": 3,
-        "attack": 1890,
-        "hp": 138
-      },
-      "levelStats": {
-        "maximumLevel": 60,
-        "points": [
-          {
-            "level": 1,
-            "attack": 315,
-            "hp": 23
-          },
-          {
-            "level": 60,
-            "attack": 1890,
-            "hp": 138
-          }
-        ]
-      },
-      "skillSlots": [],
-      "listedSkills": [
-        {
-          "sourceKey": "skill1",
-          "name": "Thunder's Aegis",
-          "description": "Medium boost to light allies' max HP"
-        }
-      ],
-      "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
-      "uncaps": {
-        "minimum": 0,
-        "base": 3,
-        "maximum": 3,
-        "reduced": 0,
-        "verificationStatus": "下書き",
-        "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
-    },
-    {
-      "weaponId": "1030300500",
-      "name": "ジャッドバラアクス",
-      "nameEn": "Jedburgh Axe",
-      "elementCode": "2",
-      "weaponKindCode": "4",
-      "rarityCode": "3",
-      "selectionDefaults": {
-        "level": 60,
-        "uncapLevel": 3,
-        "attack": 1880,
-        "hp": 140
-      },
-      "levelStats": {
-        "maximumLevel": 60,
-        "points": [
-          {
-            "level": 1,
-            "attack": 305,
-            "hp": 25
-          },
-          {
-            "level": 60,
-            "attack": 1880,
-            "hp": 140
-          }
-        ]
-      },
-      "skillSlots": [],
-      "listedSkills": [
-        {
-          "sourceKey": "skill1",
-          "name": "Tsunami's Might",
-          "description": "Medium boost to water allies' ATK"
-        }
-      ],
-      "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
-      "uncaps": {
-        "minimum": 0,
-        "base": 3,
-        "maximum": 3,
-        "reduced": 0,
-        "verificationStatus": "下書き",
-        "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
-    },
-    {
       "weaponId": "1030300600",
       "name": "ティアマトアムード",
       "nameEn": "Tiamat Amood",
@@ -30521,53 +30192,6 @@
       }
     },
     {
-      "weaponId": "1030500700",
-      "name": "レグロン",
-      "nameEn": "Regulon",
-      "elementCode": "4",
-      "weaponKindCode": "6",
-      "rarityCode": "3",
-      "selectionDefaults": {
-        "level": 60,
-        "uncapLevel": 3,
-        "attack": 1940,
-        "hp": 128
-      },
-      "levelStats": {
-        "maximumLevel": 60,
-        "points": [
-          {
-            "level": 1,
-            "attack": 330,
-            "hp": 20
-          },
-          {
-            "level": 60,
-            "attack": 1940,
-            "hp": 128
-          }
-        ]
-      },
-      "skillSlots": [],
-      "listedSkills": [
-        {
-          "sourceKey": "skill1",
-          "name": "Whirlwind's Might",
-          "description": "Medium boost to wind allies' ATK"
-        }
-      ],
-      "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
-      "uncaps": {
-        "minimum": 0,
-        "base": 3,
-        "maximum": 3,
-        "reduced": 0,
-        "verificationStatus": "下書き",
-        "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
-    },
-    {
       "weaponId": "1030500800",
       "name": "ホイルロックアックス",
       "nameEn": "Wheellock Axe",
@@ -33187,53 +32811,6 @@
           "sourceKey": "skill1",
           "name": "Tsunami's Might",
           "description": "<span class=\"tooltip\" >[[Weapon_Skills|Medium boost]]<span class=\"tooltiptext\" style=\"\">Normal 2% base, 1% per skill level, SL10 12%</span></span> to water allies' ATK"
-        }
-      ],
-      "verificationStatus": "下書き",
-      "source": "gbf.wiki Cargo weaponsテーブルをr.jina.ai経由で2026-09-09参照。ID・名称・属性・武器種・上限解放境界ステータス・スキル文は二次情報のため要検証",
-      "uncaps": {
-        "minimum": 0,
-        "base": 3,
-        "maximum": 3,
-        "reduced": 0,
-        "verificationStatus": "下書き",
-        "source": "gbf.wiki Cargo weaponsテーブル（2026-09-09取得）の上限解放範囲"
-      }
-    },
-    {
-      "weaponId": "1030600300",
-      "name": "乾坤圏",
-      "nameEn": "Circle of Life and Death",
-      "elementCode": "5",
-      "weaponKindCode": "7",
-      "rarityCode": "3",
-      "selectionDefaults": {
-        "level": 60,
-        "uncapLevel": 3,
-        "attack": 1745,
-        "hp": 185
-      },
-      "levelStats": {
-        "maximumLevel": 60,
-        "points": [
-          {
-            "level": 1,
-            "attack": 290,
-            "hp": 31
-          },
-          {
-            "level": 60,
-            "attack": 1745,
-            "hp": 185
-          }
-        ]
-      },
-      "skillSlots": [],
-      "listedSkills": [
-        {
-          "sourceKey": "skill1",
-          "name": "Thunder's Might",
-          "description": "Medium boost to light allies' ATK"
         }
       ],
       "verificationStatus": "下書き",
