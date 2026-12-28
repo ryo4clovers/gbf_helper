@@ -21,6 +21,10 @@ let saveError = "";
 let receiveSequence = 0;
 let controls = Promise.resolve();
 
+function validCalculatorPort(port) {
+  return Number.isInteger(port) && port >= 1 && port <= 65535;
+}
+
 function changeSession(operation) {
   const result = controls.then(operation);
   controls = result.catch(() => {});
@@ -260,29 +264,34 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }
         break;
       }
-      case "OPEN_AF_EDITOR":
-      case "START_CALCULATOR":
       case "OPEN_CALCULATOR": {
-        const editor = msg.type === "OPEN_AF_EDITOR";
-        const start = msg.type === "START_CALCULATOR";
         try {
-          const action = editor ? "openAfEditor" : start ? "open" : "openRunning";
+          const { calculatorPort } = await chrome.storage.local.get("calculatorPort");
+          const port = validCalculatorPort(calculatorPort) ? calculatorPort : 4174;
+          await chrome.tabs.create({ url: `http://127.0.0.1:${port}/` });
+          sendResponse({ ok: true });
+        } catch (error) {
+          sendResponse({ ok: false, error: "計算機のタブを開けませんでした。\n" + error.message });
+        }
+        break;
+      }
+      case "OPEN_AF_EDITOR":
+      case "START_CALCULATOR": {
+        const editor = msg.type === "OPEN_AF_EDITOR";
+        try {
+          const action = editor ? "openAfEditor" : "open";
           const result = await chrome.runtime.sendNativeMessage("jp.gbfhelper.calculator", { action });
           if (!result?.ok) throw new Error(result?.error || "ランチャーの応答が無効です。");
-          if (action === "openRunning" && result.running === false) {
-            sendResponse({ ok: false, error: "計算機が停止中です。先に「起動」を押してください。" });
-            break;
-          }
-          if (!Number.isInteger(result.port) || result.port < 1 || result.port > 65535) {
+          if (!validCalculatorPort(result.port)) {
             throw new Error("ランチャーから返されたポート番号が無効です。");
           }
-          if (!start) {
-            const path = editor ? "/artifacts.html" : "/";
-            await chrome.tabs.create({ url: `http://127.0.0.1:${result.port}${path}` });
+          await chrome.storage.local.set({ calculatorPort: result.port });
+          if (editor) {
+            await chrome.tabs.create({ url: `http://127.0.0.1:${result.port}/artifacts.html` });
           }
           sendResponse({ ok: true });
         } catch (error) {
-          const target = editor ? "AFデータ一覧を開けませんでした。" : start ? "計算機を起動できませんでした。" : "計算機を開けませんでした。";
+          const target = editor ? "AFデータ一覧を開けませんでした。" : "計算機を起動できませんでした。";
           const hint = editor ? "AF管理対応版のGBF HelperとConnectorを用意し、Connectorの launcher/register.ps1 で再登録してください。開発版は -Checkout で作業先を指定します。" : "旧版のランチャーを使用中の場合は launcher/register.ps1 で再登録してください。";
           sendResponse({ ok: false, error: `${target}\n${error.message}\n${hint}\n拡張ID: ${chrome.runtime.id}` });
         }

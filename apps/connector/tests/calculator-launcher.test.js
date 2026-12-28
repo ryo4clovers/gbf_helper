@@ -6,11 +6,16 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-test("connector starts without a tab and opens only a verified running calculator", async t => {
+test("open uses a new tab without calling the launcher and remembers the last launched port", async t => {
   const tabs = [], actions = [];
-  let receive, result = { ok: true, running: false };
+  const settings = {};
+  let receive, result = { ok: false, error: "未対応の操作です。" };
   const ignored = { addListener() {} };
   globalThis.chrome = {
+    storage: { local: {
+      get: async key => ({ [key]: settings[key] }),
+      set: async values => Object.assign(settings, values),
+    } },
     debugger: { onEvent: ignored, onDetach: ignored },
     runtime: {
       onConnect: ignored,
@@ -26,16 +31,24 @@ test("connector starts without a tab and opens only a verified running calculato
   t.after(() => { delete globalThis.chrome; });
   await import("../background.js");
   const send = type => new Promise(resolve => receive({ type }, {}, resolve));
-  assert.match((await send("OPEN_CALCULATOR")).error, /先に「起動」/);
-  result = { ok: true, port: 65536 };
-  assert.equal((await send("OPEN_CALCULATOR")).ok, false);
-  result = { ok: true, port: 4174 };
-  assert.equal((await send("START_CALCULATOR")).ok, true);
-  assert.deepEqual(tabs, []);
   assert.equal((await send("OPEN_CALCULATOR")).ok, true);
+  assert.deepEqual(actions, []);
+  assert.deepEqual(tabs, ["http://127.0.0.1:4174/"]);
+  result = { ok: true, port: 65536 };
+  assert.equal((await send("START_CALCULATOR")).ok, false);
+  assert.deepEqual(settings, {});
+  result = { ok: true, port: 4173 };
+  assert.equal((await send("START_CALCULATOR")).ok, true);
+  assert.equal(tabs.length, 1);
+  assert.equal((await send("OPEN_CALCULATOR")).ok, true);
+  result = { ok: true, port: 4180 };
   assert.equal((await send("OPEN_AF_EDITOR")).ok, true);
-  assert.deepEqual(tabs, ["http://127.0.0.1:4174/", "http://127.0.0.1:4174/artifacts.html"]);
-  assert.deepEqual(actions, ["openRunning", "openRunning", "open", "openRunning", "openAfEditor"]);
+  assert.equal((await send("OPEN_CALCULATOR")).ok, true);
+  assert.deepEqual(tabs, [
+    "http://127.0.0.1:4174/", "http://127.0.0.1:4173/",
+    "http://127.0.0.1:4180/artifacts.html", "http://127.0.0.1:4180/",
+  ]);
+  assert.deepEqual(actions, ["open", "open", "openAfEditor"]);
 });
 
 test("calculator host stops only its own server and tolerates repeated stops", {
