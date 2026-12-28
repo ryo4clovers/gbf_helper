@@ -14,7 +14,7 @@ import { resolveBattleDamageEffects } from "../common/battleDamageEffects.js";
 import { resolveSummonDamageEffects } from "../../summon/summonDamageEffects.js";
 import { sharpChargeCap } from "../../weapon/weaponEventRules.js";
 import { calculateDamageAttenuation, type DamageAttenuationProfile } from "../common/damageAttenuationCalculator.js";
-import { abilityCapByStars } from "../../character/characterLimitBonuses.js";
+import { abilityCapByStars, overdriveAttackByStars } from "../../character/characterLimitBonuses.js";
 import { elementalSuperiorityPercent } from "../common/baseDamageCalculator.js";
 import { characterAwakeningBonuses } from "../../character/characterDisplayedStats.js";
 
@@ -94,7 +94,9 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
   // Executioner effects are normal-attack-only.
   const actor = prepareNormalAttackActor(original);
   const sharpCharge = charge && actor.deck.weaponAssassinPercent;
-  if (sharpCharge) actor.deck = { ...actor.deck, weaponAssassinPercent: sharpCharge * 2 / 3 };
+  // Rhomphaia retains its full 30% on charge attacks, including the party proc.
+  if (sharpCharge && actor.deck.weaponAssassinSource !== "1930")
+    actor.deck = { ...actor.deck, weaponAssassinPercent: sharpCharge * 2 / 3 };
   const support = resolveNormalAttackSupport(actor);
   const level = character ? 0 : support.mythicalLancerLevel;
   const hitCount = fixedHitCount ?? (charge ? 1 : abilityId === "mythical-arms" ? level : abilityId === "scythe-of-execution" ? 1 : 2);
@@ -102,7 +104,9 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
   const target = actor.battle.enemies[0];
   const base = calculateArticleBaseDamage(actor, calculateBattleNormalAttackPower(actor.deck, actor.battle),
     calculateHpDependentAttack(actor.deck, actor.protagonistCurrentHpPercent ?? 100), profile.element,
-    { hitElementCode: profile.hitElementCode });
+    { hitElementCode: profile.hitElementCode,
+      overdriveAttackPercent: charge && actor.battleEffects?.enemyInOverdrive && !actor.battleEffects.enemyInBreak
+        ? overdriveAttackByStars[character?.limitBonuses?.overdriveAttackLevel ?? 0] : 0 });
   const artifact = resolveCharacterArtifact(actor);
   const mastery = resolveCharacterMastery(character, actor.protagonistCurrentHpPercent ?? 100, target.maxHp);
   const weapons = calculateOtherWeaponSkills(actor.deck, target.maxHp, actor.protagonistCurrentHpPercent, original.battleEffects);
@@ -248,7 +252,7 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
       ...(pursuit ? ["破壊属性奥義追撃は奥義本体の最終値に対する割合で計算。小数点以下の切り捨ては暫定"] : []),
       "上限増加分の切り上げはイルザ2アビ・奥義と主人公奥義の照合で支持。対象・編成ごとの倍率・補正範囲・丸めは引き続き要検証",
       "減衰→被ダメージUP→固定加算→与ダメージ増幅→切り上げの順は下書き。通常専用補正は適用しない",
-      "有利属性の武器技巧100%以上は自動適用。100%未満の武器技巧抽選は未接続。クリティカルLBは風の手動ダメージアビリティで判定。追加のバフクリティカルは入力条件",
+      "有利属性の武器技巧100%以上は自動適用。100%未満の武器技巧抽選は未接続。クリティカルLBは風の手動ダメージアビリティとダメージのある風キャラ奥義で判定。追加のバフクリティカルは入力条件",
       weapon && !lancerBonus && !fighterBonus ? (skillJobBonus === undefined
         ? "このジョブ・Lvのアビリティ補正は未反映" : "ジョブLvのアビダメ補正を適用。マスターLv・ジョブ固有の補正は一部未対応") :
       fang || (weapon && fighterBonus) ? "オリジンファイターLv50のアビ倍率補正0%・全上限25%を接続（二次情報）。他Lvは要検証" : "主人公のジョブLv補正40%/20%・LB・選択済みジョブのコンプリート補正は主人公だけに自動加算（二次情報）",

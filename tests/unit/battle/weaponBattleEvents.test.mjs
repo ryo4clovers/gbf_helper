@@ -1007,6 +1007,86 @@ test("Wind damage casts use six elements, defer defense down and share link cool
   await assert.rejects(run(t, undefined, "upside", windCast("220161", 2)), /あと1T/);
 });
 
+// Earth Old Lignoid, 2026-12-27/28. Damage and CB are observed. Thousandths
+// and the number of Narmaya's critical LB procs are compatible rolls, not recorded RNG.
+const windChargeRuns = [
+  { swings: [3,1,3], rolls: [996, 985], damage: [780724, 450311], burst: 484721 },
+  { swings: [1,3,1], rolls: [1042, 977], damage: [814465, 447481], burst: 496893 },
+  { rolls: [1030, 957, 1045], procs: 0, damage: [805663, 424284, 1375828], burst: 1345820 },
+  { rolls: [1046, 984, 1026], procs: 2, damage: [817399, 433381, 1646139], burst: 1437530, sheep: true },
+  { rolls: [1014, 1046, 969], procs: 0, damage: [793927, 454270, 1283221], burst: 1322397 },
+  { rolls: [971, 971, 1033], procs: 1, damage: [762387, 429001, 1508934], burst: 1375603 },
+];
+
+for (const sample of windChargeRuns) {
+  test(`Wind charge attacks reproduce observed parents and CB ${sample.burst}`, async ctx => {
+    const run = localSimulation(ctx), t = windBuffParty();
+    if (sample.swings) {
+      for (const count of sample.swings) {
+        t.settings.characters[1].rates = exampleRates(count);
+        await run(t);
+      }
+      assert.equal(t.state.enemy.modeBar.mode, 2);
+    } else {
+      for (const member of t.state.party) member.charge = 100;
+      if (sample.sheep) await run(t, undefined, "downside", { ...windCast("222341", 1), targetSlot: 1 });
+    }
+    const request = buildBattleTurnRequest(t.setup, t.state, "normal", { ...settings, ...t.settings }, undefined, true);
+    let draws = 0;
+    const turn = calculateBattleTurn(request, () => draws++ < (sample.procs ?? 0) ? 0.1 : 0.5);
+    const charges = turn.events.filter(e => e.kind === "charge-attack");
+    assert.deepEqual(charges.map(e => e.actorPosition), sample.damage.length === 2 ? [0,1,2] : [0,1,2,3]);
+    assert.equal(charges[2].damage, null);
+    const parents = charges.filter(e => e.damage).flatMap((e, i) =>
+      automaticAbilityPackets(e, "normal", () => (sample.rolls[i] - 949.5) / 101).map(hit => hit.damage));
+    assert.deepEqual(parents, sample.damage);
+    assert.equal(turn.chainBurst.count, parents.length);
+    assert.equal(calculateChainBurst(parents, turn.chainBurst.modifiers).damage, sample.burst);
+    if (sample.procs !== undefined) assert.equal(charges[3].lbCriticalPercent ?? 0, sample.procs * 25);
+  });
+}
+
+test("Wind charge LB respects affinity, break and gauge-less enemies", () => {
+  function charges(elementCode, mode, hasModeGauge = true) {
+    const t = windBuffParty();
+    Object.assign(t.setup.request.enemy, { elementCode, hasModeGauge });
+    Object.assign(t.state.enemy, { elementCode, hasModeGauge });
+    for (const member of t.state.party) member.charge = 100;
+    const request = buildBattleTurnRequest(t.setup, t.state, "upside", {
+      ...settings, enemyInOverdrive: mode === 2, enemyInBreak: mode === 3,
+    }, undefined, true);
+    return calculateBattleTurn(request).events.filter(e => e.kind === "charge-attack");
+  }
+  const earth = charges("3", 1);
+  assert.equal(earth[3].lbCriticalPercent, 75);
+  assert.equal(charges("7", 1)[3].lbCriticalPercent, 75);
+  assert.equal(charges("1", 1)[3].lbCriticalPercent, undefined);
+  const anila = events => events[1].damage.trace.commonPreAbilityDamage;
+  assert.ok(Math.abs(anila(charges("3", 2)) / anila(earth) - 1.05) < 1e-10);
+  assert.equal(anila(charges("3", 3)), anila(earth));
+  assert.equal(anila(charges("3", 2, false)), anila(earth));
+});
+
+test("Party Lightning keeps 30% on charge, yields to a stronger buff and does not stack with OD LB", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  const charges = (enemyInOverdrive = false) => {
+    for (const member of t.state.party) member.charge = 100;
+    const request = buildBattleTurnRequest(t.setup, t.state, "downside", { ...settings, enemyInOverdrive }, undefined, true);
+    return calculateBattleTurn(request).events.filter(e => e.kind === "charge-attack")
+      .map(e => e.damage?.trace.commonPreAbilityDamage);
+  };
+  const base = charges();
+  for (const member of t.state.party) member.charge = 0;
+  await run(t);
+  await run(t);
+  assert.ok(t.state.actionState.assassin.fullTurn.includes(1));
+  const boosted = charges(true);
+  assert.ok(Math.abs(boosted[1] / base[1] - 1.3) < 1e-10);
+  assert.ok(Math.abs(boosted[3] / base[3] - 1.3) < 1e-10);
+  await run(t, undefined, "downside", windCast("225971", 3));
+  assert.ok(Math.abs(charges()[3] / base[3] - (1 + 0.5 * 2 / 3)) < 1e-10);
+});
+
 test("Wind party reproduces observed CA on/off hits, gauges, echo duration and 2-chain", async ctx => {
   const run = localSimulation(ctx);
   for (const charge of [true, false]) {

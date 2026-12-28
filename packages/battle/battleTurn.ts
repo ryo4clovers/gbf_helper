@@ -342,7 +342,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   for (const actor of deck.characters) {
     if (actor.position !== "front" || !Object.hasOwn(windActors, actor.masterId) || defeated.includes(actor.slot)) continue;
     if (actor.limitBonuses?.criticalLevels?.some(level => level > 0)) {
-      warnings.add("キャラのクリティカルLBは通常攻撃1行動ごとに抽選し、連撃・分割・追撃で共有します。奥義では未発動として計算します。");
+      warnings.add("キャラのクリティカルLBは通常攻撃とダメージのある奥義の各行動で抽選し、連撃・分割・追撃で共有します。");
     }
     const config = request.characters.find(c => c.characterSlot === actor.slot);
     const enabled = !!request.protagonistCharge?.enabled && !config?.chargeSealed;
@@ -454,8 +454,13 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
         return { ...event, damage: null };
       }
       const calculation = calculationFor(event.calculationPatch);
+      const actor = event.windCharge && deck.characters.find(c => c.slot === event.actorPosition);
+      const target = calculation.enemy.elementCode;
+      const lbCriticalPercent = actor && (target === "7" || calculation.battleEffects?.piercingSight ||
+        calculation.battleEffects?.lastStorm || elementalSuperiorityPercent(actor.elementCode, target) > 0)
+        ? rollCharacterCritical(actor.limitBonuses?.criticalLevels ?? [], request.mode, random) : 0;
       const damage = event.actorPosition === 0 ? calculateWeaponChargeDamage(calculation, 0, event.bladeSwap)
-        : event.windCharge ? calculateWindCharge(calculation, event.windCharge)
+        : event.windCharge ? calculateWindCharge(calculation, event.windCharge, lbCriticalPercent)
         : calculateIlsaDamage(calculation, "charge", state.ilsa?.flowers ?? 1);
       const criticalBuff = ["5", "7"].includes(request.calculation.enemy.elementCode) ? event.criticalBuff : undefined;
       const criticalDamage = criticalBuff && event.actorPosition === 0 ? calculateWeaponChargeDamage(calculation, criticalBuff.damagePercent, event.bladeSwap) : undefined;
@@ -476,7 +481,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
         if (main?.masterId === "1040217400" && (main.uncapLevel ?? ((main.level ?? 0) > 150 ? 5 : 4)) >= 5)
           state.assassin.level = Math.min(2, state.assassin.level + 1);
       }
-      return { ...event, damage, criticalBuff, criticalDamage };
+      return { ...event, damage, criticalBuff, criticalDamage, ...(lbCriticalPercent ? { lbCriticalPercent } : {}) };
     }
     if (event.kind === "automatic-ability") {
       const { random: _random, calculationModel: _model, ...calculation } = calculationFor(event.calculationPatch);

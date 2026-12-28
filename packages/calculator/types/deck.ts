@@ -40,6 +40,7 @@ export interface DeckSnapshot {
   weaponUniqueAttackPercent?: number;
   weaponPerpetuityPercent?: number;
   weaponAssassinPercent?: number;
+  weaponAssassinSource?: "1831" | "1930";
   activeWeaponSkillTypes?: { count: number; estimated: boolean; representativeSkillIds: string[] };
   effectiveCharacterHpAuras?: EffectiveCharacterHpAura[];
   effectiveCharacterHpFlatAuras?: EffectiveCharacterHpFlatAura[];

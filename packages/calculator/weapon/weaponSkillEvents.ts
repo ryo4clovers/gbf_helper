@@ -52,8 +52,10 @@ export function resolveWeaponEvents(deck: DeckSnapshot, req: Parsed, element: st
   const modifiers = req.modifiers;
   // A preview may specify a previous proc. A turn-end event grants next turn's buff.
   const source = state.sharpSource ?? (main && turn === 1 && !end ? "1930" : undefined);
-  if (source && element === "4" && effects.some(e => e.kind === "weapon-event" && e.sourceSkillId === source))
+  if (source && element === "4" && effects.some(e => e.kind === "weapon-event" && e.sourceSkillId === source)) {
     deck.weaponAssassinPercent = sharpPercent[source];
+    deck.weaponAssassinSource = source;
+  }
   const heal = (rate: number, cap: number) => weaponHealing(deck, bonuses, rate, cap, main, state);
   const gauge = (gain: number) => ({ chargeGain: Math.min(gain, 100 - (state.charge ?? 0)) });
   for (const e of effects.filter(e => e.kind === "weapon-event")) {

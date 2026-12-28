@@ -250,8 +250,10 @@ export function resolveDamageCalculationRequest(input: unknown) {
     ? resolution.deck.characters.find((character) => character.slot === request.attacker!.characterSlot)?.elementCode ?? "6"
     : resolution.deck.protagonist.elementCode;
   const weaponEvents = resolveWeaponEvents(resolution.deck, request, protagonistElementCode, resolution.healing);
-  if (request.battleEffects?.fallingMist)
-    resolution.deck.weaponAssassinPercent = Math.max(50, resolution.deck.weaponAssassinPercent ?? 0);
+  if (request.battleEffects?.fallingMist && (resolution.deck.weaponAssassinPercent ?? 0) < 50) {
+    resolution.deck.weaponAssassinPercent = 50;
+    delete resolution.deck.weaponAssassinSource;
+  }
   const memorialItems = parseCalculatorDeckConfig(request.deckConfig).protagonist.memorialItems;
   const ringOfDeath = resolveRingOfDeathSettings(memorialItems, request.modifiers);
   const accountModifiers: DamageModifier[] = [
