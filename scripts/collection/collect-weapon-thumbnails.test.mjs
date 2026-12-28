@@ -123,4 +123,7 @@ test("weapon skill icons use catalog PNG names and independent variants", async 
   assert.deepEqual((await fs.readdir(path.join(dir, "skill"))).sort(), ["skill_atk_4_2.png", "skill_atk_4_2_low.png"]);
   assert.equal((await collect(["--collect", "skill_normal_limit_3"])).saved, 1);
   assert.equal(calls.at(-1), "/assets/img/sp/ui/icon/skill/skill_normal_limit_3.png");
+  assert.equal((await collect(["--collect", "skill_divine_special_6", "--low"])).saved, 1);
+  assert.equal((await collect(["--collect", "skill_strife_ability_1"])).saved, 1);
+  await assert.rejects(collect(["--collect", "skill_strife_normal_3"]), /one catalog/);
 });

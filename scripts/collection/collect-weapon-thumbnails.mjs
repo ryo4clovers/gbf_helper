@@ -55,8 +55,8 @@ async function thumbnailIds(category) {
       }
     }
     // Include icons observed on equipped weapons, even when the Wiki shows a locked slot.
-    const { icons } = await catalog("weapon-skill-icons");
-    for (const file of Object.values(icons)) {
+    const { icons, additionalIcons = [] } = await catalog("weapon-skill-icons");
+    for (const file of [...Object.values(icons), ...additionalIcons]) {
       if (!/^skill_[a-z0-9_]+\.png$/.test(file)) throw new Error("Invalid weapon skill icon");
       ids.add(file.slice(0, -4));
     }
