@@ -6,6 +6,38 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+test("connector starts without a tab and opens only a verified running calculator", async t => {
+  const tabs = [], actions = [];
+  let receive, result = { ok: true, running: false };
+  const ignored = { addListener() {} };
+  globalThis.chrome = {
+    debugger: { onEvent: ignored, onDetach: ignored },
+    runtime: {
+      onConnect: ignored,
+      onMessage: { addListener(fn) { receive = fn; } },
+      sendNativeMessage: async (host, { action }) => {
+        assert.equal(host, "jp.gbfhelper.calculator");
+        actions.push(action);
+        return result;
+      },
+    },
+    tabs: { create: async ({ url }) => tabs.push(url) },
+  };
+  t.after(() => { delete globalThis.chrome; });
+  await import("../background.js");
+  const send = type => new Promise(resolve => receive({ type }, {}, resolve));
+  assert.match((await send("OPEN_CALCULATOR")).error, /先に「起動」/);
+  result = { ok: true, port: 65536 };
+  assert.equal((await send("OPEN_CALCULATOR")).ok, false);
+  result = { ok: true, port: 4174 };
+  assert.equal((await send("START_CALCULATOR")).ok, true);
+  assert.deepEqual(tabs, []);
+  assert.equal((await send("OPEN_CALCULATOR")).ok, true);
+  assert.equal((await send("OPEN_AF_EDITOR")).ok, true);
+  assert.deepEqual(tabs, ["http://127.0.0.1:4174/", "http://127.0.0.1:4174/artifacts.html"]);
+  assert.deepEqual(actions, ["openRunning", "openRunning", "open", "openRunning", "openAfEditor"]);
+});
+
 test("calculator host stops only its own server and tolerates repeated stops", {
   skip: process.platform !== "win32",
 }, async t => {
@@ -39,11 +71,14 @@ test("calculator host stops only its own server and tolerates repeated stops", {
   writeFileSync(join(root, "config.json"), JSON.stringify({ port, checkout: root }));
   try {
     assert.equal(request("stop").ok, false);
+    assert.equal(request("openRunning").ok, false);
     assert.ok(other.listening);
   } finally {
     await new Promise(resolve => other.close(resolve));
   }
+  assert.deepEqual(request("openRunning"), { ok: true, running: false });
   assert.deepEqual(request("open"), { ok: true, port });
+  assert.deepEqual(request("openRunning"), { ok: true, port });
   assert.deepEqual(request("stop"), { ok: true, stopped: true });
   assert.deepEqual(request("stop"), { ok: true, stopped: false });
 });

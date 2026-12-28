@@ -13,9 +13,11 @@
   },
   "dependencies": {
     "@radix-ui/react-slot": "catalog:",
+    "@radix-ui/react-tabs": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
     "react": "catalog:",
+    "react-dom": "catalog:",
     "tailwind-merge": "catalog:"
   }
 }

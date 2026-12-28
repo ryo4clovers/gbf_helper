@@ -6,7 +6,10 @@ import { BATTLE_SETUP_STORAGE_KEY } from "../../../packages/battle/battleState.j
 import { createWeaponSkillDirectory } from "../../../packages/calculator/catalog/weaponSkillDirectory.js";
 import { createSelectableJobCatalog } from "../../../packages/calculator/catalog/jobCatalogView.js";
 function mount(t, api, extra = {}) {
-  const { window } = new JSDOM('<header><div id="page-navigation"></div></header><div id="root"></div>', { url: "https://ui.invalid/" });
+  const { window } = new JSDOM('<header><div id="page-navigation"></div></header><div id="root"></div>', {
+    url: "https://ui.invalid/",
+    pretendToBeVisual: true,
+  });
   const { document, sessionStorage, FormData, HTMLElement, HTMLInputElement } = window;
   const tools = new Map();
   document.modelContext = {
@@ -31,6 +34,11 @@ function mount(t, api, extra = {}) {
     FormData,
     HTMLElement,
     HTMLInputElement,
+    requestAnimationFrame: window.requestAnimationFrame,
+    cancelAnimationFrame: window.cancelAnimationFrame,
+    getComputedStyle: window.getComputedStyle,
+    Node: window.Node,
+    CustomEvent: window.CustomEvent,
     fetch,
     ...extra,
   };
@@ -706,44 +714,106 @@ function eventHub() {
     emit: (...args) => listeners.forEach((fn) => fn(...args)),
   };
 }
-test("popup starts and stops recording through the extension API", async (t) => {
-  let recordingTabId = null,
-    opened;
+test("popup guides calculator actions and opens the requested panel in the current window", async (t) => {
+  const actions = [], panels = [], windows = [];
   const chrome = {
     runtime: {
       sendMessage: async (msg) => {
-        if (msg.type === "START_RECORDING") recordingTabId = msg.tabId;
-        if (msg.type === "STOP_RECORDING") recordingTabId = null;
-        return { ok: true, recordingTabId, counts: { apiCalls: 4 } };
+        if (msg.type.endsWith("_CALCULATOR")) actions.push(msg.type);
+        return { ok: true, recordingTabId: 3 };
       },
     },
-    storage: { local: { get: async () => ({ saveToInbox: false }) } },
+    storage: { session: { set: async (value) => panels.push(value) } },
     windows: { getCurrent: async () => ({ id: 7 }) },
-    tabs: { query: async () => [{ id: 3, url: "https://game.granbluefantasy.jp/" }] },
-    sidePanel: {
-      open: async (arg) => {
-        opened = arg;
-      },
-    },
+    sidePanel: { open: async (arg) => windows.push(arg.windowId) },
   };
   const { wait, click, find } = mount(t, null, { chrome });
+  let closed = 0;
+  window.close = () => { closed++; };
   await import("../../../apps/connector/ui-dist/popup.js");
-  await wait(() => find("#toggle")?.disabled === false);
-  click("#toggle");
-  await wait(() => find("#status").className === "on");
-  assert.equal(recordingTabId, 3);
-  click("#toggle");
-  await wait(() => find("#status").className === "off");
+  await wait(() => find("#openAfPanel")?.disabled === false);
+  const help = () => find(".tool-help").textContent;
+  const initial = help();
+  assert.match(initial, /各機能/);
+  assert.equal(find("#toggle"), null);
+  for (const [selector, pattern] of [
+    ["#calculatorTitle", /戦闘シミュレーション/], ["#startCalculator", /起動後/],
+    ["#openCalculator", /別タブ/], ["#stopCalculator", /終了/],
+    ["#openAfPanel", /所持/], ["#openRecorder", /開発用/],
+  ]) {
+    find(selector).dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+    await wait(() => pattern.test(help()));
+  }
+  find("#openRecorder").dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
+  await wait(() => help() === initial);
+  find("#openCalculator").focus();
+  await wait(() => help().includes("別タブ"));
+  find("#openCalculator").blur();
+  await wait(() => help() === initial);
+  click("#startCalculator");
+  await wait(() => find(".tool-notice").textContent.includes("開く"));
+  click("#openCalculator");
+  await wait(() => actions.length === 2 && !find(".tool-notice").textContent);
+  window.confirm = () => false;
+  click("#stopCalculator");
+  assert.equal(actions.length, 2);
+  window.confirm = () => true;
+  click("#stopCalculator");
+  await wait(() => actions.length === 3);
+  assert.deepEqual(actions, ["START_CALCULATOR", "OPEN_CALCULATOR", "STOP_CALCULATOR"]);
+  assert.ok(find(".recording-label"));
+  click("#openRecorder");
+  await wait(() => closed === 1);
+  assert.equal(find("#toggle"), null);
   click("#openAfPanel");
-  await wait(() => opened);
-  assert.equal(opened.windowId, 7);
+  await wait(() => closed === 2);
+  assert.deepEqual(panels, [{ "connectorPanel:7": "recorder" }, { "connectorPanel:7": "af" }]);
+  assert.deepEqual(windows, [7, 7]);
 });
-test("AF side panel ignores stale ports and requests scans only after a click", async (t) => {
-  const ports = [],
-    messages = [];
-  let id = 1;
+function recorderDb() {
+  function request(result) {
+    const req = { result };
+    queueMicrotask(() => req.onsuccess());
+    return req;
+  }
+  const rows = [
+    { id: 1, url: "https://example.invalid/start.json", timestamp: 123, body: "{}" },
+    { id: 2, url: "https://example.invalid/other", timestamp: 124, body: "[]" },
+  ];
+  const store = {
+    getAll: (after) => request(rows.filter(row => row.id > after).map(row => ({ ...row, historyFormat: "json" }))),
+    index: () => ({ getAll: () => request(rows.slice()) }),
+  };
+  const indexedDB = { open: () => request({ transaction: () => ({ objectStore: () => store }) }) };
+  return { rows, indexedDB };
+}
+test("side panel restores the recorder, switches per window and keeps recording across AF scans", async (t) => {
+  const ports = [], messages = [], recordings = [];
+  const { rows, indexedDB } = recorderDb();
+  let id = 1, recordingTabId = null;
+  const onChanged = eventHub();
   const chrome = {
+    storage: {
+      session: {
+        onChanged,
+        get: async () => ({ "connectorPanel:7": "recorder" }),
+        set: async data => {
+          onChanged.emit({ "connectorPanel:7": { newValue: data["connectorPanel:7"] } });
+        },
+      },
+      local: { get: async () => ({ saveToInbox: true }) },
+    },
     runtime: {
+      sendMessage: async (msg) => {
+        if (msg.type === "START_RECORDING") {
+          assert.equal(msg.saveToInbox, false);
+          recordingTabId = msg.tabId;
+          rows.push({ id: 3, timestamp: 125, url: "https://example.invalid/new", body: "42" });
+        }
+        if (msg.type === "STOP_RECORDING") { recordingTabId = null; rows.pop(); }
+        if (msg.type !== "GET_STATUS") recordings.push(msg.type);
+        return { ok: true, recordingTabId, counts: { apiCalls: rows.length } };
+      },
       connect: ({ name }) => {
         const port = {
           name,
@@ -763,9 +833,80 @@ test("AF side panel ignores stale ports and requests scans only after a click", 
       query: async () => [{ id, url: "https://game.granbluefantasy.jp/" }],
     },
   };
-  const { wait, click, find } = mount(t, null, { chrome });
+  const IDBKeyRange = { lowerBound: (id) => id };
+  const { wait, click, find, input } = mount(t, null, { chrome, indexedDB, IDBKeyRange });
   await import("../../../apps/connector/ui-dist/af-panel.js");
+  await wait(() => find("#toggle")?.disabled === false);
+  assert.equal(ports.length, 0);
+  await wait(() => find("#summary")?.textContent.includes("1 / 2"));
+  assert.equal(find("#saveToInbox, #chooseInbox, #inboxStatus"), null);
+  assert.doesNotMatch(find("main").textContent, /お任せ収集/);
+  const dataTab = '[data-variant="line"] [role="tab"]:first-child';
+  const filterTab = '[data-variant="line"] [role="tab"]:last-child';
+  assert.ok(find(`${dataTab} svg[aria-hidden="true"]`));
+  assert.ok(find(`${filterTab} svg[aria-hidden="true"]`));
+  assert.equal(find(dataTab).getAttribute("aria-selected"), "true");
+  assert.equal(find("#toggle").textContent, "記録開始");
+  assert.equal(find("#urlFilter"), null);
+  click(filterTab);
+  await wait(() => find("#urlFilter"));
+  assert.ok(find('#selectAllPresets svg[aria-hidden="true"]'));
+  assert.ok(find('#clearPresets svg[aria-hidden="true"]'));
+  assert.equal(find("#selectAllPresets").disabled, true);
+  assert.equal(find("#filterPresets input:not(:checked)"), null);
+  click("#clearPresets");
+  await wait(() => find("#summary").textContent.includes("2 / 2"));
+  assert.equal(find("#filterPresets input:checked"), null);
+  assert.equal(find("#clearPresets").disabled, true);
+  input("#urlFilter", "start.json");
+  await wait(() => find("#summary").textContent.includes("1 / 2"));
+  click("#selectAllPresets");
+  await wait(() => !find("#filterPresets input:not(:checked)"));
+  assert.equal(find("#urlFilter").value, "start.json");
+  click("#clearPresets");
+  await wait(() => find("#clearPresets").disabled);
+  click(dataTab);
+  await wait(() => find(".row"));
+  assert.equal(find(filterTab).textContent, "絞り込み（1）");
+  click('[aria-controls="exportOptions"]');
+  await wait(() => find("#export") && find("#exportFiltered"));
+  click('[aria-controls="exportOptions"]');
+  await wait(() => !find("#export"));
+  let prompt;
+  window.confirm = (message) => { prompt = message; return false; };
+  click("#clear");
+  assert.match(prompt, /すべて削除/);
+  click("#reload");
+  click(".row");
+  await wait(() => find(".detail pre")?.textContent === "{}");
+  for (const name of ["コピー", "この項目をエクスポート"]) {
+    const button = find(`.detail button[aria-label="${name}"]`);
+    assert.equal(button.title, name);
+    assert.equal(button.textContent, "");
+    assert.ok(button.querySelector("svg"));
+  }
+  click("#toggle");
+  await wait(() => find("#toggle").textContent === "記録停止");
+  assert.equal(recordingTabId, 1);
+  await wait(() => find("#summary").textContent.includes("1 / 3"));
+  assert.equal(find(".detail pre").textContent, "{}");
+  click(filterTab);
+  await wait(() => find("#urlFilter")?.value === "start.json");
+  input("#urlFilter", "");
+  click(dataTab);
+  await wait(() => find(".row .url")?.textContent.endsWith("/new"));
+  onChanged.emit({ "connectorPanel:8": { newValue: "af" } });
+  assert.ok(find("#toggle"));
+  const af = find('[role="tablist"][data-variant="browser"] [role="tab"]:first-child');
+  const recorder = find('[data-variant="browser"] [role="tab"]:last-child');
+  assert.equal(recorder.getAttribute("aria-selected"), "true");
+  assert.equal(find('[role="tabpanel"]:not([hidden])').id, recorder.getAttribute("aria-controls"));
+  recorder.focus();
+  recorder.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
   await wait(() => ports.length);
+  assert.equal(af.getAttribute("aria-selected"), "true");
+  assert.equal(find('[role="tabpanel"]:not([hidden])').getAttribute("aria-labelledby"), af.id);
+  assert.equal(find("#toggle"), null);
   const page = { current: 1, last: 2, unfiltered: true, items: [{ id: "1", name: "sample" }] };
   ports[0].onMessage.emit({ scan: { active: false, pages: 1, total: 2, items: 1 }, page });
   await wait(() => find("#items li"));
@@ -778,27 +919,51 @@ test("AF side panel ignores stale ports and requests scans only after a click", 
   ports[0].onMessage.emit({ page });
   ports[1].onMessage.emit({ waiting: true });
   await wait(() => !find("#items li") && find("#status").textContent.includes("AF一覧"));
+  onChanged.emit({ "connectorPanel:7": { newValue: "recorder" } });
+  await wait(() => find("#toggle")?.textContent === "記録停止");
+  assert.deepEqual(recordings, ["START_RECORDING"]);
+  click("#toggle");
+  await wait(() => find("#toggle").textContent === "記録開始");
+  assert.deepEqual(recordings, ["START_RECORDING", "STOP_RECORDING"]);
+  af.click();
+  await wait(() => find("#scanToggle"));
+  assert.equal(af.getAttribute("aria-selected"), "true");
 });
 test("viewer uses OR search and expands only selected records", async (t) => {
-  function request(result) {
-    const req = { result };
-    queueMicrotask(() => req.onsuccess());
-    return req;
-  }
-  const rows = [
-    { id: 1, url: "https://example.invalid/start.json", timestamp: 123, body: "{}" },
-    { id: 2, url: "https://example.invalid/other", timestamp: 124, body: "[]" },
-  ];
-  const store = { get: () => request({ name: "test" }), index: () => ({ getAll: () => request(rows) }) };
-  const indexedDB = { open: () => request({ transaction: () => ({ objectStore: () => store }) }) };
+  const { indexedDB } = recorderDb();
   const { wait, click, find, input } = mount(t, null, { indexedDB });
+  const width = new window.EventTarget();
+  width.matches = false;
+  window.matchMedia = () => width;
   await import("../../../apps/connector/ui-dist/viewer.js");
-  await wait(() => find("#summary")?.textContent.includes("2 / 2"));
+  await wait(() => find("#summary")?.textContent.includes("1 / 2"));
+  assert.equal(find("#chooseInbox, #inboxStatus"), null);
+  assert.ok(find(".viewer-filters #urlFilter"));
+  assert.ok(find(".viewer-data .row"));
+  click('[aria-controls="exportOptions"]');
+  await wait(() => find("#export") && find("#exportFiltered"));
+  click('[aria-controls="exportOptions"]');
+  assert.equal(find('input[value="start.json"]').checked, true);
   input("#urlFilter", "other");
+  await wait(() => find("#summary").textContent.includes("2 / 2"));
+  click("#clearPresets");
   await wait(() => find("#summary").textContent.includes("1 / 2"));
   click(".row");
   await wait(() => find(".detail pre"));
   assert.equal(find(".detail pre").textContent, "[]");
   click('input[value="start.json"]');
   await wait(() => find("#summary").textContent.includes("2 / 2"));
+  width.matches = true;
+  width.dispatchEvent(new window.Event("change"));
+  await wait(() => find(".compact-records .row"));
+  click('[data-variant="line"] [role="tab"]:last-child');
+  await wait(() => find("#urlFilter")?.value === "other");
+  assert.equal(find('input[value="start.json"]').checked, true);
+  input("#urlFilter", "missing");
+  click("#clearPresets");
+  width.matches = false;
+  width.dispatchEvent(new window.Event("change"));
+  await wait(() => find(".viewer-data .record-empty"));
+  assert.equal(find("#urlFilter").value, "missing");
+  assert.equal(find("#summary").textContent.includes("0 / 2"), true);
 });

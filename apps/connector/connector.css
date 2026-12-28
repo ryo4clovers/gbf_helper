@@ -5,19 +5,95 @@
 .brand-mark { width: 44px; height: 44px; }
 main { display: grid; gap: 12px; }
 .card { padding: 16px; }
-.tool-actions, .section-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.tool-actions > button { flex: 1; padding-inline: 8px; }
-.tool-actions #openAfPanel { flex-basis: 100%; }
-.section-row { justify-content: space-between; }
-.popup #status { border-radius: var(--radius-full); padding: 4px 10px; font-weight: 700; font-size: 12px; }
-.popup .off { color: var(--ink-soft); background: var(--surface-container); }
-.popup .on { color: var(--on-secondary-container); background: var(--secondary-container); }
-#counts, #note, #scanProgress, .panel #status, #exportStatus { color: var(--ink-soft); font-size: 13px; overflow-wrap: anywhere; }
-.recorder { display: grid; gap: 10px; }
+.section-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.helper-ui .app-heading { margin-bottom: 12px; gap: 10px; }
+.helper-ui .theme-picker { margin-left: auto; }
+.popup h2 { display: flex; align-items: center; gap: 7px; font-size: 16px; }
+.popup h2 svg { width: 19px; height: 19px; pointer-events: none; }
+.tool-help {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px;
+  margin: 0; padding: 7px 10px; min-height: calc(3em + 14px);
+  font-size: 13px; line-height: 1.5; text-align: left; white-space: pre-line; text-wrap: balance;
+  background: light-dark(#fff0c0, #3d3217); color: light-dark(#5a410c, #ffedb3); border-radius: var(--radius-md);
+}
+.tool-list { display: grid; gap: 10px; }
+.tool-list .card { padding: 12px; border-radius: var(--radius-xl); }
+.tool-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+.tool-list button { gap: 6px; padding-inline: 6px; font-weight: 600; }
+.tool-list .section-row button { width: 88px; }
+.tool-list #startCalculator { color: light-dark(#235c36, #aff1ac); border-color: light-dark(#78a283, #aff1ac); }
+.tool-list #stopCalculator { color: light-dark(#983021, #ffb4ab); border-color: light-dark(#cd948d, #ffb4ab); }
+.tool-list button:enabled:is(:hover, :focus-visible) { background: var(--selection); color: var(--on-selection); }
+.tool-list #startCalculator:enabled:is(:hover, :focus-visible) { background: light-dark(#dcf4df, #183d25); }
+.tool-list #stopCalculator:enabled:is(:hover, :focus-visible) { background: light-dark(#ffe8e3, #492320); }
+.tool-notice:not(:empty) { margin-top: 10px; font-size: 13px; }
+.recording-label { color: var(--error); font-size: 12px; font-weight: 700; }
+#scanProgress, .panel #status, #exportStatus { color: var(--ink-soft); font-size: 13px; overflow-wrap: anywhere; }
+.recorder, .record-list { display: grid; gap: 10px; min-width: 0; }
+.recorder #toggle svg, .recorder #toggle[data-recording="true"] { color: var(--error); }
+.recorder #toggle[data-recording="true"] { border-color: var(--error); }
+.record-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.record-tools button { padding-inline: 4px; }
+.record-list [data-slot="tabs"] { min-width: 0; }
+.record-list [data-slot="tabs-content"]:not([hidden]) { display: grid; gap: 10px; }
+.record-list #summary { padding-block: 10px; }
+.record-list .filters, .record-list .toolbar, .record-list #filterPresets { display: grid; gap: 6px; min-width: 0; }
+.record-list .preset-actions { grid-template-columns: 1fr 1fr; }
+.record-list .filters > label { font-size: 13px; font-weight: 600; }
+.record-list .filter-help, .record-list #summary, .record-list .action-status { margin: 0; font-size: 12px; color: var(--ink-soft); }
+.record-list fieldset { min-width: 0; margin: 0; border: 1px solid var(--outline-soft); border-radius: var(--radius-md); }
+.record-list .preset { display: flex; align-items: start; gap: 6px; margin: 6px 0; font-size: 13px; cursor: pointer; }
+.record-list .preset code { display: block; font-size: 11px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.compact-records table, .compact-records tbody, .compact-records .detail, .compact-records .detail td { display: block; min-width: 0; }
+.compact-records thead { display: none; }
+.compact-records .row { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 9px 4px; border-top: 1px solid var(--outline-soft); }
+.record-list .row { font-size: 12px; color: var(--ink-soft); cursor: pointer; }
+.record-list .row:hover, .record-list .row[aria-expanded="true"] { background: var(--surface-high); }
+.record-list .row td { padding: 0; overflow-wrap: anywhere; }
+.compact-records .row .url { flex: 1 1 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px; }
+.record-list .row .url { color: var(--ink); font-size: 13px; }
+.record-list .row .url::before { content: "▸ "; color: var(--link); }
+.record-list .row[aria-expanded="true"] .url::before { content: "▾ "; }
+.record-list .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.record-list pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 45vh; overflow: auto; font-size: 12px; }
+.record-empty { margin: 0; padding: 24px 8px; text-align: center; font-size: 13px; color: var(--ink-soft); }
+
+.viewer { padding: clamp(12px, 2vw, 28px); font-size: 14px; }
+.viewer .compact-records { padding: 12px; border: 1px solid var(--outline-soft); border-radius: var(--radius-xl); background: var(--card-fill); }
+.viewer-layout { grid-template-columns: clamp(300px, 25vw, 360px) minmax(0, 1fr); gap: 18px; min-height: 0; }
+.viewer-layout .card { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.viewer-layout h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.viewer-layout h2 svg { width: 19px; height: 19px; color: var(--focus); }
+.viewer-layout .section-row { min-height: 38px; }
+.viewer-filters .section-row span { font-size: 12px; color: var(--ink-soft); }
+.viewer-filters #filterPresets, .record-scroll { overflow: auto; overscroll-behavior: contain; }
+.viewer-filters #filterPresets { padding-right: 6px; gap: 14px; }
+.viewer-filters fieldset { border: 0; padding: 0; }
+.viewer-filters legend { padding: 0; font-weight: 700; }
+.viewer-filters .preset { gap: 8px; padding: 5px 6px; margin: 0; border-radius: var(--radius-md); }
+.viewer-filters .preset:hover { background: var(--surface-high); }
+.viewer-filters .preset input { margin-top: 3px; }
+.viewer-data .section-row { justify-content: start; gap: 12px; }
+.viewer-data .record-tools { margin-left: auto; }
+.viewer-data .record-tools button { padding-inline: 12px; }
+.viewer-data #exportOptions .toolbar { display: flex; justify-content: end; flex-wrap: wrap; }
+.viewer-data table { table-layout: fixed; width: 100%; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.viewer-data th, .viewer-data .row td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--outline-soft); }
+.viewer-data th { position: sticky; top: 0; background: var(--surface-container); font-size: 13px; }
+.viewer-data th:first-child { width: 154px; }
+.viewer-data th:nth-child(2) { width: 56px; }
+.viewer-data th:nth-child(3) { width: 80px; }
+.viewer-data th:nth-child(4) { width: 126px; }
+.viewer-data .detail td { padding: 4px 10px 12px; border-bottom: 1px solid var(--outline-soft); }
+.viewer-data pre { padding: 12px; margin: 10px 0 0; border-radius: var(--radius-md); background: var(--surface-container); }
+@media (min-width: 960px) {
+  .viewer { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; min-height: 540px; }
+  .viewer #root, .viewer main { display: grid; min-height: 0; min-width: 0; }
+}
 .inbox-option { display: flex; gap: 8px; align-items: center; font-weight: 650; cursor: pointer; }
 .inbox-option input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
-#note, #exportStatus { margin: 0; }
-#error { color: var(--error); white-space: pre-wrap; overflow-wrap: anywhere; }
+#exportStatus { margin: 0; }
+#error, .panel-error { color: var(--error); white-space: pre-wrap; overflow-wrap: anywhere; }
 #error:empty, #exportStatus:empty, #scanProgress:empty, #items:empty { display: none; }
 .panel .scan-card { background: var(--surface-container); }
 #scanProgress { margin-top: 8px; }

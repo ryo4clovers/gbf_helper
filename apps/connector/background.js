@@ -9,7 +9,7 @@
 // expected and confirms nothing is happening silently.
 
 import { putApiCall, getCounts, clearJsonHistory, getInbox } from "./src/storage/db.js";
-import { jsonResponsePath, jsonBody, writeInboxFile } from "./src/storage/inbox.js";
+import { INBOX_ENABLED, jsonResponsePath, jsonBody, writeInboxFile } from "./src/storage/inbox.js";
 import { afRequest } from "./src/artifacts/storage.js";
 import { AfScan } from "./src/artifacts/scan.js";
 import { isAfListPath, readAfPage, readOwnedArtifacts } from "./src/artifacts/page.js";
@@ -70,17 +70,20 @@ chrome.debugger.onEvent.addListener(({ tabId }, method, params) => {
   if (method === "Network.responseReceived") {
     session.pending.delete(requestId);
     const { response, type } = params;
-    const path = jsonResponsePath(response, type);
+    const jsonPath = jsonResponsePath(response, type);
+    const readingAf = session.panels.size > 0 || session.scan?.active;
+    const path = jsonPath ?? (readingAf ? jsonResponsePath(response, type, true) : null);
     if (path === null) return;
     const af = isAfListPath(path);
-    if (!af && !session.recorder) return;
+    const recorder = jsonPath === null ? null : session.recorder;
+    if (!af && !recorder) return;
     const sequence = ++receiveSequence;
     if (af) {
       session.afSequence = sequence;
       session.latestObservation = null;
     }
     session.pending.set(requestId, {
-      af, sequence, scan: session.scan, recorder: session.recorder,
+      af, sequence, scan: session.scan, recorder,
       metadata: { url: "https://game.granbluefantasy.jp" + path, status: response.status,
         mimeType: response.mimeType, resourceType: type, timestamp: Date.now() },
     });
@@ -259,27 +262,36 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         break;
       }
       case "OPEN_AF_EDITOR":
+      case "START_CALCULATOR":
       case "OPEN_CALCULATOR": {
+        const editor = msg.type === "OPEN_AF_EDITOR";
+        const start = msg.type === "START_CALCULATOR";
         try {
-          const editor = msg.type === "OPEN_AF_EDITOR";
-          const result = await chrome.runtime.sendNativeMessage("jp.gbfhelper.calculator", { action: editor ? "openAfEditor" : "open" });
-          if (!result.ok) throw new Error(result.error);
+          const action = editor ? "openAfEditor" : start ? "open" : "openRunning";
+          const result = await chrome.runtime.sendNativeMessage("jp.gbfhelper.calculator", { action });
+          if (!result?.ok) throw new Error(result?.error || "ランチャーの応答が無効です。");
+          if (action === "openRunning" && result.running === false) {
+            sendResponse({ ok: false, error: "計算機が停止中です。先に「起動」を押してください。" });
+            break;
+          }
           if (!Number.isInteger(result.port) || result.port < 1 || result.port > 65535) {
             throw new Error("ランチャーから返されたポート番号が無効です。");
           }
-          const path = editor ? "/artifacts.html" : "/";
-          await chrome.tabs.create({ url: `http://127.0.0.1:${result.port}${path}` });
+          if (!start) {
+            const path = editor ? "/artifacts.html" : "/";
+            await chrome.tabs.create({ url: `http://127.0.0.1:${result.port}${path}` });
+          }
           sendResponse({ ok: true });
         } catch (error) {
-          const target = msg.type === "OPEN_AF_EDITOR" ? "AFデータ一覧" : "計算機";
-          const hint = msg.type === "OPEN_AF_EDITOR" ? "AF管理対応版のGBF HelperとConnectorを用意し、Connectorの launcher/register.ps1 で再登録してください。開発版は -Checkout で作業先を指定します。" : "README のランチャー登録手順を確認してください。";
-          sendResponse({ ok: false, error: `${target}を開けませんでした。\n${error.message}\n${hint}\n拡張ID: ${chrome.runtime.id}` });
+          const target = editor ? "AFデータ一覧を開けませんでした。" : start ? "計算機を起動できませんでした。" : "計算機を開けませんでした。";
+          const hint = editor ? "AF管理対応版のGBF HelperとConnectorを用意し、Connectorの launcher/register.ps1 で再登録してください。開発版は -Checkout で作業先を指定します。" : "旧版のランチャーを使用中の場合は launcher/register.ps1 で再登録してください。";
+          sendResponse({ ok: false, error: `${target}\n${error.message}\n${hint}\n拡張ID: ${chrome.runtime.id}` });
         }
         break;
       }
       case "START_RECORDING": {
         try {
-          await changeSession(() => startRecording(msg.tabId, msg.saveToInbox === true));
+          await changeSession(() => startRecording(msg.tabId, INBOX_ENABLED && msg.saveToInbox === true));
           sendResponse({ ok: true });
         } catch (e) {
           sendResponse({ ok: false, error: String(e.message || e) });

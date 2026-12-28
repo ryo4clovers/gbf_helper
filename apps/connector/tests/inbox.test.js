@@ -5,9 +5,44 @@ import { inboxPath, jsonResponsePath, jsonBody, writeInboxFile } from "../src/st
 const origin = "https://game.granbluefantasy.jp";
 const response = { url: origin + "/party/deck/123?token=private", mimeType: "application/json" };
 
-test("only game JSON and plausible XHR/Fetch text reach body inspection", () => {
+test("a legacy saveToInbox request starts browser-only recording without looking up a directory", async t => {
+  let receive, network;
+  const ignored = { addListener() {} };
+  const calls = [];
+  globalThis.chrome = {
+    runtime: { onConnect: ignored, onMessage: { addListener(fn) { receive = fn; } } },
+    storage: { session: { remove: async () => {} } },
+    tabs: { get: async () => ({ url: origin + "/" }) },
+    debugger: {
+      onEvent: { addListener(fn) { network = fn; } }, onDetach: ignored,
+      attach: async () => calls.push("attach"),
+      sendCommand: async (_, method) => calls.push(method),
+      detach: async () => calls.push("detach"),
+    },
+  };
+  t.after(() => { delete globalThis.chrome; });
+  await import("../background.js");
+  const send = message => new Promise(resolve => receive(message, {}, resolve));
+  assert.deepEqual(await send({ type: "START_RECORDING", tabId: 3, saveToInbox: true }), { ok: true });
+  for (const mimeType of ["text/html", "text/plain", "application/octet-stream", ""]) {
+    const params = { requestId: "1", type: "XHR", response: { ...response, mimeType } };
+    network({ tabId: 3 }, "Network.responseReceived", params);
+    network({ tabId: 3 }, "Network.loadingFinished", params);
+  }
+  assert.deepEqual(await send({ type: "STOP_RECORDING" }), { ok: true });
+  assert.deepEqual(calls, ["attach", "Network.enable", "detach"]);
+});
+
+test("recording accepts JSON MIME types only, including structured JSON suffixes", () => {
   assert.equal(jsonResponsePath(response, "XHR"), "/party/deck/123");
-  assert.equal(jsonResponsePath({ ...response, mimeType: "text/plain" }, "Fetch"), "/party/deck/123");
+  for (const type of ["XHR", "Fetch", "Document"]) {
+    for (const mimeType of ["application/json; charset=UTF-8", "Application/Problem+JSON", "text/json"]) {
+      assert.equal(jsonResponsePath({ ...response, mimeType }, type), "/party/deck/123");
+    }
+    for (const mimeType of ["text/html", "text/plain", "application/octet-stream", "", undefined]) {
+      assert.equal(jsonResponsePath({ ...response, mimeType }, type), null);
+    }
+  }
   for (const [type, mimeType] of [["Image", "image/png"], ["Script", "application/javascript"], ["Document", "text/html"], ["Fetch", "image/png"]]) {
     assert.equal(jsonResponsePath({ ...response, mimeType }, type), null);
   }

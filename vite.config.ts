@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => {
   const input: Record<string, string> = connector
     ? {
         popup: local("./apps/connector/src/popup/Popup.tsx"),
-        "af-panel": local("./apps/connector/src/artifacts/Panel.tsx"),
+        "af-panel": local("./apps/connector/src/SidePanel.tsx"),
         viewer: local("./apps/connector/src/viewer/Viewer.tsx"),
       }
     : {

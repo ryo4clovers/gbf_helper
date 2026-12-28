@@ -1,6 +1,6 @@
 import type { Payload } from "@gbf/ui/payload";
 import { useState, useEffect, useRef } from "react";
-import { Button, send, mount } from "../shared/ui";
+import { Button, send } from "../shared/ui";
 import { downloadBlob } from "@gbf/ui/download";
 import { managementLabels } from "@gbf/ui/af-thumbnail.js";
 import { Thumbnail } from "@gbf/ui/Thumbnail";
@@ -136,7 +136,7 @@ function usePanel() {
 async function requestDb(message: Payload) {
   return (await send(message)).result;
 }
-function Panel() {
+export function ArtifactPanel() {
   const { view, setView, port, reconnect } = usePanel();
   const { page, candidates, message, scan, connected, retry } = view;
   const [opening, setOpening] = useState(false),
@@ -259,4 +259,3 @@ function Panel() {
     </main>
   );
 }
-mount(<Panel />);

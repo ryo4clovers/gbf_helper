@@ -1,7 +1,7 @@
-import { jsonBody } from "./inbox.js";
+import { isJsonMime, jsonBody } from "./inbox.js";
 
 const DB_NAME = "gbf_network_recorder";
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 const API_CALLS_STORE = "apiCalls";
 const FORMAT_INDEX = "historyFormat";
 
@@ -11,7 +11,7 @@ export function openDb() {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => {
+    req.onupgradeneeded = ({ oldVersion }) => {
       const db = req.result;
       if (!db.objectStoreNames.contains("settings")) db.createObjectStore("settings");
       if (!db.objectStoreNames.contains(API_CALLS_STORE)) {
@@ -20,16 +20,20 @@ export function openDb() {
         store.createIndex("timestamp", "timestamp", { unique: false });
       }
       const store = req.transaction.objectStore(API_CALLS_STORE);
-      if (store.indexNames.contains(FORMAT_INDEX)) return;
-      store.createIndex(FORMAT_INDEX, FORMAT_INDEX);
-      // Mark only valid legacy JSON. Leave old assets and non-JSON rows in place.
-      const scan = store.openCursor();
+      if (oldVersion >= 5) return;
+      if (!store.indexNames.contains(FORMAT_INDEX)) store.createIndex(FORMAT_INDEX, FORMAT_INDEX);
+      // v4 already checked the body. Only revisit indexed rows and retain excluded records.
+      const scan = oldVersion === 4 ? store.index(FORMAT_INDEX).openCursor("json") : store.openCursor();
       scan.onsuccess = () => {
         const cursor = scan.result;
         if (!cursor) return;
         const record = cursor.value;
-        const body = jsonBody({ body: record.body, base64Encoded: record.bodyEncoding === "base64" });
-        if (body !== null) cursor.update({ ...record, body, bodyEncoding: "text", historyFormat: "json" });
+        if (!isJsonMime(record.mimeType)) {
+          if (record.historyFormat === "json") cursor.update({ ...record, historyFormat: "excluded" });
+        } else if (oldVersion < 4) {
+          const body = jsonBody({ body: record.body, base64Encoded: record.bodyEncoding === "base64" });
+          if (body !== null) cursor.update({ ...record, body, bodyEncoding: "text", historyFormat: "json" });
+        }
         cursor.continue();
       };
     };
@@ -85,11 +89,15 @@ export async function getInbox() {
 
 function publicRecord({ historyFormat, ...record }) { return record; }
 
-export async function getAllApiCalls() {
+export async function getAllApiCalls(afterId = 0) {
   const db = await openDb();
   return new Promise((resolve, reject) => {
-    const req = db.transaction(API_CALLS_STORE).objectStore(API_CALLS_STORE).index(FORMAT_INDEX).getAll("json");
-    req.onsuccess = () => resolve(req.result.map(publicRecord));
+    const store = db.transaction(API_CALLS_STORE).objectStore(API_CALLS_STORE);
+    const req = afterId ? store.getAll(IDBKeyRange.lowerBound(afterId, true)) : store.index(FORMAT_INDEX).getAll("json");
+    req.onsuccess = () => {
+      const rows = afterId ? req.result.filter(row => row.historyFormat === "json") : req.result;
+      resolve(rows.map(publicRecord));
+    };
     req.onerror = () => reject(req.error);
   });
 }

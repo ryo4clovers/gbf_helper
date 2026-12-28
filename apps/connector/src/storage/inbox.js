@@ -1,14 +1,20 @@
-export function jsonResponsePath(response, type) {
+// Keep the saved preference and directory intact while automatic collection is unavailable.
+export const INBOX_ENABLED = false;
+
+export function isJsonMime(mimeType) {
+  const mime = (mimeType || "").split(";")[0].trim().toLowerCase();
+  return mime.endsWith("/json") || mime.endsWith("+json");
+}
+
+export function jsonResponsePath(response, type, allowAfText = false) {
   if (!response || !["XHR", "Fetch", "Document"].includes(type)) return null;
   const url = new URL(response.url);
   if (url.origin !== "https://game.granbluefantasy.jp") return null;
+  if (isJsonMime(response.mimeType)) return url.pathname;
+  // Only the separate AF reader can inspect text responses on its list endpoint.
+  if (!allowAfText || type === "Document") return null;
   const mime = (response.mimeType || "").split(";")[0].trim().toLowerCase();
-  if (mime.endsWith("/json") || mime.endsWith("+json")) return url.pathname;
-  // Some XHRs contain JSON served as text. Validate the body before saving.
-  if (type !== "Document" && ["text/plain", "text/html", "application/octet-stream", ""].includes(mime)) {
-    return url.pathname;
-  }
-  return null;
+  return ["text/plain", "text/html", "application/octet-stream", ""].includes(mime) ? url.pathname : null;
 }
 
 export function jsonBody(result) {

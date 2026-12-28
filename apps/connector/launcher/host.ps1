@@ -8,7 +8,7 @@ function Read-CalculatorRequest {
     $bytes = $reader.ReadBytes($size)
     if ($bytes.Length -ne $size) { throw '要求を読み取れませんでした。' }
     $request = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
-    if ($request.action -is [string] -and $request.action -cin 'open','openAfEditor','stop') { return $request.action }
+    if ($request.action -is [string] -and $request.action -cin 'open','openRunning','openAfEditor','stop') { return $request.action }
     throw '未対応の操作です。'
 }
 
@@ -23,6 +23,7 @@ function Invoke-Calculator($config, $action) {
     $port = [int]$config.port
     $listener = Get-Listener $port
     if ($action -eq 'stop' -and !$listener) { return @{ ok = $true; stopped = $false } }
+    if ($action -eq 'openRunning' -and !$listener) { return @{ ok = $true; running = $false } }
     $root = if ($config.checkout) { $config.checkout } else { Get-PlayerRoot $config }
     $entry = Join-Path $root 'dist\apps\server\webServer.js'
     $node = Join-Path $root 'runtime\node.exe'

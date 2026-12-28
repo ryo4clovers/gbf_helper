@@ -8,6 +8,7 @@
   "dependencies": {
     "@gbf/artifacts": "workspace:*",
     "@gbf/ui": "workspace:*",
+    "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   }
