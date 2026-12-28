@@ -9,6 +9,7 @@ import { calculateWeaponOverskills } from "@gbf/calculator/weapon/weaponOverskil
 import { advanceEnemyCt, drainEnemyCt, enemyCtSchema } from "./enemyCt.js";
 import { assassinSchema } from "./weaponAssassin.js";
 import { allyBuffsSchema, grantCrest, grantGrimnir, grantRhomphaia, rhomphaiaEffects } from "./weaponBuffs.js";
+import { applyStats, statBuffsSchema } from "./statBuffs.js";
 import { activeChargeWeapon, weaponChargeStateSchema } from "@gbf/calculator/weapon/weaponChargeAttack.js";
 import { resolveCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckResolver.js";
 import { resolveProtagonistNormalAttackSupport } from "@gbf/calculator/protagonist/protagonistNormalAttackSupport.js";
@@ -77,8 +78,12 @@ export const battleActionStateSchema = z.object({
   ilsa: ilsaBattleStateSchema.optional(),
   gale: z.object({ slot: z.number().int().min(1).max(3), level: z.number().int().min(0).max(10), hits: z.number().int().nonnegative() }).strict().optional(),
   narmayaDoubleTurn: z.number().int().positive().optional(),
+  windReady: z.record(z.enum(["anila", "grimnir", "summer", "sheep", "butterfly", "mist"]), z.number().int().positive()).optional(),
+  windField: z.literal("5031").optional(),
   weaponCharge: weaponChargeStateSchema.optional(),
   allyBuffs: allyBuffsSchema.optional(),
+  statBuffs: statBuffsSchema.optional(),
+  athenaReadyOnTurn: z.record(z.string().regex(/^(support|deck:(main|grid):\d+)$/), z.number().int().min(1).max(109)).optional(),
   assassin: assassinSchema.optional(),
   enemyCt: enemyCtSchema.optional(),
   weaponDebuffs: z.array(z.object({
@@ -252,7 +257,8 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
   let bladeSwap = !!saved?.weaponCasts?.bladeSwap;
   let protagonistGauge = options.protagonistCharge?.gauge ?? 0;
   const enemyCt = saved?.enemyCt;
-  const buffs = { allyBuffs: saved?.allyBuffs };
+  const buffs = { allyBuffs: saved?.allyBuffs, windField: saved?.windField };
+  const windReady = { ...saved?.windReady };
   const weaponCharge = weaponChargeStateSchema.parse(saved?.weaponCharge ?? {});
   let ownHits = saved?.protagonistHitCount ?? 0;
   let level = saved?.mythicalLancerLevel ?? initialLevel;
@@ -459,15 +465,19 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
           } else if (actor.key === "anila") {
             const self = (buffs.allyBuffs ??= {})[actor.position] ??= {};
             self["6945"] = { count: 1 };
-            effect("夏雲奇峰が即時使用可能・次回全体化（手動使用未対応）", "weapon-buff", 1, actor.position);
+            delete windReady.summer;
+            effect("夏雲奇峰が即時使用可能・次回全体化", "weapon-buff", 1, actor.position);
           } else if (actor.key === "narmaya") {
             narmayaDoubleTurn = turn + 1;
-            effect("次ターン2回行動", "weapon-buff", 1, actor.position);
+            for (const key of ["butterfly", "mist"] as const)
+              if (windReady[key]) windReady[key] = Math.max(turn + 1, windReady[key] - 2);
+            effect("次ターン2回行動・アビリティ再使用間隔2T短縮", "weapon-buff", 1, actor.position);
           }
           chargeFollowing(actor.position);
           continue;
         }
-        const guaranteedTA = actor.key === "grimnir" || actor.key === "narmaya" || actor.key === "ilsa"
+        const guaranteedTA = (buffs.allyBuffs?.[actor.position]?.["1044"]?.expiresOnTurn ?? 0) > turn
+          || actor.key === "grimnir" || actor.key === "narmaya" || actor.key === "ilsa"
           || sequenceEffects.guaranteedTA || (actor.key === "sariel" && turn === 1)
           || (actor.position === 0 && (turn < weaponCharge.tripleAttackExpiresOnTurn
             || fighterOrigin?.abilities?.endless || turn < (fighterOrigin?.abilities?.woolExpiresOnTurn ?? 0)));
@@ -488,6 +498,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
         const wind = windSupport(deck, weaponActor.elementCode, saved?.defeatedPositions);
         const criticalEcho = !!wind?.criticalEcho && !!options.guaranteedCritical?.();
         const extraFrames = Number(count === 3 && !!wind?.tripleEcho) + Number(criticalEcho)
+          + Number(!!calculationPatch.battleEffects?.anilaEcho) + Number(!!calculationPatch.battleEffects?.narmayaEcho)
           + Number(sequenceEffects.destruction) + Number((calculationPatch.battleEffects?.abilityNormalPursuitPercent ?? 0) > 0);
         const pursuitHitCount = bodyHitCount * extraFrames + swings.reduce(
           (total, swing) => total + (swing.pursuitPercent > 0 ? swing.split : 0), 0,
@@ -520,6 +531,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
                 enemy: conditions.enemy, modifiers: conditions.modifiers, supportSummon: conditions.supportSummon,
                 protagonistCurrentHpPercent: conditions.protagonistCurrentHpPercent,
                 beastFangDebuffHit: conditions.beastFangDebuffHit, ...patch,
+                battleEffects: applyStats({ fighterOrigin, statBuffs: saved?.statBuffs }, 0, turn, patch.battleEffects),
               } : undefined);
               const cast = castFighterAbility(fighterOrigin, turn, protagonistGauge, "beast-fang", trigger, triggers.length < 2,
                 calculation ? { calculation, elapsedSeconds } : undefined, elapsedSeconds);
@@ -572,15 +584,22 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
       level = nextLevel;
       effect("神伝の槍手Lv", "mythical-lancer-level", level);
     }
+    // Preserve CT after any drain. Rolled hit damage can change break status before the enemy acts.
+    const enemyCtBeforeAction = enemyCt && { ...enemyCt };
     if (enemyCt) advanceEnemyCt(enemyCt, options.calculationContext?.battleEffects);
     turns.push({ turn, elapsedSeconds, tripleAttackActions, chargeAttackActions, events,
+      ...(enemyCtBeforeAction ? { enemyCtBeforeAction } : {}),
       endState: { turn: turn + 1, mythicalLancerLevel: level, protagonistHitCount: ownHits, otherSelfReady,
         chocolateStacks, chocolateExpiresAt, deathSentenceExpiresOnTurn,
         ...(gale ? { gale: { ...gale } } : {}),
+        ...(Object.keys(windReady).length ? { windReady: { ...windReady } } : {}),
+        ...(buffs.windField ? { windField: buffs.windField } : {}),
         ...(narmayaDoubleTurn && narmayaDoubleTurn > turn ? { narmayaDoubleTurn } : {}),
         ...(fighterOrigin ? { fighterOrigin: { ...fighterOrigin } } : {}),
         ...(enemyCt ? { enemyCt: { ...enemyCt } } : {}),
         ...(buffs.allyBuffs ? { allyBuffs: structuredClone(buffs.allyBuffs) } : {}),
+        ...(saved?.statBuffs ? { statBuffs: saved.statBuffs.filter(b => b.expiresOnTurn > turn) } : {}),
+        ...(saved?.athenaReadyOnTurn ? { athenaReadyOnTurn: saved.athenaReadyOnTurn } : {}),
         ...(options.protagonistCharge || saved?.weaponCharge ? { weaponCharge: { ...weaponCharge } } : {}), ...(ilsa ? { ilsa } : {}),
         ...(saved?.defeatedPositions ? { defeatedPositions: saved.defeatedPositions } : {}) } });
   }

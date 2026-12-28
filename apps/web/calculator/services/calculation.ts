@@ -20,6 +20,7 @@ export async function calculate() {
     if (JSON.stringify(buildRequest()) !== JSON.stringify(request)) return;
     rememberSuccessfulCalculation(request, response, predictions);
     applyCharacterStats(response);
+    updateScreen({ calculatedRequest: request });
     render(response, predictions);
   } catch (error) {
     if (revision !== calculationRevision) return;

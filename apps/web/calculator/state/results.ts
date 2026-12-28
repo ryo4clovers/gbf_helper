@@ -4,6 +4,7 @@ import { localMetrics } from "../computeLocalMetrics.js";
 import {
   numberFormat,
   formatDamage,
+  formationPredictionDamage,
   calculationBreakdownRows,
   issueNames,
   calculationModelNames,
@@ -33,12 +34,8 @@ export function render(response: Payload, predictions: Payload) {
 
   latestDamageResult = result;
   const prediction = {
-    normal: formatDamage(predictions.normal.result.baseDamage.damageBeforeRandomAndCap),
-    advantage: formatDamage(
-      advantageUsesCritical
-        ? advantageCritical.nominalDamage
-        : predictions.advantage.result.baseDamage.damageBeforeRandomAndCap,
-    ),
+    normal: formatDamage(formationPredictionDamage(predictions.normal.result, false)),
+    advantage: formatDamage(formationPredictionDamage(predictions.advantage.result, true)),
     note: advantageUsesCritical
       ? `武器クリティカル ${numberFormat.format(advantageCritical.weaponSkillCriticalRatePercent)}%を反映`
       : "武器クリティカル未反映",

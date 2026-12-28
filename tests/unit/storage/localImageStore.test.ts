@@ -16,13 +16,14 @@ async function setup(t: TestContext) {
 test("local images preserve normal/low variants, MIME and files across restarts", async t => {
   const directory = await setup(t);
   for (const category of ["weapon", "ability", "ability-item", "skill", "enemy"]) await mkdir(path.join(directory, category));
-  for (const key of ["enemy/training-dummy-8.png", "enemy/unrelated.png", "ability-item/16_1.png"]) {
+  for (const key of ["enemy/training-dummy-8.png", "enemy/unrelated.png", "ability-item/16_1.png", "enemy/300441.jpg", "enemy/3004417.png", "enemy/305821_low.png", "enemy/305821_2_3.png", "enemy/thumb_99038.png"]) {
     await writeFile(path.join(directory, key), png);
     assert.equal(await createLocalImageStore(directory).get(key), undefined);
   }
   const low = Buffer.from([255,216,9,8,255,217]);
   for (const [name, bytes] of [["weapon/1040014300.jpg", jpeg], ["weapon/1040014300_low.jpg", low], ["ability/18_3.png", png],
-    ["ability-item/16_1.jpg", jpeg], ["ability-item/16_1_low.jpg", low], ["skill/skill_atk_4_2.png", png], ["skill/skill_atk_4_2_low.png", png], ["enemy/training-dummy-7.png", png]] as const) {
+    ["ability-item/16_1.jpg", jpeg], ["ability-item/16_1_low.jpg", low], ["skill/skill_atk_4_2.png", png], ["skill/skill_atk_4_2_low.png", png], ["enemy/training-dummy-7.png", png],
+    ["enemy/300441.png", png], ["enemy/305821_2.png", png], ["enemy/thumb_99037.png", png]] as const) {
     await writeFile(path.join(directory, name), bytes);
     for (let restart = 0; restart < 2; restart++) {
       const image = await createLocalImageStore(directory).get(name);

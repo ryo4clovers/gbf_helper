@@ -5,14 +5,17 @@ import { companionWeapon } from "@gbf/calculator/weapon/weaponChargeAttack.js";
 import { calculateProfileDamage } from "@gbf/calculator/damage/ability/automaticAbilityDamage.js";
 import { resolveDamageCalculationRequest, type NormalAttackCalculationRequest } from "@gbf/calculator/damage/normal/normalAttackCalculationRequest.js";
 import { equippedWeaponAction } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
+import { consumeFighterOriginGauge, FIGHTER_ORIGIN_ID } from "@gbf/calculator/protagonist/fighterOriginState.js";
 import type { DeckSnapshot } from "@gbf/calculator/types/index.js";
 import { countWeaponAbilityHits } from "@gbf/calculator/weapon/weaponEventRules.js";
-import { grantCrest, grantOath } from "./weaponBuffs.js";
+import { grantCrest, grantEcho, grantOath, grantPartyProtection } from "./weaponBuffs.js";
 import type { BattleActionState } from "./battleActionGenerator.js";
 import { small, weaponAbilities } from "./weaponAutomaticAbilities.js";
+import { grantStats, type DefenseBuffSettings } from "./statBuffs.js";
 
 const lines = (thresholds: number[], rates: number[]) => thresholds.map((threshold, i) => ({ threshold, passRate: rates[i] }));
 const damageProfiles: Record<string, { multiplier: number; hits: number; lines: typeof small; source: string }> = {
+  "4122": { multiplier: 3, hits: 1, lines: small, source: "knowledge/abilities/ability-effects.json（減衰表は暫定）" },
   "1000": { multiplier: 1, hits: 1, lines: lines([300000,400000,500000], [.7,.4,.1]), source: "2026-09-20 アーマーブレイク実測候補" },
   "200491": { multiplier: 2, hits: 2, lines: lines([300000,400000,500000,1000000], [.5,.3,.05,.01]), source: "knowledge/abilities/ability-effects.json" },
   "203621": { multiplier: 1, hits: 6, lines: small, source: "https://gbf.wiki/Boogeyman" },
@@ -38,8 +41,10 @@ export function firstAbilityProc(input: NormalAttackCalculationRequest, state: B
 }
 
 // One button press owns the cooldown and trigger dispatch. Repeated damage does not dispatch another use.
-export function castWeaponAbility(id: string, input: NormalAttackCalculationRequest, deck: DeckSnapshot,
-  state: BattleActionState, gauge: number, debuffs: ReturnType<typeof import("./weaponDebuffs.js").planDebuffs>, warnings: Set<string>, defeated: number[], target?: number) {
+export function castWeaponAbility(id: string, calculation: () => NormalAttackCalculationRequest, deck: DeckSnapshot,
+  state: BattleActionState, gauge: number, debuffs: ReturnType<typeof import("./weaponDebuffs.js").planDebuffs>, warnings: Set<string>, defeated: number[], target?: number,
+  settings: DefenseBuffSettings = {}) {
+  const input = calculation();
   const config = parseCalculatorDeckConfig(input.deckConfig);
   const protagonist = config.protagonist;
   const action = equippedWeaponAction(id, protagonist, config.weapons.find(w => w.position === "main"));
@@ -51,18 +56,38 @@ export function castWeaponAbility(id: string, input: NormalAttackCalculationRequ
   const casts = state.weaponCasts ??= { readyOnTurn: {} };
   if ((casts.readyOnTurn[id] ?? 1) > turn) throw new Error("アビリティは再使用待ちです");
   if (turn < (state.fighterOrigin?.abilities?.woolExpiresOnTurn ?? 0)) throw new Error("ウールヴ中は使用できません");
-  const ability = triggers[id] ?? (action.healing ? "healing" : action.dispel ? "dispel" : "damage");
+  const ability = triggers[id] ?? (action.healing ? "healing" : action.dispel ? "dispel" : action.damage ? "damage" : undefined);
   const { weaponEvents } = resolveDamageCalculationRequest({ ...input, weaponSkillState: {
     ...input.weaponSkillState, phase: "ability", ability, charge: gauge, reusable: true,
   } });
   const proc = (skillId: string) => weaponEvents.find(e => e.skillId === skillId)?.values;
+  const actionId = action.actionId ?? id;
+  if (action.chargeCost && gauge < action.chargeCost) throw new Error(entry.name + "には奥義ゲージ" + action.chargeCost + "%以上が必要です");
   const cooldown = Number(proc("2589")?.cooldown ?? action.cooldown);
   casts.readyOnTurn[id] = turn + cooldown;
   const events: { kind: string; actorPosition: number; name: string; effect?: string; value?: number; healingPercent?: number; hitCount?: number;
     damage?: ReturnType<typeof calculateProfileDamage> | null; weaponSkillId?: string }[] = [];
   const effect = (name: string, type = "weapon-buff", value = 0) => events.push({ kind: "effect", actorPosition: 0, name, effect: type, value });
   const repeat = Number(proc("1009")?.casts ?? 1);
-  effect(entry.name + "・再使用まで" + cooldown + "T");
+  const phalanx = id === "class4-spartan:fixed:1";
+  const plus = (protagonist.masterLevel ?? 0) >= 30;
+  effect((phalanx && !plus ? "ファランクスIII" : entry.name) + "・再使用まで" + cooldown + "T");
+  if (action.chargeCost) {
+    effect("奥義ゲージ消費 " + action.chargeCost + "%", "charge-ready", gauge - action.chargeCost);
+    if (protagonist.jobId === FIGHTER_ORIGIN_ID && state.fighterOrigin)
+      state.fighterOrigin = consumeFighterOriginGauge(state.fighterOrigin, action.chargeCost, protagonist.jobLevel ?? 1);
+  }
+  for (const note of grantStats(state, deck, defeated, actionId, settings, warnings)) effect(note);
+  if (phalanx) {
+    grantPartyProtection(state, deck, defeated, plus ? "phalanxPlus" : "phalanx");
+    effect("味方全体に全属性カット70%" + (plus ? "・ブロック30%" : "") + "（1T）");
+    warnings.add("ファランクスIIIの弱体耐性UPは未計算。ブロックとカットは乗算後に切り捨てる暫定処理です。");
+  }
+  if (actionId === "1600") {
+    effect(debuffs.applyJobDebuff("mistAttack"));
+    effect(debuffs.applyJobDebuff("mistDefense"));
+  }
+  if (actionId === "4122") warnings.add("アローレインIIIの減衰表は暫定。攻撃DOWNの基礎成功率は未指定時100%を仮定します。");
   if (action.mainWeapon === "1040115700") warnings.add(entry.name + "は雷神の威光の発動と基本使用間隔のみ計算。アビリティ本体・秘器等の使用条件・再使用短縮は未反映です。");
   if (id === "200551") {
     if (turn < 3 && !proc("1275")?.diptychReadyOnTurn) throw new Error("天聖なしのディプティクは3ターン目から使用可能です");
@@ -72,14 +97,18 @@ export function castWeaponAbility(id: string, input: NormalAttackCalculationRequ
     effect("ディプティク・再攻撃と追撃20%（2T）", "charge-ready", gauge - 20);
   }
   if (action.damage) {
-    const profile = damageProfiles[id];
-    const damage = calculateProfileDamage(input, id, { name: entry.name, multiplier: profile.multiplier, characterId: undefined,
+    const profile = damageProfiles[actionId];
+    const resolveDamage = (request: NormalAttackCalculationRequest) => calculateProfileDamage(request, actionId, { name: entry.name, multiplier: profile.multiplier, characterId: undefined,
       element: "character", source: profile.source, multiplierStatus: "下書き",
-      attenuation: { id, name: entry.name + "（候補）", lines: profile.lines } }, 0, "weapon-ability", profile.hits);
+      attenuation: { id: actionId, name: entry.name + "（候補）", lines: profile.lines } }, 0, "weapon-ability", profile.hits);
+    const initialDamage = resolveDamage(input);
     for (let i = 1; i <= repeat; i++) {
+      // A successful first Armor Break also affects the second cast from Hercules.
+      const damage = i > 1 && actionId === "1000" ? resolveDamage(calculation()) : initialDamage;
+      for (const issue of damage.issues) warnings.add(issue);
       events.push({ kind: "manual-ability", actorPosition: 0, name: entry.name + (repeat > 1 ? " " + i + "/2" : ""), hitCount: profile.hits, damage });
+      if (actionId === "1000" || actionId === "4122") effect(debuffs.applyJobDebuff(actionId === "1000" ? "armorDefense" : "rainAttack"));
     }
-    for (const issue of damage.issues) warnings.add(issue);
     Object.assign(state, countWeaponAbilityHits(state.protagonistHitCount, state.mythicalLancerLevel,
       repeat * profile.hits, protagonist.jobId === "190501"));
     if (protagonist.jobId === "430301" && deck.effectiveWeaponSkillEffects?.some(e => e.sourceSkillId === "1558"))
@@ -93,7 +122,7 @@ export function castWeaponAbility(id: string, input: NormalAttackCalculationRequ
       for (const slot of [0, ...deck.characters.filter(c => c.position === "front").map(c => c.slot)]) {
         if (defeated.includes(slot)) continue;
         const buffs = (state.allyBuffs ??= {})[slot] ??= {};
-        buffs["1383"] = { count: 1, expiresOnTurn: turn + 3 };
+        grantEcho(buffs, id, turn, 3);
       }
       effect("シークレットトライアド・味方全体のゲージ＋30%", "party-charge", 30);
       if (state.enemyCt) {
@@ -107,10 +136,6 @@ export function castWeaponAbility(id: string, input: NormalAttackCalculationRequ
         effect("エーテルサクション・敵CTを1吸収・ゲージ+30%", "charge-ready", Math.min(100, gauge + 30));
       else effect("エーテルサクション・敵CT0で吸収なし");
     } else warnings.add("エーテルサクションのCT吸収と成功時のゲージ上昇は未計算です。");
-  }
-  if (id === "3050") {
-    ((state.allyBuffs ??= {})[0] ??= {})["1019"] = { count: 1, expiresOnTurn: turn + 3 };
-    warnings.add("内功の防御UPは強化数のみ。本人のHP回復量と防御値は未加算です。");
   }
   if (id === "3021") effect("クリアオール・弱体1つ回復", "party-clear");
   if (id === "203651") {
@@ -146,7 +171,7 @@ export function castWeaponAbility(id: string, input: NormalAttackCalculationRequ
     effect("双剣の賦性・次の奥義ダメージ+30%／上限+15%（コンパニオン・1回）", "charge-ready", gauge + Number(swap.chargeGain));
   }
   if (proc("2590")) effect("復讐者の才賢・" + debuffs.haven());
-  if (action.fixedJob && deck.effectiveWeaponSkillEffects?.some(e => e.sourceSkillId === "3015")) {
+  if (action.fixedJob && id.endsWith(":fixed:1") && deck.effectiveWeaponSkillEffects?.some(e => e.sourceSkillId === "3015")) {
     const hits = firstAbilityProc(input, state);
     events.push(...hits);
     if (hits.length) {
@@ -155,6 +180,6 @@ export function castWeaponAbility(id: string, input: NormalAttackCalculationRequ
     }
     warnings.add("雷神の威光は4hit後に感電+2を判定し、3Tのアビ与ダメージ+3万と冴手を適用。付与順・敵HP依存・追撃端数は暫定です。");
   }
-  warnings.add("主人公アビは武器の発動判定・使用間隔・対応ダメージを計算。基礎効果の一部（攻防DOWN、特殊技での即時再使用など）は未対応です。");
+  warnings.add("主人公アビの特殊技での即時再使用など、一部効果は未対応です。");
   return events.map((e, index) => ({ ...e, sequence: index + 1 }));
 }

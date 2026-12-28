@@ -11,6 +11,7 @@ export interface DeckJob {
   baseTripleAttackRate?: number;
   jobCompletionDoubleAttackRate?: number;
   jobCompletionTripleAttackRate?: number;
+  jobCompletionOverdriveSuppression?: number;
   /** Account-wide completed-job attack bonus, despite being nested under the equipped job response. */
   masterBonusAttackPercent?: number;
   /** Account-wide completed-job HP bonus, despite being nested under the equipped job response. */
@@ -111,6 +112,7 @@ export interface CalculatorDeckProtagonistConfig {
   baseTripleAttackRate?: number;
   jobCompletionDoubleAttackRate?: number;
   jobCompletionTripleAttackRate?: number;
+  jobCompletionOverdriveSuppression?: number;
   masterBonusAttackPercent?: number;
   masterBonusHpPercent?: number;
   masterBonusDefensePercent?: number;
@@ -118,6 +120,7 @@ export interface CalculatorDeckProtagonistConfig {
   nonClassVDamageCapPercent?: number;
   nonClassVNormalAttackDamagePercent?: number;
   completedJobIds?: string[];
+  characterBonuses?: import("../environment/characterBonuses.js").CharacterBonuses;
   mainWeaponCompletionAttackContribution?: number;
   jobGrowthAttackContribution?: number;
   jobGrowthHpContribution?: number;

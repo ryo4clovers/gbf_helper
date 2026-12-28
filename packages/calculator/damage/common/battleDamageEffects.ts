@@ -1,5 +1,11 @@
 /** Explicit, provisional battle effects; application/expiry belongs to the caller's battle state. */
 export interface BattleDamageEffects {
+  normalBuffPercent?: number;
+  uniqueBuffPercent?: number;
+  stackedBuffPercent?: number;
+  perpetuityBuffPercent?: number;
+  defenseBuffPercent?: number;
+  defensePenaltyPercent?: number;
   elementAttackPercent?: number;
   /** Guaranteed critical buff (advantage only), general cap, and Skill Side A echo. */
   criticalDamageBonusPercent?: number;
@@ -9,6 +15,15 @@ export interface BattleDamageEffects {
   criticalSupplementalDamage?: number;
   damageCapPercent?: number;
   abilityNormalPursuitPercent?: number;
+  /** Number of newer weak-element echoes preceding the Skill Side A echo. */
+  abilityEchoIndex?: number;
+  anilaEcho?: boolean;
+  narmayaEcho?: boolean;
+  anilaEchoFirst?: boolean;
+  piercingSight?: boolean;
+  summerStrength?: boolean;
+  fallingMist?: boolean;
+  lastStorm?: boolean;
   bloodOath?: boolean;
   enemyPetrified?: boolean;
   enemyCharmed?: boolean;
@@ -18,6 +33,7 @@ export interface BattleDamageEffects {
   activeWeaponSkillTypeCount?: number;
   enemyBlinded?: boolean;
   enemyInBreak?: boolean;
+  enemyInOverdrive?: boolean;
   enemyOnslaught?: boolean;
   flare?: boolean;
   waterDamageCut?: boolean;
@@ -49,8 +65,10 @@ export function resolveBattleDamageEffects(effects: BattleDamageEffects = {}, pr
   for (const [key, value] of Object.entries(effects)) {
     if (key === "defeatedPositions" && Array.isArray(value) && value.every(slot => Number.isInteger(slot) && slot >= 0 && slot <= 3)) continue;
     if ((key === "allyDebuffed" || key === "bloodOath" || key === "arcarum" || key === "enemyPetrified" || key === "enemyCharmed" ||
-        key === "enemyRedHeat" || key === "divinity" ||
-        key === "enemyBlinded" || key === "enemyInBreak" || key === "enemyOnslaught" || key === "flare" || key === "waterDamageCut") && typeof value === "boolean") continue;
+        key === "enemyRedHeat" || key === "divinity" || key === "anilaEcho" || key === "narmayaEcho" || key === "anilaEchoFirst" ||
+        key === "summerStrength" || key === "piercingSight" || key === "lastStorm" || key === "fallingMist" ||
+        key === "enemyBlinded" || key === "enemyInBreak" || key === "enemyInOverdrive" ||
+        key === "enemyOnslaught" || key === "flare" || key === "waterDamageCut") && typeof value === "boolean") continue;
     if (value !== undefined && (!Number.isFinite(value) || value < 0)) throw new Error(`${key} must be finite and non-negative`);
   }
   const standardDefenseDownPercent = Math.min(50, effects.enemyDefenseDownPercent ?? 0);

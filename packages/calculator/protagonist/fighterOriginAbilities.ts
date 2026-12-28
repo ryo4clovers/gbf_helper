@@ -12,7 +12,7 @@ export type FighterAbilityEvent = {
   debuffOutcome?: "hit" | "miss" | "unknown";
   triggerOrderVerified: boolean;
 };
-export const FIGHTER_ABILITY_WARNING = "オリファイアビ：発動回数・ゲージ・闘心・期限・無窮TA保証・置換奥義の全回復/弱体解除/全ディスペルに対応。ビーストファングは実測照合済み暫定曲線（数値ID未確認）・命中明示時の攻防DOWN・自上限に対応。ウェポンバースト/ウールヴ/無窮の数値強化・追撃・置換奥義は未計算。表示ダメージと敵HPは対応済み成分だけで、総ダメージではありません。共存する自動発動の先後は未識別。";
+export const FIGHTER_ABILITY_WARNING = "オリファイアビ：発動回数・ゲージ・闘心・期限・無窮TA保証・置換奥義の全回復/弱体解除/全ディスペルに対応。ビーストファングは実測照合済み暫定曲線（数値ID未確認）・命中明示時の攻防DOWN・自上限に対応。ウールヴの攻防UPを戦闘シミュレートに反映。ウェポンバースト/無窮の数値強化・ウールヴの追撃・置換奥義は未計算。表示ダメージと敵HPは対応済み成分だけで、総ダメージではありません。共存する自動発動の先後は未識別。";
 
 /** Loadout is immutable during a battle; omitted on continuation means reuse it. */
 export function configureFighterAbilities(state: FighterOriginState, loadout?: string[]): FighterOriginState {

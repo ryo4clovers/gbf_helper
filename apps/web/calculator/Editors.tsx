@@ -1,5 +1,8 @@
-import { useScreen, useFields } from "./screen";
+import { enemyPresetGroups } from "../shared/enemyPresets";
+import { randomTrialSuffix, trialPresetGroups, trialPresetById } from "../shared/trialPresets";
+import { useScreen, useFields, setFields } from "./screen";
 import { Crew, JobCompletion, Memorial } from "./Environment";
+import { CharacterEnvironment } from "./CharacterEnvironment";
 import { JobCard } from "./Jobs";
 import { EquipmentSlots } from "./Equipment";
 import { Characters } from "./Characters";
@@ -157,6 +160,7 @@ export function EnvironmentPanel() {
         </div>
       </details>
 
+      <CharacterEnvironment />
       <details className="advanced-settings memorial-settings">
         <summary>大事なもの</summary>
         <p className="settings-help">
@@ -190,13 +194,25 @@ export function EnvironmentPanel() {
 
 export function BattleConditions() {
   const field = useFields();
+  const { fields, actions } = useScreen();
+  const trial = trialPresetById(fields["enemy-preset"]);
   return (
     <div className="field-grid modifier-grid">
       <label className="select-field">
         <span>敵プリセット</span>
         <select id="enemy-preset" form="calculator-form" {...field("enemy-preset")}>
-          <option value="old-training-dummy">オールド・木人</option>
-          <option value="used-training-dummy">ユーズド・木人</option>
+          {trialPresetGroups.map(group => (
+            <optgroup key={group.label} label={group.label}>
+              {group.enemies.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+            </optgroup>
+          ))}
+          {enemyPresetGroups.map(group => (
+            <optgroup key={group.label} label={group.label + "（敵名・属性のみ）"}>
+              {group.enemies.map(enemy => (
+                <option key={enemy.imageId} value={enemy.imageId}>{enemy.name}</option>
+              ))}
+            </optgroup>
+          ))}
           <option value="custom">手入力</option>
         </select>
       </label>
@@ -204,6 +220,14 @@ export function BattleConditions() {
         <span>敵トレハンLv</span>
         <select id="enemy-bounty" {...field("enemyBountyLevel")}>
           {Array.from({ length: 11 }, (_, i) => <option key={i} value={i}>{i}</option>)}
+        </select>
+      </label>
+      <label className="select-field">
+        <span>敵のモード</span>
+        <select id="enemy-od" {...field("enemyInOverdrive")}>
+          <option value="">通常（戦闘時は敵に応じて自動）</option>
+          <option value="1">オーバードライブ固定</option>
+          <option value="none">ゲージなし</option>
         </select>
       </label>
       {([["enemyBlinded", "暗闇"], ["enemyCharmed", "魅了"], ["flare", "フレア"]] as const).map(([key, label]) =>
@@ -235,9 +259,28 @@ export function BattleConditions() {
           <option value="4">風</option>
           <option value="5">光</option>
           <option value="6">闇</option>
-          <option value="7">無属性</option>
+          {(!trial?.turret || fields["enemy-element"] === "7") && <option value="7">無属性</option>}
         </select>
       </label>
+      {trial?.maxHp != null && <div className="trial-target">
+        <strong>最大HP {trial.maxHp.toLocaleString("ja-JP")}</strong>
+        <small>2026年11月 闇有利古戦場・デメテル基準（防御値{trial.defense}）
+          {Number(fields["enemy-defense"]) !== trial.defense
+            ? "・防御値は手入力を優先"
+            : trial.defenseAt25 != null && "・ターン開始時に残HP25%以下で防御値" + trial.defenseAt25}
+        </small>
+      </div>}
+      {trial?.turret && <div className="trial-target">
+        <label>
+          <input type="checkbox" id="turret-random" checked={fields["enemy-name"].includes("属性ランダム")}
+            onChange={event => {
+              setFields({ "enemy-name": trial.name + (event.target.checked ? randomTrialSuffix : "") });
+              actions?.calculate();
+            }} />
+          属性ランダム（？）
+        </label>
+        <small>計算は1体分です。ランダム時も対象の属性を手動で選んでください。</small>
+      </div>}
     </div>
   );
 }

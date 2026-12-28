@@ -1,3 +1,6 @@
+import { resolveCharacterModelId } from "@gbf/calculator/character/characterIdentity.js";
+import { ANILA, GRIMNIR, NARMAYA } from "@gbf/calculator/character/windSupport.js";
+import { abilityCapByStars, criticalByStars, overdriveAttackByStars } from "@gbf/calculator/character/characterLimitBonuses.js";
 import { slotDrag } from "./slotDrag";
 import type { Payload } from "@gbf/ui/payload";
 import * as React from "react";
@@ -5,6 +8,10 @@ import { useFormation, elementMeta, characterPlusBonus, editDeck, openEditor } f
 import { Art, EditorDialog, NumberField, settingsEvents, SlotSettings, ChangeHighlight } from "./Controls";
 import { numberFormat } from "./damageView";
 import { CardStats, UncapStars } from "./CardStats";
+
+export function statModeLabel(mode?: string) {
+  return mode === "auto" ? "自動算出" : mode === "beforeBonuses" ? "環境補正を加算" : "直接入力";
+}
 
 export function Characters({ slots }: {slots:number[]}) {
   const { catalogs, deck, actions } = useFormation();
@@ -55,7 +62,7 @@ export function Characters({ slots }: {slots:number[]}) {
           <p className="character-parameter-summary" data-character-summary-slot={slot}>
             <span className="character-enhancements">
               <UncapStars level={character.uncapLevel} />
-              <span>+{character.plusMark ?? 0}・{character.displayedStatMode === "auto" ? "自動算出" : "直接入力"}</span>
+              <span>+{character.plusMark ?? 0}・{statModeLabel(character.displayedStatMode)}</span>
             </span>
             <CardStats
               hp={character.hpOverride == null ? undefined : numberFormat.format(character.hpOverride)}
@@ -68,26 +75,29 @@ export function Characters({ slots }: {slots:number[]}) {
     );
   });
 }
+export const characterStatNames: Record<string, string> = {
+  beforeBonuses: "環境補正前",
+  base: "キャラ基礎",
+  plus: "+",
+  awakening: "覚醒",
+  limitBonus: "LB",
+  ring: "指輪",
+  artifact: "アーティファクト",
+  equipment: "装備",
+  proficiency: "得意武器",
+  partyLimitBonus: "主人公の全体HP LB",
+  crossFate: "クロスフェイト",
+  favorite: "お気に入りキャラ",
+};
 function breakdown(stats: Payload | undefined) {
   if (!stats) return "";
-  const names: Record<string,string> = {
-    base: "キャラ基礎",
-    plus: "+",
-    awakening: "覚醒",
-    limitBonus: "LB",
-    ring: "指輪",
-    artifact: "アーティファクト",
-    equipment: "装備",
-    proficiency: "得意武器",
-    partyLimitBonus: "主人公の全体HP LB",
-  };
   return stats.breakdown
     ? ["attack", "hp"]
         .map(
           (key) =>
             `${key === "attack" ? "ATK" : "HP"}: ` +
             Object.entries(stats.breakdown[key])
-              .map(([name, value]) => `${names[name]} ${value}`)
+              .map(([name, value]) => `${characterStatNames[name]} ${value}`)
               .join(" / "),
         )
         .join("\n")
@@ -191,6 +201,8 @@ export function CharacterDialog() {
   const name =
     actions!.catalogCharacter(character.characterId)?.name ?? character.nameHint ?? character.characterId;
   const auto = character.displayedStatMode === "auto";
+  const model = resolveCharacterModelId(character.characterId);
+  const before = character.displayedStatMode === "beforeBonuses";
   const update = (change: (character: Payload) => void) => editDeck((d: Payload) => change(d.characters.find((c: Payload) => c.slot === dialog.slot)));
   return (
     <EditorDialog
@@ -218,6 +230,11 @@ export function CharacterDialog() {
               update((c: Payload) => {
                 const delta = v - (c.plusMark ?? 0);
                 c.plusMark = v;
+                if (before) {
+                  if (c.statsBeforeBonuses?.attack != null) c.statsBeforeBonuses.attack += delta * characterPlusBonus.attackPerMark;
+                  if (c.statsBeforeBonuses?.hp != null) c.statsBeforeBonuses.hp += delta * characterPlusBonus.hpPerMark;
+                  return;
+                }
                 if (c.attackOverride != null) c.attackOverride += delta * characterPlusBonus.attackPerMark;
                 if (c.hpOverride != null) c.hpOverride += delta * characterPlusBonus.hpPerMark;
               })
@@ -231,21 +248,25 @@ export function CharacterDialog() {
             nullable
             onValue={(v) => update((c: Payload) => (c.uncapLevel = v))}
           />
-          {[
-            ["hpOverride", "表示HP"],
-            ["attackOverride", "表示ATK"],
-          ].map(([key, label]) => (
-            <NumberField
-              key={key}
-              label={label}
-              value={character[key as "hpOverride" | "attackOverride"]}
-              aria-label={name + "の" + label}
-              data-character-field={key}
-              readOnly={auto}
-              nullable
-              onValue={(v) => update((c: Payload) => (c[key] = v))}
-            />
-          ))}
+          {(["hp", "attack"] as const).map(stat => {
+            const key = `${stat}Override` as const;
+            const label = (before ? "環境補正前の" : "表示") + (stat === "hp" ? "HP" : "ATK");
+            return (
+              <NumberField
+                key={key + character.displayedStatMode}
+                label={label}
+                value={before ? character.statsBeforeBonuses?.[stat] : character[key]}
+                aria-label={name + "の" + label}
+                data-character-field={key}
+                readOnly={auto}
+                nullable
+                onValue={(v) => update((c: Payload) => {
+                  if (before) c.statsBeforeBonuses = { ...c.statsBeforeBonuses, [stat]: v };
+                  else c[key] = v;
+                })}
+              />
+            );
+          })}
           <label>
             HP・ATK計算{" "}
             <select
@@ -254,7 +275,8 @@ export function CharacterDialog() {
               onChange={(e) =>
                 update((c: Payload) => {
                   c.displayedStatMode = e.target.value;
-                  if (c.displayedStatMode === "auto") {
+                  delete c.statsBeforeBonuses;
+                  if (c.displayedStatMode !== "manual") {
                     delete c.attackOverride;
                     delete c.hpOverride;
                   }
@@ -262,11 +284,55 @@ export function CharacterDialog() {
               }
             >
               <option value="manual">表示値を直接入力</option>
-              <option value="auto">装備・強化から自動算出（Lv80・3キャラ）</option>
+              <option value="beforeBonuses">補正前の値にクロスフェイト・お気に入りを加算</option>
+              <option value="auto">装備・強化から自動算出（対応キャラのLv80）</option>
             </select>
           </label>
         </div>
         {auto && <AutoStats {...{ character, name, update }} />}
+        {(model === ANILA || model === GRIMNIR || model === NARMAYA) && <fieldset className="character-stat-fields">
+          <legend>ダメージ計算のLB</legend>
+          {model === ANILA && <label>対オーバードライブ時攻撃
+            <select aria-label="対オーバードライブ時攻撃" value={character.limitBonuses?.overdriveAttackLevel ?? 0}
+              onChange={event => {
+                const stars = Number(event.target.value);
+                update(c => { (c.limitBonuses ??= {}).overdriveAttackLevel = stars; });
+              }}>
+              {overdriveAttackByStars.map((percent, stars) =>
+                <option key={stars} value={stars}>{stars ? "★" + stars + "（+" + percent + "%）" : "未取得"}</option>)}
+            </select>
+          </label>}
+          {model === NARMAYA && <label>背水
+            <select aria-label="背水" value={character.limitBonuses?.enmityLevel ?? 0}
+              onChange={event => {
+                const stars = Number(event.target.value);
+                update(c => { (c.limitBonuses ??= {}).enmityLevel = stars; });
+              }}>
+              {[0, 1, 2, 3].map(stars => <option key={stars} value={stars}>{stars ? "★" + stars : "未取得"}</option>)}
+            </select>
+          </label>}
+          {Array.from({ length: model === NARMAYA ? 4 : model === GRIMNIR ? 3 : 2 }, (_, i) => {
+            if (!i && model === NARMAYA) return null;
+            const label = !i ? "アビダメ上限" : model === ANILA ? "クリティカル" : "クリティカル " + i;
+            const key = i ? "criticalLevels" : "abilityCapLevels";
+            const slot = i ? i - 1 : 0;
+            return <label key={label}>{label}
+              <select aria-label={label} value={character.limitBonuses?.[key]?.[slot] ?? 0}
+                onChange={event => {
+                  const stars = Number(event.target.value);
+                  update(c => {
+                    const levels = ((c.limitBonuses ??= {})[key] ??= []);
+                    while (levels.length <= slot) levels.push(0);
+                    levels[slot] = stars;
+                  });
+                }}>
+                {(i ? criticalByStars : abilityCapByStars).map((value, stars) =>
+                  <option key={stars} value={stars}>{stars ? "★" + stars + "（+" + value + "%）" : "未取得"}</option>)}
+              </select>
+            </label>;
+          })}
+        </fieldset>}
+        {before && <p className="supporting-text">クロスフェイトとお気に入りの加算分だけを除いた値を入力してください。装備・強化を変更した場合は入力値も見直してください。</p>}
       </div>
     </EditorDialog>
   );

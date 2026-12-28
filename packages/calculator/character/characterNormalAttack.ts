@@ -58,8 +58,9 @@ export function importCharacterLimitBonuses(value: unknown): CharacterLimitBonus
   });
   return { attackFlatBonus: byName("攻撃力").reduce((sum, lv) => sum + [0, 500, 800, 1000][lv], 0),
     hpFlatBonus: byName("HP").reduce((sum, lv) => sum + [0, 250, 500, 750][lv], 0),
-    elementAttackLevels: byName("闇属性攻撃力"), staminaLevel: byName("渾身")[0],
-    criticalLevels: byName("クリティカル確率") };
+    elementAttackLevels: [...byName("闇属性攻撃力"), ...byName("風属性攻撃力")], staminaLevel: byName("渾身")[0],
+    enmityLevel: byName("背水")[0], overdriveAttackLevel: byName("対オーバードライブ時攻撃")[0],
+    abilityCapLevels: byName("アビリティダメージ上限"), criticalLevels: byName("クリティカル確率") };
 }
 
 export function selectedCharacter(input: DamageCalculationInput) {
@@ -71,7 +72,8 @@ export function selectedCharacter(input: DamageCalculationInput) {
   if (character.masterId === "3040512000" && input.attacker.coupledConfectionActive === undefined) {
     throw new Error("Cidala requires explicit coupledConfectionActive state");
   }
-  if (character.limitBonuses?.criticalLevels?.some((level) => level > 0)) {
+  // The battle simulation rolls wind character LB separately from the static non-proc preview.
+  if (!Object.hasOwn(windActors, character.masterId) && character.limitBonuses?.criticalLevels?.some((level) => level > 0)) {
     throw new Error("Character random critical LB is not yet supported; do not omit an active allocation");
   }
   return character;

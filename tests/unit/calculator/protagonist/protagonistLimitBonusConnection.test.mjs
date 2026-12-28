@@ -1,3 +1,4 @@
+import { trialPresetById } from "../../../../apps/web/shared/trialPresets.js";
 import { stripTypeScriptTypes } from "node:module";
 import {BonusField,updateOtherBonus} from "../../../../apps/web/calculator/Jobs.tsx";
 import {editDeck,publish,readDeckConfig} from "../../../../apps/web/calculator/formation.js";
@@ -71,11 +72,17 @@ test("Web sends only non-LB corrections in additional mode; API equals the forme
   };
   const numberValues = { "player-rank": 425, "protagonist-hp-percent": 100, "enemy-defense": 10, "random-min": .95, "random-max": 1.05, "random-step": .001 };
   const buildRequest = runInNewContext(`${functionSource("buildRequest")}\nbuildRequest`, {
+    trialPresetById,
     readDeckConfig: () => structuredClone(request.deckConfig), numberValue: id => numberValues[id],
     rebaseProtagonistForRankChange() {}, applyEquipmentRules() {}, catalogJob() {}, normalizeJobGrowthLevels() {},
     calculateJobGrowthBonuses: () => ({ totals: { defensePercent: 20, attack: 0, hp: 0 } }),
     readMemorialItemSettings() {}, readCrewSupportSettings() {}, readCompletedJobIds: () => [],
-    renderJobCompletionSummary: () => ({ selectedJobIds: [], totals: { defense: 30 } }),
+    renderJobCompletionSummary: () => {
+      const selectedJobIds = request.deckConfig.protagonist.completedJobIds ?? [];
+      const fullHpDefensePercent = selectedJobIds.includes("200301") ? 3 : 0;
+      return { selectedJobIds, fullHpDefensePercent,
+        totals: { defense: 30 + (numberValues["protagonist-hp-percent"] === 100 ? fullHpDefensePercent : 0) } };
+    },
     rebaseProtagonistForCompletionBonusChange() {}, mainWeaponCompletionAttackContribution: () => 0, writeDeckConfig() {},
     calculateMemorialItemModifiers: () => ({ defensePercent: 13, incomingElementalDamageReductionPercents: [10] }),
     calculateCrewSupportEffects: () => ({}), PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS: definitions,
@@ -90,6 +97,11 @@ test("Web sends only non-LB corrections in additional mode; API equals the forme
     protagonistDefensePercent: 73, incomingElementalDamageReductionPercents: [5, 3, 1, 10],
   } }).result.incomingDamage;
   assert.deepEqual(result, legacy);
+  request.deckConfig.protagonist.completedJobIds = ["200301"];
+  assert.equal(buildRequest().modifiers.protagonistDefensePercent, 63);
+  assert.equal(calculateNormalAttackFromRequest(buildRequest()).result.incomingDamage.baseDefensePercent, 76);
+  numberValues["protagonist-hp-percent"] = 99;
+  assert.equal(calculateNormalAttackFromRequest(buildRequest()).result.incomingDamage.baseDefensePercent, 73);
   elements["enemy-element"].value = "1";
   assert.deepEqual(calculateNormalAttackFromRequest(buildRequest()).result.incomingDamage.elementalDamageReductionPercents, [10]);
 });

@@ -447,6 +447,32 @@
       "auraMinimumLevel": 250
     },
     {
+      "summonId": "2040021000",
+      "name": "アテナ",
+      "elementCode": "1",
+      "rarityCode": "4",
+      "callDescription": "敵全体に火属性ダメージ(特大)/全属性ダメージカット(30%)/再生効果",
+      "auraName": "アテナの加護",
+      "auraDescription": "火属性攻撃力が80%UP/火属性キャラのHPが20%UP",
+      "auraEffects": [
+        { "kind": "elemental-attack-up", "elementCode": "1", "amountPercent": 80, "activation": "always", "description": "火属性攻撃力が80%UP" },
+        { "kind": "character-hp-up", "elementCode": "1", "amountPercent": 20, "activation": "always", "stackingGroup": "athena-hp", "description": "火属性キャラのHPが20%UP" }
+      ],
+      "verificationStatus": "下書き",
+      "supportSelectable": true,
+      "source": "提供された編成・戦闘記録で通常版4凸のステータス・加護文・召喚カットを確認。Lv1・100は https://gbf.wiki/Athena_(Summon) を参照（2026-12-28）。",
+      "confirmedAt": "2026-12-28",
+      "levelStats": {
+        "maximumLevel": 150,
+        "points": [
+          { "level": 1, "uncapLevel": 0, "attack": 360, "hp": 125 },
+          { "level": 100, "uncapLevel": 3, "attack": 2090, "hp": 770 },
+          { "level": 150, "uncapLevel": 4, "attack": 2520, "hp": 930 }
+        ]
+      },
+      "selectionDefaults": { "level": 150, "uncapLevel": 4, "plusMark": 0, "attack": 2520, "hp": 930 }
+    },
+    {
       "summonId": "2040027000",
       "callDescription": "敵全体に土属性ダメージ(極大)/土属性追加ダメージ/味方全体の回復性能UP/土属性攻撃UP/ランダムな強化効果を2つ付与",
       "name": "ユグドラシル・マグナ",

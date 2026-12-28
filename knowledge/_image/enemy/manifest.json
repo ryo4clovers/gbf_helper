@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "開発者提供の木人サムネイル（2026-12-27、PNG 180×126）",
+  "source": "開発者提供の敵サムネイル（2026-12-27、PNG 180×126）。木人・タレットは属性アイコン、ボスは同日提供のクエスト一覧で照合",
   "images": [
     {
       "elementCode": "1",
@@ -50,6 +50,641 @@
       "localPath": "knowledge/_image/enemy/training-dummy-7.png",
       "bytes": 17182,
       "sha256": "4e43230d6973bd4b52ce9d988495a51dad71b773105b8cbf4e6e234b716da073"
+    },
+    {
+      "name": "ティアマト・マグナHL",
+      "elementCode": "4",
+      "element": "風",
+      "localPath": "knowledge/_image/enemy/300441.png",
+      "bytes": 16800,
+      "sha256": "0c9275320a32b349bfef8d96fb9a6c5343ba2385fc41ae9cb966462c33419ca0"
+    },
+    {
+      "name": "コロッサス・マグナHL",
+      "elementCode": "1",
+      "element": "火",
+      "localPath": "knowledge/_image/enemy/300491.png",
+      "bytes": 18332,
+      "sha256": "acf81e9c9983c03500cdc2e664a1e100e6ea254762360b25d0383fe1e78cb3cb"
+    },
+    {
+      "name": "リヴァイアサン・マグナHL",
+      "elementCode": "2",
+      "element": "水",
+      "localPath": "knowledge/_image/enemy/300511.png",
+      "bytes": 19176,
+      "sha256": "eb90b04e93b7f88207f1c620491aed6483e5b467741a34383c604d22f6a9cc4a"
+    },
+    {
+      "name": "ユグドラシル・マグナHL",
+      "elementCode": "3",
+      "element": "土",
+      "localPath": "knowledge/_image/enemy/300531.png",
+      "bytes": 16988,
+      "sha256": "d5f09e77cafe6c20506f3a4a529a0624ba7b916a1862a9bcd16f1324424e0697"
+    },
+    {
+      "name": "シュヴァリエ・マグナHL",
+      "elementCode": "5",
+      "element": "光",
+      "localPath": "knowledge/_image/enemy/300561.png",
+      "bytes": 18416,
+      "sha256": "c3ade70bfda25ea23a007cfdb0aefe45470c6d9a688a6512a9f82609f6048c0c"
+    },
+    {
+      "name": "セレスト・マグナHL",
+      "elementCode": "6",
+      "element": "闇",
+      "localPath": "knowledge/_image/enemy/300581.png",
+      "bytes": 16701,
+      "sha256": "d2a361dfcb487c9d3f6d6a210d4befd09c4e6a70ccfe90efa7eab1c7f09e75a0"
+    },
+    {
+      "name": "シヴァHL",
+      "elementCode": "1",
+      "element": "火",
+      "localPath": "knowledge/_image/enemy/303151.png",
+      "bytes": 16670,
+      "sha256": "efcaab6c35513a85793a045e1c05daff02a6439cf6395e06c00192bd01f45c22"
+    },
+    {
+      "name": "エウロペHL",
+      "elementCode": "2",
+      "element": "水",
+      "localPath": "knowledge/_image/enemy/303161.png",
+      "bytes": 16887,
+      "sha256": "19dbd209ca16f27d98d5325f8a880aa513e2cdde2ee943fa059d0eae10dae127"
+    },
+    {
+      "name": "ブローディアHL",
+      "elementCode": "3",
+      "element": "土",
+      "localPath": "knowledge/_image/enemy/303171.png",
+      "bytes": 16326,
+      "sha256": "e63346a34beb69c657cc28c9b58f138a57cd9f05ac5270a9447d0c9262c195e4"
+    },
+    {
+      "name": "グリームニルHL",
+      "elementCode": "4",
+      "element": "風",
+      "localPath": "knowledge/_image/enemy/303181.png",
+      "bytes": 16130,
+      "sha256": "577873a791d7774c3e6e1f561d621383a22083778ef894d6fd29f320e24d5d9d"
+    },
+    {
+      "name": "メタトロンHL",
+      "elementCode": "5",
+      "element": "光",
+      "localPath": "knowledge/_image/enemy/303191.png",
+      "bytes": 18267,
+      "sha256": "0c1066d906399c4b0c17bea293c027ffe268c4701716583fe73f0e890b39762f"
+    },
+    {
+      "name": "アバターHL",
+      "elementCode": "6",
+      "element": "闇",
+      "localPath": "knowledge/_image/enemy/303221.png",
+      "bytes": 16339,
+      "sha256": "71714926d45c96030e5c14e4be4e0760b29fcc472662c2f68aca5eb7340533f3"
+    },
+    {
+      "name": "ローズクイーン討伐戦HL",
+      "elementCode": "4",
+      "element": "風",
+      "localPath": "knowledge/_image/enemy/300471.png",
+      "bytes": 18142,
+      "sha256": "31f1e1f6058e37396be7caff9a06864c81cde4585b2085bef7a9b46996797fc9"
+    },
+    {
+      "name": "アトゥムHL",
+      "elementCode": "1",
+      "element": "火",
+      "localPath": "knowledge/_image/enemy/305321.png",
+      "bytes": 16750,
+      "sha256": "a5412775d992df2688ce28ed70c44074137097e5e8e25c983ff3bd5ef796649a"
+    },
+    {
+      "name": "テフヌトHL",
+      "elementCode": "2",
+      "element": "水",
+      "localPath": "knowledge/_image/enemy/305331.png",
+      "bytes": 16878,
+      "sha256": "2a04d1b30e7fe951669e0ec0011adca7f292d90f883cbf0a2ae1d617fb5607f8"
+    },
+    {
+      "name": "ベンヌHL",
+      "elementCode": "3",
+      "element": "土",
+      "localPath": "knowledge/_image/enemy/305341.png",
+      "bytes": 18204,
+      "sha256": "60b70f922621f9bc287a031ed67d8470d48c8eb05a078cdbb0e7c750266c8ec0"
+    },
+    {
+      "name": "ラーHL",
+      "elementCode": "4",
+      "element": "風",
+      "localPath": "knowledge/_image/enemy/305351.png",
+      "bytes": 16185,
+      "sha256": "2d00e9db91a41a64082289b979ea06ef9aa168e21ca6570a414fd54d91d07d7d"
+    },
+    {
+      "name": "ホルスHL",
+      "elementCode": "5",
+      "element": "光",
+      "localPath": "knowledge/_image/enemy/305361.png",
+      "bytes": 16693,
+      "sha256": "371fb2438fb2296fabdca44e45d6374d9ce93b67302d71e20169ebca2ac64e56"
+    },
+    {
+      "name": "オシリスHL",
+      "elementCode": "6",
+      "element": "闇",
+      "localPath": "knowledge/_image/enemy/305371.png",
+      "bytes": 17345,
+      "sha256": "007c5cac475aca2822b17e6993411e9e534cd88b66ed6e6466a5c23cba13e764"
+    },
+    {
+      "name": "ティアマト・マリスHL",
+      "elementCode": "4",
+      "element": "風",
+      "localPath": "knowledge/_image/enemy/303241.png",
+      "bytes": 17219,
+      "sha256": "fee384bb4e779e8258eee3a7feabee35781203f500e5c1ab2a931c318e7028ac"
+    },
+    {
+      "name": "リヴァイアサン・マリスHL",
+      "elementCode": "2",
+      "element": "水",
+      "localPath": "knowledge/_image/enemy/305151.png",
+      "bytes": 17624,
+      "sha256": "d368a47a307b46e46e1dcf71972692253337d2f4a510e65097c2bb721d4f9ce7"
+    },
+    {
+      "name": "フロネシスHL",
+      "elementCode": "3",
+      "element": "土",
+      "localPath": "knowledge/_image/enemy/305251.png",
+      "bytes": 16736,
+      "sha256": "6fc6017529267a3b6fde07a8f177e0b66e721e3955a00b005d4ee54a557702d1"
+    },
+    {
+      "name": "シュヴァリエ・マリスHL",
+      "elementCode": "5",
+      "element": "光",
+      "localPath": "knowledge/_image/enemy/305271.png",
+      "bytes": 15910,
+      "sha256": "6bf826d04a2a2554c8c7138f98cdbb1299999c800639d311506a8d981bb74605"
+    },
+    {
+      "name": "アニマ・アニムス・コアHL",
+      "elementCode": "6",
+      "element": "闇",
+      "localPath": "knowledge/_image/enemy/305291.png",
+      "bytes": 18066,
+      "sha256": "63525022442b9d888105abcfff398dade3761bf8c738cb0846f45cc568802c1b"
+    },
+    {
+      "name": "レギオン・ヴォイドHL",
+      "elementCode": "1",
+      "element": "火",
+      "localPath": "knowledge/_image/enemy/305481.png",
+      "bytes": 17634,
+      "sha256": "8497c6f00c057cd4279d9498902bceee3970cd1a9fc56230eeff586f9ded9b58"
+    },
+    {
+      "name": "黄龍・黒麒麟HL",
+      "elementCode": "5",
+      "element": "光・闇",
+      "elementCodes": [
+        "5",
+        "6"
+      ],
+      "localPath": "knowledge/_image/enemy/303231.png",
+      "bytes": 32632,
+      "sha256": "85cd0979ea9e9268794e45f1846b2264fcc31c80f15c8e4f27aafb74e0de7944"
+    },
+    {
+      "name": "ダーク・ラプチャー",
+      "elementCode": "7",
+      "element": "無属性",
+      "localPath": "knowledge/_image/enemy/303271.png",
+      "bytes": 16296,
+      "sha256": "5af50dd6bc86650f6ce49a3f6041f7e3e6c2599c58e4e86809ce5c7b29228c9e"
+    },
+    {
+      "name": "四大天司HL",
+      "elementCode": "3",
+      "element": "土・風・火・水",
+      "elementCodes": [
+        "3",
+        "4",
+        "1",
+        "2"
+      ],
+      "elementSource": "GameWith 四大天司HL https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/148584 （2026-12-27参照、属性選択用）",
+      "localPath": "knowledge/_image/enemy/303291.png",
+      "bytes": 18896,
+      "sha256": "05d9b1e86cd7825b13a6f3c9ae22aa54cfdf390bb0c2f784a475586244c1f562"
+    },
+    {
+      "name": "リンドヴルムHL",
+      "elementCode": "7",
+      "element": "無属性",
+      "localPath": "knowledge/_image/enemy/305171.png",
+      "bytes": 17134,
+      "sha256": "ce9fbb327b3bd5df49106cc065431718c9fcfe7ec9dbcf0a074b5f3538c6da5a"
+    },
+    {
+      "name": "ティアマト・アウラマグナHL",
+      "elementCode": "4",
+      "element": "風",
+      "localPath": "knowledge/_image/enemy/305601.png",
+      "bytes": 17448,
+      "sha256": "1cc1e24b1b82502128dda2441552b2372cf61be14e91e7512d1120ef90b65625"
+    },
+    {
+      "name": "コロッサス・イラマグナHL",
+      "elementCode": "1",
+      "element": "火",
+      "localPath": "knowledge/_image/enemy/305611.png",
+      "bytes": 18985,
+      "sha256": "23232a1e85443d5e56fc5c8cff647016f9497352485af2fdd2bdb2376569126d"
+    },
+    {
+      "name": "リヴァイアサン・マレマグナHL",
+      "elementCode": "2",
+      "element": "水",
+      "localPath": "knowledge/_image/enemy/305631.png",
+      "bytes": 19019,
+      "sha256": "592a340de3b322ad1d2f3baaff038adc2ded4edd8b37ee769ae5a21842d5eaed"
+    },
+    {
+      "name": "ユグドラシル・アルボスマグナHL",
+      "elementCode": "3",
+      "element": "土",
+      "localPath": "knowledge/_image/enemy/305641.png",
+      "bytes": 18101,
+      "sha256": "06479ad504802e912a6a8d18752224cd5df2bdcbf6c988b53bb86bb0cb17e421"
+    },
+    {
+      "name": "シュヴァリエ・クレドマグナHL",
+      "elementCode": "5",
+      "element": "光",
+      "localPath": "knowledge/_image/enemy/305591.png",
+      "bytes": 17940,
+      "sha256": "1a640ce405eb45e9deb168819054aa35139d13a2c062d8a84fc0754ea6fbb34a"
+    },
+    {
+      "name": "セレスト・アーテルマグナHL",
+      "elementCode": "6",
+      "element": "闇",
+      "localPath": "knowledge/_image/enemy/305621.png",
+      "bytes": 16905,
+      "sha256": "26f3aaa7af1b13532ded93d5b2fd4bc5aa6df807d05c2214a43c13d9f94c0f8b"
+    },
+    {
+      "name": "ウィルナスHL",
+      "elementCode": "1",
+      "element": "火",
+      "localPath": "knowledge/_image/enemy/305191.png",
+      "bytes": 17290,
+      "sha256": "ce79c42b1f032e581ea61ec942dd3ec0400da7ed2708e6d208f6404870ade4bb"
+    },
+    {
+      "name": "ワムデュスHL",
+      "elementCode": "2",
+      "element": "水",
+      "localPath": "knowledge/_image/enemy/305201.png",
+      "bytes": 18044,
+      "sha256": "fb8da9fd3fb61be910240cb8e9cca5a643e874206db7c0394f8360a371121f68"
+    },
+    {
+      "name": "ガレヲンHL",
+      "elementCode": "3",
+      "element": "土",
+      "localPath": "knowledge/_image/enemy/305211.png",
+      "bytes": 16328,
+      "sha256": "fdc928667f1afef397463b99f3085a756a515a741ff6798c1ba59015dd248350"
+    },
+    {
+      "name": "イーウィヤHL",
+      "elementCode": "4",
+      "element": "風",
+      "localPath": "knowledge/_image/enemy/305221.png",
+      "bytes": 17556,
+      "sha256": "9dcd9d802538419250a2385a56e35c45aa431528c46391272411deb93469c354"
+    },
+    {
+      "name": "ル・オーHL",
+      "elementCode": "5",
+      "element": "光",
+      "localPath": "knowledge/_image/enemy/305231.png",
+      "bytes": 17885,
+      "sha256": "7e93aeb3646319e15f6277c377d9fa5ff565a47f1d47693d0aa70f26fc749da4"
+    },
+    {
+      "name": "フェディエルHL",
+      "elementCode": "6",
+      "element": "闇",
+      "localPath": "knowledge/_image/enemy/305241.png",
+      "bytes": 18269,
+      "sha256": "26a1b527fda0c25cfd784ea324f90254d504fe74e88cb7a669eaf0139f8881f5"
+    },
+    {
+      "name": "邂逅、黒銀の翼HL",
+      "elementCode": "6",
+      "element": "闇",
+      "localPath": "knowledge/_image/enemy/301061.png",
+      "bytes": 17125,
+      "sha256": "aafa4acf1190ae109199d4248e2a814f633130a97a4490e8c87672682a12737d"
+    },
+    {
+      "name": "崩天、虚空の兆",
+      "elementCode": "5",
+      "element": "光",
+      "localPath": "knowledge/_image/enemy/303251.png",
+      "bytes": 31549,
+      "sha256": "c9914399fd429afe355f883ddd2ab175f7eb084983f1d729f23cec6398ad9694"
+    },
+    {
+      "name": "降臨、調停の翼HL",
+      "elementCode": "7",
+      "element": "無属性",
+      "localPath": "knowledge/_image/enemy/305161.png",
+      "bytes": 17333,
+      "sha256": "7a8b5f302adf84be1482df1d4fcd9557b2ebffd9baedd7352d5493f116a29846"
+    },
+    {
+      "name": "神撃、究極の竜HL",
+      "elementCode": "7",
+      "element": "無属性",
+      "localPath": "knowledge/_image/enemy/303141.png",
+      "bytes": 18614,
+      "sha256": "396578df10d59806c665adcea9cd095b362a97574710fd0d81da5864a84c575d"
+    },
+    {
+      "name": "禁栄：ベルメルヴォルク",
+      "elementCode": "1",
+      "element": "火",
+      "localPath": "knowledge/_image/enemy/305711.png",
+      "bytes": 17461,
+      "sha256": "729528adb758f7067c97fa04c004ba10a232e6293d7d7cef5d123278eee26641"
+    },
+    {
+      "name": "禁命：ニフイヴィンテ",
+      "elementCode": "2",
+      "element": "水",
+      "localPath": "knowledge/_image/enemy/305721.png",
+      "bytes": 17874,
+      "sha256": "7896235298fb0890e3566e9c2290e07e92b1af75ca3c30ebbc255c0b15314f90"
+    },
+    {
+      "name": "禁望：ナロフィルミダス",
+      "elementCode": "3",
+      "element": "土",
+      "localPath": "knowledge/_image/enemy/305731.png",
+      "bytes": 16766,
+      "sha256": "828c14d11f0dee15e9f893aa4ec41f5e42efa0216d44ca2813fb5837262e6dc3"
+    },
+    {
+      "name": "禁破：マクタンマカル",
+      "elementCode": "4",
+      "element": "風",
+      "localPath": "knowledge/_image/enemy/305741.png",
+      "bytes": 18799,
+      "sha256": "46b2d7dddd87d80dba78d394fe9555b82c1fcb2880023159e2f52286af91e308"
+    },
+    {
+      "name": "禁知：パパルクルヴァ",
+      "elementCode": "5",
+      "element": "光",
+      "localPath": "knowledge/_image/enemy/305751.png",
+      "bytes": 19467,
+      "sha256": "2fbefd315c3427bce38e66bf34ffc650181e2e840b3dc8a7b44872df617064b1"
+    },
+    {
+      "name": "禁聖：ザマルヴォッチ",
+      "elementCode": "6",
+      "element": "闇",
+      "localPath": "knowledge/_image/enemy/305761.png",
+      "bytes": 17576,
+      "sha256": "9fb79019e94d4ec72ad5c21b727458cf4850078ac7171d8ef0b6f529c3ebcacb"
+    },
+    {
+      "name": "ダーク・ラプチャー(HARD)",
+      "elementCode": "7",
+      "element": "無属性",
+      "localPath": "knowledge/_image/enemy/303281.png",
+      "bytes": 16117,
+      "sha256": "c29b62836419c981b368ecb94691a5b0e94e4c92418fd9209b9f03102bcdfdd0"
+    },
+    {
+      "name": "バース・オブ・ニューキング",
+      "elementCode": "7",
+      "element": "無属性",
+      "localPath": "knowledge/_image/enemy/305181.png",
+      "bytes": 16409,
+      "sha256": "5ed5e223637fe1ad09bdc2006a349f3efae92f1641c79ca81f075699847dc639"
+    },
+    {
+      "name": "狡知の堕天司",
+      "elementCode": "7",
+      "element": "無属性",
+      "localPath": "knowledge/_image/enemy/305281.png",
+      "bytes": 17147,
+      "sha256": "d27d19dab0f1a68c9f40d047748c20037f027cb2b66198b7b460f6f0f42cfe14"
+    },
+    {
+      "name": "ザ・ワールドHL",
+      "elementCode": "7",
+      "element": "無属性",
+      "localPath": "knowledge/_image/enemy/305571.png",
+      "bytes": 16443,
+      "sha256": "c87a67f176c32d32bcfea58030773c494433f8a54073c02ce4c31681acf96645"
+    },
+    {
+      "name": "ムゲンHL",
+      "elementCode": "1",
+      "element": "火",
+      "localPath": "knowledge/_image/enemy/305381.png",
+      "bytes": 16628,
+      "sha256": "59db996ac777417dc50be9667fa963af3933aa6df4d8c5337c0433a700cbd882"
+    },
+    {
+      "name": "ディアスポラHL",
+      "elementCode": "2",
+      "element": "水",
+      "localPath": "knowledge/_image/enemy/305391.png",
+      "bytes": 15939,
+      "sha256": "afbe6ee33ac88518854d64b5e468601ddedbaa37d14374ece2145a4610024242"
+    },
+    {
+      "name": "ジークフリートHL",
+      "elementCode": "3",
+      "element": "土",
+      "localPath": "knowledge/_image/enemy/305401.png",
+      "bytes": 16016,
+      "sha256": "e3779bee7a918c98b492781163727b80e59117e7b58d86eb0332bd9b3646e40d"
+    },
+    {
+      "name": "シエテHL",
+      "elementCode": "4",
+      "element": "風",
+      "localPath": "knowledge/_image/enemy/305411.png",
+      "bytes": 15407,
+      "sha256": "3778e007c00b242c2681cad243b5b8a4a3df5d22ac9f2d25ecfc3e9714287530"
+    },
+    {
+      "name": "コスモスHL",
+      "elementCode": "5",
+      "element": "光",
+      "localPath": "knowledge/_image/enemy/305421.png",
+      "bytes": 16910,
+      "sha256": "4b1d9e62a3fe9b862440b8d0027f8b20774d9d70025cc61118c1c31f1e58cb0b"
+    },
+    {
+      "name": "アガスティアHL",
+      "elementCode": "6",
+      "element": "闇",
+      "localPath": "knowledge/_image/enemy/305431.png",
+      "bytes": 16059,
+      "sha256": "1e34fd42297c98d2f8ae0f5a05b0aff4d208f0639b97f249a0a2a85596dabda8"
+    },
+    {
+      "name": "武極の試練",
+      "elementCode": "5",
+      "element": "光",
+      "localPath": "knowledge/_image/enemy/305661.png",
+      "bytes": 16951,
+      "sha256": "808f916d9c3fbb4037c809dd19d1ff5b8d9f06843e4a94b053d9e7cae1900c0e"
+    },
+    {
+      "name": "魔星の試練",
+      "elementCode": "1",
+      "element": "火",
+      "localPath": "knowledge/_image/enemy/305671.png",
+      "bytes": 16360,
+      "sha256": "b54bd363e928b1b9a4c7cba8914dfe973aa24a33371f4d3a169ebb166eba3f56"
+    },
+    {
+      "name": "神匠の試練",
+      "elementCode": "3",
+      "element": "土",
+      "localPath": "knowledge/_image/enemy/305681.png",
+      "bytes": 17681,
+      "sha256": "d0303bbec2a36a7165464b05a6009ae07914ca0dccb211c13e2b3383156f5948"
+    },
+    {
+      "name": "禁栄：ベルメルヴォルク(HARD)",
+      "elementCode": "1",
+      "element": "火",
+      "localPath": "knowledge/_image/enemy/305771.png",
+      "bytes": 17262,
+      "sha256": "78fb14c98640553d3bc9d9e18b53255c66328c391488b1fea063067d16398d42"
+    },
+    {
+      "name": "禁命：ニフイヴィンテ(HARD)",
+      "elementCode": "2",
+      "element": "水",
+      "localPath": "knowledge/_image/enemy/305781.png",
+      "bytes": 17708,
+      "sha256": "e72c3473f1c4588ff1202aea5d2c550f402936faaca743177cc2fe48e6b31112"
+    },
+    {
+      "name": "禁知：パパルクルヴァ(HARD)",
+      "elementCode": "5",
+      "element": "光",
+      "localPath": "knowledge/_image/enemy/305811.png",
+      "bytes": 19739,
+      "sha256": "b108f6ea6fdfcde10e5cefcfe283a9ea8a80c88f9238a4314360911e09f7919e"
+    },
+    {
+      "name": "禁聖：ザマルヴォッチ(HARD)",
+      "elementCode": "6",
+      "element": "闇",
+      "localPath": "knowledge/_image/enemy/305821_2.png",
+      "bytes": 17257,
+      "sha256": "4bb59fb35c1490b1a5c7db54edf8d4a25c73681baf6653ea7b0aabf966714088"
+    },
+    {
+      "name": "神撃せし蒼き究極の竜",
+      "elementCode": "7",
+      "element": "無属性",
+      "localPath": "knowledge/_image/enemy/305311.png",
+      "bytes": 17146,
+      "sha256": "3da16a40e9f32d528e6492536b2fef8472958a6138ba3d53f7b431f9c91d0d46"
+    },
+    {
+      "name": "天元たる六色の理",
+      "elementCode": "7",
+      "element": "無属性",
+      "localPath": "knowledge/_image/enemy/305491.png",
+      "bytes": 16044,
+      "sha256": "80c4f7163d9bfc959ec19030e1218bf525d584abac68c43fc0288d59abaa133b"
+    },
+    {
+      "name": "ダーク・ラプチャー・ゼロ",
+      "elementCode": "7",
+      "element": "無属性",
+      "localPath": "knowledge/_image/enemy/305581.png",
+      "bytes": 16830,
+      "sha256": "3f09d6f4e1c4e4fd9c81db183db884e6538c6226a6f7b097b716cea16d270b4c"
+    },
+    {
+      "trial": "訓練用タレットα",
+      "elementCode": "1",
+      "element": "火",
+      "localPath": "knowledge/_image/enemy/thumb_99031.png",
+      "bytes": 18103,
+      "sha256": "a274f0f232b514ec714afc76a5b096861d0a7023c811bdef2c3a7f0a3c0264ef"
+    },
+    {
+      "trial": "訓練用タレットα",
+      "elementCode": "2",
+      "element": "水",
+      "localPath": "knowledge/_image/enemy/thumb_99032.png",
+      "bytes": 17927,
+      "sha256": "386e19c6721342072cc579825b9a573be4a0c2b562323886d170ddf9cceef933"
+    },
+    {
+      "trial": "訓練用タレットα",
+      "elementCode": "3",
+      "element": "土",
+      "localPath": "knowledge/_image/enemy/thumb_99033.png",
+      "bytes": 18260,
+      "sha256": "4e55d1dd1c6ac1227f14e110610eb0044f5d4446686e30cb7295d231e46c1801"
+    },
+    {
+      "trial": "訓練用タレットα",
+      "elementCode": "4",
+      "element": "風",
+      "localPath": "knowledge/_image/enemy/thumb_99034.png",
+      "bytes": 18032,
+      "sha256": "a533a6e8f2a5ff3a33d2335ca10f2f1613e1825a8c9a4de07224021ecf75a093"
+    },
+    {
+      "trial": "訓練用タレットα",
+      "elementCode": "5",
+      "element": "光",
+      "localPath": "knowledge/_image/enemy/thumb_99035.png",
+      "bytes": 18355,
+      "sha256": "59bfb0f1194d5930be4319c424a3b6ba86a6b1fb6edc9a5103c2bd778c62cae8"
+    },
+    {
+      "trial": "訓練用タレットα",
+      "elementCode": "6",
+      "element": "闇",
+      "localPath": "knowledge/_image/enemy/thumb_99036.png",
+      "bytes": 17931,
+      "sha256": "09f0128df0530001f075ec3ae66ead884594e87cbbf933b483b5dc72d902c583"
+    },
+    {
+      "trial": "訓練用タレットα",
+      "elementSource": "GBF Wiki Trial Battles https://gbf.wiki/Trial_Battles （2026-12-27参照、？はランダム属性）",
+      "element": "ランダム",
+      "localPath": "knowledge/_image/enemy/thumb_99037.png",
+      "bytes": 19755,
+      "sha256": "4f747eb101b77a6cfc2901cb2da919ad1bc7aec5fd4457547b622c66274453b2"
     }
   ]
 }

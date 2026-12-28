@@ -141,6 +141,10 @@ export function localMetrics(result: Payload, weaponCritical: boolean, lbCritica
     incoming === undefined
       ? "敵攻撃10,000・乱数範囲 —"
       : `敵攻撃 ${numberFormat.format(incoming.enemyAttack)}・${formatDamage(incoming.minimumDamage)} — ${formatDamage(incoming.maximumDamage)}・属性軽減 ${numberFormat.format(incoming.effectiveElementalDamageReductionPercent)}%`;
+  if (incoming?.rampartReductionPercent)
+    values["incoming-damage-note"] += `・ランパート ${incoming.rampartReductionPercent}%軽減`;
+  if (incoming?.overdriveReductionPercent)
+    values["incoming-damage-note"] += `・OD軽減 ${incoming.overdriveReductionPercent}%`;
   if (result.issues?.includes("weapon-base-defense-unresolved")) {
     values["protagonist-defense-note"] = values["incoming-damage-note"] = "血怒の低下量が100%以上のため防御値未確定";
   }

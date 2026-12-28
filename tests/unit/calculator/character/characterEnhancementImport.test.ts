@@ -20,6 +20,23 @@ test("latest chronological detail wins and LB uses the public master ID rather t
   assert.equal(settings[0].limitBonuses?.staminaLevel, 2);
 });
 
+test("Narmaya keeps enmity and all three critical LB nodes", () => {
+  const [member] = importCharacterEnhancementExports([{ apiCalls: [
+    call({ bonus_list: ["背水", "クリティカル確率", "クリティカル確率", "クリティカル確率"]
+      .map(name => ({ name, current_level: "3" })) }, "/npczenith/bonus_list/3040335000", 1),
+  ] }]);
+  assert.equal(member.limitBonuses?.enmityLevel, 3);
+  assert.deepEqual(member.limitBonuses?.criticalLevels, [3, 3, 3]);
+});
+
+test("wind elemental LB is kept with the public master when reading the deck supplements", () => {
+  const [member] = importCharacterEnhancementExports([{ apiCalls: [
+    call({ bonus_list: [{ name: "風属性攻撃力", current_level: 3 }, { name: "アビリティダメージ上限", current_level: 3 }] }, "/npczenith/bonus_list/3040261000", 1),
+  ] }]);
+  assert.deepEqual(member.limitBonuses?.elementAttackLevels, [3]);
+  assert.deepEqual(member.limitBonuses?.abilityCapLevels, [3]);
+});
+
 test("known absence of an artifact is distinct from missing details; malformed skill metadata is rejected", () => {
   assert.deepEqual(importCharacterEnhancementExports([{ apiCalls: [call({ ...detail, artifact: [] })] }])[0].artifact, { skills: [] });
   const noArtifact = structuredClone(detail) as Partial<typeof detail>;

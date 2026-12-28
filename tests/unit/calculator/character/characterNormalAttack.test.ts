@@ -46,6 +46,24 @@ test("selected character elemental LB is additive, and flat ATK/HP LB is not add
   assert.equal(result.normalAttackSupport.randomTargetHitCount, 3);
 });
 
+test("OD attack LB applies only to the selected character in OD and keeps the normal cap", () => {
+  const input = request("3040288000");
+  input.deckConfig.characters[0].elementCode = "4";
+  const normal = calculateNormalAttackFromRequest(input).result;
+  for (const [stars, percent] of [0,5,8,10].entries()) {
+    const limitBonuses = importCharacterLimitBonuses({ bonus_list: [
+      { name: "対オーバードライブ時攻撃", current_level: stars },
+    ] });
+    Object.assign(input.deckConfig.characters[0], { limitBonuses });
+    assert.equal(calculateNormalAttackFromRequest(input).result.baseDamage.articleTrace!.prePostCapDamage,
+      normal.baseDamage.articleTrace!.prePostCapDamage);
+    const od = calculateNormalAttackFromRequest({ ...input, battleEffects: { enemyInOverdrive: true } }).result;
+    assert.ok(Math.abs(od.baseDamage.articleTrace!.prePostCapDamage -
+      normal.baseDamage.articleTrace!.prePostCapDamage * (1 + percent / 100)) < 1e-8);
+    assert.deepEqual(od.bodyDamageAttenuation.profile, normal.bodyDamageAttenuation.profile);
+  }
+});
+
 test("Cidala requires an explicit buff state and switches splitting and support when it expires", () => {
   const input = request("3040512000");
   assert.throws(() => calculateNormalAttackFromRequest(input), /coupledConfectionActive/);

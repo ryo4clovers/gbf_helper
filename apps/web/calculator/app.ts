@@ -45,7 +45,7 @@ window.addEventListener("unhandledrejection", (event) => reportUnexpectedUiError
 async function initialize() {
   for (const key of LEGACY_CALCULATOR_STORAGE_KEYS) localStorage.removeItem(key);
   const player = readDeckConfig().protagonist;
-  loadPersonalBonuses(player.crewSupport, player.memorialItems);
+  loadPersonalBonuses(player.crewSupport, player.memorialItems, player.characterBonuses);
   try {
     await loadCalculatorCatalogs();
     publish({

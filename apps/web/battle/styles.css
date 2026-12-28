@@ -17,7 +17,7 @@
 .battle-status { padding: 7px 12px; border-radius: var(--radius-full); color: var(--ink-soft); background: var(--surface); font-size: .72rem; font-weight: 850; letter-spacing: .08em; }
 .history-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; min-width: 0; }
 .enemy-card { width: min(920px, calc(100% - 44px)); margin: 26px auto 18px; padding: clamp(18px, 3vw, 28px); display: grid; grid-template-columns: auto 1fr; gap: 18px; border-radius: var(--radius-xl); background: var(--surface); border: 1px solid var(--outline-soft); }
-.enemy-card .training-dummy-thumbnail { display: block; width: clamp(120px, 16vw, 180px); height: auto; border-radius: var(--radius-sm); }
+.enemy-card .enemy-thumbnail { display: block; width: clamp(120px, 16vw, 180px); height: auto; border-radius: var(--radius-sm); }
 .enemy-emblem { width: 76px; height: 76px; display: grid; place-items: center; border-radius: var(--radius-xl); color: #fff; background: linear-gradient(145deg, #e14a54, #871b38); font-size: 2rem; }
 .enemy-main { min-width: 0; }
 .unit-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
@@ -28,7 +28,12 @@
 .hp-bar { height: 13px; margin-top: 12px; overflow: hidden; border-radius: var(--radius-full); background: var(--surface); }
 .hp-bar > span { display: block; height: 100%; width: 100%; border-radius: inherit; transition: width .2s ease; }
 .enemy-hp-bar > span { background: linear-gradient(90deg, #ff6b6b, #ffb35a); }
+.enemy-mode { display: flex; align-items: center; gap: 10px; margin-top: 9px; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.enemy-mode .hp-bar { flex: 1; height: 7px; margin: 0; }
+.enemy-mode .hp-bar > span { background: #359cbd; }
+.enemy-mode[data-mode="2"] .hp-bar > span { background: #e65455; }
 .hp-numbers { margin-top: 7px; display: flex; justify-content: flex-end; gap: 6px; color: var(--ink-soft); font-variant-numeric: tabular-nums; font-size: .82rem; }
+#enemy-ct-value { order: -1; margin-right: auto; white-space: nowrap; }
 .effect-lines { margin-top: 13px; display: grid; gap: 7px; }
 .effect-lines > div { display: flex; align-items: center; gap: 8px; }
 .effect-label { width: 58px; color: var(--ink-soft); font-size: .62rem; font-weight: 900; letter-spacing: .08em; }

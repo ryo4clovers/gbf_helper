@@ -1,8 +1,10 @@
+import { chargeFromDamage, rollIncomingDamage, selectLowStrikeTarget } from "./lignoidAttack.js";
 import { divineStampBookEnabled, receivesDivineStampBook } from "@gbf/calculator/character/characterIdentity.js";
-import { enemyCtSchema } from "./enemyCt.js";
+import { advanceEnemyCt, enemyCtSchema } from "./enemyCt.js";
 import { finishAssassin } from "./weaponAssassin.js";
-import { countActiveBuffs, expireAllyBuffs, updateOaths } from "./weaponBuffs.js";
-import { activeDebuffs, cleanseLatest, debuffAmount, debuffName, debuffRoll, putDebuff, removableEnemyDebuff, type EnemyDebuff } from "./battleDebuffs.js";
+import { addModeDamage, finishModePhase, initialModeBar, modeBarSchema, modeNames, type ModeBar } from "./enemyMode.js";
+import { countActiveBuffs, expireAllyBuffs, updateOaths, mitigateHit } from "./weaponBuffs.js";
+import { activeDebuffs, cleanseLatest, debuffAmount, debuffEffects, debuffName, debuffRoll, putDebuff, removableEnemyDebuff, type EnemyDebuff } from "./battleDebuffs.js";
 import { addWeaponStacks, bloodsipMultiplier, cursedHalberd, dodgeHeal, gemBarrier, percentRecovery, cappedRecovery, sunDrainCap } from "@gbf/calculator/weapon/weaponEventRules.js";
 import { bodyDamageForMultiplier } from "./battleHitDamage.js";
 import { calculateCrewSupportEffects } from "@gbf/calculator/environment/crewSupportConfig.js";
@@ -148,6 +150,8 @@ export interface BattleState {
     maxHp: number;
     buffs: Payload[];
     overdriveRemaining?: number;
+    hasModeGauge?: boolean;
+    modeBar?: ModeBar;
     debuffs: Payload[];
   };
   party: Payload[];
@@ -193,11 +197,13 @@ export function createInitialBattleState(setup: Payload): BattleState {
     if (Number.isSafeInteger(initialHp) && initialHp > 0) member.hp = Math.min(member.maxHp, initialHp);
   }
   const enemyMaxHp = Math.max(1, Math.floor(setup.enemyMaxHp ?? 1_000_000));
+  const modeBar = initialModeBar(setup.request.enemy, setup.request.deckConfig.protagonist.jobCompletionOverdriveSuppression);
   const summons = [
     ...deck.summons
       .filter((summon: Payload) => summon.position === "main" || summon.position === "grid")
       .map((summon: Payload) => ({
         id: `deck:${summon.position}:${summon.slot}`,
+        summonId: summon.summonId,
         name: summon.nameHint ?? summon.summonId,
         used: false,
       })),
@@ -225,6 +231,8 @@ export function createInitialBattleState(setup: Payload): BattleState {
       attacks: setup.request.enemy.name === "ユーズド・木人",
       hp: enemyMaxHp,
       maxHp: enemyMaxHp,
+      ...(modeBar ? { hasModeGauge: true, modeBar } : setup.request.enemy.hasModeGauge !== undefined
+        ? { hasModeGauge: setup.request.enemy.hasModeGauge } : {}),
       buffs: [],
       debuffs: [],
     },
@@ -266,8 +274,9 @@ function counterHit(next: BattleState, generated: Payload, target: Payload, base
   // Only the target's own unsplit hit. No echoes or additional swings from the previous action.
   const multiplier = base + reaction.damageUp / 100;
   const critical = result.criticalBodyDamage;
-  const criticalBonus = critical && resolveCritical(reaction.mode, critical.effectiveWeaponSkillCriticalRatePercent, random)
-    ? (critical.criticalDamageMultiplier - 1) * 100 : 0;
+  const criticalBonus = (critical && resolveCritical(reaction.mode, critical.effectiveWeaponSkillCriticalRatePercent, random)
+    ? (critical.criticalDamageMultiplier - 1) * 100 : 0)
+    + (result.guaranteedCriticalBodyDamageDistribution ? result.protagonistNormalAttackSupport.criticalDamageBonusPercent : 0);
   const damage = bodyDamageForMultiplier(result, multiplier * resolveDamageMultiplier(reaction.mode, .95, 1.05, .001, random),
     criticalBonus, { attenuation: { ...result.bodyDamageAttenuation, randomTargetHitCount: 1 } });
   next.enemy.hp = Math.max(0, next.enemy.hp - damage);
@@ -286,6 +295,22 @@ function avoidIncoming(next: BattleState, generated: Payload, target: Payload, r
   const log = (note: string) => appendEvent(next, { kind: "effect", actor: target.name, target: target.name, amount: 0, note });
   if (roll(debuffAmount(next.actionState?.weaponDebuffs ?? [], "accuracy"))) {
     log("復讐者の才賢・命中率DOWN");
+    return true;
+  }
+  if (roll(debuffAmount(next.actionState?.weaponDebuffs ?? [], "storm"))) {
+    log("暴威の嵐・攻撃ミス");
+    return true;
+  }
+  const buffs = next.actionState?.allyBuffs?.[target.slot];
+  if (buffs?.["1405_21"]) {
+    delete buffs["1405_21"];
+    log("羊姿玉質・完全回避を消費");
+    return "complete";
+  }
+  if (buffs?.["1062_3"]) {
+    if (--buffs["1062_3"].count === 0) delete buffs["1062_3"];
+    log("寂寞無為・通常攻撃を回避");
+    counterHit(next, generated, target, 2.5, "寂寞無為・回避カウンター", random);
     return true;
   }
   if (casts?.dodge) {
@@ -331,12 +356,21 @@ function applyWeaponRecoveries(next: BattleState, recoveries: Payload[]) {
   }
 }
 
+type TurnOptions = {
+  enemyAttack?: Payload;
+  consumeCharge?: boolean;
+  random?: () => number;
+  fixedMode?: "normal" | "overdrive" | "break";
+  rollEnemyAttack?: boolean;
+  enemyPetrified?: boolean;
+};
+
 /** Apply ordered party packets atomically. Never execute later hits/effects after victory. */
 export function applyGeneratedTurn(
   state: BattleState,
   generated: Payload,
   packets: Payload[],
-  options: { enemyAttack?: Payload; consumeCharge?: boolean; random?: () => number } = {},
+  options: TurnOptions = {},
 ) {
   if (state.enemy.hp <= 0) return state;
   const { next } = beginGeneratedTurn(state, generated, packets, options);
@@ -347,10 +381,22 @@ function cleanseMember(member: Payload) {
   if (member.hp > 0) return cleanseLatest(member.debuffs, (d: Payload) => d.removable !== false);
 }
 
-function applyPackets(next: BattleState, packets: Payload[], overdrive?: { capacity: number; party: number; mc: number }) {
+function settleMode(next: BattleState, seconds: number) {
+  const bar = next.enemy.modeBar;
+  if (!bar || next.enemy.hp <= 0) return;
+  const previous = bar.mode;
+  finishModePhase(bar, seconds);
+  if (previous !== bar.mode) appendEvent(next, {
+    kind: "effect", actor: next.enemy.name, target: next.enemy.name, amount: null,
+    note: modeNames[previous] + " → " + modeNames[bar.mode],
+  });
+}
+
+function applyPackets(next: BattleState, packets: Payload[], overdrive?: { capacity?: number; party: number; mc: number }) {
   const initial = next.enemy.overdriveRemaining ?? overdrive?.capacity;
   let hits = 0;
   let drainDamage = 0;
+  let castTotal = 0, castHits = 0;
   for (const [index, packet] of packets.entries()) {
     if (next.enemy.hp <= 0) break;
     const member =
@@ -426,8 +472,9 @@ function applyPackets(next: BattleState, packets: Payload[], overdrive?: { capac
     } else {
       const amount = Math.max(0, Math.floor(packet.damage));
       if (!Number.isFinite(amount)) throw new Error("ダメージが不正です");
-      if (overdrive && packet.kind !== "chain-burst") {
-        const bonus = overdrive.party + (member.slot === 0 ? overdrive.mc : 0);
+      const bonus = overdrive && packet.kind !== "chain-burst" ? overdrive.party + (member.slot === 0 ? overdrive.mc : 0) : 0;
+      if (next.enemy.modeBar) addModeDamage(next.enemy.modeBar, amount, member.slot, bonus);
+      if (overdrive?.capacity && packet.kind !== "chain-burst" && next.enemy.hasModeGauge !== false) {
         const loss = Math.floor(amount * (100 + bonus) / 100);
         next.enemy.overdriveRemaining = Math.max(0, (next.enemy.overdriveRemaining ?? overdrive.capacity) - loss);
       }
@@ -440,6 +487,15 @@ function applyPackets(next: BattleState, packets: Payload[], overdrive?: { capac
         amount,
         note: packet.note,
       });
+      if (packet.kind === "manual-ability" && packet.castName) {
+        castTotal += amount;
+        castHits++;
+        if (!next.enemy.hp || packets[index + 1]?.castName !== packet.castName) {
+          appendEvent(next, { kind: "effect", actor: member.name, target: next.enemy.name, amount: null,
+            note: packet.castName + " 本体" + castHits + "hit合計 " + castTotal.toLocaleString("ja-JP") });
+          castTotal = castHits = 0;
+        }
+      }
       if (packet.drainAction !== undefined) {
         if (packet.kind !== "pursuit") drainDamage += amount;
         if (!next.enemy.hp || packets[index + 1]?.drainAction !== packet.drainAction) {
@@ -456,12 +512,95 @@ function applyPackets(next: BattleState, packets: Payload[], overdrive?: { capac
   return hits;
 }
 
+function receiveEnemyHit(next: BattleState, target: Payload, attacked: Payload, reaction: Payload | undefined,
+  gainModifier: number, random: () => number, apiReaction?: Payload) {
+  const undauntable = target.slot === 0 && reaction?.undauntableChance &&
+    resolveCritical(reaction.mode, reaction.undauntableChance, random);
+  const cut = target.slot === 0 && reaction?.cut && resolveCritical(reaction.mode, cursedHalberd.chancePercent, random);
+  const field = reaction && next.actionState?.windField;
+  const enemyCrit = field && debuffRoll(reaction.mode, 10, random, true);
+  const raw = Math.floor(attacked.damage * (enemyCrit ? 1.5 : 1)) + (field ? Math.min(1000, Math.ceil(target.maxHp / 100)) : 0);
+  const buffs = reaction && next.actionState?.allyBuffs?.[target.slot];
+  const reflect = buffs?.["1045"];
+  const { damage: incoming, cutPercent, blockPercent } = mitigateHit(undauntable ? Math.ceil(raw / 2) : raw,
+    next.actionState?.allyBuffs?.[target.slot], next.turn,
+    (reaction?.extraCut ?? 0) + (cut ? cursedHalberd.cutPercent : 0) + (reflect ? 50 : 0));
+  if (reflect && raw > 0) {
+    if (--reflect.count === 0) delete buffs["1045"];
+    const reflected = Math.floor(raw / 2);
+    next.enemy.hp = Math.max(0, next.enemy.hp - reflected);
+    appendEvent(next, { kind: "damage", actor: target.name, target: next.enemy.name, amount: reflected, note: "寂寞無為・反射（暫定）" });
+  }
+  const absorbed =
+    next.turn < (target.shield?.expiresOnTurn ?? 0) ? Math.min(incoming, target.shield.amount) : 0;
+  if (apiReaction?.barrier && absorbed !== apiReaction.barrier.absorbed)
+    throw new Error("Web incoming damage disagrees with the API barrier absorption observation");
+  if (absorbed) target.shield.amount -= absorbed;
+  const amount = incoming - absorbed;
+  const hpBefore = target.hp;
+  target.hp = clamp(target.hp - amount, 0, target.maxHp);
+  if (apiReaction && target.hp !== apiReaction.hpAfter)
+    throw new Error("Web incoming damage disagrees with the API HP observation");
+  // Bishop T15: the charge update precedes KO and uses damage beyond remaining HP.
+  const gain = !apiReaction && reaction && hpBefore > 0 && amount > 0 && next.enemy.name === "ユーズド・木人"
+    ? Math.min(100 - target.charge, attacked.incomingChargeGain ?? chargeFromDamage(amount, target.maxHp, gainModifier)) : 0;
+  target.charge += gain;
+  appendEvent(next, {
+    kind: "enemy-damage",
+    actor: next.enemy.name,
+    target: target.name,
+    amount,
+    note: `${attacked.note ?? ""}${enemyCrit ? "・フィールドクリティカル" : ""}${undauntable ? "・窮地への抗拒50%カット" : ""}${cut ? "・呪われし矜持30%カット" : ""}${cutPercent ? "・合計カット" + cutPercent + "%" : ""}${blockPercent ? "・ブロック30%" : ""}${absorbed ? `・バリア吸収 ${absorbed}` : ""}${gain ? "・被弾ゲージ+" + gain + "%" : ""}`,
+  });
+}
+
+function applyLignoidSpecial(next: BattleState, reaction: Payload, mcDamage: Payload | undefined,
+  overdrive: boolean, random: () => number) {
+  const targets: Payload[] = reaction.specialTargets;
+  const count = overdrive ? 10 : targets.length;
+  const name = overdrive ? "下段攻撃 ×３" : "遠距離攻撃";
+  const evaded = new Set<number>();
+  for (let i = 0; i < count && next.enemy.hp > 0; i++) {
+    const living = next.party.filter(m => m.hp > 0).map(m => m.slot);
+    if (!living.length) break;
+    const slot = reaction.covered && living.includes(reaction.slot) ? reaction.slot
+      : overdrive ? selectLowStrikeTarget(living, reaction.probabilities, reaction.slot, reaction.weighted, random)
+      : targets[i].slot;
+    const target = next.party.find(m => m.slot === slot);
+    const profile = targets.find(p => p.slot === slot);
+    if (!target || !profile || target.hp <= 0 || evaded.has(slot)) continue;
+    const buffs = next.actionState?.allyBuffs?.[slot];
+    if (buffs?.["1405_21"]) {
+      delete buffs["1405_21"];
+      evaded.add(slot);
+      appendEvent(next, { kind: "effect", actor: target.name, target: target.name, amount: 0,
+        note: name + "・羊姿玉質の完全回避を消費" });
+      continue;
+    }
+    const prediction = slot === 0 ? mcDamage : profile.incomingDamage;
+    if (!prediction) {
+      next.damageCompleteness = "partial";
+      appendEvent(next, { kind: "unresolved", actor: next.enemy.name, target: target.name,
+        amount: null, note: name + "・防御補正不明" });
+      continue;
+    }
+    const label = name + "（" + (i + 1) + "/" + count + "）";
+    if (slot === 0 && reaction.protagonistDodge && resolveCritical(reaction.mode, reaction.protagonistDodge, random)) {
+      appendEvent(next, { kind: "effect", actor: target.name, target: target.name, amount: 0, note: label + "・回避" });
+      continue;
+    }
+    const hit = rollIncomingDamage(prediction, overdrive ? 0.6 : 2, reaction.mode, random,
+      profile.elements, target.hp === target.maxHp, slot === 0 && overdrive ? reaction.overdriveReductionPercent ?? 0 : 0, label);
+    receiveEnemyHit(next, target, hit, reaction, profile.gainModifier, random);
+  }
+}
+
 // Resolve actual HP and shields before requesting any turn-end damage rolls.
 export function beginGeneratedTurn(
   state: BattleState,
   generated: Payload,
   packets: Payload[],
-  options: { enemyAttack?: Payload; consumeCharge?: boolean; random?: () => number } = {},
+  options: TurnOptions = {},
 ) {
   const next = copy(state);
   if (next.enemy.hp <= 0) return { next, tookDamage: false };
@@ -474,6 +613,24 @@ export function beginGeneratedTurn(
   let protagonistHit = false;
   if (next.enemy.hp > 0) {
     next.actionState = copy(generated.endState);
+    // The enemy acts in the new mode, even when the party attacked during break.
+    const wasBroken = next.enemy.modeBar?.mode === 3;
+    settleMode(next, generated.advancesTurn === false ? 0 : generated.secondsPerTurn ?? 15);
+    const broken = next.enemy.modeBar?.mode === 3;
+    const beforeCt = generated.enemyCtBeforeAction;
+    let special = false;
+    if (generated.advancesTurn !== false && beforeCt && next.actionState?.enemyCt) {
+      if (!options.fixedMode && wasBroken !== broken) {
+        const ct = { ...beforeCt };
+        advanceEnemyCt(ct, { enemyInBreak: broken, enemyPetrified: options.enemyPetrified });
+        next.actionState.enemyCt = ct;
+      }
+      special = beforeCt.max > 0 && beforeCt.current === beforeCt.max && next.actionState.enemyCt.current === 0;
+      if (special)
+        appendEvent(next, { kind: "effect", actor: next.enemy.name, target: next.enemy.name, amount: null,
+          note: generated.incomingAttack?.specialTargets && options.rollEnemyAttack
+            ? "CT満タン・特殊技発動" : "CT満タン・特殊技発動（特殊技ダメージ未計算）" });
+    }
     if (next.actionState?.gale) next.actionState.gale.hits += hits;
     if (next.actionState?.assassin) next.actionState.assassin.hits += hits;
     const activeChocolate = generated.endState.chocolateExpiresAt > generated.elapsedSeconds;
@@ -506,8 +663,21 @@ export function beginGeneratedTurn(
     let webIncomingApplied = false;
     const reaction = apiReaction ? undefined : generated.incomingAttack;
     const target = next.party.find(member => member.slot === (reaction?.slot ?? 0));
-    const attacked = generated.advancesTurn !== false && next.enemy.attacks && target && target.hp > 0 && options.enemyAttack;
     const random = options.random ?? Math.random;
+    const enemyActs = generated.advancesTurn !== false && next.enemy.attacks;
+    const automatic = enemyActs && options.rollEnemyAttack && !options.enemyAttack && reaction;
+    const mcDamage = automatic && (generated.protagonistCalculation ??
+      generated.events.findLast((e: Payload) => e.kind === "normal" && e.actorPosition === 0)?.calculation)?.incomingDamage;
+    const prediction = automatic && (reaction.slot ? reaction.incomingDamage : mcDamage);
+    const od = next.enemy.hasModeGauge !== false &&
+      (options.fixedMode ? options.fixedMode === "overdrive" : next.enemy.modeBar?.mode === 2);
+    const attacked = enemyActs && target && target.hp > 0 && (options.enemyAttack ??
+      (!special && prediction && rollIncomingDamage(prediction, 1, reaction.mode, random, reaction.elements,
+        target.hp === target.maxHp, target.slot === 0 && od ? reaction.overdriveReductionPercent ?? 0 : 0)));
+    if (automatic && special && reaction.specialTargets) {
+      applyLignoidSpecial(next, reaction, mcDamage, od, random);
+      protagonistHit = next.party[0].hp < beforeIncoming;
+    }
     if (attacked && target.slot === 0 && reaction?.feral && next.actionState) {
       const count = addWeaponStacks(next.actionState.weaponStacks ??= {}, "538", 1, next.turn);
       appendEvent(next, { kind: "effect", actor: "半獣の咆哮", target: target.name, amount: count,
@@ -518,29 +688,14 @@ export function beginGeneratedTurn(
       appendEvent(next, { kind: "effect", actor: next.enemy.name, target: target.name, amount: null,
         note: "敵対心で攻撃先を抽選（" + percent.toFixed(2) + "%）" });
     }
-    if (attacked && !(reaction && avoidIncoming(next, generated, target, random))) {
-      const cut = reaction?.cut && resolveCritical(reaction.mode, cursedHalberd.chancePercent, random);
-      const cutPercent = Math.min(100, (reaction?.extraCut ?? 0) + (cut ? cursedHalberd.cutPercent : 0));
-      const incoming = Math.max(0, Math.floor(attacked.damage * (100 - cutPercent) / 100));
-      const absorbed =
-        next.turn < (target.shield?.expiresOnTurn ?? 0) ? Math.min(incoming, target.shield.amount) : 0;
-      if (apiReaction?.barrier && absorbed !== apiReaction.barrier.absorbed)
-        throw new Error("Web incoming damage disagrees with the API barrier absorption observation");
-      if (absorbed) target.shield.amount -= absorbed;
-      const amount = incoming - absorbed;
+    if (attacked && reaction?.covered)
+      appendEvent(next, { kind: "effect", actor: target.name, target: target.name, amount: null, note: "寂寞無為・全体かばう" });
+    const avoided = attacked && reaction && avoidIncoming(next, generated, target, random);
+    if (attacked && !avoided) {
       const hpBefore = target.hp;
-      target.hp = clamp(target.hp - amount, 0, target.maxHp);
+      receiveEnemyHit(next, target, attacked, reaction, reaction?.gainModifier ?? 0, random, apiReaction);
       if (target.slot === 0 && target.hp < hpBefore) protagonistHit = true;
       webIncomingApplied = true;
-      if (apiReaction && target.hp !== apiReaction.hpAfter)
-        throw new Error("Web incoming damage disagrees with the API HP observation");
-      appendEvent(next, {
-        kind: "enemy-damage",
-        actor: next.enemy.name,
-        target: target.name,
-        amount,
-        note: `${attacked.note ?? ""}${cut ? "・呪われし矜持30%カット" : ""}${reaction?.extraCut ? "・合計カット" + cutPercent + "%" : ""}${absorbed ? `・バリア吸収 ${absorbed}` : ""}`,
-      });
       const sharp = next.actionState?.assassin;
       if (target.hp > 0 && target.hp < hpBefore && sharp?.counterUntil[target.slot] > next.turn && reaction) {
         delete sharp.counterUntil[target.slot];
@@ -560,7 +715,8 @@ export function beginGeneratedTurn(
           hpAfter: target.hp,
           maxHp: target.maxHp,
           chargeBefore: target.charge,
-          incomingChargeGain: attacked.incomingChargeGain,
+          // Only the modeled dummy has already granted charge in receiveEnemyHit.
+          incomingChargeGain: generated.incomingAttack && next.enemy.name === "ユーズド・木人" ? 0 : attacked.incomingChargeGain,
           chargeGainModifier: generated.fighterChargeModifier,
         });
         target.charge = reaction.chargeAfterCounter;
@@ -577,7 +733,7 @@ export function beginGeneratedTurn(
     }
     const incoming = reaction?.incomingChance ?? generated.weaponDefense?.incoming;
     const member = target;
-    if (attacked && member && member.hp > 0 && next.enemy.hp > 0 && incoming !== undefined &&
+    if (attacked && avoided !== "complete" && member && member.hp > 0 && next.enemy.hp > 0 && incoming !== undefined &&
         debuffRoll(generated.mode, incoming, options.random ?? Math.random, true)) {
       const blocked = member.veil;
       if (blocked) delete member.veil;
@@ -626,6 +782,7 @@ export function beginGeneratedTurn(
 export function finishGeneratedTurn(next: BattleState, generated: Payload, endPackets: Payload[] = [], random = Math.random) {
   const tracking = generated.weaponBattle;
   const endHits = applyPackets(next, endPackets, generated.overdrive);
+  if (endHits) settleMode(next, 0);
   if (next.actionState?.assassin) next.actionState.assassin.hits += endHits;
   if (generated.advancesTurn !== false && next.enemy.hp > 0) {
     const gale = next.actionState?.gale;
@@ -709,7 +866,8 @@ export function finishGeneratedTurn(next: BattleState, generated: Payload, endPa
       if (levels && list.some(e => e.kind === "shock")) levels.thunderstruck = debuffAmount(live, "shock");
       for (const e of live) {
         const remaining = e.expiresAt !== undefined ? Math.ceil(e.expiresAt - seconds) + "秒" : (e.expiresOnTurn! - next.turn) + "T";
-        next.enemy.debuffs.push({ name: debuffName(e), remaining });
+        const definition = debuffEffects[e.kind];
+        next.enemy.debuffs.push({ name: debuffName(e), remaining, ...("status" in definition ? { status: definition.status } : {}) });
       }
     }
     for (const member of next.party) member.debuffs = activeDebuffs(member.debuffs, next.turn, seconds);
@@ -781,6 +939,9 @@ export function restoreBattleSession(serialized: string | null, setup: Payload, 
     !Number.isFinite(settings.secondsPerTurn) ||
     settings.secondsPerTurn <= 0 ||
     settings.secondsPerTurn > 3600 ||
+    (settings.enemyInOverdrive !== undefined && typeof settings.enemyInOverdrive !== "boolean") ||
+    (settings.enemyInBreak !== undefined && typeof settings.enemyInBreak !== "boolean") ||
+    (settings.enemyInOverdrive && settings.enemyInBreak) ||
     !settings.characters ||
     (loadout &&
       (!Array.isArray(loadout) ||
@@ -812,6 +973,10 @@ export function restoreBattleSession(serialized: string | null, setup: Payload, 
       !Array.isArray(s.party) ||
       s.party.length !== initial.party.length ||
       !Array.isArray(s.events) ||
+      (s.enemy?.modeBar !== undefined && (s.enemy.hasModeGauge !== true || !initial.enemy.modeBar || !modeBarSchema.safeParse(s.enemy.modeBar).success ||
+        s.enemy.modeBar.suppression !== initial.enemy.modeBar.suppression)) ||
+      (s.enemy?.hasModeGauge === true && initial.enemy.modeBar && !s.enemy.modeBar) ||
+      (s.enemy?.hasModeGauge !== undefined && s.enemy.hasModeGauge !== initial.enemy.hasModeGauge) ||
       (s.actionState?.enemyCt !== undefined && !enemyCtSchema.safeParse(s.actionState.enemyCt).success) ||
       !Number.isSafeInteger(s.nextEventId) ||
       !Number.isFinite(s.enemy?.hp) ||
@@ -848,7 +1013,7 @@ export function restoreBattleSession(serialized: string | null, setup: Payload, 
 export function applyAttack(
   state: BattleState,
   packets: Payload[],
-  options: { enemyAttack?: Payload; consumeCharge?: boolean } = {},
+  options: { enemyAttack?: Payload; consumeCharge?: boolean; secondsPerTurn?: number } = {},
 ) {
   const next = copy(state);
   const totalDamage = packets.reduce(
@@ -856,6 +1021,10 @@ export function applyAttack(
     0,
   );
   next.enemy.hp = clamp(next.enemy.hp - totalDamage, 0, next.enemy.maxHp);
+  if (next.enemy.modeBar) {
+    addModeDamage(next.enemy.modeBar, totalDamage, 0);
+    settleMode(next, options.secondsPerTurn ?? 15);
+  }
   const protagonist = next.party[0];
   if (options.consumeCharge) protagonist.charge = 0;
   else protagonist.charge = clamp(protagonist.charge + 10, 0, 100);

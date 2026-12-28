@@ -34,7 +34,8 @@ export function PrimaryMetrics() {
 }
 
 export function LocalMetrics() {
-  const values: Record<string, string> = useScreen().metrics?.values ?? {};
+  const { metrics, fields } = useScreen();
+  const values: Record<string, string> = metrics?.values ?? {};
   return (
     <section className="surface result-group metric-details">
       <h2>ステータス・ダメージ詳細</h2>
@@ -85,6 +86,8 @@ export function LocalMetrics() {
           <p>被ダメージ予測</p>
           <strong id="incoming-damage">{values["incoming-damage"] ?? "—"}</strong>
           <small id="incoming-damage-note">
+            {fields["enemy-name"].trim() === "ユーズド・木人" && fields["enemy-element"] === "7" &&
+              "等倍の参考値です。戦闘ではヒットごとに属性が変わります。"}
             {values["incoming-damage-note"] ?? "敵攻撃10,000・乱数範囲 —"}
           </small>
         </article>

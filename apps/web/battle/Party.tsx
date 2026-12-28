@@ -1,5 +1,6 @@
 import { resolveCharacterModelId } from "@gbf/calculator/character/characterIdentity.js";
-import { NARMAYA } from "@gbf/calculator/character/windSupport.js";
+import { ANILA, GRIMNIR, NARMAYA } from "@gbf/calculator/character/windSupport.js";
+import { windAbilities, windAbilityIssue, type WindAbilityId } from "@gbf/calculator/character/windAbilities.js";
 import { useState } from "react";
 import type { Payload } from "@gbf/ui/payload";
 import {
@@ -14,6 +15,7 @@ import {
 } from "./session.js";
 import { crestLabels, hasOath, rhomphaiaLabels } from "@gbf/battle/weaponBuffs.js";
 import { equippedWeaponAction } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
+import { statLabels } from "@gbf/battle/statBuffs.js";
 import { abilityIssue } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 import { numberFormat } from "./simulation.js";
 export const elementMeta: Record<string,{name:string;color:string}> = {
@@ -52,6 +54,21 @@ function OathAbility({ state, action, label }: { state: Payload; action?: Payloa
   );
 }
 
+function SheepTarget({ state, action, title, label }: {state: Payload; action?: Payload; title: string; label: string}) {
+  const [slot, setSlot] = useState("");
+  const living = state.party.filter((ally: Payload) => ally.hp > 0);
+  const valid = living.some((ally: Payload) => String(ally.slot) === slot);
+  return <div className="oath-ability">
+    <select aria-label="羊姿玉質の対象" value={valid ? slot : ""} disabled={!action} onChange={e => setSlot(e.target.value)}>
+      <option value="">羊姿玉質の対象を選択</option>
+      {living.map((ally: Payload) => <option key={ally.slot} value={ally.slot}>{ally.slot ? ally.name : "主人公"}</option>)}
+    </select>
+    <button type="button" className="ability-button" title={title} aria-label={"羊姿玉質 " + label}
+      data-wind-ability="222341" disabled={!valid || !action}
+      onClick={() => attack(false, { ...action, targetSlot: Number(slot) })}>{label}</button>
+  </div>;
+}
+
 function Ability({ member, state, actionPending, index }: {member:Payload;state:Payload;actionPending:boolean;index:number}) {
   const number = index + 1;
   const fighter = state.actionState?.fighterOrigin,
@@ -60,7 +77,21 @@ function Ability({ member, state, actionPending, index }: {member:Payload;state:
   let label = "ABILITY " + number,
     title = "手動アビリティは未対応です。対応済みの自動アビリティは攻撃後に実行します",
     action: Payload | undefined;
-  if (isIlsa(member)) {
+  const model = member.slot ? resolveCharacterModelId(member.id) : undefined;
+  const windId = (Object.keys(windAbilities) as WindAbilityId[]).find(id =>
+    windAbilities[id].owner === model && windAbilities[id].number === number);
+  if (windId) {
+    const profile = windAbilities[windId];
+    const group = "group" in profile ? profile.group : model === ANILA ? "anila" : "grimnir";
+    const ready = state.actionState?.windReady?.[group] ?? 1;
+    const level = setup.request.deckConfig.characters.find((c: Payload) => c.slot === member.slot)?.level ?? 0;
+    const issue = level < 80 ? "Lv80以上" : windAbilityIssue(windId, state.turn, ready, state.actionState?.gale?.level ?? 0);
+    label = number + "アビ" + (issue ? "（" + issue + "）" : "");
+    title = profile.name + "　" + profile.description;
+    if (!blocked && !issue) action = { kind: "wind-ability", characterSlot: member.slot, abilityId: windId };
+    if (windId === "222341") return <SheepTarget {...{ state, action, title, label }} />;
+    if (windId === "222331" && state.actionState?.allyBuffs?.[member.slot]?.["6945"]) label += "（全体）";
+  } else if (isIlsa(member)) {
     const remaining = Math.max(0, (state.actionState?.ilsa?.readyOnTurn[number - 1] ?? 1) - state.turn);
     const names = ["ウォー・エターナル", "ウェイジズ・オブ・シン", "ディヴァ・サタニカ"];
     label = `${number}アビ${remaining ? `（あと${remaining}T）` : ""}`;
@@ -77,10 +108,12 @@ function Ability({ member, state, actionPending, index }: {member:Payload;state:
       const diptych = a.id === "200551";
       const ready = diptych && deck.weapons.find((w: Payload) => w.position === "main")?.emblem !== "天聖" ? 3 : 1;
       const remaining = Math.max(0, (state.actionState?.weaponCasts?.readyOnTurn[a.id] ?? ready) - state.turn);
-      const reason = abilityIssue(a, deck.protagonist) || (diptych && member.charge < 20 ? "ゲージ20%必要" : "") || (state.turn < (fa?.woolExpiresOnTurn ?? 0) ? "ウールヴ中" :
+      const cost = diptych ? 20 : weaponAction.chargeCost ?? 0;
+      const reason = abilityIssue(a, deck.protagonist) || (member.charge < cost ? "ゲージ" + cost + "%必要" : "") || (state.turn < (fa?.woolExpiresOnTurn ?? 0) ? "ウールヴ中" :
         remaining ? "あと" + remaining + "T" : "");
-      label = a.name + (reason ? "（" + reason + "）" : "");
-      title = reason || (weaponAction.mainWeapon === "1040115700" ? "雷神の威光と基本使用間隔のみ計算" : "武器連動・再使用間隔を計算。アビリティ本体の効果は一部対応");
+      const basicPhalanx = a.id === "class4-spartan:fixed:1" && (deck.protagonist.masterLevel ?? 0) < 30;
+      label = (basicPhalanx ? "ファランクスIII" : a.name) + (reason ? "（" + reason + "）" : "");
+      title = reason || weaponAction.description || (weaponAction.mainWeapon === "1040115700" ? "雷神の威光と基本使用間隔のみ計算" : "武器連動・再使用間隔を計算。アビリティ本体の効果は一部対応");
       if (!blocked && !reason) action = { kind: "weapon-ability", abilityId: a.id };
       if (a.id === "203651") return <OathAbility {...{ state, action, label }} />;
     } else if (fighterEnabled && id) {
@@ -122,6 +155,8 @@ function Ability({ member, state, actionPending, index }: {member:Payload;state:
     <button
       type="button"
       className="ability-button"
+      data-wind-ability={windId}
+      aria-label={windId ? windAbilities[windId].name + " " + label : undefined}
       disabled={!action}
       title={title}
       onClick={() => attack(false, action)}
@@ -132,6 +167,7 @@ function Ability({ member, state, actionPending, index }: {member:Payload;state:
 }
 function memberBuffs(state: Payload, member: Payload) {
   const buffs = crestLabels(state.actionState?.allyBuffs, member.slot);
+  buffs.push(...statLabels(state.actionState ?? {}, member.slot, state.turn));
   if (hasOath(state.actionState ?? {}, member.slot)) buffs.push("血の誓印");
   const sharp = state.actionState?.assassin;
   if (sharp?.once.includes(member.slot)) buffs.push("攻撃大幅UP 100%（1回）");
@@ -140,6 +176,8 @@ function memberBuffs(state: Payload, member: Payload) {
     buffs.push("胡蝶刃・屠龍・2回行動");
   if (state.actionState?.gale?.slot === member.slot) buffs.push("颶風Lv" + state.actionState.gale.level);
   if (state.actionState?.allyBuffs?.[member.slot]?.["6945"]) buffs.push("夏雲奇峰・次回全体化");
+  if (state.actionState?.allyBuffs?.[member.slot]?.["1405_21"]) buffs.push("完全回避 1回");
+  if (state.actionState?.windField) buffs.push("輝羅･神聖滅闇晄（永続）");
   if (sharp?.counterUntil[member.slot] > state.turn) buffs.push("稲妻の連撃・反撃1回");
   if (member.slot === 0 && sharp?.rest) buffs.push("次の攻撃行動なし");
   if (member.slot === 0 && sharp?.doubleStrike) buffs.push("稲妻の連撃・2回行動");
@@ -165,7 +203,7 @@ function memberBuffs(state: Payload, member: Payload) {
   const fa = fighter?.abilities;
   if (member.slot === 0 && fa) {
     if (state.turn < fa.woolExpiresOnTurn)
-      buffs.push(`ウールヴ・TA確定 あと${fa.woolExpiresOnTurn - state.turn}T（数値強化未計算）`);
+      buffs.push(`ウールヴ・攻撃50%UP（久遠枠）・防御50%UP・TA確定 あと${fa.woolExpiresOnTurn - state.turn}T`);
     if (fa.unlimitedPrepared) buffs.push("アンリミ準備：次の行動は無窮の蒼剣");
     if (fa.endless) buffs.push("無窮強化・2行動（数値未計算）");
   }
@@ -239,7 +277,8 @@ export function PartyMember({ member, state, actionPending }: {member:Payload;st
       </button>
       <div className={"ability-row " + (member.slot === 0 && fighterEnabled ? "fighter-ability-row" : "")}>
         {Array.from(
-          { length: member.slot === 0 ? protagonistAbilities.length : isIlsa(member) ? 3 : 4 },
+          { length: member.slot === 0 ? protagonistAbilities.length :
+            isIlsa(member) || [ANILA, GRIMNIR, NARMAYA].includes(resolveCharacterModelId(member.id)) ? 3 : 4 },
           (_, index) => (
             <Ability key={index} {...{ state, member, index, actionPending }} />
           ),

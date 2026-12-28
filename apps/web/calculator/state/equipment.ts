@@ -26,7 +26,7 @@ export function applyCharacterStats(response: Payload) {
   const config = readDeckConfig();
   for (const stats of response.characterStats ?? []) {
     const character = characterForSlot(config, stats.slot);
-    if (!character || character.displayedStatMode !== "auto") continue;
+    if (!character || !character.displayedStatMode || character.displayedStatMode === "manual") continue;
     for (const key of ["hp", "attack"] as const) {
       if (stats[key] === undefined) delete character[`${key}Override`];
       else character[`${key}Override`] = stats[key];

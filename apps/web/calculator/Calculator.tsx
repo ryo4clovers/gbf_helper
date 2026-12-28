@@ -1,9 +1,10 @@
 import { ChartColumn, RefreshCw, X } from "lucide-react";
-import { TrainingDummyThumbnail } from "../shared/TrainingDummyThumbnail";
+import { EnemyThumbnail } from "../shared/EnemyThumbnail";
 import { PageNavigation } from "../shared/PageNavigation";
 import { Button } from "@gbf/ui/components/ui/button";
 import { useScreen, useFields } from "./screen";
-import { elementMeta } from "./formation";
+import { elementMeta, useFormation } from "./formation";
+import { CharacterResults, ResultTabs } from "./CharacterResults";
 import { CrestToggle } from "./Environment";
 import { LocalMetrics, PrimaryMetrics } from "./LocalMetrics";
 import * as React from "react";
@@ -100,6 +101,12 @@ function CalculationOptions() {
 
 function ResultPanel({ drawer }: { drawer: React.RefObject<HTMLDialogElement | null> }) {
   const { error, message, fields, actions, busy } = useScreen();
+  const { deck } = useFormation();
+  const [selection, setSelection] = React.useState("");
+  const member = deck.characters.find(c => c.slot + ":" + c.characterId === selection);
+  React.useEffect(() => {
+    if (!member && selection) setSelection("");
+  }, [member, selection]);
   const [compact, setCompact] = React.useState(false);
   React.useEffect(() => {
     const query = window.matchMedia?.("(max-width: 900px)");
@@ -133,31 +140,36 @@ function ResultPanel({ drawer }: { drawer: React.RefObject<HTMLDialogElement | n
   const results = (
     <aside className="result-pane" aria-label="計算結果" aria-live="polite" tabIndex={0}>
       {!compact && heading}
+      <ResultTabs members={deck.characters} activeSlot={member?.slot ?? 0} onSelect={setSelection} />
       <details id="battle-conditions-panel" className="surface condition-panel" onInvalid={(event) => {
         event.currentTarget.open = true;
         if (drawer.current && !drawer.current.open) drawer.current.showModal();
       }}>
         <summary>
           <h2>戦闘条件</h2>
-          <TrainingDummyThumbnail name={fields["enemy-name"]} elementCode={fields["enemy-element"]} />
+          <EnemyThumbnail name={fields["enemy-name"]} elementCode={fields["enemy-element"]} />
           <span className="condition-values">
             敵属性 {elementMeta[fields["enemy-element"]]?.name ?? "—"}・防御値 {fields["enemy-defense"] || "—"}
           </span>
         </summary>
         <BattleConditions />
       </details>
-      <details className="surface condition-panel">
+      {!member && <details className="surface condition-panel">
         <summary>
           <h2>ダメージ計算条件</h2>
           <span className="condition-values">現在HP {fields["protagonist-hp-percent"]}%</span>
         </summary>
         <CalculationOptions />
-      </details>
+      </details>}
       {error && <p className="error-text" role="alert">{message}</p>}
-      <Predictions />
-      <PrimaryMetrics />
-      <LocalMetrics />
-      <Breakdown />
+      <div id="actor-results" role="tabpanel" aria-labelledby={"actor-tab-" + (member?.slot ?? 0)}>
+        {member ? <CharacterResults key={selection} member={member} /> : <>
+          <Predictions />
+          <PrimaryMetrics />
+          <LocalMetrics />
+          <Breakdown />
+        </>}
+      </div>
       <footer>ダメージはこの端末の計算機サーバーで計算します。計算結果は検証中です。ダメージ上限など一部の処理は未実装です。</footer>
     </aside>
   );

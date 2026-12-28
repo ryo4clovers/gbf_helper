@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { windExample } from "../../../apps/web/battle/windExample.js";
+import { createCalculatorFormation, serializeCalculatorFormation } from "../../../packages/storage/calculatorStateStorage.js";
+import { readFile } from "node:fs/promises";
 import { JSDOM } from "jsdom";
 import { createSelectableJobCatalog } from "../../../packages/calculator/catalog/jobCatalogView.js";
 import { createSelectableCharacterCatalog } from "../../../packages/calculator/character/characterCatalogView.js";
@@ -139,7 +142,7 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   assert.equal(damage.open, false);
   await click("#battle-conditions-panel summary");
   assert.equal(battle.open, true);
-  const dummy = () => find("#battle-conditions-panel .training-dummy-thumbnail");
+  const enemyImage = () => find("#battle-conditions-panel .enemy-thumbnail");
   const changeEnemy = (selector, value) => {
     const select = find(selector);
     select.value = value;
@@ -148,19 +151,91 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   changeEnemy("#enemy-preset", "used-training-dummy");
   for (const code of ["2", "3", "4", "5", "6", "7", "1"]) {
     changeEnemy("#enemy-element", code);
-    await wait(() => dummy()?.getAttribute("src") === "/images/enemy/training-dummy-" + code + ".png");
+    await wait(() => enemyImage()?.getAttribute("src") === "/images/enemy/training-dummy-" + code + ".png");
   }
+  const trials = find('#enemy-preset optgroup[label="トライアルバトル"]');
+  assert.equal(trials.children.length, 7);
+  changeEnemy("#enemy-element", "7");
+  changeEnemy("#enemy-preset", "training-turret-alpha");
+  await wait(() => find("#turret-random") && find("#enemy-element").value === "1");
+  assert.equal(find('#enemy-element option[value="7"]'), null);
+  for (const code of ["1", "2", "3", "4", "5", "6"]) {
+    changeEnemy("#enemy-element", code);
+    await wait(() => enemyImage()?.getAttribute("src") === "/images/enemy/thumb_9903" + code + ".png");
+  }
+  await click("#turret-random");
+  assert.equal(enemyImage().getAttribute("src"), "/images/enemy/thumb_99037.png");
+  assert.equal(find("#enemy-element").value, "6");
+  changeEnemy("#enemy-preset", "training-turret-beta");
+  await wait(() => enemyImage()?.getAttribute("src") === "/images/enemy/thumb_99036.png");
+  assert.equal(find("#turret-random").checked, false);
+  changeEnemy("#enemy-preset", "swarm-training-dummy");
+  await wait(() => enemyImage()?.getAttribute("src") === "/images/enemy/training-dummy-6.png");
+  assert.ok(find('#enemy-element option[value="7"]'));
+  const hell = find('#enemy-preset optgroup[label="古戦場HELL木人"]');
+  assert.deepEqual(Array.from(hell.children, option => option.textContent),
+    ["90HELL木人", "95HELL木人", "100HELL木人", "150HELL木人", "200HELL木人", "250HELL木人"]);
+  const hellStats = [
+    [50_000_000, 14], [131_250_000, 15], [288_750_000, 15],
+    [288_750_000, 25], [877_800_000, 25], [2_326_170_000, 25],
+  ];
+  for (const [index, option] of Array.from(hell.children).entries()) {
+    const [hp, defense] = hellStats[index];
+    changeEnemy("#enemy-preset", option.value);
+    await wait(() => find("#enemy-name").value === option.textContent);
+    assert.equal(find("#enemy-element").value, "6");
+    assert.equal(enemyImage().getAttribute("src"), "/images/enemy/training-dummy-6.png");
+    await wait(() => request.enemy.name === option.textContent);
+    assert.equal(find("#enemy-defense").value, String(defense));
+    assert.equal(request.enemy.defense, defense);
+    assert.equal(request.enemy.maxHp, hp);
+    assert.ok(find(".trial-target").textContent.includes(hp.toLocaleString("ja-JP")));
+  }
+  const manifest = new URL("../../../knowledge/_image/enemy/manifest.json", import.meta.url);
+  const bosses = JSON.parse(await readFile(manifest, "utf8")).images.filter(image => image.name);
+  assert.equal(document.querySelectorAll("#enemy-preset optgroup option").length, bosses.length + trials.children.length + hell.children.length);
+  for (const { name, elementCode: code, elementCodes, localPath } of bosses) {
+    const id = localPath.split("/").at(-1).replace(".png", "");
+    const previous = find("#enemy-element").value;
+    changeEnemy("#enemy-preset", id);
+    await wait(() => enemyImage()?.getAttribute("src") === "/images/enemy/" + id + ".png");
+    assert.equal(find("#enemy-name").value, name);
+    assert.equal(find("#enemy-element").value, elementCodes?.includes(previous) ? previous : code);
+    for (const element of elementCodes ?? []) {
+      changeEnemy("#enemy-element", element);
+      await wait(() => find("#enemy-element").value === element);
+      assert.equal(find("#enemy-preset").value, id);
+      assert.equal(enemyImage().getAttribute("src"), "/images/enemy/" + id + ".png");
+    }
+  }
+  changeEnemy("#enemy-preset", "300441");
+  await wait(() => find("#enemy-element").value === "4");
+  changeEnemy("#enemy-element", "1");
+  await wait(() => !enemyImage());
+  assert.equal(find("#enemy-preset").value, "custom");
+  assert.equal(request.enemy.maxHp, undefined);
   changeEnemy("#enemy-preset", "old-training-dummy");
   await wait(() => find("#enemy-name").value === "オールド・木人");
-  assert.equal(dummy().getAttribute("src"), "/images/enemy/training-dummy-1.png");
+  assert.equal(enemyImage().getAttribute("src"), "/images/enemy/training-dummy-1.png");
+  await wait(() => request.enemy.defense === 10 && !find(".calculate-button").disabled);
   const initialDamage = find("#body-expected").textContent;
   const setDefense = async (value) => {
     const input = find("#enemy-defense");
     Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(input, value);
     input.dispatchEvent(new window.Event("input", { bubbles: true }));
     input.dispatchEvent(new window.FocusEvent("focusout", { bubbles: true }));
-    await wait(() => request.enemy.defense === Number(value));
+    await wait(() => request.enemy.defense === Number(value) && !find(".calculate-button").disabled);
   };
+  changeEnemy("#enemy-preset", "hell-training-dummy-90");
+  await wait(() => request.enemy.name === "90HELL木人");
+  assert.match(find(".trial-target").textContent, /残HP25%以下で防御値13/);
+  await setDefense("17");
+  assert.equal(request.enemy.maxHp, 50_000_000);
+  assert.match(find(".trial-target").textContent, /手入力を優先/);
+  changeEnemy("#enemy-preset", "old-training-dummy");
+  await wait(() => request.enemy.name === "オールド・木人");
+  assert.equal(request.enemy.maxHp, undefined);
+  await wait(() => !find(".calculate-button").disabled && find("#body-expected").textContent === initialDamage);
   await setDefense("20");
   await wait(() => find("#body-expected").textContent !== initialDamage);
   const enemyElement = find("#enemy-element");
@@ -333,6 +408,10 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await click("#formation-confirm button[value=cancel]");
   assert.equal(request.deckConfig.characters.length, 1);
   assert.equal(find("dialog[open]"), null);
+  changeEnemy("#enemy-preset", "hell-training-dummy-250");
+  changeEnemy("#enemy-element", "3");
+  await wait(() => request.enemy.name === "250HELL木人" &&
+    enemyImage()?.getAttribute("src") === "/images/enemy/training-dummy-3.png");
   await click("#save-profile");
   assert.ok(
     profiles.has("formations-party_1"),
@@ -348,6 +427,11 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   assert.equal(request.deckConfig.characters.length, 0);
   await click("#open-profiles");
   await click("#load-profile");
+  assert.equal(find("#enemy-preset").value, "hell-training-dummy-250");
+  assert.equal(request.enemy.maxHp, 2_326_170_000);
+  assert.equal(request.enemy.defense, 25);
+  assert.equal(find("#enemy-element").value, "3");
+  assert.equal(enemyImage().getAttribute("src"), "/images/enemy/training-dummy-3.png");
   assert.equal(request.deckConfig.characters.length, 1);
   assert.equal(request.deckConfig.characters[0].uncapLevel, 4);
   assert.equal(find("#back-character-grid .uncap-stars").textContent, "★★★★");
@@ -518,6 +602,10 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
     await wait(() => equipped().plusMark === 9);
     await closeSettings();
   }
+  const previousDefense = find("#enemy-defense").value;
+  changeEnemy("#enemy-preset", "300441");
+  await wait(() => request.enemy.name === "ティアマト・マグナHL");
+  assert.equal(find("#enemy-defense").value, previousDefense);
   const savedSummons = structuredClone(request.deckConfig.summons);
   await click("#save-profile");
   if (find("#formation-confirm[open]")) await click("#formation-confirm-action");
@@ -529,6 +617,140 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   assert.equal(request.supportSummon.transcendenceStage, 2);
   assert.equal(request.supportSummon.uncapLevel, 6);
   assert.deepEqual(request.deckConfig.summons, savedSummons);
+  assert.equal(find("#enemy-preset").value, "300441");
+  assert.equal(enemyImage().getAttribute("src"), "/images/enemy/300441.png");
   assert.equal(find("#deck-state").classList.contains("error-text"), false, find("#deck-state").textContent);
+  // A new bundle instance reads the same browser autosaves after F5.
+  const rename = (kind, value) => {
+    const input = find("#" + kind + "-name");
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(input, value);
+    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+  };
+  rename("profile", "検証編成(風)_1");
+  await click("#save-profile");
+  rename("setting", "setting_1");
+  await click("#save-setting");
+  assert.ok(profiles.has("formations-検証編成(風)_1"));
+  assert.ok(profiles.has("settings-setting_1"));
+  document.body.innerHTML = '<div id="calculator"></div>';
+  await import("../../../dist/calculator-ui/app.js?reload");
+  await wait(() => find("#save-profile") && !find("#save-profile").disabled && !find("#save-setting").disabled);
+  const checkNames = (formation, setting) => {
+    assert.equal(find("#profile-name").value, formation);
+    assert.equal(find("#setting-name").value, setting);
+  };
+  checkNames("検証編成(風)_1", "setting_1");
+  await click("#reset-formation");
+  await click("#formation-confirm button[value=cancel]");
+  checkNames("検証編成(風)_1", "setting_1");
+  await click("#reset-formation");
+  await click("#formation-confirm-action");
+  checkNames("party_2", "setting_1");
+  await click("#reset-setting");
+  await click("#formation-confirm-action");
+  checkNames("party_2", "setting_2");
+
+  const wind = windExample("?example=rhomphaia-on").setup.request;
+  profiles.set("formations-wind", serializeCalculatorFormation(createCalculatorFormation(wind)));
+  await click("#open-profiles");
+  changeEnemy("#profile-select", "wind");
+  await click("#load-profile");
+  await wait(() => find("#actor-tab-3") && !find(".calculate-button").disabled);
+  await click('#front-character-grid [aria-label="前衛1のキャラクターを選択"]', true);
+  const odLb = '#character-strengthening select[aria-label="対オーバードライブ時攻撃"]';
+  assert.equal(find(odLb).value, "1");
+  changeEnemy(odLb, "2");
+  await wait(() => request.deckConfig.characters[0].limitBonuses?.overdriveAttackLevel === 2);
+  changeEnemy(odLb, "1");
+  await wait(() => request.deckConfig.characters[0].limitBonuses?.overdriveAttackLevel === 1);
+  await click("dialog[open] .icon-button");
+  changeEnemy("#enemy-od", "1");
+  await wait(() => request.battleEffects?.enemyInOverdrive);
+  changeEnemy("#enemy-od", "none");
+  await wait(() => request.enemy.hasModeGauge === false && !request.battleEffects?.enemyInOverdrive);
+  changeEnemy("#enemy-od", "");
+  await wait(() => request.enemy.hasModeGauge === undefined && !request.battleEffects?.enemyInOverdrive);
+  await click('#front-character-grid [aria-label="前衛2のキャラクターを選択"]', true);
+  const capLb = '#character-strengthening select[aria-label="アビダメ上限"]';
+  assert.equal(find(capLb).value, "3");
+  changeEnemy(capLb, "2");
+  await wait(() => request.deckConfig.characters[1].limitBonuses?.abilityCapLevels?.[0] === 2);
+  changeEnemy(capLb, "3");
+  await wait(() => request.deckConfig.characters[1].limitBonuses?.abilityCapLevels?.[0] === 3);
+  const secondCritical = '#character-strengthening select[aria-label="クリティカル 2"]';
+  assert.equal(find(secondCritical).value, "3");
+  changeEnemy(secondCritical, "0");
+  await wait(() => request.deckConfig.characters[1].limitBonuses?.criticalLevels?.[1] === 0);
+  assert.deepEqual(request.deckConfig.characters[1].limitBonuses.criticalLevels, [3, 0]);
+  changeEnemy(secondCritical, "3");
+  await wait(() => request.deckConfig.characters[1].limitBonuses?.criticalLevels?.[1] === 3);
+  await click("dialog[open] .icon-button");
+  await click('#front-character-grid [aria-label="前衛3のキャラクターを選択"]', true);
+  const enmity = '#character-strengthening select[aria-label="背水"]';
+  assert.equal(find(enmity).value, "3");
+  assert.equal(find('#character-strengthening select[aria-label="クリティカル 3"]').value, "3");
+  assert.equal(find(capLb), null);
+  changeEnemy(enmity, "0");
+  await wait(() => request.deckConfig.characters[2].limitBonuses?.enmityLevel === 0);
+  changeEnemy(enmity, "3");
+  await wait(() => request.deckConfig.characters[2].limitBonuses?.enmityLevel === 3);
+  await click("dialog[open] .icon-button");
+  const originalPrediction = find("#game-normal-prediction").textContent;
+  assert.equal(find("#actor-tab-0").getAttribute("aria-selected"), "true");
+  for (const [slot, attack, hp] of [[1, "29,943", "4,684"], [2, "32,153", "4,648"], [3, "32,868", "4,434"]]) {
+    if (slot === 1) await click("#actor-tab-1");
+    else find("#actor-tab-" + (slot - 1)).dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await wait(() => find('[data-character-result="' + slot + '"]') && find("[data-character-damage]"));
+    assert.equal(find("#actor-tab-" + slot).getAttribute("aria-selected"), "true");
+    assert.equal(find("#game-normal-prediction"), null);
+    assert.equal(find(".character-breakdown tfoot td").textContent, attack);
+    assert.equal(find(".character-breakdown tfoot td:last-child").textContent, hp);
+    assert.equal(request.attacker.characterSlot, slot);
+  }
+  await click("#actor-tab-0");
+  assert.equal(find("#game-normal-prediction").textContent, originalPrediction);
+  await click("#actor-tab-2");
+  await click(".character-environment summary");
+  await wait(() => find("#favorite-character"));
+  changeEnemy("#favorite-character", "3040261000");
+  await wait(() => find(".character-breakdown tfoot td")?.textContent === "32,403");
+  assert.equal(find(".character-breakdown tfoot td:last-child").textContent, "4,748");
+  assert.match(find(".character-breakdown").textContent, /お気に入りキャラ/);
+  await click(".character-environment + .character-environment summary");
+  await wait(() => find("#cross-fate-26030"));
+  await click("#cross-fate-26030");
+  await wait(() => request.deckConfig.protagonist.characterBonuses?.completedCrossFateIds?.includes("26030"));
+  assert.equal(find('[data-character-summary-slot="1"] .card-attack').textContent, "29,943");
+  await click("#reset-setting");
+  await click("#formation-confirm-action");
+  await wait(() => find(".character-breakdown tfoot td")?.textContent === "32,153");
+  assert.equal(find("#favorite-character").value, "");
+  assert.equal(find("#cross-fate-26030").checked, false);
+  await click("#reset-formation");
+  await click("#formation-confirm-action");
+  await wait(() => !find("#actor-tab-2") && find("#game-normal-prediction"));
+  assert.equal(find("#actor-tab-0").getAttribute("aria-selected"), "true");
+  const yuel = structuredClone(wind);
+  yuel.deckConfig.characters = [{ slot: 1, position: "front", characterId: "fire-ssr-yuel-fire", level: 80, elementCode: "1" }];
+  profiles.set("formations-yuel", serializeCalculatorFormation(createCalculatorFormation(yuel)));
+  await click("#open-profiles");
+  changeEnemy("#profile-select", "yuel");
+  await click("#load-profile");
+  await wait(() => find("#actor-tab-1"));
+  await click("#front-character-grid button", true);
+  changeEnemy('#character-strengthening select[aria-label$="HP・ATK計算"]', "beforeBonuses");
+  for (const [stat, value] of [["attack", 12000], ["hp", 2000]]) {
+    const input = find('[data-character-field="' + stat + 'Override"]');
+    input.value = String(value);
+    input.dispatchEvent(new window.FocusEvent("focusout", { bubbles: true }));
+    await wait(() => request.deckConfig.characters[0].statsBeforeBonuses?.[stat] === value);
+  }
+  await click("dialog[open] .icon-button");
+  await click("#actor-tab-1");
+  await click("#cross-fate-26025");
+  await wait(() => find(".character-breakdown tfoot td:last-child")?.textContent === "2,270");
+  await click("#cross-fate-26011");
+  await wait(() => find(".character-breakdown tfoot td")?.textContent === "12,360");
+  assert.equal(find("#front-character-grid .card-attack").textContent, "12,360");
   assert.deepEqual(errors, []);
 });

@@ -1,6 +1,7 @@
 import {
   appliesToTarget,
   attackAuraFrames,
+  normalAttackBuffModifiers,
   elementalSuperiorityPercent,
   type AppliedDamageStage,
   type ArticleBaseDamageTrace,
@@ -10,7 +11,8 @@ import type { NormalAttackPowerResult } from "../normal/normalAttackPowerCalcula
 import type { HpDependentAttackResult } from "../normal/hpDependentAttackCalculator.js";
 import { effectiveEnemyDefense } from "../normal/normalAttackSkillFrames.js";
 import { summarizeWeaponDamageDealt } from "../../weapon/otherWeaponSkillCalculator.js";
-import { resolveNormalAttackSupport, characterStaminaPercent, resolveCharacterArtifact } from "../../character/characterNormalAttack.js";
+import { resolveNormalAttackSupport, characterStaminaPercent, resolveCharacterArtifact, selectedCharacter } from "../../character/characterNormalAttack.js";
+import { enmityLimitBonusPercent } from "../../character/characterLimitBonuses.js";
 import type {
   DamageCalculationInput,
   DamageModifier,
@@ -22,6 +24,10 @@ const ARTICLE_SOURCE =
   "https://gbf-dmg-calc.hatenablog.com/entry/2026/07/30/184000" as const;
 
 export interface ArticleBaseDamageOptions {
+  overdriveAttackPercent?: number;
+  /** Multi-element skills keep the character's weapon grid but resolve affinity per hit. */
+  hitElementCode?: string;
+  formationPreview?: boolean;
   /** Experimental capture-derived hypothesis; this rounding is not established by the article. */
   weaponSkillRoundingStage?: "normal-weapon-skill" | "ex-weapon-skill";
 }
@@ -138,8 +144,11 @@ export function calculateArticleBaseDamage(
     appliesToTarget(modifier, protagonistElementCode, target.elementCode, jobClassCode),
   );
   const weaponDamageDealt = summarizeWeaponDamageDealt(input.deck);
-  const shipPercent = damageElement === "destruction" ? 0 : input.crewModifiers?.shipAttackPercent ?? 0;
-  const furnacePercent = damageElement === "destruction" ? 0 : input.crewModifiers?.furnaceAttackPercent ?? 0;
+  const hitElement = options.hitElementCode ?? protagonistElementCode;
+  // Crew bonuses apply to the caster's ATK before splitting a multi-element skill.
+  const destruction = damageElement === "destruction";
+  const shipPercent = destruction ? 0 : input.crewModifiers?.shipAttackPercent ?? 0;
+  const furnacePercent = destruction ? 0 : input.crewModifiers?.furnaceAttackPercent ?? 0;
 
   // The article's normal-attack example uses a bullet-power multiplier of 1.
   const crewSteps = calculateArticleCrewAttackSteps(
@@ -158,14 +167,19 @@ export function calculateArticleBaseDamage(
   } = crewSteps;
 
   const artifactAttackPercent = resolveCharacterArtifact(input).normalAttackPercent;
-  const weaponSkillRaw = crewAdjustedAttack * (1 + (attackPower.totalEffectiveNormalAttackPercent + artifactAttackPercent) / 100);
+  const normalBuff = input.battleEffects?.normalBuffPercent ?? 0;
+  const normalPercent = attackPower.totalEffectiveNormalAttackPercent + artifactAttackPercent + normalBuff;
+  const weaponSkillRaw = crewAdjustedAttack * (1 + normalPercent / 100);
   const weaponSkill = options.weaponSkillRoundingStage === "normal-weapon-skill" ? Math.ceil(weaponSkillRaw) : weaponSkillRaw;
   const magnaWeaponSkill = weaponSkill * (1 + (attackPower.totalEffectiveMagnaAttackPercent ?? 0) / 100);
   const evilWeaponSkill = magnaWeaponSkill * (1 + (attackPower.totalEffectiveEvilAttackPercent ?? 0) / 100);
   const exWeaponSkillRaw = evilWeaponSkill * (1 + attackPower.totalEffectiveExAttackPercent / 100);
   const exWeaponSkill = options.weaponSkillRoundingStage === "ex-weapon-skill" ? Math.ceil(exWeaponSkillRaw) : exWeaponSkillRaw;
   const { normalAuras, characterAttackContributions, characterAttackPercent } = attackAuraFrames(attackPower);
-  const elementalContributions: DamageModifier[] = damageElement === "destruction" ? [] : [
+  // An off-element hit retains the all-element bonus but not the caster's elemental buffs.
+  const elementalContributions: DamageModifier[] = destruction ? []
+    : hitElement !== protagonistElementCode ? accountModifiers.filter(m => m.stage === "elemental-attack" && !m.elementCode)
+    : [
     ...attackPower.elementalSummonAuraContributions.map(
       (aura): DamageModifier => ({
         stage: "elemental-attack",
@@ -186,7 +200,7 @@ export function calculateArticleBaseDamage(
     { stage: "elemental-attack", amountPercent: input.battleEffects?.elementAttackPercent ?? 0,
       sourceType: "user-input", sourceId: "battle-element-attack", sourceName: "戦闘中の属性攻撃UP", verificationStatus: "下書き" },
   ];
-  const superiorityPercent = damageElement === "destruction" ? 50 : elementalSuperiorityPercent(protagonistElementCode, target.elementCode);
+  const superiorityPercent = destruction || input.battleEffects?.piercingSight ? 50 : elementalSuperiorityPercent(hitElement, target.elementCode);
   if (superiorityPercent !== 0) {
     elementalContributions.push({
       stage: "elemental-attack",
@@ -205,16 +219,30 @@ export function calculateArticleBaseDamage(
   const penalty = attackPower.weaponMultiplierPenalty;
   const afterPenalty = exWeaponSkill - crewAdjustedAttack * (penalty?.percent ?? 0) / 100;
   const characterAttackRaw = afterPenalty * (1 + characterAttackPercent / 100) * (1 + (input.deck.weaponUniqueAttackPercent ?? 0) / 100);
-  const jobSupportAttackPercent = resolveNormalAttackSupport(input).perpetuityAttackPercent + (input.deck.weaponPerpetuityPercent ?? 0);
+  const support = resolveNormalAttackSupport(input);
+  const preview = options.formationPreview && !input.attacker;
+  const jobSupportAttackPercent = support.perpetuityAttackPercent + (input.deck.weaponPerpetuityPercent ?? 0)
+    + (input.battleEffects?.perpetuityBuffPercent ?? 0)
+    - (preview ? support.wind?.attack ?? 0 : 0);
   const jobSupportAttackRaw = characterAttackRaw * (1 + jobSupportAttackPercent / 100);
-  const staminaRaw = jobSupportAttackRaw * (hpDependentAttack?.normalStaminaMultiplier ?? 1);
+  const uniqueBuff = input.battleEffects?.uniqueBuffPercent ?? 0;
+  const stackedBuff = input.battleEffects?.stackedBuffPercent ?? 0;
+  const uniqueRaw = jobSupportAttackRaw * (1 + uniqueBuff / 100);
+  const stackedRaw = uniqueRaw * (1 + stackedBuff / 100);
+  const staminaRaw = stackedRaw * (hpDependentAttack?.normalStaminaMultiplier ?? 1);
   const magnaStaminaRaw = staminaRaw * (hpDependentAttack?.magnaStaminaMultiplier ?? 1);
   const enmityRaw = magnaStaminaRaw * (hpDependentAttack?.normalEnmityMultiplier ?? 1);
   const magnaEnmityRaw = enmityRaw * (hpDependentAttack?.magnaEnmityMultiplier ?? 1);
-  const characterStamina = characterStaminaPercent(input);
+  const characterStamina = characterStaminaPercent(input)
+    + (input.battleEffects?.summerStrength ? 10 + (input.protagonistCurrentHpPercent ?? 100) / 10 : 0);
   const characterStaminaRaw = magnaEnmityRaw * (1 + characterStamina / 100);
-  const sharp = input.deck.weaponAssassinPercent ?? 0;
-  const sharpRaw = characterStaminaRaw * (1 + sharp / 100);
+  const characterEnmity = enmityLimitBonusPercent(selectedCharacter(input)?.limitBonuses?.enmityLevel ?? 0,
+    input.protagonistCurrentHpPercent ?? 100);
+  const characterEnmityRaw = characterStaminaRaw * (1 + characterEnmity / 100);
+  // OD LB and Rhomphaia's attack boost did not stack. The LB alone does not unlock assassin caps.
+  const assassin = preview ? 0 : input.deck.weaponAssassinPercent ?? 0;
+  const sharp = Math.max(assassin, options.overdriveAttackPercent ?? 0);
+  const sharpRaw = characterEnmityRaw * (1 + sharp / 100);
   const elementalRaw = sharpRaw * (1 + elementalPercent / 100);
   const defense = effectiveEnemyDefense(input.deck, target.defense, input.battleEffects);
   const prePostCapDamage = elementalRaw / defense.effectiveDefense;
@@ -259,11 +287,11 @@ export function calculateArticleBaseDamage(
     stage(
       "normal-weapon-skill",
       crewAdjustedAttack,
-      attackPower.totalEffectiveNormalAttackPercent + artifactAttackPercent,
+      normalPercent,
       weaponSkillRaw,
       weaponSkill,
       options.weaponSkillRoundingStage === "normal-weapon-skill" ? "ceil" : "none",
-      [...attackPower.contributions, ...normalAuras, ...(artifactAttackPercent === 0 ? [] : [{
+      [...attackPower.contributions, ...normalAuras, ...normalAttackBuffModifiers(normalBuff), ...(artifactAttackPercent === 0 ? [] : [{
         stage: "character-attack" as const, amountPercent: artifactAttackPercent, sourceType: "user-input" as const,
         sourceId: "artifact-start-atk-up", sourceName: "アーティファクト開始時攻撃UP（通常攻刃へ加算）", verificationStatus: "下書き" as const,
       }])],
@@ -300,11 +328,13 @@ export function calculateArticleBaseDamage(
       input.attacker ? "character-perpetuity-attack" : "job-support-attack",
       characterAttackRaw, jobSupportAttackPercent, jobSupportAttackRaw, jobSupportAttackRaw, "none", [],
     )]),
+    ...(uniqueBuff ? [stage("unique-attack-buff", jobSupportAttackRaw, uniqueBuff, uniqueRaw, uniqueRaw, "none", [])] : []),
+    ...(stackedBuff ? [stage("stacked-attack-buff", uniqueRaw, stackedBuff, stackedRaw, stackedRaw, "none", [])] : []),
     ...(hpDependentAttack === undefined || hpDependentAttack.staminaContributions.length === 0
       ? []
       : [stage(
           "normal-stamina",
-          jobSupportAttackRaw,
+          stackedRaw,
           hpDependentAttack.totalEffectiveNormalStaminaPercent,
           staminaRaw,
           staminaRaw,
@@ -346,7 +376,10 @@ export function calculateArticleBaseDamage(
         )]),
     ...(characterStamina === 0 ? [] : [stage("character-stamina", magnaEnmityRaw, characterStamina,
       characterStaminaRaw, characterStaminaRaw, "none", [])]),
-    ...(sharp ? [stage("assassin-attack", characterStaminaRaw, sharp, sharpRaw, sharpRaw, "none", [])] : []),
+    ...(characterEnmity ? [stage("character-enmity", characterStaminaRaw, characterEnmity,
+      characterEnmityRaw, characterEnmityRaw, "none", [])] : []),
+    ...(sharp ? [stage(sharp > assassin ? "character-overdrive-attack" : "assassin-attack",
+      characterEnmityRaw, sharp, sharpRaw, sharpRaw, "none", [])] : []),
     stage(
       "elemental-attack",
       sharpRaw,

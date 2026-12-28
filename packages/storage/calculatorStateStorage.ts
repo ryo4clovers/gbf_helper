@@ -1,4 +1,5 @@
 import { legacySummonStage } from "@gbf/calculator/summon/supportSummonLevels.js";
+import { isCharacterBonuses } from "@gbf/calculator/environment/characterBonuses.js";
 import type { CalculatorDeckConfig } from "@gbf/calculator/types/index.js";
 type DataRecord = Record<string, unknown>;
 type DeckRequest = { schemaVersion: number; deckConfig: CalculatorDeckConfig; supportSummon?: DataRecord; modifiers?: DataRecord; random?: DataRecord };
@@ -63,11 +64,11 @@ const weaponKeys = [
 ];
 const summonKeys = ["slot", "position", "summonId", "nameHint", "level", "uncapLevel", "transcendenceStage", "plusMark"];
 const characterKeys = ["slot", "position", "characterId", "nameHint", "level", "uncapLevel", "plusMark",
-  "displayedStatMode", "limitBonuses", "awakening", "mastery", "artifact", "perpetuityRing", "elementCode"];
+  "displayedStatMode", "statsBeforeBonuses", "limitBonuses", "awakening", "mastery", "artifact", "perpetuityRing", "elementCode"];
 const personalProtagonistKeys = [
   "rank", "jobCompletionDoubleAttackRate", "jobCompletionTripleAttackRate", "masterBonusAttackPercent", "masterBonusHpPercent", "masterBonusDefensePercent",
   "attackOverride", "hpOverride", "memorialItems", "crewSupport", "completedJobIds", "mainWeaponCompletionAttackContribution",
-  "jobGrowthAttackContribution", "jobGrowthHpContribution",
+  "jobGrowthAttackContribution", "jobGrowthHpContribution", "characterBonuses",
 ];
 const environmentProtagonistKeys = [
   "rank", "jobCompletionDoubleAttackRate", "jobCompletionTripleAttackRate", "masterBonusAttackPercent", "masterBonusHpPercent", "masterBonusDefensePercent",
@@ -140,6 +141,8 @@ function assertEnvironment(environment: unknown) {
   if (!isRecord(environment.protagonist) || !isRecord(environment.modifiers) || !isRecord(environment.random)) {
     throw new Error("保存データの個別環境設定が正しくありません");
   }
+  const bonuses = environment.characterBonuses;
+  if (bonuses !== undefined && !isCharacterBonuses(bonuses)) throw new Error("キャラの環境設定が正しくありません");
   const protagonist: { rank?: number; completedJobIds?: string[] } & DataRecord = pickFiniteNumbers(environment.protagonist, environmentProtagonistKeys, "protagonist");
   if (environment.protagonist.completedJobIds !== undefined) {
     if (!Array.isArray(environment.protagonist.completedJobIds) || environment.protagonist.completedJobIds.some((id) => typeof id !== "string" || id.trim() === "")) {
@@ -158,6 +161,7 @@ function assertEnvironment(environment: unknown) {
     protagonist,
     ...(environment.memorialItems === undefined ? {} : { memorialItems: sanitizeMemorialItems(environment.memorialItems) }),
     ...(environment.crewSupport === undefined ? {} : { crewSupport: sanitizeCrewSupport(environment.crewSupport) }),
+    ...(bonuses === undefined ? {} : { characterBonuses: structuredClone(bonuses) }),
     modifiers: pickFiniteNumbers(environment.modifiers, modifierKeys, "modifiers"),
     random,
   };
@@ -274,6 +278,7 @@ export function createCalculatorEnvironment(request: DeckRequest) {
     },
     memorialItems: request.deckConfig.protagonist.memorialItems,
     crewSupport: request.deckConfig.protagonist.crewSupport,
+    characterBonuses: request.deckConfig.protagonist.characterBonuses,
     modifiers: pick(request.modifiers, modifierKeys),
     random: pick(request.random, randomKeys),
   });
@@ -291,6 +296,7 @@ export function mergeCalculatorEnvironment<T extends DeckRequest>(currentRequest
         ...saved.protagonist,
         ...(saved.memorialItems === undefined ? {} : { memorialItems: saved.memorialItems }),
         ...(saved.crewSupport === undefined ? {} : { crewSupport: saved.crewSupport }),
+        characterBonuses: saved.characterBonuses,
       },
     },
     modifiers: { ...currentRequest.modifiers, ...saved.modifiers },

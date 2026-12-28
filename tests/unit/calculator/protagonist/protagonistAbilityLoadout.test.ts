@@ -87,7 +87,10 @@ test("all 81 jobs expose class-correct fixed/free slots and only catalog candida
     assert.equal(new Set(c.candidates.map(a => a.id)).size, c.candidates.length, j.name);
     for (const a of c.candidates) {
       validateAbilitySelection({ jobLevel: 50, perfectionProofLevel: 6, abilityIds: [a.id] }, c);
-      assert.ok(a.battleStatus.includes("未実装") || (j === fighter && ["202071", "200721", "203961"].includes(a.id)));
+      if (["1000", "1600", "4122"].includes(a.id)) assert.match(a.battleStatus, /DOWN.*180秒/);
+      else if (["10","11","15","20","41","243","610","3050","9292"].includes(a.id))
+        assert.match(a.battleStatus, /(攻撃|防御).*UP/);
+      else assert.ok(a.battleStatus.includes("未実装") || (j === fighter && ["202071", "200721", "203961"].includes(a.id)));
     }
   }
   assert.equal(jobs.filter(j => j.abilities!.coverage.includes("導出")).length, 3);

@@ -43,6 +43,7 @@ export function predictionRequests(request: Payload) {
   return {
     normal: {
       ...request,
+      formationPreview: true,
       enemy: { ...request.enemy, elementCode: attackerElement },
       modifiers: {
         ...request.modifiers,
@@ -54,6 +55,7 @@ export function predictionRequests(request: Payload) {
     },
     advantage: {
       ...request,
+      formationPreview: true,
       enemy: { ...request.enemy, elementCode: advantageTarget },
       modifiers: {
         ...request.modifiers,
@@ -64,6 +66,17 @@ export function predictionRequests(request: Payload) {
       },
     },
   };
+}
+
+/** The formation screen shows one unsplit attack. Combat's nominal critical is per hit. */
+export function formationPredictionDamage(result: Payload, advantage: boolean): number {
+  const critical = advantage ? result.criticalBodyDamage : undefined;
+  if (!critical || critical.weaponSkillCriticalRatePercent < 100) return result.baseDamage.damageBeforeRandomAndCap;
+  if (result.protagonistNormalAttackSupport.randomTargetHitCount <= 1) return critical.nominalDamage;
+  const raw = result.baseDamage.unroundedDamageBeforeRandomAndCap;
+  const { criticalHit, supplementalDamage } = result.otherWeaponSkills;
+  const flat = criticalHit?.combinedSupplemental.effectiveAmount ?? supplementalDamage.effectiveAmount;
+  return Math.ceil(raw * critical.criticalDamageMultiplier) + flat;
 }
 
 const stageNames: Record<string, string> = {

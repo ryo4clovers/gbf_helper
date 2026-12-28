@@ -50,7 +50,7 @@ test("creates a deterministic browser-safe summon catalog", () => {
   const catalog = createSelectableSummonCatalog();
 
   assert.equal(catalog.schemaVersion, 1);
-  assert.equal(catalog.summons.length, 124);
+  assert.equal(catalog.summons.length, 125);
   assert.deepEqual(
     catalog.summons.map((summon) => `${summon.name}:${summon.summonId}`),
     [...catalog.summons]

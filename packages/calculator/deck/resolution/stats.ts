@@ -2,6 +2,7 @@ import { weaponAwakeningOptions } from "../../weapon/weaponAwakening.js";
 import { weaponAwakeningStatBonus } from "../../weapon/weaponAwakeningStats.js";
 import { createSelectableJobCatalog } from "../../catalog/jobCatalogView.js";
 import { calculateCharacterDisplayedStats } from "../../character/characterDisplayedStats.js";
+import { catalogBonusId } from "../../character/characterCatalogView.js";
 import type {
   CalculatorDeckConfig,
   SummonMasterCatalogEntry,
@@ -105,6 +106,8 @@ export function resolveDeckStats(context: DeckContext) {
         (sum, definition) => sum + PROTAGONIST_LIMIT_BONUS_VALUES.hp[config.protagonist[definition.fieldKey] ?? 0],
         0,
       ),
+      config.protagonist.characterBonuses,
+      config.protagonist.characterBonuses && catalogBonusId(character.characterId),
     ),
   );
   const canDeriveDisplayedStats =

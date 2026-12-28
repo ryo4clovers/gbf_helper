@@ -39,6 +39,22 @@ test("formation imports reject raw decks and environment JSON", () => {
   assert.throws(() => parseCalculatorFormation(environment), /編成保存データではありません/);
 });
 
+test("character bonuses belong to the environment and legacy settings reset both options", () => {
+  const current = request();
+  const bonuses = { favoriteCharacterId: "3040288000", completedCrossFateIds: ["26011", "26025"] };
+  current.deckConfig.protagonist.characterBonuses = bonuses;
+  const formation = createCalculatorFormation(current);
+  assert.equal(formation.deckConfig.protagonist.characterBonuses, undefined);
+  assert.deepEqual(mergeCalculatorFormation(current, formation).deckConfig.protagonist.characterBonuses, bonuses);
+  const saved = parseCalculatorEnvironment(serializeCalculatorEnvironment(createCalculatorEnvironment(current)));
+  assert.deepEqual(mergeCalculatorEnvironment(request(), saved).deckConfig.protagonist.characterBonuses, bonuses);
+  assert.equal(mergeCalculatorEnvironment(current, createCalculatorEnvironment(request())).deckConfig.protagonist.characterBonuses, undefined);
+  for (const invalid of [{ favoriteCharacterId: "1" }, { completedCrossFateIds: ["26011", "26011"] },
+    { completedCrossFateIds: ["99999"] }, { attack: 250 }]) {
+    assert.throws(() => mergeCalculatorEnvironment(current, { ...saved, characterBonuses: invalid }), /キャラの環境設定/);
+  }
+});
+
 function request() {
   return {
     schemaVersion: 1,

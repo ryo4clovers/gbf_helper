@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isCharacterBonuses, type CharacterBonuses } from "../environment/characterBonuses.js";
 import { parseDeckResponse } from "../parsers/deckParser.js";
 import type { CalculatorDeckConfig } from "../types/index.js";
 import { createSelectableJobCatalog } from "../catalog/jobCatalogView.js";
@@ -122,6 +123,7 @@ const protagonistSchema = z
     baseTripleAttackRate: ratePercentSchema.optional(),
     jobCompletionDoubleAttackRate: ratePercentSchema.optional(),
     jobCompletionTripleAttackRate: ratePercentSchema.optional(),
+    jobCompletionOverdriveSuppression: ratePercentSchema.optional(),
     masterBonusAttackPercent: ratePercentSchema.optional(),
     masterBonusHpPercent: ratePercentSchema.optional(),
     masterBonusDefensePercent: ratePercentSchema.optional(),
@@ -129,6 +131,7 @@ const protagonistSchema = z
     nonClassVDamageCapPercent: ratePercentSchema.optional(),
     nonClassVNormalAttackDamagePercent: ratePercentSchema.optional(),
     completedJobIds: z.array(idSchema).optional(),
+    characterBonuses: z.custom<CharacterBonuses>(isCharacterBonuses, "キャラの環境設定が正しくありません").optional(),
     mainWeaponCompletionAttackContribution: nonNegativeNumberSchema.optional(),
     jobGrowthAttackContribution: nonNegativeNumberSchema.optional(),
     jobGrowthHpContribution: nonNegativeNumberSchema.optional(),
@@ -213,7 +216,10 @@ const masteryBonusSchema = z.object({
 
 const characterSchema = z
   .object({
-    displayedStatMode: z.enum(["auto", "manual"]).optional(),
+    displayedStatMode: z.enum(["auto", "manual", "beforeBonuses"]).optional(),
+    statsBeforeBonuses: z.object({
+      attack: nonNegativeNumberSchema.optional(), hp: nonNegativeNumberSchema.optional(),
+    }).strict().optional(),
     mastery: z.object({ ring: z.array(masteryBonusSchema).max(4), earring: z.array(masteryBonusSchema).max(1) }).strict().optional(),
     artifact: z.object({ skills: z.array(z.object({
       skillId: z.string().regex(/^\d+$/).max(16), name: z.string().min(1).max(200),
@@ -226,7 +232,10 @@ const characterSchema = z
       attackFlatBonus: z.number().int().min(0).max(10000).optional(),
       hpFlatBonus: z.number().int().min(0).max(10000).optional(),
       elementAttackLevels: z.array(z.number().int().min(0).max(3)).max(2).optional(),
+      abilityCapLevels: z.array(z.number().int().min(0).max(3)).max(3).optional(),
       staminaLevel: z.number().int().min(0).max(3).optional(),
+      enmityLevel: z.number().int().min(0).max(3).optional(),
+      overdriveAttackLevel: z.number().int().min(0).max(3).optional(),
       criticalLevels: z.array(z.number().int().min(0).max(3)).max(3).optional(),
     }).strict().optional(),
     slot: positiveSlotSchema,
@@ -353,6 +362,7 @@ export function convertDeckResponseToCalculatorDeckConfig(input: unknown): Calcu
       baseTripleAttackRate: snapshot.protagonist.job?.baseTripleAttackRate,
       jobCompletionDoubleAttackRate: snapshot.protagonist.job?.jobCompletionDoubleAttackRate,
       jobCompletionTripleAttackRate: snapshot.protagonist.job?.jobCompletionTripleAttackRate,
+      jobCompletionOverdriveSuppression: snapshot.protagonist.job?.jobCompletionOverdriveSuppression,
       masterBonusAttackPercent: snapshot.protagonist.job?.masterBonusAttackPercent,
       masterBonusHpPercent: snapshot.protagonist.job?.masterBonusHpPercent,
       masterBonusDamageCapPercent: snapshot.protagonist.job?.masterBonusDamageCapPercent,

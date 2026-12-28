@@ -130,11 +130,14 @@ export function calculateJobCompletionBonuses(completedJobIds: string[], jobCata
   const selectedIds = new Set(normalizeCompletedJobIds(completedJobIds, jobCatalog));
   const catalogByName = new Map(jobCatalog.map((job) => [job.name, job]));
   const totals: Record<string, number> = {};
+  let fullHpDefensePercent = 0;
   const inactiveConditionalEffects = [];
   for (const definition of JOB_COMPLETION_BONUS_DEFINITIONS) {
     const job = catalogByName.get(definition.name);
     if (!job || !selectedIds.has(job.jobId)) continue;
     for (const effectEntry of definition.effects) {
+      if (effectEntry.condition === "full-hp" && effectEntry.key === "defense")
+        fullHpDefensePercent += effectEntry.amount;
       if (!applies(effectEntry, selectedJob, mainWeaponKindCode, currentHpPercent)) {
         inactiveConditionalEffects.push({ jobName: definition.name, ...effectEntry });
         continue;
@@ -142,5 +145,5 @@ export function calculateJobCompletionBonuses(completedJobIds: string[], jobCata
       totals[effectEntry.key] = (totals[effectEntry.key] ?? 0) + effectEntry.amount;
     }
   }
-  return { selectedJobIds: [...selectedIds], totals, inactiveConditionalEffects };
+  return { selectedJobIds: [...selectedIds], totals, inactiveConditionalEffects, fullHpDefensePercent };
 }

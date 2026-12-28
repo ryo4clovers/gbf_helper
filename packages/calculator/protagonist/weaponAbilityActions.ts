@@ -1,6 +1,9 @@
 // IDs from free-slot-candidates.json and the existing job catalog's fixed-slot keys.
 // A single use can qualify for multiple triggers (e.g. damage and dispel).
 export interface WeaponAbilityAction {
+  description?: string;
+  actionId?: string;
+  chargeCost?: number;
   cooldown: number;
   damage?: boolean;
   healing?: boolean;
@@ -10,10 +13,38 @@ export interface WeaponAbilityAction {
   minimumLevel?: number;
 }
 
+const debuffActions = {
+  "1000": { cooldown: 5, damage: true, description: "ダメージ後に片面防御20%DOWN（180秒）" },
+  "1600": { cooldown: 5, description: "両面攻撃・防御25%DOWN（各180秒、個別に成功判定）" },
+  "4122": { cooldown: 5, damage: true, description: "ダメージ後に片面攻撃25%DOWN（180秒）" },
+};
+
+const statActions = {
+  "10": { cooldown: 5, description: "全体の攻撃15%UP（片面3T）" },
+  "11": { cooldown: 5, description: "全体の攻撃20%UP（片面3T）" },
+  "15": { cooldown: 5, description: "全体の攻撃30%UP（片面3T）" },
+  "20": { cooldown: 5, description: "全体の防御15%UP（片面3T）" },
+  "41": { cooldown: 6, description: "主人公の攻撃60%UP・防御20%DOWN（5T）" },
+  "243": { cooldown: 2, description: "主人公の攻撃10%UP（累積最大50%・5T）" },
+  "610": { cooldown: 2, description: "主人公の防御UP（累積5T・検証値を使用）" },
+  "3050": { cooldown: 5, healing: true, description: "主人公の防御UP（両面3T・検証値を使用）・本人の回復未実装" },
+  "9292": { cooldown: 5, chargeCost: 30, description: "全体の攻撃40%UP（片面）・上限5%UP（3T）・ゲージ30%消費" },
+};
+
 export const weaponAbilityActions: Readonly<Partial<Record<string, WeaponAbilityAction>>> = {
-  "1000": { cooldown: 5, damage: true },
+  ...debuffActions,
+  ...statActions,
+  "class1-fighter:fixed:2": { ...statActions["10"], fixedJob: "100001", actionId: "10" },
+  "class2-warrior:fixed:2": { ...statActions["11"], fixedJob: "100101", actionId: "11" },
+  "class3-weapon-master:fixed:3": { ...statActions["15"], fixedJob: "100201", actionId: "15" },
+  "class1-priest:fixed:2": { ...statActions["20"], fixedJob: "120001", actionId: "20" },
+  "class2-kung-fu:fixed:2": { ...statActions["41"], fixedJob: "160101", actionId: "41" },
+  "class2-kung-fu:fixed:3": { ...statActions["3050"], fixedJob: "160101", actionId: "3050" },
+  "class2-warrior:fixed:3": { ...debuffActions["1000"], fixedJob: "100101", actionId: "1000" },
+  "class3-dark-fencer:fixed:2": { ...debuffActions["1600"], fixedJob: "150201", actionId: "1600" },
+  "class3-sidewinder:fixed:2": { ...debuffActions["4122"], fixedJob: "170201", actionId: "4122" },
+  "class4-spartan:fixed:1": { fixedJob: "110301", cooldown: 5, description: "全属性カット70%・主人公の攻撃10%UP・ML30でブロック30%追加（1T）" },
   "200491": { cooldown: 6, damage: true },
-  "3050": { cooldown: 5, healing: true },
   "3021": { cooldown: 4, healing: true },
   "3040": { cooldown: 5, dispel: true },
   "203621": { cooldown: 6, damage: true, dispel: true },

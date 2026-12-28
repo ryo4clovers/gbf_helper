@@ -8,7 +8,6 @@ import {
   finishGeneratedTurn,
   resolveCritical,
   resolveDamageMultiplier,
-  resolveEnemyAttackDamage,
 } from "@gbf/battle/battleState.js";
 import { buildBattleTurnRequest, automaticAbilityPackets } from "./battleTurnClient.js";
 import { bodyDamageForMultiplier } from "@gbf/battle/battleHitDamage.js";
@@ -39,6 +38,7 @@ function damagePacketsForHit(
   criticalBuff: Payload,
   hitNumber: number,
   attackCount: number,
+  lbCriticalPercent: number,
   addedHit = false,
 ) {
   const swingBonus = result.multiattackSupplements?.[hitNumber - 2];
@@ -69,7 +69,7 @@ function damagePacketsForHit(
     (result.guaranteedCriticalBodyDamageDistribution
       ? result.protagonistNormalAttackSupport.criticalDamageBonusPercent
       : 0) +
-    (weaponCriticalTriggered ? (critical.criticalDamageMultiplier - 1) * 100 : 0) +
+    (weaponCriticalTriggered ? (critical.criticalDamageMultiplier - 1) * 100 : 0) + lbCriticalPercent +
     triggeredLimitBonusCriticals.reduce((sum: number, source: Payload) => sum + source.damageBonusPercent, 0) +
     (["5", "7"].includes(request.enemy.elementCode) ? weaponBuffCritical : 0);
   const criticalTriggered = criticalDamageBonusPercent > 0;
@@ -81,7 +81,7 @@ function damagePacketsForHit(
     {
       kind: "damage",
       damage: bodyDamage,
-      note: `${note}・乱数 ${bodyMultiplier.toFixed(3)}${criticalNote}`,
+      note: `${note}・乱数 ${bodyMultiplier.toFixed(3)}${criticalNote}` + (lbCriticalPercent ? `（LB＋${lbCriticalPercent}%）` : ""),
     },
   ];
   if (result.pursuitDamage) {
@@ -99,35 +99,28 @@ function damagePacketsForHit(
       note: `追撃 ${numberFormat.format(result.pursuitDamage.effectivePursuitPercentage)}%・独立乱数 ${pursuitMultiplier.toFixed(3)}`,
     });
   }
-  if (result.abilityPursuitDamage) {
-    const pursuit = result.abilityPursuitDamage,
-      multiplier = randomMultiplier(request, mode);
-    packets.push({
-      kind: "pursuit",
-      damage: bodyDamageForMultiplier(result, multiplier, criticalDamageBonusPercent, {
-        pursuitPercent: pursuit.effectivePursuitPercentage,
-        rawBaseDamage: pursuit.baseDamage,
-        finalRounding: "floor",
-        attenuation: pursuit.stages,
-      }),
-      note: `自属性追撃${pursuit.effectivePursuitPercentage}%（アビ通常枠）`,
-    });
-  }
   const wind = result.protagonistNormalAttackSupport.wind;
-  if (wind) {
-    // Both supports inherit this body hit's critical roll; neither replaces the weapon/CA echo.
-    for (const [name, percent] of [
-      ["アニラ・TA", attackCount === 3 ? wind.tripleEcho : 0],
-      ["ナルメア・クリティカル", criticalTriggered ? wind.criticalEcho : 0],
-    ] as const) {
-      if (!percent) continue;
+  const pursuit = result.abilityPursuitDamage;
+  if (pursuit || wind || result.anilaEcho || result.narmayaEcho) {
+    // Resolve buffs newest first, then the two supports. Each consumes its own roll.
+    const echoes: { note: string; percent: number; stages?: Payload; baseDamage?: number }[] = [];
+    if (result.narmayaEcho) echoes.push({ note: "槿花泡影・弱点属性追撃100%", percent: 100 });
+    if (result.anilaEcho) echoes.push({ note: "羊姿玉質・弱点属性追撃30%", percent: 30 });
+    if (result.anilaEchoFirst) echoes.reverse();
+    if (pursuit) echoes.splice(result.abilityEchoIndex ?? 0, 0, {
+      note: `自属性追撃${pursuit.effectivePursuitPercentage}%（アビ通常枠）`,
+      percent: pursuit.effectivePursuitPercentage, stages: pursuit.stages, baseDamage: pursuit.baseDamage,
+    });
+    if (attackCount === 3 && wind?.tripleEcho) echoes.push({ note: `アニラ・TA追撃${wind.tripleEcho}%`, percent: wind.tripleEcho });
+    if (criticalTriggered && wind?.criticalEcho) echoes.push({ note: `ナルメア・クリティカル追撃${wind.criticalEcho}%`, percent: wind.criticalEcho });
+    for (const echo of echoes) {
       packets.push({
         kind: "pursuit",
         damage: bodyDamageForMultiplier(result, randomMultiplier(request, mode), criticalDamageBonusPercent, {
-          pursuitPercent: percent, finalRounding: "floor",
-          attenuation: { ...result.bodyDamageAttenuation, beforePursuitRounding: "ceil" },
+          pursuitPercent: echo.percent, finalRounding: "floor", rawBaseDamage: echo.baseDamage,
+          attenuation: echo.stages ?? { ...result.bodyDamageAttenuation, beforePursuitRounding: "ceil" },
         }),
-        note: name + "追撃" + percent + "%",
+        note: echo.note,
       });
     }
   }
@@ -175,6 +168,7 @@ function damagePackets(
   attackCount: number,
   note: string,
   criticalBuff: Payload,
+  lbCriticalPercent = 0,
   addedHit = false,
   swings?: Payload[],
 ) {
@@ -194,26 +188,16 @@ function damagePackets(
             ? `${hitNote}・分割${randomHit + 1}/${split}`
             : hitNote,
           criticalBuff,
-          hit, attackCount,
+          hit, attackCount, lbCriticalPercent,
         ),
       );
     }
   }
   if (addedHit)
     packets.push(
-      ...damagePacketsForHit(result, request, mode, "オーバースキル・マルチ追加hit", criticalBuff, attackCount + 1, attackCount, true),
+      ...damagePacketsForHit(result, request, mode, "オーバースキル・マルチ追加hit", criticalBuff, attackCount + 1, attackCount, lbCriticalPercent, true),
     );
   return packets;
-}
-
-function enemyAttackFromResult(result: Payload, mode: string) {
-  const incoming = result.incomingDamage;
-  if (!incoming || incoming.enemyAttack <= 0) return undefined;
-  const damage = resolveEnemyAttackDamage(mode, incoming.minimumDamage, incoming.maximumDamage);
-  return {
-    damage,
-    note: `通常攻撃・基礎攻撃力 ${numberFormat.format(incoming.enemyAttack)}・防御 ${numberFormat.format(incoming.defensePercent)}%・属性軽減 ${numberFormat.format(incoming.effectiveElementalDamageReductionPercent)}%`,
-  };
 }
 
 export async function simulateTurn(
@@ -248,6 +232,7 @@ export async function simulateTurn(
           event.attackCount,
           "通常攻撃",
           event.criticalBuff,
+          event.lbCriticalPercent,
           event.addedHit,
           event.swings,
         ).map((packet) => ({ ...packet, actorPosition: event.actorPosition, drainAction })),
@@ -266,10 +251,13 @@ export async function simulateTurn(
   }
   // The API may calculate incoming damage after normal-action effects have changed.
   protagonistResult = generated.protagonistCalculation ?? protagonistResult;
-  const defender = generated.incomingAttack?.slot ? generated.incomingAttack : protagonistResult;
-  const enemyAttack = defender && enemyAttackFromResult(defender, selectedMode);
   if (snapshot.enemy.hp <= 0) return { next: snapshot, protagonistResult };
-  const { next, tookDamage } = beginGeneratedTurn(snapshot, generated, packets, { enemyAttack });
+  const { next, tookDamage } = beginGeneratedTurn(snapshot, generated, packets, {
+    rollEnemyAttack: true,
+    fixedMode: settings.enemyInOverdrive === undefined && settings.enemyInBreak === undefined ? undefined
+      : settings.enemyInBreak ? "break" : settings.enemyInOverdrive ? "overdrive" : "normal",
+    enemyPetrified: request.calculation.battleEffects?.enemyPetrified,
+  });
   const end = generated.weaponTurnEnd;
   const main = next.party[0];
   const endPackets: Payload[] = [];

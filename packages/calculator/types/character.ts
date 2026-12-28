@@ -21,7 +21,8 @@ export interface DeckCharacter extends DeckStats {
 }
 
 export interface CalculatorDeckCharacterConfig {
-  displayedStatMode?: "auto" | "manual";
+  displayedStatMode?: "auto" | "manual" | "beforeBonuses";
+  statsBeforeBonuses?: { attack?: number; hp?: number };
   mastery?: CharacterMasteryBonuses;
   artifact?: CharacterArtifact;
   elementCode?: string;
@@ -43,7 +44,10 @@ export interface CharacterLimitBonuses {
   attackFlatBonus?: number;
   hpFlatBonus?: number;
   elementAttackLevels?: number[];
+  abilityCapLevels?: number[];
   staminaLevel?: number;
+  enmityLevel?: number;
+  overdriveAttackLevel?: number;
   criticalLevels?: number[];
 }
 

@@ -11,6 +11,13 @@ import type {
   EnemyTarget,
 } from "../../types/index.js";
 
+export function normalAttackBuffModifiers(percent = 0): DamageModifier[] {
+  return percent ? [{
+    stage: "character-attack", amountPercent: percent, sourceType: "formula",
+    sourceId: "battle-normal-attack-up", sourceName: "戦闘中の攻撃UP（通常攻刃）", verificationStatus: "下書き",
+  }] : [];
+}
+
 export function attackAuraFrames(attackPower: NormalAttackPowerResult) {
   const normalAuras: DamageModifier[] = [];
   const characterAttackContributions: DamageModifier[] = [];
@@ -43,7 +50,11 @@ export type BaseDamageStage =
   | "normal-enmity"
   | "magna-enmity"
   | "character-stamina"
+  | "character-enmity"
+  | "character-overdrive-attack"
   | "character-perpetuity-attack"
+  | "unique-attack-buff"
+  | "stacked-attack-buff"
   | "assassin-attack"
   | "job-support-attack";
 export type StageRounding = "none" | "floor" | "ceil";
@@ -271,6 +282,9 @@ export function calculateDefenseAdjustedBaseDamage(
     });
   }
   const { normalAuras, characterAttackContributions, characterAttackPercent } = attackAuraFrames(attackPower);
+  const buffs = input.battleEffects;
+  const jobSupport = resolveProtagonistNormalAttackSupport(input.deck, input.mythicalLancerLevel).perpetuityAttackPercent
+    + (buffs?.perpetuityBuffPercent ?? 0);
 
   const stageDefinitions: Array<{
     stage: BaseDamageStage;
@@ -297,8 +311,8 @@ export function calculateDefenseAdjustedBaseDamage(
     { stage: "elemental-attack", contributions: elementalContributions },
     {
       stage: "normal-weapon-skill",
-      contributions: [...attackPower.contributions, ...normalAuras],
-      totalPercentOverride: attackPower.totalEffectiveNormalAttackPercent,
+      contributions: [...attackPower.contributions, ...normalAuras, ...normalAttackBuffModifiers(buffs?.normalBuffPercent)],
+      totalPercentOverride: attackPower.totalEffectiveNormalAttackPercent + (buffs?.normalBuffPercent ?? 0),
     },
     ...((attackPower.magnaAttackContributions?.length ?? 0) === 0 ? [] : [{ stage: "magna-weapon-skill" as const,
       contributions: attackPower.magnaAttackContributions, totalPercentOverride: attackPower.totalEffectiveMagnaAttackPercent }]),
@@ -327,10 +341,9 @@ export function calculateDefenseAdjustedBaseDamage(
           contributions: characterAttackContributions,
           totalPercentOverride: characterAttackPercent,
         }]),
-    ...(resolveProtagonistNormalAttackSupport(input.deck, input.mythicalLancerLevel).perpetuityAttackPercent === 0 ? [] : [{
-      stage: "job-support-attack" as const, contributions: [],
-      totalPercentOverride: resolveProtagonistNormalAttackSupport(input.deck, input.mythicalLancerLevel).perpetuityAttackPercent,
-    }]),
+    ...(jobSupport ? [{ stage: "job-support-attack" as const, contributions: [], totalPercentOverride: jobSupport }] : []),
+    ...(buffs?.uniqueBuffPercent ? [{ stage: "unique-attack-buff" as const, contributions: [], totalPercentOverride: buffs.uniqueBuffPercent }] : []),
+    ...(buffs?.stackedBuffPercent ? [{ stage: "stacked-attack-buff" as const, contributions: [], totalPercentOverride: buffs.stackedBuffPercent }] : []),
     ...(hpDependentAttack === undefined || hpDependentAttack.staminaContributions.length === 0
       ? []
       : [{

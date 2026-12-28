@@ -1,7 +1,43 @@
 import { test } from "node:test";
+import { windExample } from "../../../apps/web/battle/windExample.js";
+import { formationPredictionDamage, predictionRequests } from "../../../apps/web/calculator/damageView.js";
+import { calculateNormalAttackFromRequest } from "../../../packages/calculator/damage/normal/normalAttackCalculationRequest.js";
 import assert from "node:assert/strict";
 import { createInitialBattleState, applyGeneratedTurn } from "../../../packages/battle/battleState.js";
 import { buildBattleTurnRequest, automaticAbilityPackets } from "../../../apps/web/battle/battleTurnClient.js";
+
+test("wind formation estimates match the deck screen without changing battle-only effects or splitting the forecast", () => {
+  const { setup: { request } } = windExample("?example=rhomphaia-on");
+  const predictions = predictionRequests(request);
+  const normal = calculateNormalAttackFromRequest(predictions.normal).result;
+  const advantage = calculateNormalAttackFromRequest(predictions.advantage).result;
+  assert.equal(formationPredictionDamage(normal, false), 21446);
+  assert.equal(formationPredictionDamage(advantage, true), 86602);
+  assert.equal(advantage.criticalBodyDamage.weaponSkillCriticalRatePercent, 115.2);
+  assert.equal(advantage.criticalBodyDamage.overcriticalDamageDisplayPercent, 7.6);
+  assert.equal(advantage.otherWeaponSkills.criticalHit.supplementalDamage, 40000);
+  assert.equal(advantage.baseDamage.stages.find(s => s.stage === "normal-weapon-skill").totalPercent, 235.2);
+  const { result, battleHp, characterStats } = calculateNormalAttackFromRequest(request);
+  assert.deepEqual(characterStats.map(s => [s.mode, s.attack, s.hp]),
+    [["auto", 29943, 4684], ["auto", 32153, 4648], ["auto", 32868, 4434]]);
+  for (const slot of [1, 2, 3]) {
+    const { result: actor } = calculateNormalAttackFromRequest({ ...request, attacker: { characterSlot: slot, currentHpPercent: 100 } });
+    assert.equal(actor.attackPower.baseAttack, characterStats[slot - 1].attack);
+    assert.equal(actor.characterMastery.supplementalDamage, [20000, 22000, 0][slot - 1]);
+    assert.equal(actor.attacker.unresolvedInputs.includes("character-critical-lb-non-proc"), slot !== 1);
+  }
+  assert.equal(result.attackPower.baseAttack, 34638);
+  assert.equal(battleHp.protagonist.hp, 25967);
+  assert.deepEqual(battleHp.characters.map(c => c.result.hp), [9650, 9111, 8691]);
+  assert.equal(result.protagonistNormalAttackSupport.randomTargetHitCount, 3);
+  assert.equal(result.baseDamage.stages.find(s => s.stage === "job-support-attack").totalPercent, 10);
+  assert.equal(result.baseDamage.stages.find(s => s.stage === "assassin-attack").totalPercent, 30);
+  const single = structuredClone(predictions.advantage);
+  single.deckConfig.weapons.pop();
+  const below = calculateNormalAttackFromRequest(single).result;
+  assert.equal(below.criticalBodyDamage.weaponSkillCriticalRatePercent, 57.6);
+  assert.equal(formationPredictionDamage(below, true), below.baseDamage.damageBeforeRandomAndCap);
+});
 
 test("Fang reference packets distinguish conditional effects while retaining unresolved damage", () => {
   const event = { kind: "fighter-ability", ability: "beast-fang", name: "ビーストファング", actorPosition: 0,
@@ -23,6 +59,31 @@ const setup = { enemyMaxHp: 1000, request: { schemaVersion: 1, attacker: { chara
   deckConfig: { protagonist: { elementCode: "6", hpOverride: 100 }, weapons: [], summons: [],
     characters: [{ characterId: "ilsa", nameHint: "イルザ", slot: 3, position: "front", hpOverride: 200 }] },
   enemy: { elementCode: "5", defense: 10 } } };
+
+test("HELL dummies switch defense at 25% HP only for the matching preset and base defense", () => {
+  for (const [level, maxHp, defense, lowDefense] of [
+    [90, 50_000_000, 14, 13], [95, 131_250_000, 15, 14], [100, 288_750_000, 15, 14],
+    [150, 288_750_000, 25, 25], [200, 877_800_000, 25, 25], [250, 2_326_170_000, 25, 25],
+  ]) {
+    const enemy = { name: level + "HELL木人", elementCode: "3", maxHp, defense };
+    const battle = { ...setup, enemyMaxHp: maxHp, request: { ...setup.request, enemy } };
+    const state = createInitialBattleState(battle);
+    const turnEnemy = () => buildBattleTurnRequest(battle, state, "normal", { characters: {} }).calculation.enemy;
+    assert.deepEqual(turnEnemy(), enemy);
+    state.enemy.hp = maxHp / 4 + 1;
+    assert.equal(turnEnemy().defense, defense);
+    state.enemy.hp--;
+    assert.equal(turnEnemy().defense, lowDefense);
+    state.enemy.hp--;
+    assert.equal(turnEnemy().defense, lowDefense);
+    assert.equal(enemy.defense, defense);
+    enemy.defense = 18;
+    assert.equal(turnEnemy().defense, 18);
+    enemy.defense = defense;
+    delete enemy.maxHp;
+    assert.equal(turnEnemy().defense, defense);
+  }
+});
 
 test("turn request uses actual HP, sparse formation slots and resumed effects, not the single-hit selection", () => {
   const state = createInitialBattleState(setup); state.party[1].hp = 100;

@@ -18,6 +18,7 @@ export interface CalculatorDeckResolution {
   healing: ReturnType<typeof resolveHealingBonuses>;
   issues: CalculatorDeckResolutionIssue[];
   protagonistAbilityCompletion: { damagePercent: number; capPercent: number; specified: boolean };
+  protagonistDefenseCompletion: { fullHpDefensePercent: number; overdriveReductionPercent: number; dodgePercent: number };
   protagonistNormalAttackChargeGain: { amountPerAttack: number; specified: boolean };
 }
 
@@ -44,6 +45,11 @@ export function resolveCalculatorDeckConfig(
     deck,
     characterStats,
     healing: resolveHealingBonuses(context),
+    protagonistDefenseCompletion: {
+      fullHpDefensePercent: completion.fullHpDefensePercent,
+      overdriveReductionPercent: completion.totals.overdriveDamageReduction ?? 0,
+      dodgePercent: completion.totals.dodge ?? 0,
+    },
     issues,
     protagonistAbilityCompletion: {
       damagePercent: completion.totals.abilityDamage ?? 0,

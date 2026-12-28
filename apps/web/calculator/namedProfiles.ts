@@ -2,6 +2,8 @@ import type { Payload } from "@gbf/ui/payload";
 import { downloadBlob } from "@gbf/ui/download";
 import {
   CALCULATOR_PROFILES_STORAGE_KEY,
+  CALCULATOR_FORMATION_STORAGE_KEY,
+  CALCULATOR_ENVIRONMENT_STORAGE_KEY,
   parseCalculatorProfiles,
   serializeCalculatorFormation,
   parseCalculatorFormation,
@@ -61,7 +63,8 @@ function download(data: string, name: string) {
   downloadBlob(new Blob([content], { type: "application/json" }), formationFileName(name, []));
 }
 
-export function createProfileManager() {
+export function createProfileManager(storageKey: string) {
+  const nameKey = storageKey + ":name";
   const listeners = new Set<() => void>();
   let state = {
     name: "",
@@ -73,6 +76,14 @@ export function createProfileManager() {
     ready: false,
   };
   function set(patch: Partial<typeof state> & Record<string, unknown>) {
+    if (patch.name !== undefined && state.name !== patch.name) {
+      try {
+        if (patch.name) localStorage.setItem(nameKey, patch.name);
+        else localStorage.removeItem(nameKey);
+      } catch {
+        // A full or disabled browser store must not block editing or saving a named file.
+      }
+    }
     state = { ...state, ...patch };
     for (const listener of listeners) listener();
   }
@@ -81,9 +92,17 @@ export function createProfileManager() {
     listeners.add(listener);
     return () => listeners.delete(listener);
   };
-  return { get, subscribe, set };
+  function restoredName() {
+    const saved = localStorage.getItem(storageKey);
+    if (!saved) return {};
+    return { saved, name: localStorage.getItem(nameKey) };
+  }
+  return { get, subscribe, set, restoredName };
 }
-export const profiles = { profile: createProfileManager(), setting: createProfileManager() };
+export const profiles = {
+  profile: createProfileManager(CALCULATOR_FORMATION_STORAGE_KEY),
+  setting: createProfileManager(CALCULATOR_ENVIRONMENT_STORAGE_KEY),
+};
 
 interface ProfileBindings<T> {
   kind: "formations" | "settings";
@@ -106,7 +125,7 @@ export function bindProfiles<T>({
 }: ProfileBindings<T>) {
   const formation = kind === "formations";
   const label = formation ? "編成" : "環境設定";
-  const { set, get } = profiles[formation ? "profile" : "setting"];
+  const { set, get, restoredName } = profiles[formation ? "profile" : "setting"];
   const api = (action: string, fields = {}) => postJson("/api/calculator-profiles", { kind, action, ...fields });
   const nextName = (names = get().names) =>
     formation ? nextPartyName(names.map((name) => ({ name }))) : nextSettingName(names);
@@ -125,10 +144,24 @@ export function bindProfiles<T>({
       );
     }
   }
+  async function initialName(names: string[]) {
+    const { saved, name } = restoredName();
+    if (name || !saved) return name;
+    // Older autosaves had no separate name. Never load a file over current edits.
+    if (formation) {
+      const deck = parseCalculatorFormation(saved).deckConfig;
+      if ("name" in deck && typeof deck.name === "string" && names.includes(deck.name)) return deck.name;
+    }
+    if (names.length === 1) {
+      const candidate = await api("load", { name: names[0] });
+      if (candidate.data === saved) return names[0];
+    }
+  }
   async function refresh(migrate = false) {
     const { names } = await api("list");
     if (formation && migrate) await migrateBrowserProfiles(localStorage, api, names);
-    const name = get().name || nextName(names);
+    const restored = migrate ? await initialName(names).catch(() => undefined) : undefined;
+    const name = get().name || restored || nextName(names);
     set({ names, name, selected: names.includes(name) ? name : (names[0] ?? "") });
     status("保存済み " + names.length + "件");
   }
@@ -197,7 +230,7 @@ export function bindProfiles<T>({
         if (!/\.json$/i.test(file.name) || file.size > 1048576)
           throw Error("1 MiB以下の" + label + "JSONを選択してください");
         apply(parse(await file.text()));
-        set({ name: nextName() });
+        set({ name: file.name.slice(0, -5).trim().slice(0, 80) || nextName() });
         status(label + "を取り込みました");
       }),
   });

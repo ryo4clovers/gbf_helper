@@ -2,6 +2,16 @@ import { resolveCharacterModelId } from "@gbf/calculator/character/characterIden
 import { windActors } from "@gbf/calculator/character/windSupport.js";
 import type { BattleState } from "@gbf/battle/battleState.js";
 import type { Payload } from "@gbf/ui/payload";
+import { findTrial } from "../shared/trialPresets.js";
+
+function turnEnemy(enemy: Payload, { hp, maxHp }: BattleState["enemy"]) {
+  const trial = findTrial(enemy.name ?? "");
+  // A manual defense override stays fixed, even below the HELL phase boundary.
+  const usePhaseDefense = trial?.defenseAt25 != null && trial.maxHp === enemy.maxHp &&
+    trial.defense === enemy.defense && hp * 4 <= maxHp;
+  return { ...enemy, maxHp, defense: usePhaseDefense ? trial.defenseAt25 : enemy.defense };
+}
+
 /** Build each turn from current HP, never from the calculator's selected single-hit actor. */
 export function buildBattleTurnRequest(
   setup: Payload,
@@ -15,25 +25,34 @@ export function buildBattleTurnRequest(
     .filter((member: Payload) => member.hp <= 0)
     .map((member: Payload) => member.slot);
   const hpPercent = (member: Payload) => (member.hp / member.maxHp) * 100;
-  const { attacker, battleEffects, mythicalLancerLevel, fighterSpiritLevel, ...calculation } = setup.request;
+  const { attacker, battleEffects: initialEffects, mythicalLancerLevel, fighterSpiritLevel, ...calculation } = setup.request;
+  // Resolve the mode once per attack phase. Manual overrides affect damage conditions only.
+  const disabled = state.enemy.hasModeGauge === false || calculation.enemy.hasModeGauge === false;
+  const manual = settings.enemyInOverdrive !== undefined || settings.enemyInBreak !== undefined;
+  const enemyMode = state.enemy.modeBar?.mode;
+  const battleEffects = { ...initialEffects,
+    enemyInOverdrive: !disabled && (manual ? !!settings.enemyInOverdrive : enemyMode ? enemyMode === 2 : initialEffects?.enemyInOverdrive),
+    enemyInBreak: !disabled && (manual ? !!settings.enemyInBreak : enemyMode ? enemyMode === 3 : initialEffects?.enemyInBreak),
+  };
   return {
     calculation: {
       ...calculation,
       ...(settings.weaponSkillState ? { weaponSkillState: { ...calculation.weaponSkillState, ...settings.weaponSkillState } } : {}),
       ...(battleEffects && (battleEffects.enemyPetrified || battleEffects.enemyCharmed || battleEffects.enemyBountyLevel ||
         battleEffects.enemyRedHeat || (!attacker && (battleEffects.divinity || battleEffects.activeWeaponSkillTypeCount !== undefined)) ||
-        battleEffects.enemyBlinded || battleEffects.enemyInBreak || battleEffects.enemyOnslaught ||
+        battleEffects.enemyBlinded || battleEffects.enemyInBreak || battleEffects.enemyInOverdrive || battleEffects.enemyOnslaught ||
         battleEffects.flare || (!attacker && battleEffects.waterDamageCut) ||
         battleEffects.arcarum || battleEffects.enemyDebuffCount || (!attacker && battleEffects.buffCount !== undefined))
         ? { battleEffects: { enemyPetrified: battleEffects.enemyPetrified, enemyCharmed: battleEffects.enemyCharmed,
           enemyRedHeat: battleEffects.enemyRedHeat, divinity: attacker ? undefined : battleEffects.divinity,
           activeWeaponSkillTypeCount: attacker ? undefined : battleEffects.activeWeaponSkillTypeCount,
           enemyBlinded: battleEffects.enemyBlinded, enemyInBreak: battleEffects.enemyInBreak,
+          ...(battleEffects.enemyInOverdrive ? { enemyInOverdrive: true } : {}),
           enemyOnslaught: battleEffects.enemyOnslaught, flare: battleEffects.flare,
           waterDamageCut: attacker ? undefined : battleEffects.waterDamageCut,
           enemyBountyLevel: battleEffects.enemyBountyLevel, arcarum: battleEffects.arcarum,
           enemyDebuffCount: battleEffects.enemyDebuffCount, buffCount: attacker ? undefined : battleEffects.buffCount } } : {}),
-      enemy: { ...calculation.enemy, maxHp: state.enemy.maxHp },
+      enemy: turnEnemy(calculation.enemy, state.enemy),
       // Dead actors are excluded by defeatedPositions; use a valid placeholder only for them.
       protagonistCurrentHpPercent: state.party[0].hp > 0 ? hpPercent(state.party[0]) : 100,
     },
@@ -94,7 +113,11 @@ export function automaticAbilityPackets(event: Payload, mode: string, random = M
       kind: event.kind ?? "automatic-ability",
       actorPosition: event.actorPosition,
       damage: predictions[selected].damage,
-      note: `${event.name} ${index + 1}/${event.hitCount}hit${critical ? (event.ability === "beast-fang" ? "・武器技巧クリティカル" : "・武器奥義クリティカル") : ""}・下書きのダメージ候補`,
+      ...(event.totalHits ? { castName: event.name } : {}),
+      note: `${event.name} ${event.totalHits ? "火水土風光闇"[Number(event.elementCode) - 1] : ""}${index + 1 + (event.hitOffset ?? 0)}/${event.totalHits ?? event.hitCount}hit`
+        + (event.lbCriticalPercent ? "・クリティカルLB+" + event.lbCriticalPercent + "%" : "")
+        + (critical ? (event.ability === "beast-fang" ? "・武器技巧クリティカル" : "・武器奥義クリティカル") : "")
+        + "・下書きのダメージ候補",
     };
     const echo = predictions[selected].abilityEchoDamage;
     if (echo !== undefined) return [body, { ...body, kind: "pursuit", damage: echo, note: event.name + "・光属性冴手10%（暫定）" }];

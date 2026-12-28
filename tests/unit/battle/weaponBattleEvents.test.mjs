@@ -1,12 +1,17 @@
+import { calculateDamageAttenuation } from "../../../packages/calculator/damage/common/damageAttenuationCalculator.ts";
 import { calculateChainBurst } from "../../../packages/calculator/damage/common/chainBurst.ts";
 import { calculateNormalAttackFromRequest as calc } from "../../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { simulateTurn } from "../../../apps/web/battle/simulation.ts";
 import { calculations } from "../../../apps/server/routes/calculations.ts";
-import { buildBattleTurnRequest } from "../../../apps/web/battle/battleTurnClient.ts";
+import { automaticAbilityPackets, buildBattleTurnRequest } from "../../../apps/web/battle/battleTurnClient.ts";
+import { windExample, exampleRates } from "../../../apps/web/battle/windExample.ts";
 import { createInitialBattleState, applyGeneratedTurn, serializeBattleSession, restoreBattleSession } from "../../../packages/battle/battleState.ts";
 import { calculateBattleTurn } from "../../../packages/battle/battleTurn.ts";
+import { bodyDamageForMultiplier } from "../../../packages/battle/battleHitDamage.ts";
+import { rollCharacterCritical } from "../../../packages/battle/windAbilityCasts.ts";
+import { enmityLimitBonusPercent } from "../../../packages/calculator/character/characterLimitBonuses.ts";
 import { createWeaponSkillDirectory } from "../../../packages/calculator/catalog/weaponSkillDirectory.ts";
 
 import { debuffChance, debuffRoll, activeDebuffs, cleanseLatest, debuffAmount, putDebuff, removableEnemyDebuff } from "../../../packages/battle/battleDebuffs.ts";
@@ -292,6 +297,715 @@ function windParty() {
   assert.deepEqual(t.state.party.map(m => m.charge),[30,40,30,30]);
   return t;
 }
+
+const windCast = (abilityId, characterSlot) => ({ kind: "wind-ability", abilityId, characterSlot });
+function windBuffParty() {
+  const { setup } = windExample("?example=rhomphaia-off");
+  const state = createInitialBattleState(setup);
+  return { setup, state, settings: { characters: { 1: { rates: exampleRates(1) } } } };
+}
+
+test("Summer Anila 2: TA and Strength, charge resets the cooldown and spreads the next cast once", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  const cast = windCast("222331", 1);
+  await run(t, undefined, "downside", cast);
+  assert.equal(t.state.turn, 1);
+  assert.equal(t.state.actionState.windReady.summer, 7);
+  assert.deepEqual(Object.keys(t.state.actionState.allyBuffs), ["1"]);
+  await assert.rejects(run(t, undefined, "downside", cast), /あと6T/);
+  const [attack] = await run(t);
+  const anila = attack.events.find(e => e.kind === "normal" && e.actorPosition === 1);
+  assert.equal(anila.attackCount, 3);
+  assert.equal(t.state.actionState.allyBuffs[1]["1044"], undefined);
+  assert.equal(t.state.actionState.allyBuffs[1]["1240"].expiresOnTurn, 4);
+  t.state.party[1].charge = 100;
+  await run(t, undefined, "downside", undefined, true);
+  assert.ok(t.state.actionState.allyBuffs[1]["6945"]);
+  await run(t, undefined, "downside", cast);
+  assert.equal(t.state.actionState.allyBuffs[1]["6945"], undefined);
+  for (const slot of [0,1,2,3]) assert.equal(t.state.actionState.allyBuffs[slot]["1240"].expiresOnTurn, 6);
+  assert.equal(t.state.actionState.windReady.summer, 9);
+});
+
+// 2026-12-28. Inferred LB procs and rolls (per mille) for the body and its echoes, then TA total.
+function checkWindTa(normals, slot, stamina, samples) {
+  const { attackCount, calculation: c } = normals.find(e => e.actorPosition === slot);
+  assert.equal(attackCount, 3);
+  assert.equal(c.baseDamage.stages.find(s => s.stage === "character-stamina").totalPercent, stamina);
+  const support = c.protagonistNormalAttackSupport;
+  const bonus = c.criticalBodyDamage.criticalDamageBonusPercent + support.criticalDamageBonusPercent;
+  const echo = [support.wind.tripleEcho, support.wind.criticalEcho];
+  assert.deepEqual(echo, [10, 10]);
+  if (c.anilaEcho) echo.unshift(30);
+  if (c.narmayaEcho) echo.splice(c.anilaEchoFirst ? 1 : 0, 0, 100);
+  if (c.abilityPursuitDamage) echo.splice(c.abilityEchoIndex ?? 0, 0, c.abilityPursuitDamage.effectivePursuitPercentage);
+  for (const [procs, rolls, expected] of samples) {
+    assert.equal(rolls.length, attackCount * (1 + echo.length));
+    const critical = bonus + 25 * procs;
+    const total = rolls.reduce((sum, roll, i) => {
+      const index = i % (echo.length + 1);
+      return sum + bodyDamageForMultiplier(c, roll / 1000, critical, index === 0 ? {} : {
+        pursuitPercent: echo[index - 1], finalRounding: "floor",
+        attenuation: { ...c.bodyDamageAttenuation, beforePursuitRounding: "ceil" },
+      });
+    }, 0);
+    assert.equal(total, expected);
+  }
+}
+
+test("Summer Anila 2 and Narmaya's own 3 reproduce four full-HP opening TAs vs earth", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  await run(t, undefined, "downside", windCast("222331", 1));
+  await run(t, undefined, "downside", windCast("225971", 3));
+  const [turn] = await run(t);
+  const normals = turn.events.filter(e => e.kind === "normal");
+  assert.deepEqual(normals.map(e => e.pursuitHitCount), [18, 6, 18, 6]);
+  assert.deepEqual(Object.keys(t.state.actionState.allyBuffs[1]), ["1240"]);
+  assert.deepEqual(Object.keys(t.state.actionState.allyBuffs[3]).sort(), ["1279", "6622"]);
+
+  checkWindTa(normals, 1, 38, [
+    [0, [1040,979,963,1040,984,971,1040,980,1048], 798654],
+    [0, [1018,1045,1048,1031,980,966,1006,958,958], 794334],
+    [0, [1027,968,950,1012,981,950,1037,1033,970], 795080],
+    [0, [983,1032,1039,1030,960,994,962,1003,1029], 789471],
+  ]);
+  checkWindTa(normals, 3, 30, [
+    [1, [1022,1050,994,1050,1012,1028,1015,1022,1021], 1372465],
+    [0, [1037,1025,1013,1017,968,977,1024,983,978], 1298104],
+    [2, [1014,1035,1002,1029,999,951,1027,1012,1041], 1438800],
+    [1, [953,1015,972,963,1032,1039,999,972,963], 1344280],
+  ]);
+});
+
+test("Summer Anila 2 + 3 on Narmaya: 30% echo precedes both supports in three opening TAs", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  await run(t, undefined, "downside", windCast("222331", 1));
+  await run(t, undefined, "downside", { ...windCast("222341", 1), targetSlot: 3 });
+  const [turn] = await run(t);
+  const normals = turn.events.filter(e => e.kind === "normal");
+  assert.deepEqual(normals.map(e => e.pursuitHitCount), [18, 6, 18, 9]);
+  assert.deepEqual(Object.keys(t.state.actionState.allyBuffs[3]).sort(), ["1383", "1405_21"]);
+  const hits = t.state.events.filter(e => e.actor === "ナルメア" && ["damage", "pursuit"].includes(e.kind)).reverse();
+  assert.deepEqual(hits.map(e => e.amount), Array(3).fill([114491, 62347, 47449, 47449]).flat());
+  checkWindTa(normals, 1, 38, [
+    [0, [966,1001,1017,982,1021,1043,986,971,995], 786552],
+    [0, [1017,1023,975,1008,993,1006,955,961,1022], 789284],
+    [0, [953,991,1003,1014,967,1011,996,964,995], 787757],
+  ]);
+  checkWindTa(normals, 3, 30, [
+    [3, [950,1042,1021,964,995,988,979,987,951,990,1050,1042], 993985],
+    [1, [1041,1008,951,954,958,957,958,1050,1045,1002,1033,986], 892695],
+    [1, [1017,979,1011,1012,1044,1032,991,1050,1007,1031,980,1045], 898363],
+  ]);
+});
+
+test("Anila 2/3 then Narmaya 1/3: four earth runs keep 100%, 30% and both 10% echoes in order", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  await run(t, undefined, "downside", windCast("222331", 1));
+  await run(t, undefined, "downside", { ...windCast("222341", 1), targetSlot: 3 });
+  await run(t, undefined, "downside", windCast("225941", 3));
+  await run(t, undefined, "downside", windCast("225971", 3));
+  const [turn] = await run(t);
+  const normals = turn.events.filter(e => e.kind === "normal");
+  assert.deepEqual(normals.map(e => e.bodyHitCount + e.pursuitHitCount), [27, 9, 27, 15]);
+  assert.deepEqual(Object.keys(t.state.actionState.allyBuffs[3]).sort(),
+    ["1279", "1383", "1405_21", "1410", "6622", "7122"]);
+  const hits = t.state.events.filter(e => e.actor === "ナルメア" && ["damage", "pursuit"].includes(e.kind)).reverse();
+  assert.deepEqual(hits.map(e => e.amount), Array(3).fill([216267, 216267, 127880, 102626, 102626]).flat());
+  checkWindTa(normals, 3, 30, [
+    [2, [958,1030,995,1020,1039,960,1020,953,1012,984,1007,1021,994,967,997], 2630279],
+    [0, [1041,1050,968,1006,1039,1031,1015,1040,968,1028,996,1000,983,978,1034], 2364861],
+    [0, [997,957,968,984,1040,985,987,1005,969,993,1022,1006,981,1009,965], 2338360],
+    [0, [1044,964,998,975,952,988,1039,983,956,1032,959,1002,1034,1017,1027], 2346362],
+  ]);
+});
+
+test("Narmaya 1/3 then Anila 3: 30% precedes 100% after restore and on subsequent turns", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  const initial = t.state;
+  await run(t, undefined, "downside", windCast("225941", 3));
+  await run(t, undefined, "downside", windCast("225971", 3));
+  await run(t, undefined, "downside", { ...windCast("222341", 1), targetSlot: 3 });
+  const saved = serializeBattleSession(t.setup, t.state, [], { ...settings, ...t.settings }, "downside");
+  t.state = restoreBattleSession(saved, t.setup, initial).state;
+  const legacy = structuredClone(t.state.actionState);
+  legacy.allyBuffs[3]["1383"] = { count: 1, source: "222341", expiresOnTurn: 4 };
+  for (const buff of Object.values(legacy.allyBuffs[3])) delete buff.echoOrder;
+  const previous = rhomphaiaEffects(legacy, 3, 1, 1e9);
+  assert.ok(previous.anilaEcho && previous.narmayaEcho && !previous.anilaEchoFirst);
+  const [turn] = await run(t);
+  const normals = turn.events.filter(e => e.kind === "normal");
+  assert.deepEqual(normals.map(e => e.bodyHitCount + e.pursuitHitCount), [27, 2, 27, 15]);
+  const hits = t.state.events.filter(e => e.actor === "ナルメア" && ["damage", "pursuit"].includes(e.kind)).reverse();
+  assert.deepEqual(hits.map(e => e.amount), Array(3).fill([216267, 127880, 216267, 102626, 102626]).flat());
+  checkWindTa(normals, 3, 30, [
+    [0, [1022,1027,1050,1010,1020,1037,1038,980,1037,978,998,1044,955,1031,1031], 2358190],
+    [1, [1042,989,980,1044,988,1035,981,973,1050,968,1050,973,1041,1042,1025], 2507801],
+    [1, [958,967,966,1031,1025,1021,1008,1002,1027,1005,970,1002,1030,1028,991], 2482750],
+    [0, [957,1049,1049,968,1047,1013,956,1015,1030,1021,962,1039,1003,1045,967], 2349496],
+  ]);
+  for (const number of [2, 3, 4]) {
+    await run(t);
+    const echoes = t.state.events.filter(e => e.turn === number && e.actor === "ナルメア" && e.kind === "pursuit").reverse();
+    assert.match(echoes[0].note, number < 4 ? /羊姿玉質/ : /槿花泡影/);
+    assert.equal(echoes.length, number < 4 ? 12 : 9);
+  }
+});
+
+test("Anila 3 supports the MC, rejects invalid targets and consumes the dodge only on an attack", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  const cast = windCast("222341", 1);
+  await assert.rejects(run(t, undefined, "downside", cast), /生存中/);
+  t.state.enemy.attacks = true;
+  t.setup.request.enemy.attack = 10000;
+  t.settings.reactionSettings = { enabled:true, target:"0" };
+  await run(t, undefined, "downside", { ...cast, targetSlot:0 });
+  assert.equal(t.state.actionState.windReady.sheep, 8);
+  assert.ok(t.state.actionState.allyBuffs[0]["1405_21"]);
+  const hp = t.state.party[0].hp;
+  await run(t);
+  assert.equal(t.state.party[0].hp, hp);
+  assert.equal(t.state.actionState.allyBuffs[0]["1405_21"], undefined);
+  assert.equal(t.state.events.filter(e => e.note?.includes("羊姿玉質・弱点属性追撃")).length, 9);
+  await run(t);
+  assert.ok(t.state.party[0].hp < hp);
+  await run(t);
+  assert.equal(t.state.actionState.allyBuffs[0]["1383"], undefined);
+});
+
+test("Character enmity LB is a separate multiplier even at full HP", () => {
+  assert.equal(enmityLimitBonusPercent(0, 100), 0);
+  for (const stars of [1,2,3]) {
+    assert.equal(enmityLimitBonusPercent(stars, 100), 1);
+    assert.equal(enmityLimitBonusPercent(stars, 75), stars);
+    assert.equal(enmityLimitBonusPercent(stars, 0), 3 * stars);
+  }
+  assert.equal(enmityLimitBonusPercent(3, 50), 3.5);
+  assert.equal(enmityLimitBonusPercent(3, 25), 69 / 11);
+});
+
+test("Narmaya 1+3 vs earth: six observed TA totals by damage source with inferred LB and random rolls", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  await run(t, undefined, "downside", windCast("225941",3));
+  await run(t, undefined, "downside", windCast("225971",3));
+  // Derived 0.001-step rolls, then observed totals for body, 100% echo and two 10% echoes.
+  // The two 10% sources cannot be distinguished from each other in the response.
+  const samples = [
+    [
+      [[991,987,1029,1041,959,1040,983,986,950,1005,1020,1000], [710890,730958,316095,316019]],
+      [[1014,1024,984,1006,974,1010,957,967,1042,964,950,1013], [730653,725789,313950,315395]],
+      [[974,955,1035,1044,954,1022,956,966,988,980,1019,1011], [713323,719556,315760,315928]],
+    ],
+    [[[951,966,1022,956,979,951,1033,1023,1011,1033,1022,972], [530598,531395,297263,296147]]],
+    [[[990,1040,1002,1023,1020,1013,973,974,1039,1017,1025,973], [671737,674504,309527,309132]]],
+    [[[1010,1040,1001,1021,954,1004,977,1017,1039,1021,991,968], [393746,399398,147063,147401]]],
+  ];
+  for (const [index, turn] of samples.entries()) {
+    const [attack] = await run(t);
+    const event = attack.events.find(e => e.kind === "normal" && e.actorPosition === 3);
+    const c = event.calculation;
+    assert.equal(event.pursuitHitCount, 9);
+    assert.equal(event.lbCriticalPercent, undefined);
+    assert.equal(c.baseDamage.stages.find(s => s.stage === "character-enmity").totalPercent, 1);
+    const rolls = [index === 1 ? .25 : .24, .5, .9];
+    const lb = rollCharacterCritical(c.characterCriticalLevels, "normal", () => rolls.shift());
+    assert.equal(lb, index === 1 ? 0 : 25);
+    const bonus = c.criticalBodyDamage.criticalDamageBonusPercent + c.protagonistNormalAttackSupport.criticalDamageBonusPercent + lb;
+    for (const [multipliers, expected] of turn) {
+      const totals = [0,0,0,0];
+      multipliers.forEach((roll, i) => {
+        const j = i % 4;
+        totals[j] += bodyDamageForMultiplier(c, roll / 1000, bonus, j ? {
+          pursuitPercent: j === 1 ? 100 : 10, finalRounding: "floor",
+          attenuation: { ...c.bodyDamageAttenuation, beforePursuitRounding: "ceil" },
+        } : {});
+      });
+      assert.deepEqual(totals, expected);
+    }
+  }
+});
+
+test("Wind normal LB rolls cover the entire TA and respect elemental eligibility", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  t.setup.request.enemy.elementCode = "1";
+  const [first] = await run(t, undefined, "upside");
+  assert.equal(first.events.find(e => e.kind === "normal" && e.actorPosition === 3).lbCriticalPercent, undefined);
+  await run(t, undefined, "downside", windCast("225941",3));
+  const [second] = await run(t, undefined, "upside");
+  assert.equal(second.events.find(e => e.kind === "normal" && e.actorPosition === 3).lbCriticalPercent, 75);
+  assert.equal(t.state.events.filter(e => e.actor === "ナルメア" && e.note?.includes("LB＋75%")).length, 3);
+});
+
+test("Narmaya 1/3: superior hits, separate echoes, one-turn assassin and charge cooldown reduction", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  t.setup.request.enemy.elementCode = "1";
+  await run(t, undefined, "downside", { ...windCast("222341",1), targetSlot:3 });
+  await run(t, undefined, "downside", windCast("225941",3));
+  await assert.rejects(run(t, undefined, "downside", windCast("225961",3)), /あと6T/);
+  await run(t, undefined, "downside", windCast("225971",3));
+  const [attack] = await run(t);
+  const normal = attack.events.find(e => e.kind === "normal" && e.actorPosition === 3);
+  assert.equal(normal.pursuitHitCount, 12);
+  assert.equal(normal.calculation.protagonistNormalAttackSupport.criticalDamageBonusPercent, 20);
+  assert.equal(normal.calculation.criticalBodyDamage.effectiveWeaponSkillCriticalRatePercent, 100);
+  assert.equal(normal.calculation.bodyDamageAttenuation.profile.id, "normal-attack-assassin");
+  assert.equal(t.state.events.filter(e => e.note?.includes("槿花泡影・弱点属性追撃")).length, 3);
+  const echoes = t.state.events.filter(e => e.actor === "ナルメア" && e.kind === "pursuit").reverse();
+  assert.ok(echoes.findIndex(e => e.note.includes("槿花泡影")) < echoes.findIndex(e => e.note.endsWith("追撃10%")));
+  assert.equal(t.state.actionState.allyBuffs[3]["6724"], undefined);
+  t.state.party[3].charge = 100;
+  await run(t, undefined, "downside", undefined, true);
+  assert.equal(t.state.actionState.windReady.butterfly, 5);
+  assert.equal(t.state.actionState.windReady.mist, 5);
+  const [double] = await run(t);
+  assert.equal(double.events.filter(e => e.kind === "normal" && e.actorPosition === 3).length, 2);
+  assert.equal(t.state.actionState.allyBuffs[3]["6622"], undefined);
+  await run(t);
+  assert.equal(t.state.actionState.allyBuffs[3]["7122"], undefined);
+  await run(t, undefined, "downside", windCast("225961",3));
+});
+
+test("Rhomphaia refreshes its own critical separately from Narmaya's and shares Keen", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  await run(t, undefined, "downside", { ...windCast("222341",1), targetSlot:3 });
+  await run(t, undefined, "downside", windCast("225971",3));
+  const owner = t.state.actionState;
+  grantRhomphaia(owner, t.setup.request.deckConfig, 4, 1, []);
+  const count = countActiveBuffs(owner, { slot: 3 }, 1);
+  assert.equal(count, 7); // two echoes, two criticals, Keen, dodge, attack boost
+  grantRhomphaia(owner, t.setup.request.deckConfig, 4, 1, []);
+  assert.equal(countActiveBuffs(owner, { slot: 3 }, 1), count);
+  assert.equal(countActiveBuffs(owner, { slot: 3 }, 4), 4); // weapon echo, critical, Keen, dodge
+  const effects = rhomphaiaEffects(owner, 3, 1, 1e9);
+  assert.equal(effects.criticalDamageBonusPercent, 50);
+  assert.equal(rhomphaiaEffects(owner, 3, 4, 1e9).criticalDamageBonusPercent, 30);
+  assert.equal(rhomphaiaLabels(owner, 3, 1).filter(s => s.includes("クリティカル")).length, 2);
+  assert.equal(effects.anilaEcho, true);
+  assert.equal(effects.abilityNormalPursuitPercent, 15);
+  assert.equal(effects.criticalSupplementalDamage, 50000);
+  assert.ok(rhomphaiaLabels(owner, 3, 1).some(s => s.includes("風追撃15%")));
+  assert.ok(rhomphaiaLabels(owner, 3, 1).some(s => s.includes("弱点追撃30%")));
+  assert.equal(rhomphaiaEffects(owner, 3, 4, 1e9).anilaEcho, undefined);
+  assert.equal(rhomphaiaEffects(owner, 3, 4, 1e9).abilityNormalPursuitPercent, 15);
+});
+
+test("older saves retain the source of 1279 when Narmaya or Rhomphaia grants a second critical", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  await run(t, undefined, "downside", windCast("225941", 3));
+  t.state.actionState.allyBuffs[3]["1279"] = { count: 1, expiresOnTurn: 3 };
+  await run(t, undefined, "downside", windCast("225971",3));
+  const owner = t.state.actionState;
+  assert.equal(rhomphaiaEffects(owner, 3, 2, 1e9).criticalDamageBonusPercent, 50);
+  assert.equal(rhomphaiaEffects(owner, 3, 3, 1e9).criticalDamageBonusPercent, 20);
+  owner.allyBuffs[3]["1279"] = { count: 1, source: "225971", expiresOnTurn: 4 };
+  grantRhomphaia(owner, t.setup.request.deckConfig, 4, 1, []);
+  assert.equal(rhomphaiaEffects(owner, 3, 3, 1e9).criticalDamageBonusPercent, 50);
+});
+
+test("Rhomphaia and Grimnir charge, Anila 3 then Narmaya 1/3: three critical boosts and a single Keen", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  for (const member of t.state.party) member.charge = 100;
+  await run(t, undefined, "downside", undefined, true);
+  await run(t, undefined, "downside", { ...windCast("222341", 1), targetSlot: 3 });
+  await run(t, undefined, "downside", windCast("225941", 3));
+  await run(t, undefined, "downside", windCast("225971", 3));
+  const saved = serializeBattleSession(t.setup, t.state, [], { ...settings, ...t.settings }, "downside");
+  t.state = restoreBattleSession(saved, t.setup, createInitialBattleState(t.setup)).state;
+  const effects = rhomphaiaEffects(t.state.actionState, 3, 2, 1e9);
+  assert.equal(effects.criticalDamageBonusPercent, 80);
+  assert.equal(effects.criticalSupplementalDamage, 50000);
+  assert.equal(rhomphaiaEffects(t.state.actionState, 1, 2, 1e9).criticalDamageBonusPercent, 60);
+  // Two recordings on 2026-12-28. Each pair uses the same action with different candidate rolls.
+  const samples = [
+    [
+      [0, [1000,1025,951,997,1050,952,996,1024,955,1018,961,1000,1019,984,1010,1040,975,983], 3045569],
+      [2, [999,1031,996,1006,993,999,1048,1050,989,1023,1000,1050,978,1048,1015,1021,1016,1001], 3381743],
+    ], [
+      [0, [952,1012,1026,966,986,1014,999,1007,963,999,1020,1012,957,988,1012,958,1040,1013], 3025740],
+      [2, [1009,999,974,991,957,1010,1037,1001,999,984,1021,987,1030,980,962,975,1047,1006], 3352318],
+    ], [
+      [1, [1030,1048,1017,1027,1000,966,1046,996,976,1039,1009,959,1042,1028,1036,1029,1010,1023], 3019593],
+      [1, [988,976,1039,989,1029,1007,974,1018,975,1043,974,979,960,1016,994,996,1050,1028], 2974249],
+    ], [
+      [0, [1048,1020,1003,1039,1002,960,972,1023,1042,965,968,996,984,995,1006,1000,1010,1026], 2574069],
+      [1, [1007,1007,973,1047,1033,1045,1044,978,995,967,990,1038,1049,974,1009,1008,1000,1031], 2678063],
+    ],
+  ];
+  for (const number of [2, 3, 4, 5, 6]) {
+    const [turn] = await run(t);
+    const normals = turn.events.filter(e => e.kind === "normal" && e.actorPosition === 3);
+    assert.equal(normals.reduce((n, e) => n + e.bodyHitCount + e.pursuitHitCount, 0), [36,18,18,12,9][number - 2]);
+    if (number <= 4) {
+      const echoes = t.state.events.filter(e => e.turn === number && e.actor === "ナルメア" && e.kind === "pursuit").reverse();
+      assert.deepEqual(echoes.map(e => e.note.match(/追撃(\d+)%/)[1]), Array(normals.length * 3).fill(["100","30","15","10","10"]).flat());
+      for (const normal of normals) checkWindTa([normal], 3, 30, samples.shift());
+    }
+    if (number === 4) {
+      const remaining = rhomphaiaEffects(t.state.actionState, 3, 5, 1e9);
+      assert.deepEqual(remaining, { narmayaEcho: true, piercingSight: true });
+    }
+  }
+  assert.equal(samples.length, 0);
+});
+
+test("Rhomphaia then Anila 3: both 1383 echoes survive save/restore and Narmaya's double strike", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  for (const member of t.state.party) member.charge = 100;
+  await run(t, undefined, "downside", undefined, true);
+  await run(t, undefined, "downside", { ...windCast("222341", 1), targetSlot: 3 });
+  const saved = serializeBattleSession(t.setup, t.state, [], { ...settings, ...t.settings }, "downside");
+  t.state = restoreBattleSession(saved, t.setup, createInitialBattleState(t.setup)).state;
+  // One candidate roll sequence per TA, inferred from the 2026-12-28 full-chain run.
+  const samples = [
+    [1, [1046,1048,1014,1031,1025,981,977,950,981,1003,1044,1037,1028,1047,1019], 1964698],
+    [1, [981,963,1042,1014,1042,997,1024,953,971,1024,993,1019,1027,1013,974], 1950197],
+    [0, [1022,996,1032,953,955,1004,1010,976,994,1021,1014,985,1004,1008,989], 2055826],
+    [3, [1049,1003,975,989,971,955,1016,1001,1029,1039,1010,1041,1028,1019,1043], 2084950],
+  ];
+  for (const number of [2, 3, 4]) {
+    t.settings.characters[1].rates = exampleRates(number === 3 ? 2 : 1);
+    const [turn] = await run(t);
+    const normals = turn.events.filter(e => e.kind === "normal");
+    assert.equal(normals.reduce((n,e) => n + e.bodyHitCount + e.pursuitHitCount, 0), [105,93,90][number-2]);
+    for (const normal of normals.filter(e => e.actorPosition === 3))
+      checkWindTa([normal], 3, 30, [samples.shift()]);
+    const echoes = t.state.events.filter(e => e.turn === number && e.actor === "ナルメア" && e.kind === "pursuit").reverse();
+    assert.deepEqual(echoes.map(e => e.note.match(/追撃(\d+)%/)[1]), Array(number === 2 ? 6 : 3).fill(["30","15","10","10"]).flat());
+  }
+  assert.equal(t.state.actionState.allyBuffs[3]["1383"], undefined);
+  assert.ok(t.state.actionState.allyBuffs[3]["1405_21"]);
+  assert.equal(samples.length, 0);
+});
+
+test("Anila 3 on herself then Rhomphaia: 15% precedes 30% on both hits of a DA", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  for (const member of t.state.party) member.charge = 100;
+  await run(t, undefined, "downside", { ...windCast("222341", 1), targetSlot: 1 });
+  await run(t, undefined, "downside", undefined, true);
+  t.settings.characters[1].rates = exampleRates(2);
+  const [turn] = await run(t);
+  const normals = turn.events.filter(e => e.kind === "normal");
+  assert.deepEqual(normals.map(e => e.bodyHitCount + e.pursuitHitCount), [36,8,36,12,12]);
+  const echoes = t.state.events.filter(e => e.turn === 2 && e.actor === "アニラ" && e.kind === "pursuit").reverse();
+  assert.deepEqual(echoes.map(e => e.note.match(/追撃(\d+)%/)[1]), ["15","30","10","15","30","10"]);
+});
+
+test("Narmaya 2 covers the selected ally for one turn, counters and consumes reflection separately", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  t.state.enemy.attacks = true;
+  t.setup.request.enemy.attack = 10000;
+  t.settings.reactionSettings = { enabled:true, target:"1" };
+  await run(t, undefined, "downside", windCast("225961",3));
+  const [first] = await run(t);
+  assert.equal(first.incomingAttack.slot, 3);
+  assert.equal(t.state.actionState.allyBuffs[3]["1062_3"].count, 4);
+  assert.equal(t.state.actionState.allyBuffs[3]["1045"].count, 5);
+  assert.ok(t.state.events.some(e => e.note?.includes("寂寞無為・回避カウンター")));
+  const [second] = await run(t);
+  assert.equal(second.incomingAttack.slot, 1);
+  // Isolate a hit that gets past the dodge counter.
+  delete t.state.actionState.allyBuffs[3]["1062_3"];
+  t.settings.reactionSettings.target = "3";
+  await run(t);
+  assert.equal(t.state.actionState.allyBuffs[3]["1045"].count, 4);
+  assert.ok(t.state.events.some(e => e.note?.includes("寂寞無為・反射")));
+});
+
+test("Grimnir 3 spends ten gale levels, shares cooldown and enables field critical without elemental advantage", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  t.setup.request.enemy.elementCode = "1";
+  const field = windCast("220191",2);
+  await assert.rejects(run(t, undefined, "downside", field), /颶風Lv10/);
+  for (let i = 0; i < 5; i++) {
+    await run(t, undefined, "downside", windCast("220161",2));
+    await run(t);
+  }
+  assert.equal(t.state.actionState.gale.level, 10);
+  await run(t, undefined, "downside", field);
+  assert.equal(t.state.actionState.gale.level, 0);
+  await assert.rejects(run(t, undefined, "downside", windCast("220161",2)), /あと1T/);
+  const [attack] = await run(t);
+  for (const event of attack.events.filter(e => e.kind === "normal")) {
+    assert.equal(event.calculation.battleDamageEffects.enemySupplementalDamage, 30000);
+    assert.ok(event.calculation.criticalBodyDamage);
+  }
+  assert.equal(t.state.actionState.windField, "5031");
+  const [flash] = await run(t, undefined, "downside", windCast("220161",2));
+  assert.equal(flash.events[0].damage.trace.supplementalDamage, 92000);
+});
+
+test("Anila OD LB on turn 4 applies to both DA swings and echoes, without stacking on Rhomphaia turn 3", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  for (const [i, swings] of [3,1,3,2,1].entries()) {
+    assert.equal(t.state.enemy.modeBar.mode, [1,1,2,2,3][i]);
+    t.settings.characters[1].rates = exampleRates(swings);
+    const [attack] = await run(t);
+    const normals = attack.events.filter(e => e.kind === "normal");
+    const c = normals.find(e => e.actorPosition === 1).calculation;
+    const bonus = c.baseDamage.stages.find(s => s.stage === "character-overdrive-attack");
+    assert.equal(bonus?.totalPercent, i === 3 ? 5 : undefined);
+    if (i === 2) {
+      assert.equal(c.baseDamage.stages.find(s => s.stage === "assassin-attack").totalPercent, 30);
+      checkWindTa(normals, 1, 18, [[0, [999,983,951,984,1008,1016,1016,1049,1028], 819000]]);
+    }
+    if (i === 3) {
+      const rolls = [990,985,988,967];
+      const total = rolls.reduce((sum, r, j) => sum + bodyDamageForMultiplier(c, r / 1000,
+        c.criticalBodyDamage.criticalDamageBonusPercent, j % 2 ? { pursuitPercent: 10, finalRounding: "floor",
+          attenuation: { ...c.bodyDamageAttenuation, beforePursuitRounding: "ceil" } } : {}), 0);
+      assert.equal(total, 375940);
+    }
+  }
+});
+
+test("Grimnir 3 on turn 6 persists through gale recharge and stacks with Narmaya's Keen and echoes", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  // Earth Old Lignoid, 2026-12-28. Include time spent casting between attacks.
+  const elapsed = [8,22,12,11,12,14,13,8,8,8,8,8,17,9,7];
+  const swings = [1,2,1,1,1,1,1,2,3,2,1,3,1,1,3];
+  const samples = [
+    [0, [976,1047,969,1002,979,1003,1012,1000,1002,978,1021,959,952,1028,1008], 2796040],
+    [0, [1044,951,956,1011,1029,974,970,1005,1012,1028,998,1041,961,1037,985], 2461439],
+    [2, [972,1030,1025,1011,987,1041,1045,1050,972,962,1044,1000,970,1026,1023], 2933768],
+  ];
+  for (let turn = 1; turn <= 15; turn++) {
+    t.settings.characters[1].rates = exampleRates(swings[turn - 1]);
+    t.settings.secondsPerTurn = elapsed[turn - 1];
+    assert.equal(t.state.enemy.modeBar.mode, [1,1,2,2,3,3,3,3,3,3,1,1,2,3,3][turn - 1]);
+    if (turn <= 5) await run(t, undefined, "downside", windCast("220161", 2));
+    if (turn === 6) {
+      await run(t, undefined, "downside", windCast("220191", 2));
+      assert.equal(t.state.actionState.gale.level, 0);
+    }
+    if (turn === 13) {
+      await run(t, undefined, "downside", { ...windCast("222341", 1), targetSlot: 3 });
+      await run(t, undefined, "downside", windCast("225941", 3));
+      await run(t, undefined, "downside", windCast("225971", 3));
+    }
+    const [attack] = await run(t);
+    const normals = attack.events.filter(e => e.kind === "normal");
+    assert.equal(t.state.actionState.gale.level, turn <= 5 ? turn * 2 : turn - 5);
+    assert.equal(normals.reduce((n, e) => n + e.bodyHitCount + e.pursuitHitCount, 0),
+      [65,67,65,65,65,65,65,67,72,67,65,72,71,71,78][turn - 1]);
+    for (const e of normals)
+      assert.equal(e.calculation.battleDamageEffects.enemySupplementalDamage, turn < 6 ? 0 : 30000);
+    if (turn >= 13) checkWindTa(normals, 3, 30, [samples[turn - 13]]);
+  }
+  assert.equal(t.state.actionState.windField, "5031");
+});
+
+function assertWindTable(event, tableId, multiplier, thresholds, rates) {
+  const { trace, attenuationEvidence } = event.damage;
+  assert.equal(attenuationEvidence.tableId, tableId);
+  assert.equal(trace.intrinsicMultiplier, multiplier);
+  assert.deepEqual(trace.attenuation.lines.map(l => l.threshold), thresholds);
+  const hit = raw => calculateDamageAttenuation(raw, trace.attenuation).damage;
+  thresholds.forEach((v, i) => assert.equal(hit(v + 100) - hit(v), rates[i]));
+}
+
+test("Grimnir 1: all four opening casts match the discrete per-hit predictions with one shared LB roll per node", () => {
+  const { setup } = windExample("?example=rhomphaia-on");
+  const cast = (mode, rolls = []) => {
+    const request = buildBattleTurnRequest(setup, createInitialBattleState(setup), mode,
+      { characters: {}, secondsPerTurn: 15 }, windCast("220161", 2));
+    const event = calculateBattleTurn(request, () => {
+      assert.ok(rolls.length, "unexpected extra roll");
+      return rolls.shift();
+    }).events[0];
+    assert.equal(rolls.length, 0);
+    return event;
+  };
+  // Old Lignoid (earth), no prior actions. Check membership, not just min/max.
+  const observed = [
+    [0, 785575, [131008,130839,130940,130949,130911,130928]],
+    [25, 789113, [131629,131575,131335,131708,131487,131379]],
+    [0, 784770, [130856,130725,130974,130886,130696,130633]],
+    [25, 788159, [131473,131242,131335,131414,131306,131389]],
+  ];
+  const candidates = [cast("downside"), cast("normal", [.25,.249]), cast("upside")];
+  assert.deepEqual(candidates.map(e => e.lbCriticalPercent ?? 0), [0,25,50]);
+  for (const event of candidates) {
+    assert.equal(event.damage.trace.capPercent, 21);
+    assert.equal(event.damage.trace.capContributions.characterAbilityCap, 10);
+    assert.equal(event.damage.predictions.length, 101);
+  }
+  for (const [bonus, total, hits] of observed) {
+    assert.equal(hits.reduce((sum, n) => sum + n, 0), total);
+    for (const hit of hits) {
+      const matches = candidates.filter(e => e.damage.predictions.some(p => p.damage === hit));
+      assert.deepEqual(matches.map(e => e.lbCriticalPercent ?? 0), [bonus]);
+    }
+  }
+  assert.ok(automaticAbilityPackets(candidates[1], "downside").every(hit => hit.note.includes("クリティカルLB+25%")));
+  setup.request.enemy.elementCode = "1";
+  assert.equal(cast("upside").damage.criticalDamageBonusPercent, 0);
+});
+
+test("Grimnir 2: replay four linked casts and attacks to reach Lv8, then spend 7 on turn 5", async ctx => {
+  const run = localSimulation(ctx);
+  const { setup } = windExample("?example=rhomphaia-off");
+  const t = { setup, state: createInitialBattleState(setup) };
+  // Anila swings, inferred number of critical LB procs, observed ability damage.
+  const turns = [
+    [1, 0, [130734, 130945, 130692, 130675, 130995, 130911]],
+    [1, 0, [130759, 130759, 130894, 130873, 130886, 130806]],
+    [2, 1, [133220, 132889, 133054, 133207, 132978, 133137]],
+    [2, 0, [130603, 130717, 130768, 130713, 130894, 130709]],
+    [0, 1, [155468, 156742, 158065, 156791, 155517, 154683, 154389, 158212, 156987, 154046,
+      154340, 154144, 154830, 154732, 155909, 155026, 157428, 157036, 157526, 157134]],
+  ];
+  for (const [i, [swings, procs, observed]] of turns.entries()) {
+    assert.equal(t.state.turn, i + 1);
+    assert.equal(t.state.actionState?.gale?.level ?? 0, i * 2);
+    assert.equal(t.state.actionState?.assassin?.fullTurn.includes(2) ?? false, i === 2);
+    const action = windCast(swings ? "220161" : "220181", 2);
+    const request = buildBattleTurnRequest(setup, t.state, "normal", settings, action);
+    let roll = 0;
+    const generated = calculateBattleTurn(request, () => roll++ < procs ? 0 : .9);
+    const [hit, effect] = generated.events;
+    assert.equal(hit.hitCount, observed.length);
+    assert.equal(hit.lbCriticalPercent ?? 0, procs * 25);
+    const predictions = hit.damage.predictions;
+    const indices = observed.map(amount => predictions.findIndex(p => p.damage === amount));
+    assert.ok(indices.every(index => index >= 0), "all hits must be attainable on T" + (i + 1));
+    // Replay the matching rolls only after checking the independently generated candidates.
+    const packets = automaticAbilityPackets(hit, "normal", () => (indices.shift() + .5) / predictions.length);
+    assert.deepEqual(packets.map(p => p.damage), observed);
+    const beforeHp = t.state.enemy.hp;
+    t.state = applyGeneratedTurn(t.state, generated, [...packets, effect]);
+    if (!swings) assert.equal(beforeHp - t.state.enemy.hp, 3119005);
+    assert.equal(t.state.actionState.windReady.grimnir, i + 2);
+    assert.equal(t.state.actionState.gale.level, swings ? i * 2 + 1 : 1);
+    if (swings) {
+      t.settings = { characters: { 1: { rates: exampleRates(swings) } } };
+      await run(t);
+    }
+  }
+  assert.equal(t.state.turn, 5);
+  assert.equal(t.state.actionState.gale.hits, 20);
+  assert.deepEqual(t.state.enemy.debuffs.map(d => d.status), ["1010_15", "1106_15", "1107_15", "66942_5"]);
+  assert.deepEqual(t.state.actionState.weaponDebuffs.map(d => d.expiresOnTurn), [10,10,10,10]);
+  await assert.rejects(run(t, undefined, "downside", windCast("220161", 2)), /あと1T/);
+  for (let i = 0; i < 4; i++) await run(t);
+  assert.equal(t.state.turn, 9);
+  assert.equal(t.state.enemy.debuffs.length, 4);
+  await run(t);
+  assert.equal(t.state.enemy.debuffs.length, 0);
+});
+
+function assertElementalHits(hits, observed) {
+  assert.deepEqual(hits.map(e => e.elementCode), [..."123456"]);
+  for (const [loss, values] of observed) {
+    assert.equal(values.reduce((sum, n) => sum + n, 0), loss);
+    values.forEach((value, i) => assert.ok(hits[i].damage.predictions.some(p => p.damage === value),
+      hits[i].elementCode + " missing " + value));
+  }
+}
+
+test("Summer Anila 1: fire Old Lignoid, 14 opening casts, only water hits crit", () => {
+  const { setup } = windExample("?example=rhomphaia-on");
+  setup.request.enemy.elementCode = "1";
+  const request = buildBattleTurnRequest(setup, createInitialBattleState(setup), "normal",
+    { characters: {}, secondsPerTurn: 15 }, windCast("222311", 1));
+  const hits = calculateBattleTurn(request, () => 0).events.filter(e => e.kind === "manual-ability");
+  assert.deepEqual(hits.map(e => e.damage.trace.amplificationPercent), Array(6).fill(3.7));
+  assert.deepEqual(hits.map(e => e.damage.trace.supplementalDamage), [20000,60000,20000,20000,20000,20000]);
+  assert.deepEqual(hits.map(e => e.damage.criticalDamageBonusPercent), [0,53.8,0,0,0,0]);
+  assertElementalHits(hits, [
+    [435478, [57774, 138045, 56644, 65055, 58942, 59018]],
+    [436595, [59846, 134904, 57963, 66450, 60110, 57322]],
+    [434260, [56908, 137228, 59281, 64201, 57059, 59583]],
+    [435059, [58000, 135678, 57661, 67305, 59394, 57021]],
+    [439942, [59055, 137271, 58264, 66225, 59281, 59846]],
+    [430938, [57737, 135162, 57925, 63661, 58867, 57586]],
+    [435323, [58867, 138734, 57624, 65190, 56757, 58151]],
+    [438641, [58829, 138562, 58000, 66495, 57172, 59583]],
+    [438080, [59846, 137099, 58189, 65100, 59507, 58339]],
+    [437343, [59545, 135721, 56945, 66720, 58792, 59620]],
+    [435362, [56531, 135506, 59997, 67215, 59507, 56606]],
+    [439122, [58565, 137529, 60072, 66315, 56644, 59997]],
+    [436164, [59319, 134602, 56606, 66585, 59055, 59997]],
+    [439336, [59997, 138562, 58189, 66135, 58980, 57473]],
+  ]);
+});
+
+test("Summer Anila 1: base accuracy is 85% or 100% before enemy resistance", () => {
+  const { setup } = windExample("?example=rhomphaia-on");
+  const request = buildBattleTurnRequest(setup, createInitialBattleState(setup), "normal",
+    { characters: {}, secondsPerTurn: 15 }, windCast("222311", 1));
+  const applied = (roll, enemyResistance = 0) => calculateBattleTurn(
+    { ...request, debuffSettings: { enemyResistance } }, () => roll).endState.weaponDebuffs?.map(d => d.kind) ?? [];
+  assert.equal(applied(.8499).length, 6);
+  assert.deepEqual(applied(.85), ["windDefense"]);
+  assert.deepEqual(applied(.9999), ["windDefense"]);
+  assert.equal(applied(.6799, 20).length, 6);
+  assert.deepEqual(applied(.68, 20), ["windDefense"]);
+  assert.deepEqual(applied(.8, 20), []);
+});
+
+test("Summer Anila 1: six opening casts match each elemental hit and earth Old Lignoid HP loss", () => {
+  const { setup } = windExample("?example=rhomphaia-on");
+  const request = buildBattleTurnRequest(setup, createInitialBattleState(setup), "normal",
+    { characters: {}, secondsPerTurn: 15 }, windCast("222311", 1));
+  const cast = random => calculateBattleTurn(request, random);
+  const hits = cast(() => 0).events.filter(e => e.kind === "manual-ability");
+  assert.deepEqual(hits.map(e => e.damage.trace.amplificationPercent), Array(6).fill(8.7));
+  assert.deepEqual(hits.map(e => e.damage.trace.supplementalDamage), [20000,20000,20000,60000,20000,20000]);
+  assert.deepEqual(hits.map(e => e.damage.criticalDamageBonusPercent), [0,0,0,53.8,0,0]);
+  const observed = [
+    [454138, [60126, 51616, 61863, 157123, 60836, 62574]],
+    [451961, [60047, 53112, 59573, 154437, 62850, 61942]],
+    [457768, [60955, 52932, 61468, 156831, 62495, 63087]],
+    [451529, [62929, 52962, 59889, 154787, 61389, 59573]],
+    [455319, [61587, 50510, 62100, 158699, 59810, 62613]],
+    [451712, [62969, 52274, 60362, 154671, 60244, 61192]],
+  ];
+  assertElementalHits(hits, observed);
+  // Individual misses on fire and earth must not affect the cast that applies them.
+  for (const missed of ["fireDefense", "earthDefense"]) {
+    const rolls = [0, 0, 0, 0, 0];
+    rolls[missed === "fireDefense" ? 0 : 2] = .99;
+    const partial = cast(() => rolls.shift());
+    assert.equal(partial.endState.weaponDebuffs.length, 5);
+    assert.ok(!partial.endState.weaponDebuffs.some(d => d.kind === missed));
+    assert.deepEqual(partial.events.slice(0,6).map(e => e.damage.perHit), hits.map(e => e.damage.perHit));
+  }
+});
+
+test("Wind damage casts use six elements, defer defense down and share link cooldown", async ctx => {
+  const run = localSimulation(ctx), t = windParty();
+  const [base] = await run(windParty(), undefined, "upside", windCast("220161", 2));
+  const [a] = await run(t, undefined, "upside", windCast("222311", 1));
+  const hits = a.events.filter(e => e.kind === "manual-ability");
+  assert.deepEqual(hits.map(e => e.elementCode), [..."123456"]);
+  assert.deepEqual(hits.map(e => e.damage.trace.advantageous), [false,false,false,true,false,false]);
+  assertWindTable(hits[0], "500002", 2, [50000,100000,150000,500000], [50,30,5,1]);
+  assert.equal(t.state.turn, 1);
+  assert.equal(t.state.actionState.gale.hits, 6);
+  assert.equal(t.state.actionState.weaponDebuffs.length, 6);
+  assert.deepEqual(t.state.enemy.debuffs.map(d => d.status), ["1021","1022","1023","1024","1025","1026"]);
+  assert.equal(t.state.actionState.windReady.anila, 7);
+  const log = t.state.events.filter(e => e.kind === "manual-ability").reverse();
+  assert.match(log[3].note, /風4\/6hit/);
+  assert.ok(t.state.events.some(e => e.note?.includes("本体6hit合計 " + log.reduce((s,e) => s + e.amount,0).toLocaleString("ja-JP"))));
+  await assert.rejects(run(t, undefined, "upside", windCast("222311", 1)), /あと6T/);
+  await assert.rejects(run(t, undefined, "upside", windCast("220181", 2)), /颶風Lv7必要/);
+  const [g] = await run(t, undefined, "upside", windCast("220161", 2));
+  assertWindTable(g.events[0], "200002", 1.5, [20000,40000,60000,200000], [80,60,5,1]);
+  assert.equal(g.events[0].hitCount, 6);
+  assert.ok(Math.abs(g.events[0].damage.trace.commonPreAbilityDamage / base.events[0].damage.trace.commonPreAbilityDamage - 1.25) < 0.001);
+  assert.deepEqual(t.state.actionState.gale, { slot:2, level:1, hits:12 });
+  await assert.rejects(run(t, undefined, "upside", windCast("220181", 2)), /あと1T/);
+  await run(t);
+  assert.equal(t.state.actionState.gale.level, 2);
+  t.state.actionState.gale.level = 7;
+  const [storm] = await run(t, undefined, "upside", windCast("220181", 2));
+  assertWindTable(storm.events[0], "600001", 1.5, [60000,80000,100000,200000], [50,30,5,1]);
+  assert.equal(storm.events[0].hitCount, 20);
+  assert.deepEqual(t.state.actionState.gale, { slot:2, level:0, hits:20 });
+  assert.equal(t.state.actionState.weaponDebuffs.filter(d => d.expiresOnTurn === 7).length, 4);
+  await assert.rejects(run(t, undefined, "upside", windCast("220161", 2)), /あと1T/);
+});
 
 test("Wind party reproduces observed CA on/off hits, gauges, echo duration and 2-chain", async ctx => {
   const run = localSimulation(ctx);
@@ -746,6 +1460,12 @@ test("Hercules repeats the damage action, not the cooldown or costs, and stops a
   const sub = withAbilities(battle(1827,1009),"110001","1000");
   const [single] = await run(sub, undefined, "downside", use("1000"));
   assert.equal(single.events.filter(e=>e.damage).length,1);
+  const armor = withAbilities(battle(1009), "440301", "1000");
+  const [repeated] = await run(armor, undefined, "upside", use("1000"));
+  const hits = repeated.events.filter(e=>e.damage);
+  assert.equal(hits.length, 2);
+  assert.ok(hits[1].damage.trace.commonPreAbilityDamage > hits[0].damage.trace.commonPreAbilityDamage);
+  assert.equal(repeated.endState.weaponDebuffs.filter(d => d.kind === "armorDefense").length, 1);
 });
 
 test("healing ability use refreshes one shared prayer and the buff expires before attacks on T+7", async ctx => {
@@ -1310,6 +2030,7 @@ test("2428 advances the used dummy after each attack, resets only after a full C
 test("2428 respects unknown CT, chosen maximum, frozen diamonds, overrides, stack cap and equipment", () => {
   const t = battle(2428);
   t.setup.request.enemy.name = "敵";
+  t.state = createInitialBattleState(t.setup);
   step(t);
   assert.equal(t.state.actionState.weaponStacks, undefined);
   assert.equal(t.state.actionState.enemyCt, undefined);
@@ -1335,7 +2056,7 @@ test("2428 respects unknown CT, chosen maximum, frozen diamonds, overrides, stac
   locked.deck.weapons[0].level = 99;
   for (const other of [locked, battle(475, 2428)]) {
     step(other);
-    assert.equal(other.state.actionState.enemyCt, undefined);
+    assert.deepEqual(other.state.actionState.enemyCt, { current: 1, max: 3 });
     assert.equal(other.state.actionState.weaponStacks?.["2428"], undefined);
   }
 });
@@ -1372,7 +2093,8 @@ test("2428 staff CA drains after the stack check, grants 30 only on success and 
     assert.equal(ca.damage.trace.capContributions.accountAbilityCap, 5);
     assert.equal(t.state.actionState.weaponStacks["2428"].count, 1);
     assert.equal(t.state.actionState.enemyCt.current, after);
-    assert.equal(t.state.party[0].charge, gauge);
+    // One positive hit adds 1% independently of the staff's CT drain.
+    assert.equal(t.state.party[0].charge, gauge + 1);
   }
 });
 
@@ -1410,7 +2132,8 @@ test("turn-end recovery uses live HP and the correct threshold, never revives or
     const gain = t.state.party[0].charge;
     step(t,{damage:0,inputs:{[key]:threshold}});
     assert.equal(t.state.party[0].hp,8000+heal);
-    assert.equal(t.state.party[0].charge,2*gain+gauge);
+    // Only the first turn lost 20% HP, so its 10% charge gain does not repeat.
+    assert.equal(t.state.party[0].charge, gain + (gain - 10) + gauge);
   }
 });
 
@@ -1485,9 +2208,12 @@ test("ally attacks use their own defense, shields and HP even after protagonist 
   await attack("1");
   assert.equal(t.state.party[0].hp,10000);
   assert.equal(t.state.party[0].shield.amount,300);
-  assert.equal(t.state.party[1].hp,10000);
+  // Dark against light: 10,000 × 0.75 × 1.05, then absorb 500.
+  assert.equal(t.state.party[1].hp,12625);
   assert.equal(t.state.party[1].shield.amount,0);
   t.state.party[0].hp=0;
+  await attack("auto");
+  assert.equal(t.state.party[1].hp,4750);
   await attack("auto");
   assert.equal(t.state.party[1].hp,0);
 });

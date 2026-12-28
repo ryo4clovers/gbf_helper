@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { calculateCharacterDisplayedStats, characterAwakeningBonuses } from "../../../../packages/calculator/character/characterDisplayedStats.ts";
 import { resolveCalculatorDeckConfig } from "../../../../packages/calculator/deck/calculatorDeckResolver.ts";
 import type { CalculatorDeckCharacterConfig } from "../../../../packages/calculator/types/types.ts";
+import { characterBonusesFor } from "../../../../packages/calculator/environment/characterBonuses.ts";
+import { CROSS_FATE_EPISODES, CROSS_FATE_REWARDS } from "../../../../packages/calculator/environment/crossFate.ts";
+import { catalogBonusId } from "../../../../packages/calculator/character/characterCatalogView.ts";
 
 const character = (): CalculatorDeckCharacterConfig => ({ slot: 1, position: "front", characterId: "dark-ssr-ilsa-yukata", level: 80,
   displayedStatMode: "auto", plusMark: 10, awakening: { level: 10, formCode: "4" },
@@ -13,8 +16,8 @@ test("automatic stats compose base, strengthening and equipment without reusing 
   const c = { ...character(), attackOverride: 1, hpOverride: 1 };
   const weapons = [{ weaponKindCode: "6", stats: { attack: 1003, hp: 23 } }];
   const actual = calculateCharacterDisplayedStats(c, weapons, [{ attack: 300, hp: 50 }]);
-  assert.equal(actual.attack, 11200 + 30 + 3000 + 500 + 600 + 1003 + 201 + 300);
-  assert.equal(actual.hp, 1266 + 10 + 250 + 150 + 23 + 5 + 50);
+  assert.equal(actual.attack, 11200 + 30 + 3000 + 500 + 600 + 1003 + 200 + 300);
+  assert.equal(actual.hp, 1266 + 10 + 250 + 150 + 23 + 50);
   assert.deepEqual(actual.issues, []);
   assert.equal(c.attackOverride, 1, "input is immutable");
   weapons[0].stats.attack += 5;
@@ -37,6 +40,52 @@ test("awakening types use their own flat and charge bonuses", () => {
   assert.deepEqual(characterAwakeningBonuses(10, "3"), { attack: 1000, hp: 4000, chargeDamagePercent: 0, chargeCapPercent: 0 });
   assert.deepEqual(characterAwakeningBonuses(10, "4"), { attack: 3000, hp: 0, chargeDamagePercent: 5, chargeCapPercent: 0 });
   assert.deepEqual(characterAwakeningBonuses(), { attack: 0, hp: 0, chargeDamagePercent: 0, chargeCapPercent: 0 });
+});
+
+test("favorite applies once to the exact version, keeping manual totals and other versions intact", () => {
+  const settings = { favoriteCharacterId: "3040288000", completedCrossFateIds: ["26030"] };
+  const anila = { ...character(), characterId: "wind-ssr-anila-summer", attackOverride: 100, hpOverride: 10 };
+  const base = calculateCharacterDisplayedStats(anila, [], []);
+  const boosted = calculateCharacterDisplayedStats(anila, [], [], 0, settings);
+  assert.equal(boosted.attack, base.attack! + 250);
+  assert.equal(boosted.hp, base.hp! + 100);
+  assert.equal(boosted.breakdown?.attack.crossFate, 0);
+  const manual = calculateCharacterDisplayedStats({ ...anila, displayedStatMode: "manual" }, [], [], 0, settings);
+  assert.equal(manual.attack, 100);
+  assert.equal(manual.hp, 10);
+  assert.deepEqual(characterBonusesFor("3040027000", settings).crossFate, { attack: 530, hp: 0 });
+  assert.equal(characterBonusesFor("3040027000", settings).favorite.attack, 0);
+  assert.notEqual(catalogBonusId("earth-ssr-shindara-super"), "3040377000");
+});
+
+test("cross-fate rewards use completion count for both partners, regardless of order, including skill unlocks", () => {
+  assert.equal(Object.keys(CROSS_FATE_EPISODES).length, 101);
+  for (const pair of Object.values(CROSS_FATE_EPISODES)) {
+    assert.notEqual(pair[0], pair[1]);
+    for (const id of pair) assert.ok(CROSS_FATE_REWARDS[id]?.length, id);
+  }
+  const bonus = (id: string, ...completedCrossFateIds: string[]) => characterBonusesFor(id, { completedCrossFateIds });
+  assert.deepEqual(bonus("3040006000", "26025").crossFate, { hp: 270, attack: 0 });
+  assert.deepEqual(bonus("3040006000", "26011"), bonus("3040006000", "26025", "26025"));
+  assert.equal(bonus("3040044000", "26025").count, 1);
+  assert.equal(bonus("3030037000", "26037").crossFate.attack, 400);
+  assert.equal(bonus("3020006000", "26037").count, 0);
+  assert.equal(bonus("3020029000", "26082").unlocksSkill, true);
+  assert.deepEqual(bonus("3020029000", "26082", "26019", "26059").crossFate, { hp: 160, attack: 130 });
+});
+
+test("pre-bonus totals resolve by catalog ID, remain stable across recalculation, and never boost the protagonist", () => {
+  const config = { schemaVersion: 1, format: "gbf-helper-calculator-deck",
+    protagonist: { elementCode: "1", attackOverride: 1000, hpOverride: 1000,
+      characterBonuses: { favoriteCharacterId: "3040006000", completedCrossFateIds: ["26025", "26011"] } },
+    weapons: [], summons: [], characters: [{ slot: 1, position: "front", characterId: "fire-ssr-yuel-fire",
+      displayedStatMode: "beforeBonuses", statsBeforeBonuses: { attack: 12000, hp: 2000 } }] };
+  const result = resolveCalculatorDeckConfig(config);
+  assert.equal(result.deck.protagonist.attack, 1000);
+  assert.equal(result.deck.characters[0].attack, 12610);
+  assert.equal(result.deck.characters[0].hp, 2370);
+  Object.assign(config.characters[0], { attackOverride: 12610, hpOverride: 2370 });
+  assert.deepEqual(resolveCalculatorDeckConfig(config).characterStats, result.characterStats);
 });
 
 test("resolver excludes support and sub summons from character display stats", () => {

@@ -1,4 +1,19 @@
-import type { DeckSnapshot, DeckSummon, EffectiveWeaponSkillEffect } from "../../types/index.js";
+import type { DamageCalculationInput, DeckSnapshot, DeckSummon, EffectiveWeaponSkillEffect } from "../../types/index.js";
+import { elementalSuperiorityPercent } from "./baseDamageCalculator.js";
+import { incomingDamageBase } from "./incomingDamageBase.js";
+
+/** Check the actual leader before replacing the deck's actor with a defending ally. */
+export function rampartReduction(deck: DeckSnapshot, defeated: readonly number[] = []) {
+  const job = deck.protagonist.job;
+  return job?.masterId === "110301" && (job.masterLevel ?? 0) >= 20 && !defeated.includes(0) ? 10 : 0;
+}
+
+export function incomingAttackPower(enemy: { name?: string; attack: number; elementCode: string }, defender?: string) {
+  // Other manual attack inputs already represent effective damage before DEF.
+  if (enemy.name !== "ユーズド・木人") return enemy.attack;
+  const affinity = elementalSuperiorityPercent(defender, enemy.elementCode);
+  return enemy.attack * (affinity > 0 ? 0.75 : affinity < 0 ? 1.5 : 1);
+}
 
 /** Incoming predictions use the selected enemy's element as the damage element. */
 export function resolveWeaponDamageReductions(deck: DeckSnapshot, incomingElementCode?: string): number[] {
@@ -32,16 +47,24 @@ export function weaponDefensePenalty(deck: DeckSnapshot) {
 }
 
 export function predictActorIncoming(deck: DeckSnapshot, turn: number, hp: number,
-  attack: { enemyAttack: number; defensePercent: number; elementalDamageReductionPercents: number[] },
+  attack: NonNullable<DamageCalculationInput["incomingDamage"]>,
   element?: string, random?: { minimum?: number; maximum?: number }, penalty = weaponDefensePenalty(deck)) {
   if (penalty >= 100) return undefined;
-  return calculateIncomingDamagePrediction(attack.enemyAttack, attack.defensePercent,
+  const fullHp = attack.fullHpDefensePercent ?? 0;
+  const result = calculateIncomingDamagePrediction(attack.enemyAttack, attack.defensePercent + (hp === 100 ? fullHp : 0),
     [...attack.elementalDamageReductionPercents, ...resolveWeaponDamageReductions(deck, element)], random,
     (deck.effectiveWeaponSkillEffects ?? []).filter(e =>
       (e.kind === "weapon-defense-up" || e.kind === "weapon-garrison") &&
       (e.activeThroughTurn === undefined || turn <= e.activeThroughTurn) &&
       (e.elementCode === undefined || e.elementCode === deck.protagonist.elementCode)),
-    resolveSummonDefense(deck.summons, deck.protagonist.elementCode), hp, penalty);
+    resolveSummonDefense(deck.summons, deck.protagonist.elementCode), hp, penalty, attack.overdriveReductionPercent,
+    attack.rampartReductionPercent);
+  // A multi-hit enemy action can remove or restore this condition between hits.
+  if (fullHp) {
+    result.fullHpDefensePercent = fullHp * (1 - penalty / 100);
+    result.defenseWithoutFullHp = result.defensePercent - (hp === 100 ? result.fullHpDefensePercent : 0);
+  }
+  return result;
 }
 
 /** Garrison's table value is a coefficient, boosted once during deck resolution. */
@@ -61,6 +84,10 @@ export interface IncomingDamagePredictionResult {
   /** Per-weapon amounts after HP scaling, before the shared weapon DEF limit. */
   weaponDefenseContributions: EffectiveWeaponSkillEffect[];
   defensePercent: number;
+  fullHpDefensePercent?: number;
+  defenseWithoutFullHp?: number;
+  overdriveReductionPercent?: number;
+  rampartReductionPercent?: number;
   elementalDamageReductionPercents: number[];
   effectiveElementalDamageReductionPercent: number;
   nominalDamage: number;
@@ -77,6 +104,8 @@ export function calculateIncomingDamagePrediction(
   summonDefensePercent = 0,
   hpPercent = 100,
   weaponDefenseDownPercent = 0,
+  overdriveReductionPercent = 0,
+  rampartReductionPercent = 0,
 ): IncomingDamagePredictionResult {
   const weaponDefenseContributions = weaponEffects.map(effect => effect.kind === "weapon-garrison"
     ? { ...effect, effectiveAmountPercent: garrisonDefensePercent(effect.effectiveAmountPercent, hpPercent) }
@@ -86,20 +115,20 @@ export function calculateIncomingDamagePrediction(
     0,
   ));
   const totalDefensePercent = defensePercent + weaponDefensePercent + summonDefensePercent;
-  const reductionMultiplier = elementalDamageReductionPercents.reduce(
-    (product, percent) => product * (1 - percent / 100),
-    1,
-  );
   // Bloodrage lowers base DEF separately from the capped positive weapon frame.
   if (weaponDefenseDownPercent >= 100) throw new RangeError("Base defense must be positive");
   const finalDefensePercent = weaponDefenseDownPercent
     ? (100 + totalDefensePercent) * (100 - weaponDefenseDownPercent) / 100 - 100
     : totalDefensePercent;
-  const baseDamage = enemyAttack / ((100 + finalDefensePercent) / 100) * reductionMultiplier;
+  const { damage, reductionMultiplier } = incomingDamageBase(enemyAttack, finalDefensePercent, elementalDamageReductionPercents, rampartReductionPercent);
+  // Keep the preview's OD reduction separate. Combat checks the mode after the party attacks.
+  const baseDamage = damage * (1 - overdriveReductionPercent / 100);
   return {
     schemaVersion: 1,
     status: weaponDefenseDownPercent ? "provisional" : "verified-formula",
     ...(weaponDefenseDownPercent ? { weaponDefenseDownPercent } : {}),
+    ...(overdriveReductionPercent ? { overdriveReductionPercent } : {}),
+    ...(rampartReductionPercent ? { rampartReductionPercent } : {}),
     enemyAttack,
     baseDefensePercent: defensePercent,
     weaponDefensePercent,

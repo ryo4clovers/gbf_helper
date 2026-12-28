@@ -30,6 +30,7 @@ export function buildSnapshot(context: DeckContext, stats: DeckStatsResult): Dec
               baseTripleAttackRate: config.protagonist.baseTripleAttackRate ?? selectedJob?.baseTripleAttackRate,
               jobCompletionDoubleAttackRate: config.protagonist.jobCompletionDoubleAttackRate,
               jobCompletionTripleAttackRate: config.protagonist.jobCompletionTripleAttackRate,
+              jobCompletionOverdriveSuppression: config.protagonist.jobCompletionOverdriveSuppression,
               ...resolveJobBonuses(context),
               level: config.protagonist.jobLevel,
               masterLevel: config.protagonist.masterLevel,

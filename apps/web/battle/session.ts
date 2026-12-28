@@ -63,6 +63,7 @@ function loadSetup() {
 
 export const example = windExample(window.location.search);
 const setup = example?.setup ?? loadSetup();
+export const isSpartan = setup.request.deckConfig.protagonist.jobId === "110301";
 export const canBloodsip = setup.request.deckConfig.weapons.some((w: Payload) =>
   w.position === "main" && w.weaponId === "1040003100" && w.level >= 120);
 export const debuffInputs = [
@@ -70,6 +71,7 @@ export const debuffInputs = [
   { id: "immune", label: "敵の弱体無効（なし0・あり1）", max: 1, placeholder: "0" },
   { id: "bonus", label: "主人公の追加弱体成功率（%）", max: 100, placeholder: "0" },
   { id: "baseAccuracy", label: "命中率・弱体耐性DOWNの基礎成功率（%）", max: 10000, placeholder: "仮定 100" },
+  { id: "rainAccuracy", label: "アローレインIIIの基礎成功率（%）", max: 10000, placeholder: "仮定 100" },
   ...(setup.request.deckConfig.weapons.some((w: Payload) => w.position === "main" && w.weaponId === "1040517500")
     ? [{ id: "havenResistance", label: "才賢・弱体耐性DOWNの基礎成功率（%）", max: 10000, placeholder: "共通値" },
        { id: "havenAccuracy", label: "才賢・命中率DOWNの基礎成功率（%）", max: 10000, placeholder: "共通値" }] : []),
@@ -82,7 +84,7 @@ export const debuffInputs = [
 ];
 // Only expose observations the engine can use for this deck. Eligibility is rechecked by the server.
 export const weaponInputs = [
-  ...(setup.request.deckConfig.weapons.some((w: Payload) => w.weaponId === "1040304200" || (w.weaponId === "1040802100" && w.position === "main" && w.level >= 120))
+  ...(setup.request.enemy.hasModeGauge !== false && setup.request.deckConfig.weapons.some((w: Payload) => w.weaponId === "1040304200" || (w.weaponId === "1040802100" && w.position === "main" && w.level >= 120))
     ? [{ id: "overdriveCapacity", label: "OD開始残量（無補正ダメージ換算）", weaponId: "", max: 1e12, level: 1 }] : []),
   { id: "jitteMultiplierPercent", label: "与力十手・ターン末倍率（%）", weaponId: "1040020400", max: 10000, level: 120 },
   { id: "fanMultiplierPercent", label: "蕣花透扇・1hit倍率（%）", weaponId: "1040122900", max: 10000, level: 120 },
@@ -183,7 +185,10 @@ function isIlsa(member: Payload) {
   return ["3040456000", "dark-ssr-ilsa-yukata"].includes(member.id);
 }
 
+const fixedEnemyMode = setup.request.battleEffects?.enemyInOverdrive ? "1"
+  : setup.request.battleEffects?.enemyInBreak ? "break" : "";
 let fields: Record<string, string | number> = {
+  "enemy-od": fixedEnemyMode || (initialState.enemy.modeBar ? "auto" : ""),
   "enemy-max-hp-setting": initialState.enemy.maxHp,
   "seconds-per-turn": 15,
 };
@@ -268,11 +273,11 @@ export async function attack(ougiEnabled: boolean, action?: Payload, throughEnd 
 }
 
 function readReactionSettings() {
-  function rate(id: string) {
+  function rate(id: string, max = 100) {
     const value = fields["reaction-" + id];
     if (value === undefined || value === "") return undefined;
     const n = Number(value);
-    if (!Number.isFinite(n) || n < 0 || n > 100) throw Error("回避率・反撃率・カット率は0〜100で入力してください");
+    if (!Number.isFinite(n) || n < 0 || n > max) throw Error("被攻撃時の効果は0〜" + max + "で入力してください");
     return n;
   }
   const dodge: Record<number, number> = {};
@@ -283,6 +288,8 @@ function readReactionSettings() {
   return {
     target: fields["reaction-target"] || "auto", dodge, extraCut: rate("cut"),
     counterChance: canBloodsip ? rate("counter") : undefined,
+    undauntableChance: isSpartan ? rate("undauntable") : undefined,
+    chiDefense: rate("chiDefense"), testudoDefense: rate("testudoDefense"), testudoMaximum: rate("testudoMaximum", 1000),
     passiveAllies: fields["reaction-passive"] === "yes",
   };
 }
@@ -344,6 +351,9 @@ function readSettings() {
     ...(Object.keys(debuffSettings).length ? { debuffSettings } : {}),
     ...(Object.keys(weaponSkillState).length ? { weaponSkillState } : {}),
     secondsPerTurn: Number(fields["seconds-per-turn"]),
+    ...(fields["enemy-od"] === "auto" ? {} : {
+      enemyInOverdrive: fields["enemy-od"] === "1", enemyInBreak: fields["enemy-od"] === "break",
+    }),
     ...(fighterEnabled ? { fighterLoadout: formationFighterLoadout } : {}),
   };
 }
@@ -364,7 +374,7 @@ export function reset() {
   publish();
 }
 export function changeField(id: string, value: string) {
-  if (actionPending || (state.events.length && !id.startsWith("reaction-") && !debuffInputs.some(input => id === "debuff-" + input.id) && !weaponInputs.some(input => id === "weapon-" + input.id))) return;
+  if (actionPending || (state.events.length && id !== "enemy-od" && !id.startsWith("reaction-") && !debuffInputs.some(input => id === "debuff-" + input.id) && !weaponInputs.some(input => id === "weapon-" + input.id))) return;
   fields = { ...fields, [id]: value };
   if (id === "enemy-max-hp-setting") {
     const hp = Number(value);
@@ -400,11 +410,15 @@ export function restore() {
     fields = {};
     fields["enemy-max-hp-setting"] = state.enemy.maxHp;
     fields["seconds-per-turn"] = restored.settings.secondsPerTurn;
+    fields["enemy-od"] = restored.settings.enemyInBreak ? "break" : restored.settings.enemyInOverdrive ? "1"
+      : restored.settings.enemyInOverdrive === false ? "" : state.enemy.modeBar ? "auto" : fixedEnemyMode;
     const reaction = restored.settings.reactionSettings;
     fields["reaction-target"] = reaction?.target ?? "auto";
     fields["reaction-passive"] = reaction?.passiveAllies ? "yes" : "";
     fields["reaction-counter"] = reaction?.counterChance ?? "";
+    fields["reaction-undauntable"] = reaction?.undauntableChance ?? "";
     fields["reaction-cut"] = reaction?.extraCut ?? "";
+    for (const key of ["chiDefense", "testudoDefense", "testudoMaximum"]) fields["reaction-" + key] = reaction?.[key] ?? "";
     for (const m of state.party) fields["reaction-dodge-" + m.slot] = reaction?.dodge?.[m.slot] ?? "";
     for (const { id } of debuffInputs) fields["debuff-" + id] = restored.settings.debuffSettings?.[id] ?? "";
     for (const { id } of weaponInputs) {

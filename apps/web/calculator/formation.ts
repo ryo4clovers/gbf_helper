@@ -41,6 +41,7 @@ export type Formation = {
   catalogs:
     | (Record<string, Payload[]> & {
         job: import("@gbf/calculator/catalog/jobCatalogView.js").SelectableJobCatalogEntry[];
+        character: import("@gbf/calculator/character/characterCatalogView.js").SelectableCharacterCatalogEntry[];
       })
     | null;
   stats: Payload[];
@@ -50,6 +51,7 @@ export type Formation = {
   completion?: { totals: Record<string, number>; inactiveConditionalEffects: Payload[] };
   memorial?: CalculatorDeckConfig["protagonist"]["memorialItems"];
   crew?: CalculatorDeckConfig["protagonist"]["crewSupport"];
+  characterBonuses?: CalculatorDeckConfig["protagonist"]["characterBonuses"];
 };
 let snapshot: Formation = {
   deck: DEFAULT_CALCULATOR_DECK,

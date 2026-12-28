@@ -1,5 +1,6 @@
 import { knowledgeFilesSync } from "../../shared/knowledgeFiles.mjs";
 import { createMasterCache } from "../catalog/masterCache.js";
+import { bonusCharacterId } from "../environment/characterBonuses.js";
 import { catalogPath } from "@gbf/shared/paths.mjs";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -55,6 +56,18 @@ const imageSchema = z.object({ entries: z.record(z.object({
 })) });
 const imageCache = createMasterCache<z.infer<typeof imageSchema>>();
 
+function characterImageCatalog() {
+  const file = catalogPath("character-images.v1.json");
+  return imageCache([file], () => imageSchema.parse(JSON.parse(readFileSync(file, "utf8"))));
+}
+
+// Resolve account bonuses without enabling a combat model for an alternate style.
+export function catalogBonusId(id: string) {
+  if (/^\d+$/.test(id)) return id;
+  const entries = characterImageCatalog().entries;
+  return Object.hasOwn(entries, id) ? bonusCharacterId(entries[id]) : id;
+}
+
 /** Raw knowledge records stay server-side. */
 export function readCharacterCatalogRecords(knowledgeBasePath = KNOWLEDGE_BASE_PATH): CharacterCatalogRecord[] {
   const charactersPath = path.join(knowledgeBasePath, "characters");
@@ -70,8 +83,7 @@ export function createSelectableCharacterCatalog(
   knowledgeBasePath = KNOWLEDGE_BASE_PATH,
   records = readCharacterCatalogRecords(knowledgeBasePath),
 ): SelectableCharacterCatalog {
-  const file = catalogPath("character-images.v1.json");
-  const imageCatalog = imageCache([file], () => imageSchema.parse(JSON.parse(readFileSync(file, "utf8"))));
+  const imageCatalog = characterImageCatalog();
   const characters = records.map(({ data: frontmatter }): SelectableCharacterCatalogEntry => {
       const image = imageCatalog.entries[frontmatter.id];
       return {

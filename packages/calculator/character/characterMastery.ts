@@ -37,7 +37,7 @@ export function resolveCharacterMastery(character: DeckCharacter | undefined, hp
       if (bonus.name === "渾身" && bonus.unit === "rating") {
         if (source === "ring" && bonus.value > 10) throw new Error("Ring stamina rating cannot exceed 10");
         staminaPercent += masteryStaminaPercent(bonus.value, hpPercent);
-      } else if (source === "earring" && bonus.bonusId === "160008" && bonus.name === "与ダメージ上昇" && bonus.unit === "flat") {
+      } else if (source === "earring" && (bonus.bonusId === "160008" || bonus.bonusId === "140008") && bonus.name === "与ダメージ上昇" && bonus.unit === "flat") {
         supplementalDamageCap = Math.max(supplementalDamageCap, bonus.value);
       } else unsupportedBonuses.push(`${source}:${bonus.bonusId}`);
     }

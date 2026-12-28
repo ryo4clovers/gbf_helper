@@ -130,5 +130,6 @@ test("1835 provisional lethal damage updates defeated slots, without hitting a f
   assert.equal(next.party[0].hp, 0);
   assert.deepEqual(next.actionState!.defeatedPositions, [0]);
   const defeated = applyGeneratedTurn(state, turn, [], { enemyAttack: { damage: 500 } });
-  assert.equal(defeated.events.length, 1);
+  assert.deepEqual(defeated.events.map(event => event.kind), ["effect", "enemy-damage"]);
+  assert.equal(defeated.events[0].note, "敵行動後のCT 1/3");
 });

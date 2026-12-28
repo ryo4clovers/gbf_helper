@@ -21,6 +21,8 @@ import {
   weaponInputs,
   debuffInputs,
   canBloodsip,
+  isSpartan,
+  protagonistAbilities,
   modeGuidance,
   fighterEnabled,
 } from "./session.js";
@@ -105,7 +107,7 @@ function Battle() {
           <a href="/battle.html?example=rhomphaia-off" aria-current={example && !example.charge ? "page" : undefined}>奥義OFF・5T</a>
           {example && <a href="/battle.html">元の編成へ</a>}
         </div>
-        <Enemy enemy={state.enemy} />
+        <Enemy enemy={state.enemy} modeSetting={fields["enemy-od"]} ct={state.actionState?.enemyCt} />
         {example ? <>
           <div className="battle-actions">
             <button className="attack-button on" id="example-step" disabled={blocked || finished || exampleDone}
@@ -191,18 +193,33 @@ function Battle() {
           <Rates rates={calculatedMultiattackRates} error={rateError} />
         </div>
         <p id="action-guidance" className="action-guidance">
-          {example ? "実測編成ではダメージ乱数のみ切り替えられます。通常編成と実測ON・OFFは別々に保存できます。" : modeGuidance[simulationMode as keyof typeof modeGuidance]}
+          {example ? "実測編成ではダメージ乱数と敵のモードを切り替えられます。通常編成と実測ON・OFFは別々に保存できます。" : modeGuidance[simulationMode as keyof typeof modeGuidance]}
         </p>
         <p id="fighter-scope" className="section-note" hidden={!fighterEnabled}>
-          オリファイLv50：装備したアビの発動・ゲージ・闘心・行動回数に対応。ファングは実測照合済み暫定曲線（数値ID未確認）の最終ダメージと自己上限UPに対応し、攻防DOWNは命中を明示したAPI入力で適用します。画面では命中を未確認として扱います。ウールヴの数値強化・追撃、無窮のダメージ・数値強化は未計算です。無窮の自己HP・弱体全回復は対応しています。表示ダメージと敵HPは対応済み成分のみです。アンリミ準備中は奥義OFFでも置換奥義を発動します。
+          オリファイLv50：装備したアビの発動・ゲージ・闘心・行動回数に対応。ファングは実測照合済み暫定曲線（数値ID未確認）の最終ダメージと自己上限UPに対応し、攻防DOWNは命中を明示したAPI入力で適用します。画面では命中を未確認として扱います。ウールヴの攻防UPを反映します。ウールヴの追撃、無窮のダメージ・数値強化は未計算です。無窮の自己HP・弱体全回復は対応しています。表示ダメージと敵HPは対応済み成分のみです。アンリミ準備中は奥義OFFでも置換奥義を発動します。
         </p>
         <p className="section-note">
           この端末で、選択した編成の順に通常攻撃・自動アビリティを計算します。編成を変更する場合は「編成・計算」を選んでください。
         </p>
         <p className="section-note">
           「奥義
-          ON」で主人公・浴衣イルザ・水着アニラ・バレグリームニル・リミナルメアがゲージ100%時に発動します。武器奥義はフォールン・ソード4凸Lv150、エレシュキガルLv250、トロピカルフェアリー・与力十手・タンザナイトブレイド4凸Lv120以上、プレイ・オブ・テンペランス、ロムフェーヤ、神杖エクス・ハマルティアLv100以上、火のヴァッサーシュパイアー・ウシュムガルLv150以上に対応。双剣の賦性は第2枠の登録済み奥義に切り替わります。刻印武器は奥義本体と刻印付与のみ暫定計算します。浴衣イルザの1〜3アビと、主人公の武器連動に対応したアビリティを使用できます。チェインバーストはダメージのある奥義2回以上から試算します。他キャラの奥義・手動アビリティ、召喚・交代・劇毒は未対応。ダメージは下書きで、2アビの減衰は実測候補です。木人の単体攻撃は「攻撃先と被攻撃時の効果」で設定できます。
+          ON」で主人公・浴衣イルザ・水着アニラ・バレグリームニル・リミナルメアがゲージ100%時に発動します。武器奥義はフォールン・ソード4凸Lv150、エレシュキガルLv250、トロピカルフェアリー・与力十手・タンザナイトブレイド4凸Lv120以上、プレイ・オブ・テンペランス、ロムフェーヤ、神杖エクス・ハマルティアLv100以上、火のヴァッサーシュパイアー・ウシュムガルLv150以上に対応。双剣の賦性は第2枠の登録済み奥義に切り替わります。刻印武器は奥義本体と刻印付与のみ暫定計算します。水着アニラ・バレグリームニル・リミナルメア・浴衣イルザの1〜3アビと、主人公のミゼラブルミスト・アーマーブレイク・アローレインIII・ファランクスIIIなどを使用できます。チェインバーストはダメージのある奥義2回以上から試算します。召喚はアテナのカットに対応。交代・劇毒は未対応。ダメージは下書きで、浴衣イルザ2アビの減衰は実測候補です。木人の単体攻撃は「攻撃先と被攻撃時の効果」で設定できます。
         </p>
+        {state.enemy.hasModeGauge !== false && (
+          <div className="battle-settings">
+            <label>敵のモード
+              <select {...field("enemy-od")} disabled={actionPending || finished}>
+                {state.enemy.modeBar && <option value="auto">自動（実測推定）</option>}
+                <option value="">通常固定</option>
+                <option value="1">オーバードライブ固定</option>
+                <option value="break">ブレイク固定</option>
+              </select>
+            </label>
+            <p className="section-note">{state.enemy.modeBar
+              ? "自動では攻撃終了時にモードが変わります。ブレイクは経過秒数で解除します。固定中も自動ゲージは裏で進みます。"
+              : "この敵のゲージは未設定です。モードを手動で指定できます。"}</p>
+          </div>
+        )}
         {weaponInputs.length > 0 && (
           <details className="battle-settings" open>
             <summary>武器スキルの発動条件</summary>
@@ -214,10 +231,9 @@ function Battle() {
             </p>}
             {weaponInputs.some(i => i.id === "enemyCt") && (
               <p className="section-note" id="enemy-ct">
-                {state.actionState?.enemyCt && <>敵CT {state.actionState.enemyCt.current}/{state.actionState.enemyCt.max}　</>}
                 懺禍魔爵の神性 {state.actionState?.weaponStacks?.["2428"]?.count ?? 0}/5　
                 ユーズド・木人は最大CT3。ほかの敵は最大CTを指定すると0から自動更新します。
-                攻撃開始時のCTを固定すると毎回その値を優先します。空欄で自動更新に戻ります。特殊技のダメージは未計算です。
+                攻撃開始時のCTを固定すると毎回その値を優先します。空欄で自動更新に戻ります。特殊技のダメージはユーズド・木人のみ試算します。
               </p>
             )}
             {weaponInputs.some(i => i.id.startsWith("skip-")) && <p className="section-note">攻撃を休む風属性の前衛に1を指定します。防御補正はありません。翌ターンに攻撃する場合は空欄または0に戻してください。</p>}
@@ -237,7 +253,8 @@ function Battle() {
         )}
         <details className="battle-settings">
           <summary>攻撃先と被攻撃時の効果</summary>
-          <p className="section-note">ユーズド・木人の通常攻撃が対象です。自動では通常モードで生存前衛の敵対心に応じて抽選し、比較モードでは主人公、生存する先頭の仲間の順に選びます。</p>
+          <p className="section-note">ユーズド・木人の通常攻撃とOD特殊技「下段攻撃 ×３」（10ヒット）は、通常モードの自動設定で生存前衛から敵対心に応じて抽選します。比較モードでは生存する先頭の味方を優先します。「遠距離攻撃」は前衛全体が対象です。</p>
+          <p className="section-note">無属性のユーズド・木人は各ヒットの攻撃属性を6属性から等確率で抽選します（確率は仮定）。上振れでは被ダメージが最小、下振れでは最大になる属性を使います。</p>
           <label>木人の攻撃先
             <select {...reactionField("target")} value={fields["reaction-target"] || "auto"}>
               <option value="auto">自動</option>
@@ -251,20 +268,37 @@ function Battle() {
               <option value="yes">被攻撃のみ検証（反撃ダメージ未加算）</option>
             </select>
           </label>}
-          <p className="section-note">武器の回避カウンターは自動判定します。ほかの回避率や、加算できる別枠のダメージカットだけを入力してください。変更するまで維持します。</p>
-          {state.party.map((m: Payload) => <label key={m.slot}>{m.name}の通常回避率（%）
-            <input {...reactionField("dodge-" + m.slot)} type="number" min="0" max="100" step="any" placeholder="0" />
+          <p className="section-note">主人公の回避率はジョブ取得分とLBを合算し、通常攻撃・特殊技の各ヒットで判定します。入力すると合計値を上書きします。武器の回避カウンターは別に判定します。</p>
+          {state.party.map((m: Payload) => <label key={m.slot}>{m.name}の{m.slot === 0 ? "" : "通常"}回避率（%）
+            <input {...reactionField("dodge-" + m.slot)} type="number" min="0" max="100" step="any" placeholder={m.slot === 0 ? "自動（ジョブ・LB）" : "0"} />
           </label>)}
+          {isSpartan && <label>窮地への抗拒の発動率（%）
+            <input {...reactionField("undauntable")} type="number" min="0" max="100" step="any" placeholder="未指定時は抽選なし" />
+            <small>主人公の被ダメージを50%カット。発動率は未確認です。</small>
+          </label>}
           <label>追加のダメージカット（%）
             <input {...reactionField("cut")} type="number" min="0" max="100" step="any" placeholder="0" />
           </label>
+          {protagonistAbilities.some(a => a.id === "3050" || a.id === "class2-kung-fu:fixed:3") &&
+            <label>内功の防御UP（%・検証用）
+              <input {...reactionField("chiDefense")} type="number" min="0" max="100" step="any" placeholder="未設定時は強化数のみ" />
+              <small>使用時の値を3ターン適用します。</small>
+            </label>}
+          {protagonistAbilities.some(a => a.id === "610") && <>
+            <label>テストゥドの防御UP（%／回・検証用）
+              <input {...reactionField("testudoDefense")} type="number" min="0" max="100" step="any" placeholder="未設定時は強化数のみ" />
+            </label>
+            <label>テストゥドの累積上限（%・検証用）
+              <input {...reactionField("testudoMaximum")} type="number" min="0" max="1000" step="any" placeholder="未設定時は入力上限の1000%" />
+            </label>
+          </>}
           {canBloodsip && <label>血啜りの一閃の発動率（%）
             <input {...reactionField("counter")} type="number" min="0" max="100" step="any" placeholder="未指定時は抽選なし" />
           </label>}
         </details>
         <details className="battle-settings">
           <summary>弱体効果の検証条件</summary>
-          <p className="section-note">耐性は属性相性込みで指定します。武器補正は自動加算します。基礎成功率はセイスヘイヴンと布都御魂の追加弱体用です。感電と防御DOWNは別判定です。</p>
+          <p className="section-note">耐性は属性相性込みで指定します。武器補正は自動加算します。ミストの攻撃・防御DOWNはそれぞれ基礎成功率80%で個別に判定します。アーマーブレイクは80%、アローレインIIIは未設定時100%と仮定します。</p>
           <p className="section-note">木人の反撃時に攻撃対象へ解除確認用の弱体（3T・能力変化なし）を試せます。ターン末の解除は木人自身の武器由来の弱体が対象です。入力値は変更するまで維持します。</p>
           {debuffInputs.map(({ id, label, max, placeholder }) => (
             <label key={id}>{label}

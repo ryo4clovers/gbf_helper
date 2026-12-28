@@ -3,12 +3,12 @@ import type { DeckSnapshot } from "@gbf/calculator/types/index.js";
 import type { NormalAttackCalculationRequest } from "@gbf/calculator/damage/normal/normalAttackCalculationRequest.js";
 import { calculateOtherWeaponSkills } from "@gbf/calculator/weapon/otherWeaponSkillCalculator.js";
 import type { BattleActionState } from "./battleActionGenerator.js";
-import { activeDebuffs, debuffAmount, debuffChance, debuffName, debuffRoll, putDebuff, type BattleMode, type DebuffKind } from "./battleDebuffs.js";
+import { activeDebuffs, debuffAmount, debuffChance, debuffEffects, debuffName, debuffRoll, elementDefenseKinds, putDebuff, type BattleMode, type DebuffKind } from "./battleDebuffs.js";
 
 const rate = z.number().min(0).max(100).optional();
 const accuracy = z.number().min(0).max(10000).optional();
 export const debuffSettingsSchema = z.object({
-  enemyResistance: rate, bonus: rate, baseAccuracy: accuracy,
+  enemyResistance: rate, bonus: rate, baseAccuracy: accuracy, rainAccuracy: accuracy,
   havenResistance: accuracy, havenAccuracy: accuracy, stackResistance: accuracy,
   incomingChance: rate, cleanseChance: rate, clearEnemy: z.union([z.literal(0), z.literal(1)]).optional(),
   immune: z.union([z.literal(0), z.literal(1)]).optional(),
@@ -51,12 +51,12 @@ export function planDebuffs(deck: DeckSnapshot, state: BattleActionState, input:
   if (list.length || state.weaponDebuffs) state.weaponDebuffs = list;
   const skills = calculateOtherWeaponSkills(deck);
   const reduction = () => debuffAmount(list, "resistance") + debuffAmount(list, "stackResistance");
-  function attempt(kind: Exclude<DebuffKind, "amplify">, amount = 1, prior = reduction()) {
+  function attempt(kind: Exclude<DebuffKind, "amplify">, amount = 1, prior = reduction(), accuracy?: number) {
     const ability = kind !== "defense";
     const bonus = (settings.bonus ?? 0) + (skills.debuffSuccess?.effectivePercent ?? 0)
       + (ability ? skills.abilityAccuracy?.effectivePercent ?? 0 : 0);
     const observed = kind === "resistance" ? settings.havenResistance : kind === "accuracy" ? settings.havenAccuracy : settings.stackResistance;
-    const base = kind === "shock" ? 10000 : kind === "defense" ? 100 : observed ?? settings.baseAccuracy ?? 100;
+    const base = accuracy ?? (kind === "shock" ? 10000 : kind === "defense" ? 100 : observed ?? settings.baseAccuracy ?? 100);
     const chance = settings.immune ? 0 : debuffChance(base, bonus, settings.enemyResistance ?? 0, prior);
     const success = debuffRoll(mode, chance, random);
     if (success) {
@@ -76,8 +76,12 @@ export function planDebuffs(deck: DeckSnapshot, state: BattleActionState, input:
     attempt("shock", amount);
     return debuffAmount(list, "shock");
   }
-  function patch(effects: NormalAttackCalculationRequest["battleEffects"]) {
-    const defense = debuffAmount(list, "defense");
+  function patch(effects: NormalAttackCalculationRequest["battleEffects"], element = deck.protagonist.elementCode) {
+    const kind = elementDefenseKinds[Number(element) - 1];
+    // Fang already contributed 25% to the input when active. Armor Break shares that frame.
+    const fang = seconds < (state.fighterOrigin?.abilities?.fangDebuffExpiresAt ?? 0);
+    const defense = debuffAmount(list, "defense") + (kind ? debuffAmount(list, kind) : 0)
+      + debuffAmount(list, "mistDefense") + (fang ? 0 : debuffAmount(list, "armorDefense"));
     const amplify = debuffAmount(list, "amplify");
     if (!defense && !amplify) return effects;
     return { ...effects,
@@ -99,6 +103,17 @@ export function planDebuffs(deck: DeckSnapshot, state: BattleActionState, input:
   const defense = veilSlots.length || cleanse !== undefined || incoming !== undefined || settings.clearEnemy
     ? { veil: veilSlots, cleanse, incoming, clearEnemy: settings.clearEnemy } : undefined;
   return { patch, haven, shock, defense,
+    attackDown(existingSingle: number) {
+      return Math.min(50, Math.max(existingSingle, debuffAmount(list, "rainAttack"))
+        + debuffAmount(list, "mistAttack") + debuffAmount(list, "tempestAttack"));
+    },
+    applyJobDebuff(kind: "mistAttack" | "mistDefense" | "rainAttack" | "armorDefense") {
+      const accuracy = kind === "rainAttack" ? settings.rainAccuracy ?? 100 : debuffEffects[kind].baseAccuracy;
+      return debuffName({ kind, count: 1 }) + (attempt(kind, 1, reduction(), accuracy) ? "成功" : "失敗");
+    },
+    applyCharacterDebuff(kind: Exclude<DebuffKind, "amplify">, accuracy: number) {
+      return debuffName({ kind, count: 1 }) + (attempt(kind, 1, reduction(), accuracy) ? "成功" : "失敗");
+    },
     arachne: () => debuffRoll(mode, 10, random) && attempt("defense"),
     resistance: () => attempt("stackResistance") };
 }

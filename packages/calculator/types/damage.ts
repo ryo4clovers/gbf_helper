@@ -67,6 +67,9 @@ export interface DamageCalculationInput {
     enemyAttack: number;
     defensePercent: number;
     elementalDamageReductionPercents: number[];
+    fullHpDefensePercent?: number;
+    overdriveReductionPercent?: number;
+    rampartReductionPercent?: number;
   };
   abilityDamage?: {
     abilityDamageUpPercent: number;

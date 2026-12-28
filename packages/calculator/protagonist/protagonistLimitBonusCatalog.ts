@@ -10,7 +10,8 @@ function definition(id: number, label: string, category: string, requiredRank: n
     values,
     unit,
     connected,
-    connectionScope: [21, 35, 41, 91].includes(id) ? "対応済みメイン武器の主人公奥義のみ（下書き）" : undefined,
+    connectionScope: id === 59 ? "戦闘の主人公回避率（下書き）" :
+      [21, 35, 41, 91].includes(id) ? "対応済みメイン武器の主人公奥義のみ（下書き）" : undefined,
   });
 }
 
@@ -33,7 +34,7 @@ export const PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS = Object.freeze([
   definition(7, "弱体耐性", "debuff", 1),
   ...elementalReductionDefinitions,
   definition(29, "防御力 II", "defense-evasion", 155, STANDARD_PERCENT_VALUES, "%", true),
-  definition(59, "回避率", "defense-evasion", 176, Object.freeze([0, 1, 2, 3])),
+  definition(59, "回避率", "defense-evasion", 176, Object.freeze([0, 1, 2, 3]), "%", true),
   definition(81, "防御力 III", "defense-evasion", 225, STANDARD_PERCENT_VALUES, "%", true),
   definition(90, "回復性能 II", "healing", 280, HIGH_PERCENT_VALUES),
   definition(98, "防御力 IV", "defense-evasion", 315, STANDARD_PERCENT_VALUES, "%", true),

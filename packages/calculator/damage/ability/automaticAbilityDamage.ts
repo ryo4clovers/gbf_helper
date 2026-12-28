@@ -14,6 +14,7 @@ import { resolveBattleDamageEffects } from "../common/battleDamageEffects.js";
 import { resolveSummonDamageEffects } from "../../summon/summonDamageEffects.js";
 import { sharpChargeCap } from "../../weapon/weaponEventRules.js";
 import { calculateDamageAttenuation, type DamageAttenuationProfile } from "../common/damageAttenuationCalculator.js";
+import { abilityCapByStars } from "../../character/characterLimitBonuses.js";
 import { elementalSuperiorityPercent } from "../common/baseDamageCalculator.js";
 import { characterAwakeningBonuses } from "../../character/characterDisplayedStats.js";
 
@@ -58,6 +59,8 @@ export function calculateAutomaticAbilityDamage(input: unknown) {
 }
 
 export interface SkillDamageProfile {
+  hitElementCode?: string;
+  attenuationConfirmedAt?: string;
   name: string; multiplier: number; element: "character" | "destruction"; characterId: string | undefined;
   attenuationTableId?: string; actionId?: string; attenuation: DamageAttenuationProfile;
   source: string; multiplierStatus: string;
@@ -98,7 +101,8 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
   if (hitCount < 1) throw new Error("神伝の槍手Lv1以上が必要です");
   const target = actor.battle.enemies[0];
   const base = calculateArticleBaseDamage(actor, calculateBattleNormalAttackPower(actor.deck, actor.battle),
-    calculateHpDependentAttack(actor.deck, actor.protagonistCurrentHpPercent ?? 100), profile.element);
+    calculateHpDependentAttack(actor.deck, actor.protagonistCurrentHpPercent ?? 100), profile.element,
+    { hitElementCode: profile.hitElementCode });
   const artifact = resolveCharacterArtifact(actor);
   const mastery = resolveCharacterMastery(character, actor.protagonistCurrentHpPercent ?? 100, target.maxHp);
   const weapons = calculateOtherWeaponSkills(actor.deck, target.maxHp, actor.protagonistCurrentHpPercent, original.battleEffects);
@@ -145,10 +149,12 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
     .reduce((sum, effect) => sum + effect.effectiveAmountPercent, 0));
   const actorCap = character ? (character.perpetuityRing ? 5 : 0)
     + (original.attacker?.artifactStartBuffs?.damageCapUp && character.artifact?.skills.some((skill) => skill.skillId === "50211") ? 10 : 0) : support.damageCapPercent - (original.battleEffects?.damageCapPercent ?? 0);
-  const advantageous = profile.element === "destruction" || elementalSuperiorityPercent(actor.deck.protagonist.elementCode, target.elementCode) > 0;
-  const canCrit = advantageous || target.elementCode === "7";
+  // Target-element memorial bonuses use the character's affinity. Crit eligibility uses the hit.
+  const actorAdvantageous = profile.element === "destruction" || elementalSuperiorityPercent(actor.deck.protagonist.elementCode, target.elementCode) > 0;
+  const advantageous = profile.hitElementCode ? elementalSuperiorityPercent(profile.hitElementCode, target.elementCode) > 0 : actorAdvantageous;
+  const canCrit = advantageous || target.elementCode === "7" || original.battleEffects?.piercingSight || original.battleEffects?.lastStorm;
   const ringDamagePercent = ringOfDeathDamagePercent(original.accountBonuses?.modifiers, actor.deck.protagonist.elementCode, target.elementCode);
-  const baseAmplificationPercent = ringDamagePercent + (calculation.modifiers.damageDealtPercent ?? 0) + (advantageous ? calculation.modifiers.targetElementDamagePercent ?? 0 : 0)
+  const baseAmplificationPercent = ringDamagePercent + (calculation.modifiers.damageDealtPercent ?? 0) + (actorAdvantageous ? calculation.modifiers.targetElementDamagePercent ?? 0 : 0)
     + (charge ? 0 : weapons.specialAbilityDamageDealt.effectivePercent) + weapons.damageDealt.effectivePercent + summons.amplificationPercent + artifact.fullHpAmplificationPercent
     + (advantageous ? frames.elementalSuperiority.effectivePercent : 0) + (frames.neutralFoe?.effectivePercent ?? 0) + level * 2;
   const selectedSupplemental = weaponEvents.reduce((sum, event) => {
@@ -169,9 +175,12 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
   // Only guaranteed weapon criticals can be selected without a separate random branch.
   if (canCrit && weaponCritical.effectiveRatePercent === 100) criticalDamageBonusPercent += weaponCritical.criticalDamageBonusPercent;
   const criticalHit = criticalDamageBonusPercent > 0 ? weapons.criticalHit : undefined;
+  const characterAbilityCap = charge ? 0 : (character?.limitBonuses?.abilityCapLevels ?? [])
+    .reduce((sum, stars) => sum + abilityCapByStars[stars], 0);
   const capContributions = {
     ...(oath ? { bloodOath: 20 } : {}),
     ...(weapons.arcarumDamageCap.effectivePercent ? { arcarumCap: weapons.arcarumDamageCap.effectivePercent } : {}),
+    ...(characterAbilityCap ? { characterAbilityCap } : {}),
     ...(criticalDamageBonusPercent > 0 && support.wind?.criticalCap ? { windCriticalCap: support.wind.criticalCap } : {}),
     ...(criticalHit?.damageCap ? { weaponCriticalCap: criticalHit.damageCap.effectivePercent } : {}),
     generalCap, battleBuffCap: original.battleEffects?.damageCapPercent ?? 0, weaponGeneralCap: weaponCap("normal-frame-damage-cap-up"),
@@ -230,7 +239,7 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
       attenuation: attenuationProfile, weaponOverskills, weaponCritical, advantageous, ringCapPercent, artifactAbilityPercent, level },
     attenuationEvidence: profile.attenuationTableId ? {
       status: "実機設定確認" as const, tableId: profile.attenuationTableId, actionId: profile.actionId,
-      confirmedAt: "2026-10-04", source: "ユーザー提供キャラ詳細のdamage_limit_type・damage_limit1〜4・damage_deduction1〜4を照合",
+      confirmedAt: profile.attenuationConfirmedAt ?? "2026-10-04", source: "ユーザー提供キャラ詳細のdamage_limit_type・damage_limit1〜4・damage_deduction1〜4を照合",
     } : { status: "候補" as const, source: "同概算上限の別アビリティからの候補。対象自身の実機減衰設定は未確認" },
     deckResolutionIssues: resolution.issues,
     issues: [profile.attenuationTableId
@@ -239,7 +248,7 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
       ...(pursuit ? ["破壊属性奥義追撃は奥義本体の最終値に対する割合で計算。小数点以下の切り捨ては暫定"] : []),
       "上限増加分の切り上げはイルザ2アビ・奥義と主人公奥義の照合で支持。対象・編成ごとの倍率・補正範囲・丸めは引き続き要検証",
       "減衰→被ダメージUP→固定加算→与ダメージ増幅→切り上げの順は下書き。通常専用補正は適用しない",
-      "有利属性の武器技巧100%以上は自動適用。100%未満の武器技巧抽選とキャラLBクリティカルは未接続。追加のバフクリティカルは入力条件",
+      "有利属性の武器技巧100%以上は自動適用。100%未満の武器技巧抽選は未接続。クリティカルLBは風の手動ダメージアビリティで判定。追加のバフクリティカルは入力条件",
       weapon && !lancerBonus && !fighterBonus ? (skillJobBonus === undefined
         ? "このジョブ・Lvのアビリティ補正は未反映" : "ジョブLvのアビダメ補正を適用。マスターLv・ジョブ固有の補正は一部未対応") :
       fang || (weapon && fighterBonus) ? "オリジンファイターLv50のアビ倍率補正0%・全上限25%を接続（二次情報）。他Lvは要検証" : "主人公のジョブLv補正40%/20%・LB・選択済みジョブのコンプリート補正は主人公だけに自動加算（二次情報）",

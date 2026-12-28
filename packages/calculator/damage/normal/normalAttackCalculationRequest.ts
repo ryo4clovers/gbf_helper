@@ -1,4 +1,6 @@
 import { divineStampBookEnabled } from "../../character/characterIdentity.js";
+import { incomingAttackPower, rampartReduction } from "../common/incomingDamageCalculator.js";
+import { USED_LIGNOID_ATTACK } from "../common/incomingDamageBase.js";
 import { resolveRingOfDeathSettings, ringOfDeathDamageModifiers, RING_OF_DEATH_WARNING } from "../../environment/ringOfDeath.js";
 import { z } from "zod";
 import { resolveWeaponEvents, weaponSkillStateSchema } from "../../weapon/weaponSkillEvents.js";
@@ -28,6 +30,7 @@ const optionalPercent = z.number().finite().min(0).max(1000).optional();
 export const normalAttackCalculationRequestSchema = z
   .object({
     schemaVersion: z.literal(1),
+    formationPreview: z.boolean().optional().describe("編成画面の予測用。開幕の攻撃大幅UPと風キャラの戦闘時攻撃補正を除外"),
     turn: z.number().int().positive().optional().describe("戦闘ターン。省略時は1ターン目として計算"),
     calculationModel: z
       .enum(["article-2026-07", "defense-first-provisional", "article-2026-07-experimental"])
@@ -45,6 +48,12 @@ export const normalAttackCalculationRequestSchema = z
     beastFangDebuffHit: z.boolean().optional().describe("Fang攻防DOWNの命中観測/シナリオ。未指定は命中不明で新規数値付与なし"),
     weaponSkillState: weaponSkillStateSchema.optional(),
     battleEffects: z.object({
+      normalBuffPercent: optionalPercent,
+      uniqueBuffPercent: optionalPercent,
+      stackedBuffPercent: optionalPercent,
+      perpetuityBuffPercent: optionalPercent,
+      defenseBuffPercent: z.number().min(0).max(2000).optional(),
+      defensePenaltyPercent: z.number().min(0).max(100).optional(),
       elementAttackPercent: optionalPercent,
       criticalDamageBonusPercent: optionalPercent,
       defeatedPositions: z.array(z.number().int().min(0).max(3)).max(4).optional(),
@@ -52,6 +61,14 @@ export const normalAttackCalculationRequestSchema = z
       criticalSupplementalDamage: z.number().finite().min(0).max(1_000_000).optional(),
       damageCapPercent: optionalPercent,
       abilityNormalPursuitPercent: optionalPercent,
+      abilityEchoIndex: z.number().int().min(0).max(2).optional(),
+      anilaEcho: z.boolean().optional(),
+      narmayaEcho: z.boolean().optional(),
+      anilaEchoFirst: z.boolean().optional(),
+      piercingSight: z.boolean().optional(),
+      summerStrength: z.boolean().optional(),
+      fallingMist: z.boolean().optional(),
+      lastStorm: z.boolean().optional(),
       bloodOath: z.boolean().optional(),
       enemyPetrified: z.boolean().optional(),
       enemyCharmed: z.boolean().optional(),
@@ -60,6 +77,7 @@ export const normalAttackCalculationRequestSchema = z
       activeWeaponSkillTypeCount: z.number().int().nonnegative().optional(),
       enemyBlinded: z.boolean().optional(),
       enemyInBreak: z.boolean().optional(),
+      enemyInOverdrive: z.boolean().optional(),
       enemyOnslaught: z.boolean().optional(),
       flare: z.boolean().optional(),
       waterDamageCut: z.boolean().optional(),
@@ -92,10 +110,13 @@ export const normalAttackCalculationRequestSchema = z
         name: z.string().min(1).max(100).optional(),
         elementCode: z.enum(["1", "2", "3", "4", "5", "6", "7"]),
         defense: z.number().finite().positive().max(10000),
-        attack: z.number().finite().nonnegative().max(1_000_000_000).default(10_000),
+        attack: z.number().finite().nonnegative().max(1_000_000_000).optional(),
         maxHp: z.number().int().positive().optional(),
+        hasModeGauge: z.boolean().optional(),
       })
-      .strict(),
+      .strict().transform(enemy => ({
+        ...enemy, attack: enemy.attack ?? (enemy.name === "ユーズド・木人" ? USED_LIGNOID_ATTACK : 10_000),
+      })),
     modifiers: z
       .object({
         divineStampBookEnabled: z.boolean().optional(),
@@ -122,7 +143,7 @@ export const normalAttackCalculationRequestSchema = z
         abilityDamageCapLimitBonusPercent: optionalPercent.describe("主人公アビ上限LBの置換値。キャラには適用しない"),
         incomingDamageModifierMode: z.enum(["total", "additional"]).optional()
           .describe("省略/total: 明示値はLB込み合計の置換（未指定項目は編成LB）。additional: 明示値を編成LBへ追加。武器防御は別加算"),
-        protagonistDefensePercent: optionalPercent.describe("LB込み防御合計の置換値。additional指定時はLB以外の追加補正"),
+        protagonistDefensePercent: optionalPercent.describe("LB込み防御合計の置換値。additional指定時はLBとHP最大時の防御を除く追加補正"),
         incomingElementalDamageReductionPercents: z.array(z.number().finite().min(0).max(100)).max(20).optional()
           .describe("LB込み軽減配列の置換値。additional指定時はLB以外の追加軽減（各要素は独立乗算）"),
       })
@@ -203,6 +224,7 @@ export function resolveDamageCalculationRequest(input: unknown) {
         elementCode: request.enemy.elementCode,
         defense: request.enemy.defense,
         maxHp: request.enemy.maxHp,
+        hasModeGauge: request.enemy.hasModeGauge,
         defenseSource: "user-override",
       },
     ],
@@ -228,6 +250,8 @@ export function resolveDamageCalculationRequest(input: unknown) {
     ? resolution.deck.characters.find((character) => character.slot === request.attacker!.characterSlot)?.elementCode ?? "6"
     : resolution.deck.protagonist.elementCode;
   const weaponEvents = resolveWeaponEvents(resolution.deck, request, protagonistElementCode, resolution.healing);
+  if (request.battleEffects?.fallingMist)
+    resolution.deck.weaponAssassinPercent = Math.max(50, resolution.deck.weaponAssassinPercent ?? 0);
   const memorialItems = parseCalculatorDeckConfig(request.deckConfig).protagonist.memorialItems;
   const ringOfDeath = resolveRingOfDeathSettings(memorialItems, request.modifiers);
   const accountModifiers: DamageModifier[] = [
@@ -310,6 +334,9 @@ export function resolveDamageCalculationRequest(input: unknown) {
     request.modifiers.extinctionCrestTripleAttackRatePercent;
 
   const protagonist = parseCalculatorDeckConfig(request.deckConfig).protagonist;
+  const defense = resolution.protagonistDefenseCompletion;
+  const fixedDefense = request.modifiers.incomingDamageModifierMode !== "additional"
+    && request.modifiers.protagonistDefensePercent !== undefined;
   const calculationInput: DamageCalculationInput = {
     schemaVersion: 1,
     divineStampBookEnabled: divineStampBookEnabled(memorialItems, request.modifiers),
@@ -320,15 +347,22 @@ export function resolveDamageCalculationRequest(input: unknown) {
     protagonistCurrentHpPercent: request.protagonistCurrentHpPercent,
     mythicalLancerLevel: request.mythicalLancerLevel,
     fighterSpiritLevel: request.fighterSpiritLevel,
-    battleEffects: request.battleEffects,
+    battleEffects: request.enemy.hasModeGauge === false && request.battleEffects
+      ? { ...request.battleEffects, enemyInOverdrive: false, enemyInBreak: false }
+      : request.battleEffects,
     accountBonuses,
     crewModifiers: {
       shipAttackPercent: request.modifiers.shipAttackPercent,
       furnaceAttackPercent: request.modifiers.furnaceAttackPercent,
     },
     incomingDamage: {
-      enemyAttack: request.enemy.attack,
+      enemyAttack: incomingAttackPower(request.enemy, protagonistElementCode),
+      rampartReductionPercent: rampartReduction(resolution.deck, request.battleEffects?.defeatedPositions),
       ...resolveProtagonistIncomingDamageBonuses(protagonist, request.enemy.elementCode, request.modifiers),
+      ...(!request.attacker && !fixedDefense && defense.fullHpDefensePercent
+        ? { fullHpDefensePercent: defense.fullHpDefensePercent } : {}),
+      ...(!request.attacker && request.enemy.hasModeGauge !== false && request.battleEffects?.enemyInOverdrive
+        && defense.overdriveReductionPercent ? { overdriveReductionPercent: defense.overdriveReductionPercent } : {}),
     },
     abilityDamage: resolveAbilityBonuses(protagonist,
       resolution.protagonistAbilityCompletion, request.modifiers, request.attacker !== undefined),
@@ -363,6 +397,7 @@ export function calculateNormalAttackFromRequest(input: unknown,
     battleHp: calculateBattleHp(resolution.deck, supportSummon, calculationInput.divineStampBookEnabled, calculationInput.accountBonuses?.ringOfDeath?.hpEnabled),
     result: calculateNormalAttackDamage(calculationInput, {
       ...diagnostics,
+      formationPreview: request.formationPreview,
       baseDamageModel: request.calculationModel,
       multiplierMin: request.random?.minimum,
       multiplierMax: request.random?.maximum,

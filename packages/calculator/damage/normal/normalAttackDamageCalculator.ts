@@ -38,6 +38,7 @@ import { resolveWeaponAttackSequence, weaponSwings } from "./weaponAttackSequenc
 import { calculateNormalAttackSkillFrames, multiattackSupplements } from "./normalAttackSkillFrames.js";
 import { prepareNormalAttackActor, resolveNormalAttackSupport, selectedCharacter, resolveCharacterArtifact } from "../../character/characterNormalAttack.js";
 import { resolveCharacterMastery } from "../../character/characterMastery.js";
+import { overdriveAttackByStars } from "../../character/characterLimitBonuses.js";
 import { resolveSummonDamageEffects } from "../../summon/summonDamageEffects.js";
 import { resolveBattleDamageEffects } from "../common/battleDamageEffects.js";
 import {
@@ -71,6 +72,7 @@ import {
 } from "../ability/abilityDamageCalculator.js";
 
 export interface NormalAttackDamageOptions {
+  formationPreview?: boolean;
   baseDamageModel?: BaseDamageCalculationModel;
   multiplierMin?: number;
   multiplierMax?: number;
@@ -157,6 +159,11 @@ export interface NormalAttackDamageResult {
   guaranteedCriticalBodyDamageDistribution?: DamageDistributionSummary;
   criticalBodyDamage?: CriticalBodyDamageResult;
   protagonistLimitBonusCritical?: ProtagonistLimitBonusCriticalResult;
+  characterCriticalLevels?: number[];
+  anilaEcho?: boolean;
+  narmayaEcho?: boolean;
+  anilaEchoFirst?: boolean;
+  abilityEchoIndex?: number;
   abilityPursuitDamage?: { frame: "skill-side-a"; effectivePursuitPercentage: number; stages: PursuitDamageStages; baseDamage: number; damageDistribution: DamageDistributionSummary };
   pursuitDamage?: EffectivePursuitDamageResult;
   weaponSwings?: { double: ReturnType<typeof weaponSwings>; triple: ReturnType<typeof weaponSwings> };
@@ -220,7 +227,11 @@ export function calculateNormalAttackDamage(
   if (character && !usesArticleBaseDamageModel(baseDamageModel)) throw new Error("Character normal attacks require the article-2026-07 model");
   const useArticleModel = usesArticleBaseDamageModel(baseDamageModel);
   const baseDamage = useArticleModel
-    ? calculateArticleBaseDamage(input, attackPower, hpDependentAttack)
+    ? calculateArticleBaseDamage(input, attackPower, hpDependentAttack, "character", {
+        formationPreview: options.formationPreview,
+        overdriveAttackPercent: input.battleEffects?.enemyInOverdrive && !input.battleEffects.enemyInBreak
+          ? overdriveAttackByStars[character?.limitBonuses?.overdriveAttackLevel ?? 0] : 0,
+      })
     : calculateDefenseAdjustedBaseDamage(input, attackPower, hpDependentAttack);
   const weaponDefenseDownPercent = weaponDefensePenalty(input.deck);
   const otherWeaponSkills = calculateOtherWeaponSkills(input.deck, target?.maxHp, input.protagonistCurrentHpPercent, input.battleEffects);
@@ -272,7 +283,7 @@ export function calculateNormalAttackDamage(
   const preAttenuationNominalDamage = baseDamage.articleTrace?.prePostCapDamage
     ?? baseDamage.unroundedDamageBeforeRandomAndCap;
   const advantageous = elementalSuperiorityPercent(input.deck.protagonist.elementCode, target?.elementCode) > 0;
-  const canWeaponSkillCritical = advantageous || target?.elementCode === "7";
+  const canWeaponSkillCritical = advantageous || target?.elementCode === "7" || input.battleEffects?.piercingSight || input.battleEffects?.lastStorm;
   const targetAmplification = (normalAttackSkillFrames.neutralFoe?.effectivePercent ?? 0)
     + (advantageous ? normalAttackSkillFrames.elementalSuperiority.effectivePercent : 0);
   const byHit = multiattackSupplements(input.deck, otherWeaponSkills, target?.maxHp);
@@ -520,6 +531,7 @@ export function calculateNormalAttackDamage(
         ...(character.perpetuityRing === undefined ? ["perpetuityRing"] : []),
         ...(receivesDivineStampBook(character.masterId) && input.divineStampBookEnabled === undefined ? ["divineStampBookEnabled"] : []),
         ...(character.limitBonuses === undefined ? ["limitBonuses"] : []),
+        ...(character.limitBonuses?.criticalLevels?.some(level => level > 0) ? ["character-critical-lb-non-proc"] : []),
         ...(character.awakening?.formCode === undefined ? ["awakeningForm"] : []),
         ...(character.awakening?.level === undefined ? ["awakeningLevel"] : []),
         ...(character.mastery === undefined ? ["overMastery-aetherialMastery-effects"]
@@ -538,6 +550,12 @@ export function calculateNormalAttackDamage(
     protagonistNormalAttackSupport,
     summonDamageEffects,
     battleDamageEffects,
+    ...(canWeaponSkillCritical && character?.limitBonuses?.criticalLevels?.some(level => level > 0)
+      ? { characterCriticalLevels: character.limitBonuses.criticalLevels } : {}),
+    ...(input.battleEffects?.anilaEcho ? { anilaEcho: true } : {}),
+    ...(input.battleEffects?.narmayaEcho ? { narmayaEcho: true } : {}),
+    ...(input.battleEffects?.anilaEchoFirst ? { anilaEchoFirst: true } : {}),
+    ...(input.battleEffects?.abilityEchoIndex ? { abilityEchoIndex: input.battleEffects.abilityEchoIndex } : {}),
     guaranteedCriticalBodyDamageDistribution,
     criticalBodyDamage,
     protagonistLimitBonusCritical,
@@ -561,7 +579,8 @@ export function calculateNormalAttackDamage(
     abilityDamage,
     incomingDamage: input.incomingDamage && predictActorIncoming(input.deck, input.battle.turn ?? 1,
       input.protagonistCurrentHpPercent ?? 100, { ...input.incomingDamage,
-        defensePercent: input.incomingDamage.defensePercent + (support.wind?.defense ?? 0) - (input.battleEffects?.bloodOath ? 30 : 0) }, target?.elementCode,
+        defensePercent: input.incomingDamage.defensePercent + (support.wind?.defense ?? 0) - (input.battleEffects?.bloodOath ? 30 : 0)
+          + (input.battleEffects?.defenseBuffPercent ?? 0) - (input.battleEffects?.defensePenaltyPercent ?? 0) }, target?.elementCode,
       { minimum: options.multiplierMin, maximum: options.multiplierMax }, weaponDefenseDownPercent),
     totalDamageDistribution: {
       schemaVersion: 1,

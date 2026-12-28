@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { BATTLE_SETUP_STORAGE_KEY } from "../../../packages/battle/battleState.js";
 import { createWeaponSkillDirectory } from "../../../packages/calculator/catalog/weaponSkillDirectory.js";
+import { createSelectableJobCatalog } from "../../../packages/calculator/catalog/jobCatalogView.js";
 function mount(t, api, extra = {}) {
   const { window } = new JSDOM('<header><div id="page-navigation"></div></header><div id="root"></div>', { url: "https://ui.invalid/" });
   const { document, sessionStorage, FormData, HTMLElement, HTMLInputElement } = window;
@@ -177,7 +178,7 @@ test("battle modes, attacks, undo, save, reset and restore", async (t) => {
           weapons: [{weaponId:"1040423200", position:"main", level:150}],
           summons: [],
         },
-        enemy: { elementCode: "4", name: "敵" },
+        enemy: { elementCode: "4", name: "ティアマト・マグナＨＬ" },
         modifiers: {divineStampBookEnabled:true},
       },
     }),
@@ -187,9 +188,13 @@ test("battle modes, attacks, undo, save, reset and restore", async (t) => {
   assert.equal(find('#page-navigation [aria-current="page"]').textContent, "戦闘シミュレート");
   await wait(() => find("#attack-ougi-off"));
   assert.ok(tools.has("get_battle_state"));
-  assert.ok(find("#enemy-emblem .enemy-emblem"));
+  const tiamat = find("#enemy-emblem img");
+  assert.equal(tiamat.getAttribute("src"), "/images/enemy/300441.png");
+  tiamat.dispatchEvent(new window.Event("error"));
+  await wait(() => find("#enemy-emblem .enemy-emblem"));
   assert.equal(find("#enemy-emblem img"), null);
   assert.equal(find("#attack-ougi-off").disabled, false, find("#battle-error").textContent);
+  assert.equal(find("#reaction-undauntable"), null);
   assert.ok(find("#ta-1"));
   assert.equal(find("#ta-2"),null);
   assert.equal(find("#ta-3"),null);
@@ -215,6 +220,140 @@ test("battle modes, attacks, undo, save, reset and restore", async (t) => {
   assert.equal(find("#enemy-hp").textContent, "1,100");
 });
 
+test("Wind damage abilities can be cast and undone from the party panel", async t => {
+  const { find, click, wait } = mount(t, (url, body) =>
+    url === "/api/catalog/jobs" ? {jobs:[]} : calculations.get(url)(body));
+  window.history.replaceState(null, "", "/battle.html?example=rhomphaia-on");
+  await import("../../../dist/calculator-ui/battle.js?wind-abilities");
+  const anila = '[data-wind-ability="222311"]', flash = '[data-wind-ability="220161"]',
+    tempest = '[data-wind-ability="220181"]';
+  await wait(() => find(anila) && !find(anila).disabled);
+  assert.match(find(tempest).textContent, /颶風Lv7必要/);
+  click(anila);
+  await wait(() => find(anila).textContent.includes("あと6T") && !find(flash).disabled);
+  assert.equal(find("#turn-number").textContent, "1");
+  assert.ok(document.body.textContent.includes("本体6hit合計"));
+  click(flash);
+  await wait(() => find(tempest).textContent.includes("あと1T"));
+  assert.ok(find(flash).disabled && find(tempest).disabled);
+  click("#undo-action");
+  await wait(() => !find(flash).disabled);
+  assert.ok(find(anila).disabled);
+  assert.match(find(tempest).textContent, /颶風Lv7必要/);
+});
+
+test("Spartan can combine Rage, Chi, Phalanx and support Athena, undo the call and attack", async t => {
+  const { find, click, wait, input } = mount(t, (url, body) =>
+    url === "/api/catalog/jobs" ? createSelectableJobCatalog() : calculations.get(url)(body));
+  sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY, JSON.stringify({
+    schemaVersion: 1, enemyMaxHp: 1e9, initialHpResolved: true, protagonistMaxHp: 10000,
+    request: {
+      schemaVersion: 1,
+      deckConfig: {
+        schemaVersion: 1, format: "gbf-helper-calculator-deck",
+        protagonist: { jobId: "110301", jobLevel: 20, masterLevel: 30, abilityIds: ["15", "3050"],
+          attackOverride: 10000, hpOverride: 1000 },
+        weapons: [], characters: [], summons: [],
+      },
+      supportSummon: { summonId: "2040021000", nameHint: "アテナ", uncapLevel: 4 },
+      enemy: { name: "ユーズド・木人", elementCode: "3", defense: 10, maxHp: 1e9, attack: 2000 },
+    },
+  }));
+  await import("../../../dist/calculator-ui/battle.js?phalanx");
+  const button = ".ability-button";
+  const summon = "#summon-actions button";
+  await wait(() => find(button) && !find(button).disabled);
+  assert.match(find(button).textContent, /ファランクス/);
+  const ability = name => [...document.querySelectorAll(button)].find(b => b.textContent.includes(name));
+  assert.equal(find("#reaction-testudoDefense"), null);
+  input("#reaction-chiDefense", "18");
+  ability("内功").click();
+  await wait(() => document.body.textContent.includes("防御UP（両面）18% あと3T"));
+  ability("レイジ").click();
+  await wait(() => document.body.textContent.includes("攻撃UP（片面）30% あと3T"));
+  click(button);
+  await wait(() => find(button).textContent.includes("あと5T"));
+  assert.match(document.body.textContent, /攻撃UP（ファランクス）10% あと1T/);
+  click(summon);
+  await wait(() => find(summon).textContent.includes("あと9T"));
+  assert.equal(find(summon).disabled, true);
+  click("#undo-action");
+  await wait(() => !find(summon).disabled);
+  assert.match(find(button).textContent, /あと5T/);
+  click(summon);
+  await wait(() => find(summon).textContent.includes("あと9T"));
+  click("#attack-ougi-off");
+  await wait(() => find(summon).textContent.includes("あと8T"));
+  assert.match(document.body.textContent, /合計カット100%/);
+  assert.match(document.body.textContent, /攻撃UP（片面）30% あと2T/);
+  assert.match(document.body.textContent, /防御UP（両面）18% あと2T/);
+  assert.doesNotMatch(document.body.textContent, /攻撃UP（ファランクス）10% あと/);
+});
+
+test("Used Lignoid displays CT separately from its mode gauge without a CT weapon", async t => {
+  const { find, click, wait } = mount(t, (url, body) =>
+    url === "/api/catalog/jobs" ? { jobs: [] } : calculations.get(url)(body));
+  sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY, JSON.stringify({
+    schemaVersion: 1, enemyMaxHp: 1e9, initialHpResolved: true, protagonistMaxHp: 10000,
+    request: {
+      schemaVersion: 1,
+      deckConfig: {
+        schemaVersion: 1, format: "gbf-helper-calculator-deck",
+        protagonist: { jobId: "110001", jobLevel: 20, attackOverride: 10000, hpOverride: 1000 },
+        weapons: [], characters: [], summons: [],
+      },
+      enemy: { name: "ユーズド・木人", elementCode: "3", defense: 10, maxHp: 1e9, attack: 2000 },
+    },
+  }));
+  await import("../../../dist/calculator-ui/battle.js?used-lignoid");
+  await wait(() => find("#attack-ougi-off") && !find("#attack-ougi-off").disabled);
+  assert.equal(find("#enemy-od").value, "auto");
+  assert.equal(find("#enemy-ct-value").textContent, "CT 0/3");
+  click("#attack-ougi-off");
+  await wait(() => find("#enemy-ct-value").textContent === "CT 1/3");
+  assert.ok(Number(find('[aria-label="敵モードゲージ"]').getAttribute("aria-valuenow")) > 0);
+  click("#undo-action");
+  await wait(() => find("#enemy-ct-value").textContent === "CT 0/3");
+});
+
+test("Wind buffs select a target, share link cooldowns and undo without advancing the turn", async t => {
+  const { find, click, wait, input } = mount(t, (url, body) =>
+    url === "/api/catalog/jobs" ? {jobs:[]} : calculations.get(url)(body));
+  window.history.replaceState(null, "", "/battle.html?example=rhomphaia-off");
+  await import("../../../dist/calculator-ui/battle.js?wind-buffs");
+  const button = id => '[data-wind-ability="' + id + '"]';
+  const select = 'select[aria-label="羊姿玉質の対象"]';
+  await wait(() => find(select) && !find(select).disabled);
+  assert.equal(find("#reaction-undauntable").value, "");
+  input("#reaction-undauntable", "25");
+  input("#reaction-dodge-0", "0");
+  click("#save-battle");
+  await wait(() => !find("#restore-battle").disabled);
+  input("#reaction-undauntable", "0");
+  input("#reaction-dodge-0", "");
+  click("#restore-battle");
+  await wait(() => find("#reaction-undauntable").value === "25" && find("#reaction-dodge-0").value === "0");
+  assert.ok(find(button(222341)).disabled);
+  assert.match(find(button(220191)).textContent, /颶風Lv10必要/);
+  find(select).value = "0";
+  find(select).dispatchEvent(new window.Event("change", { bubbles: true }));
+  await wait(() => !find(button(222341)).disabled);
+  click(button(222341));
+  await wait(() => find(button(222341)).textContent.includes("あと7T") && !find(button(225941)).disabled);
+  assert.equal(find("#enemy-od").disabled, false);
+  find("#enemy-od").value = "1";
+  find("#enemy-od").dispatchEvent(new window.Event("change", { bubbles: true }));
+  assert.match(document.body.textContent, /主人公に弱点属性追撃30%/);
+  click(button(225941));
+  await wait(() => find(button(225961)).textContent.includes("あと6T") && !find(button(225971)).disabled);
+  assert.equal(find("#enemy-od").value, "1");
+  assert.ok(find(button(225961)).disabled);
+  assert.equal(find("#turn-number").textContent, "1");
+  click("#undo-action");
+  await wait(() => !find(button(225961)).disabled);
+  assert.ok(find(button(222341)).disabled);
+});
+
 for (const [mode, hits] of [["on",[72,65,72,12,90,87,87,65]],["off",[72,65,65,65,65]]]) {
   test("Rhomphaia example " + mode + " runs the actual simulator without replacing the current deck", async t => {
     const { find, click, wait } = mount(t, (url, body) =>
@@ -224,12 +363,16 @@ for (const [mode, hits] of [["on",[72,65,72,12,90,87,87,65]],["off",[72,65,65,65
     sessionStorage.setItem("gbf-helper-battle-session-v1","unchanged");
     await import("../../../dist/calculator-ui/battle.js?wind-" + mode);
     await wait(() => find("#example-step"));
+    assert.equal(find("#enemy-od").value, "auto");
+    const gauge = () => Number(find('[aria-label="敵モードゲージ"]').getAttribute("aria-valuenow"));
+    assert.equal(gauge(), 0);
     const dummy = find("#enemy-emblem img");
     assert.equal(dummy.getAttribute("src"), "/images/enemy/training-dummy-3.png");
     dummy.dispatchEvent(new window.Event("error"));
     await wait(() => find("#enemy-emblem .enemy-emblem"));
     click("#example-step");
     await wait(() => find(".example-results tbody tr") && !find("#example-run").disabled);
+    assert.ok(gauge() > 0);
     click("#example-run");
     await wait(() => document.querySelectorAll(".example-results tbody tr").length === hits.length);
     const rows = [...document.querySelectorAll(".example-results tbody tr")];
@@ -241,6 +384,7 @@ for (const [mode, hits] of [["on",[72,65,72,12,90,87,87,65]],["off",[72,65,65,65
     await wait(() => !find("#example-step").disabled);
     click("#restore-battle");
     await wait(() => find("#example-step").disabled);
+    if (mode === "off") assert.match(find('.enemy-mode[data-mode="3"]').textContent, /あと45秒/);
     assert.equal(sessionStorage.getItem(BATTLE_SETUP_STORAGE_KEY),"{}");
     assert.equal(sessionStorage.getItem("gbf-helper-battle-session-v1"),"unchanged");
   });

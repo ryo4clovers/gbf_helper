@@ -48,7 +48,7 @@ for (const outcome of [undefined, false, true]) {
   });
 }
 
-test("Fang manual/automatic share pre-cast damage; following casts gain DEF Down and cap without mutating inputs", () => {
+test("Automatic Fang gains Ulfhedinn attack before its first cast; DEF Down and cap only apply on following casts", () => {
   const input = activeInput(1, 0, false);
   input.state.fighterOrigin.abilities.endless = false;
   input.calculation.deckConfig.protagonist.attackOverride = 5000;
@@ -58,7 +58,16 @@ test("Fang manual/automatic share pre-cast damage; following casts gain DEF Down
     abilities: { ...input.state.fighterOrigin.abilities, woolExpiresOnTurn: 5 } } } });
   const m = manual.events.find(e => e.kind === "fighter-ability")!;
   const a = automatic.events.find(e => e.kind === "fighter-ability")!;
-  assert.deepEqual(m.preAttenuationDamage, a.preAttenuationDamage);
+  assert.ok(Math.abs(a.preAttenuationDamage!.trace.commonPreAbilityDamage /
+    m.preAttenuationDamage!.trace.commonPreAbilityDamage - 1.5) < 1e-9);
+  assert.equal(a.preAttenuationDamage!.trace.capContributions.battleBuffCap, 0);
+  const fixed = generateBattleActions({ schemaVersion: 1, deckConfig: input.calculation.deckConfig,
+    turns: 1, secondsPerTurn: 15, chargeAttack: false, manualAbilities: false,
+    multiattack: { mode: "minimum", seed: 1 }, automaticAbilityConditions: {
+      enemy: input.calculation.enemy, modifiers: {}, protagonistCurrentHpPercent: 100, characters: [], beastFangDebuffHit: true,
+    } }, { state: { ...input.state, fighterOrigin: { ...input.state.fighterOrigin,
+      abilities: { ...input.state.fighterOrigin.abilities, woolExpiresOnTurn: 5 } } }, fighterLoadout: loadout });
+  assert.deepEqual(fixed.turns[0].events.find(e => e.kind === "fighter-ability")!.preAttenuationDamage, a.preAttenuationDamage);
   assert.equal(m.preAttenuationDamage!.trace.intrinsicMultiplier, 4);
   assert.equal(m.preAttenuationDamage!.trace.capContributions.battleBuffCap, 0);
   assert.equal(manual.endState.fighterOrigin!.abilities!.fangCapExpiresOnTurn, 3);

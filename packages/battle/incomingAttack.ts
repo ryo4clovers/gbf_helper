@@ -1,13 +1,16 @@
 import { GRIMNIR, windSupport } from "@gbf/calculator/character/windSupport.js";
 import { z } from "zod";
 import { characterWeaponActor } from "@gbf/calculator/character/characterNormalAttack.js";
-import { predictActorIncoming } from "@gbf/calculator/damage/common/incomingDamageCalculator.js";
+import { incomingAttackPower, predictActorIncoming, rampartReduction, resolveWeaponDamageReductions } from "@gbf/calculator/damage/common/incomingDamageCalculator.js";
+import { resolveProtagonistIncomingDamageBonuses } from "@gbf/calculator/protagonist/protagonistIncomingDamageBonuses.js";
+import { calculateMemorialItemModifiers } from "@gbf/calculator/environment/memorialItemConfig.js";
 import { chargeGain, resolveWeaponAttackSequence } from "@gbf/calculator/damage/normal/weaponAttackSequence.js";
 import { calculateOtherWeaponSkills } from "@gbf/calculator/weapon/otherWeaponSkillCalculator.js";
 import { oldSchoolHostility } from "@gbf/calculator/weapon/weaponEventRules.js";
 import { matchesWeaponSkillTarget } from "@gbf/calculator/weapon/weaponSkillTarget.js";
 import type { DeckSnapshot } from "@gbf/calculator/types/index.js";
 import { hasOath } from "./weaponBuffs.js";
+import { applyStats } from "./statBuffs.js";
 import type { BattleActionState } from "./battleActionGenerator.js";
 import { observedProcChance } from "./weaponDebuffs.js";
 import { debuffChance, type BattleMode } from "./battleDebuffs.js";
@@ -17,7 +20,8 @@ export const reactionSettingsSchema = z.object({
   enabled: z.boolean().optional(),
   target: z.enum(["auto", "hostility", "0", "1", "2", "3"]).optional(),
   dodge: z.record(z.enum(["0","1","2","3"]), rate).optional(),
-  counterChance: rate.optional(), extraCut: rate.optional(),
+  counterChance: rate.optional(), extraCut: rate.optional(), undauntableChance: rate.optional(),
+  chiDefense: rate.optional(), testudoDefense: rate.optional(), testudoMaximum: z.number().min(0).max(1000).optional(),
   passiveAllies: z.boolean().optional(),
 }).strict();
 type Settings = z.infer<typeof reactionSettingsSchema>;
@@ -46,16 +50,31 @@ export function selectEnemyTarget(living: number[], hostility: number, mode: Bat
 
 export function planIncomingAttack(deck: DeckSnapshot, state: BattleActionState, defeated: number[],
   characters: { characterSlot: number; currentHpPercent: number }[], main: ReadonlyMap<string, unknown>,
-  mode: BattleMode, settings: Settings = {}, random: () => number, enemy: { attack?: number; elementCode: string },
-  incomingChance: number | undefined, warnings: Set<string>, debuffedSlots: number[] = []) {
+  mode: BattleMode, settings: Settings = {}, random: () => number, enemy: { name?: string; attack?: number; elementCode: string },
+  incomingChance: number | undefined, warnings: Set<string>, debuffedSlots: number[] = [],
+  config: {
+    protagonist: Parameters<typeof resolveProtagonistIncomingDamageBonuses>[0];
+    modifiers: Parameters<typeof resolveProtagonistIncomingDamageBonuses>[2];
+    completion: { dodgePercent: number; overdriveReductionPercent: number };
+  }, fullCt = false) {
   if (settings.enabled === false || enemy.attack === 0) return;
   const front = deck.characters.filter(c => c.position === "front").sort((a,b) => a.slot - b.slot);
   const living = [0, ...front.map(c => c.slot)].filter(slot => !defeated.includes(slot));
   const feral = main.has("538") ? deck.weapons.find(w => w.position === "main") : undefined;
   const sample = feral?.feralObservation;
   const hostility = state.weaponStacks?.["538"] && sample && sample.skillLevel === feral?.skillLevel ? sample.hostility ?? 0 : 0;
-  const selection = selectEnemyTarget(living, main.has("1053") ? oldSchoolHostility : hostility, mode, settings.target, random);
+  const cover = living.find(s => (state.allyBuffs?.[s]?.["1075"]?.expiresOnTurn ?? 0) > state.turn);
+  const selection = cover === undefined
+    ? selectEnemyTarget(living, main.has("1053") ? oldSchoolHostility : hostility, mode, settings.target, random)
+    : { slot: cover, weighted: false, probabilities: [{ slot: cover, percent: 100 }] };
   if (!selection) return;
+  const spartan = config.protagonist.jobId === "110301";
+  const undauntableChance = spartan ? settings.undauntableChance : undefined;
+  if (spartan && undauntableChance === undefined)
+    warnings.add("スパルタの窮地への抗拒は発動率未確認のため、発動率を指定した場合のみ50%カットを抽選します。");
+  // LB 59 grants 1/2/3%. A scenario may override the combined chance, including with zero.
+  const protagonistDodge = settings.dodge?.["0"] ??
+    config.completion.dodgePercent + (config.protagonist.otherLimitBonusLevels?.["59"] ?? 0);
   const { slot } = selection;
   const ally = front.find(c => c.slot === slot);
   const actor = ally ? characterWeaponActor(ally) : deck.protagonist;
@@ -64,7 +83,7 @@ export function planIncomingAttack(deck: DeckSnapshot, state: BattleActionState,
   const skills = calculateOtherWeaponSkills(view);
   const stance = !ally && main.has("1557") && !!state.weaponCasts?.counter;
   const gemBarrier = !ally && main.has("458");
-  const cut = !ally && main.has("486");
+  const cut = main.has("486"); // Applied per hit to the protagonist only, including party-wide attacks.
   const dodgeHeal = actor.elementCode === "4" && view.effectiveWeaponSkillEffects?.some(e => e.sourceSkillId === "1197" && matchesWeaponSkillTarget(view,e));
   const counterChance = !ally && main.has("579") ? settings.counterChance ?? observedProcChance(deck, "579") : undefined;
   if (!ally && main.has("579") && counterChance === undefined)
@@ -72,16 +91,55 @@ export function planIncomingAttack(deck: DeckSnapshot, state: BattleActionState,
   const clarity = skills.dodgeCounter;
   if (stance || gemBarrier || clarity || counterChance)
     warnings.add("反撃は単体通常攻撃1回が対象。優先順、倍率、減衰とゲージは暫定です。");
-  if (ally) warnings.add("仲間の被ダメージは武器・召喚石の防御補正と属性軽減を適用。個別LB・常夏の装い以外のサポアビ等は未反映です。");
-  const gain = resolveWeaponAttackSequence(deck, {}, actor.elementCode, !ally).gainModifier
-    - (ally?.masterId === "3040456000" || ally?.masterId === GRIMNIR ? 35 : 0);
-  const hp = characters.find(c => c.characterSlot === slot)?.currentHpPercent;
-  return { ...selection, ...(feral ? { feral: true } : {}), mode, stance, gemBarrier, cut, dodgeHeal, counterChance,
-    dodge: settings.dodge?.[String(slot) as "0"|"1"|"2"|"3"] ?? 0, extraCut: settings.extraCut ?? 0,
-    gauge: chargeGain(5, gain), chance: clarity?.chance.effectivePercent ?? 0,
+  if (ally || fullCt) warnings.add("仲間の被ダメージは武器・召喚石・大事なもの・指輪防御を反映。個別の防御LBなどは未反映です。");
+  function defender(position: number) {
+    const member = front.find(c => c.slot === position);
+    const element = member?.elementCode ?? deck.protagonist.elementCode;
+    const gainModifier = resolveWeaponAttackSequence(deck, {}, element, !member).gainModifier
+      - (member?.masterId === "3040456000" || member?.masterId === GRIMNIR ? 35 : 0);
+    const scoped = member ? { ...deck, protagonist: characterWeaponActor(member),
+      effectiveWeaponSkillEffects: deck.effectiveWeaponSkillEffects?.filter(e => !e.protagonistOnly) } : deck;
+    const memorialItems = config.protagonist.memorialItems;
+    // Keep the actor's DEF (including garrison) from the ordinary prediction. Only
+    // affinity and elemental cuts depend on the element rolled for each hit.
+    const profile = { slot: position, gainModifier };
+    const elements = enemy.name === "ユーズド・木人" && enemy.elementCode === "7"
+      ? Array.from("火水土風光闇", (name, i) => {
+        const elementCode = String(i + 1);
+        const bonuses = !member
+          ? resolveProtagonistIncomingDamageBonuses(config.protagonist, elementCode, config.modifiers) : undefined;
+        const items = calculateMemorialItemModifiers(memorialItems, element ?? "", elementCode);
+        return { name, enemyAttack: incomingAttackPower({ ...enemy, attack: enemy.attack ?? 10000, elementCode }, element),
+          elementalDamageReductionPercents: [
+            ...(bonuses?.elementalDamageReductionPercents ?? []),
+            ...items.incomingElementalDamageReductionPercents,
+            ...resolveWeaponDamageReductions(scoped, elementCode),
+          ] };
+      }) : undefined;
+    const target = elements ? { ...profile, elements } : profile;
+    if (!member) return target;
+    const memorial = memorialItems && calculateMemorialItemModifiers(memorialItems, element ?? "", enemy.elementCode);
+    const ring = member.mastery?.ring?.find(b => b.unit === "percent" && (b.name === "防御" || b.name === "防御力"));
+    const stats = applyStats(state, position, state.turn);
+    const defensePercent = (stats?.defenseBuffPercent ?? 0) - (stats?.defensePenaltyPercent ?? 0)
+      + (hasOath(state, position) ? -30 : 0) + (ring?.value ?? 0) + (memorial?.defensePercent ?? 0)
+      + (windSupport(deck, element, defeated, debuffedSlots.includes(position))?.defense ?? 0);
+    const hp = characters.find(c => c.characterSlot === position)?.currentHpPercent;
+    return { ...target, incomingDamage: predictActorIncoming(scoped, state.turn, hp ?? 100, {
+      enemyAttack: incomingAttackPower({ ...enemy, attack: enemy.attack ?? 10000 }, element), defensePercent,
+      rampartReductionPercent: rampartReduction(deck, defeated),
+      elementalDamageReductionPercents: memorial?.incomingElementalDamageReductionPercents ?? [],
+    }, enemy.elementCode) };
+  }
+  // Damage rolls may put the enemy into or out of break after the API has generated the party actions.
+  const specialTargets = fullCt && enemy.name === "ユーズド・木人" ? living.map(defender) : undefined;
+  const profile = specialTargets?.find(p => p.slot === slot) ?? defender(slot);
+  return { ...selection, ...(cover !== undefined ? { covered: true } : {}), ...(feral ? { feral: true } : {}), mode, stance, gemBarrier, cut, dodgeHeal, counterChance,
+    dodge: slot === 0 ? protagonistDodge : settings.dodge?.[String(slot) as "1"|"2"|"3"] ?? 0,
+    protagonistDodge, undauntableChance, overdriveReductionPercent: config.completion.overdriveReductionPercent,
+    extraCut: settings.extraCut ?? 0,
+    gauge: chargeGain(5, profile.gainModifier), chance: clarity?.chance.effectivePercent ?? 0,
     damageUp: clarity?.damageUp.effectivePercent ?? 0,
     ...(incomingChance === undefined ? {} : { incomingChance: debuffChance(incomingChance, 0, skills.debuffResistance.effectivePercent) }),
-    ...(ally ? { incomingDamage: predictActorIncoming(view, state.turn, hp ?? 100,
-      { enemyAttack: enemy.attack ?? 10000, defensePercent: (hasOath(state, slot) ? -30 : 0)
-        + (windSupport(deck, actor.elementCode, defeated, debuffedSlots.includes(slot))?.defense ?? 0), elementalDamageReductionPercents: [] }, enemy.elementCode) } : {}) };
+    ...profile, ...(specialTargets ? { specialTargets } : {}) };
 }

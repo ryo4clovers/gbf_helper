@@ -37,11 +37,11 @@ export function planWeaponBattle(deck: DeckSnapshot, state: BattleActionState, c
   }
   const losses = defeated.filter(slot => !state.defeatedPositions?.includes(slot)).length;
   if (death && losses) addWeaponStacks(stacks, "1828", losses, turn);
-  if (main.has("2428")) {
-    state.enemyCt = prepareEnemyCt(calculation.enemy.name, state.enemyCt, observed);
-    if (attackTurn && !defeated.includes(0) && (state.enemyCt?.current ?? observed?.enemyCt) === 0)
-      addWeaponStacks(stacks, "2428", 1, turn);
-  } else delete state.enemyCt;
+  const ct = prepareEnemyCt(calculation.enemy.name, state.enemyCt, main.has("2428") ? observed : undefined);
+  if (ct) state.enemyCt = ct;
+  else delete state.enemyCt;
+  if (main.has("2428") && attackTurn && !defeated.includes(0) && (state.enemyCt?.current ?? observed?.enemyCt) === 0)
+    addWeaponStacks(stacks, "2428", 1, turn);
   if (Object.keys(stacks).length) state.weaponStacks = stacks;
 
   const crest = () => observed?.crest ?? state.allyBuffs?.[0]?.[crestByElement[deck.protagonist.elementCode ?? ""]]?.count;
