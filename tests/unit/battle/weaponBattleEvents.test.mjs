@@ -4,6 +4,7 @@ import { calculateNormalAttackFromRequest as calc } from "../../../packages/calc
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { simulateTurn } from "../../../apps/web/battle/simulation.ts";
+import { defaultActionSeconds } from "../../../packages/battle/battleTime.ts";
 import { calculations } from "../../../apps/server/routes/calculations.ts";
 import { automaticAbilityPackets, buildBattleTurnRequest } from "../../../apps/web/battle/battleTurnClient.ts";
 import { windExample, exampleRates } from "../../../apps/web/battle/windExample.ts";
@@ -304,6 +305,70 @@ function windBuffParty() {
   const state = createInitialBattleState(setup);
   return { setup, state, settings: { characters: { 1: { rates: exampleRates(1) } } } };
 }
+
+test("action clock: one cast for six elements, one animation per actor, repeats and non-damaging charge", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  t.settings.actionSeconds = { ...defaultActionSeconds, ability: 1.2 };
+  t.state.enemy.modeBar = { ...t.state.enemy.modeBar, mode: 3, points: 0, remainingSeconds: 2.4 };
+  await run(t, undefined, "upside", windCast("222311", 1));
+  assert.equal(t.state.turn, 1);
+  assert.equal(t.state.enemy.modeBar.remainingSeconds, 1.2);
+  assert.equal(t.state.actionState.elapsedSeconds, 1.2);
+  const saved = serializeBattleSession(t.setup, t.state, [], { ...settings, ...t.settings }, "downside");
+  const restored = restoreBattleSession(saved, t.setup, createInitialBattleState(t.setup));
+  assert.deepEqual(restored.settings.actionSeconds, t.settings.actionSeconds);
+  t.state = restored.state;
+  await run(t, undefined, "downside", { ...windCast("222341", 1), targetSlot: 3 });
+  assert.equal(t.state.enemy.modeBar.mode, 1);
+  assert.equal(t.state.actionState.elapsedSeconds, 2.4);
+  const [attack] = await run(t);
+  assert.deepEqual(attack.events.filter(e => e.kind === "normal").map(e => e.attackCount), [3,1,3,3]);
+  assert.equal(t.state.actionState.elapsedSeconds, 9.4);
+  for (const member of t.state.party) member.charge = 100;
+  const [ougi] = await run(t, undefined, "downside", undefined, true);
+  assert.ok(ougi.events.some(e => e.kind === "charge-attack" && e.windCharge === "grimnir" && !e.damage));
+  assert.equal(t.state.actionState.elapsedSeconds, 25.4);
+  const [repeat] = await run(t);
+  assert.deepEqual(repeat.events.filter(e => e.kind === "normal").map(e => e.attackCount), [3,1,3,3,3]);
+  assert.equal(t.state.actionState.elapsedSeconds, 34.4);
+});
+
+test("action clock: break expires before or after enemy action, a special only counts once", async ctx => {
+  const run = localSimulation(ctx);
+  for (const remainingSeconds of [7, 8]) {
+    const t = windBuffParty();
+    t.setup.request.enemy.name = "ユーズド・木人";
+    t.state = createInitialBattleState(t.setup);
+    t.settings.actionSeconds = defaultActionSeconds;
+    t.settings.reactionSettings = { target: "0" };
+    await run(t);
+    t.state.actionState.enemyCt.current = 3;
+    Object.assign(t.state.enemy.modeBar, { mode: 3, points: 0, remainingSeconds });
+    await run(t);
+    assert.equal(t.state.actionState.elapsedSeconds, 16);
+    assert.equal(t.state.enemy.modeBar.mode, 1);
+    assert.equal(t.state.actionState.enemyCt.current, remainingSeconds === 7 ? 0 : 3);
+  }
+});
+
+test("action clock: DA, multi-hit automatic abilities, enemy response and early victory", async ctx => {
+  const run = localSimulation(ctx), wind = windBuffParty();
+  wind.settings.actionSeconds = defaultActionSeconds;
+  wind.settings.characters[1].rates = exampleRates(2);
+  await run(wind);
+  assert.equal(wind.state.actionState.elapsedSeconds, 7.5);
+  wind.state.enemy.hp = 1;
+  await run(wind);
+  assert.equal(wind.state.finishedAtSeconds, 9.5);
+  for (const [id, mode, expected] of [[2353, "upside", 4], [1663, "downside", 3]]) {
+    const t = battle(id);
+    t.setup.request.enemy.attack = 1000;
+    t.settings = { actionSeconds: defaultActionSeconds };
+    const steps = await run(t, undefined, mode);
+    assert.equal(steps.flatMap(auto).length, 1);
+    assert.equal(t.state.actionState.elapsedSeconds, expected);
+  }
+});
 
 test("Summer Anila 2: TA and Strength, charge resets the cooldown and spreads the next cast once", async ctx => {
   const run = localSimulation(ctx), t = windBuffParty();
@@ -1447,6 +1512,7 @@ test("1114 rolls per action after damage and never refreshes on a resisted appli
   assert.equal(second.battleDamageEffects.standardDefenseDownPercent,10);
   assert.equal(t.state.actionState.weaponDebuffs[0].expiresAt,180);
   t.state.turn = t.state.actionState.turn = 12;
+  t.state.actionState.elapsedSeconds = 165;
   step(t);
   assert.deepEqual(t.state.enemy.debuffs,[]);
   const grid = battle(497,1114);
@@ -1506,6 +1572,7 @@ test("3017 shock resists cleanse, expires after 180 seconds and cannot grant sta
   step(t,{inputs:{thunderstruck:9},patch:{debuffSettings:{clearEnemy:1}}});
   assert.deepEqual(t.state.enemy.debuffs.map(e=>e.name),["感電Lv10","天譴Lv1"]);
   t.state.turn = t.state.actionState.turn = 13;
+  t.state.actionState.elapsedSeconds = 180;
   const actions = step(t,{mode:"upside",patch:{debuffSettings:{immune:1}}});
   assert.equal(actions.length,1);
   assert.equal(t.state.actionState.weaponLevels.thunderstruck,0);
@@ -1583,9 +1650,11 @@ test("Safe Haven dispatches dispel healing once and tracks time and turn duratio
   assert.equal(t.state.actionState.weaponCasts.dodge,false);
   t.state.enemy.attacks = false;
   t.state.turn = t.state.actionState.turn = 3;
+  t.state.actionState.elapsedSeconds = 30;
   await run(t);
   assert.deepEqual(t.state.enemy.debuffs,[{name:"弱体耐性20%DOWN",remaining:"135秒"}]);
   t.state.turn = t.state.actionState.turn = 12;
+  t.state.actionState.elapsedSeconds = 165;
   await run(t);
   assert.deepEqual(t.state.enemy.debuffs,[]);
   const d = withAbilities(battle(1827),"110001","3040");
@@ -2159,6 +2228,7 @@ test("2428 applies Manadiver CT changes before the attack, never advances on an 
   await run(t);
   assert.equal(t.state.enemy.hp, 0);
   assert.equal(t.state.actionState.enemyCt.current, 3);
+  assert.equal(t.state.finishedAtSeconds, 45);
 });
 
 test("2428 staff CA drains after the stack check, grants 30 only on success and uses the current stack", async ctx => {

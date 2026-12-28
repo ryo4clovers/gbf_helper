@@ -1,3 +1,4 @@
+import { addSeconds, elapsedAtStart, validActionSeconds, validDuration, validDurations, type ActionSeconds } from "./battleTime.js";
 import { chargeFromDamage, rollIncomingDamage, selectLowStrikeTarget } from "./lignoidAttack.js";
 import { divineStampBookEnabled, receivesDivineStampBook } from "@gbf/calculator/character/characterIdentity.js";
 import { advanceEnemyCt, enemyCtSchema } from "./enemyCt.js";
@@ -161,6 +162,7 @@ export interface BattleState {
   turnSummaries?: { turn: number; members: { label: string; gauge: number }[]; normalHits: number; burst?: number }[];
   nextEventId: number;
   actionState?: Payload;
+  finishedAtSeconds?: number;
   warnings?: string[];
   damageCompleteness?: string;
 }
@@ -357,6 +359,7 @@ function applyWeaponRecoveries(next: BattleState, recoveries: Payload[]) {
 }
 
 type TurnOptions = {
+  actionSeconds?: ActionSeconds;
   enemyAttack?: Payload;
   consumeCharge?: boolean;
   random?: () => number;
@@ -393,12 +396,17 @@ function settleMode(next: BattleState, seconds: number) {
 }
 
 function applyPackets(next: BattleState, packets: Payload[], overdrive?: { capacity?: number; party: number; mc: number }) {
+  let seconds = 0;
   const initial = next.enemy.overdriveRemaining ?? overdrive?.capacity;
   let hits = 0;
   let drainDamage = 0;
   let castTotal = 0, castHits = 0;
   for (const [index, packet] of packets.entries()) {
     if (next.enemy.hp <= 0) break;
+    if (packet.kind === "animation") {
+      seconds = addSeconds(seconds, packet.seconds);
+      continue;
+    }
     const member =
       packet.actorPosition === 0
         ? next.party[0]
@@ -509,7 +517,7 @@ function applyPackets(next: BattleState, packets: Payload[], overdrive?: { capac
     appendEvent(next, { kind: "effect", actor: "OD減少量（試算）", target: next.enemy.name, amount: initial - next.enemy.overdriveRemaining,
       note: "OD残量 " + next.enemy.overdriveRemaining + "（ダメージ換算）" });
   }
-  return hits;
+  return { hits, seconds };
 }
 
 function receiveEnemyHit(next: BattleState, target: Payload, attacked: Payload, reaction: Payload | undefined,
@@ -608,14 +616,18 @@ export function beginGeneratedTurn(
   for (const member of next.party) {
     if (member.hp > 0 && generated.weaponDefense?.veil.includes(member.slot)) member.veil = true;
   }
-  const hits = applyPackets(next, packets, generated.overdrive);
+  const { hits, seconds } = applyPackets(next, packets, generated.overdrive);
+  const partySeconds = options.actionSeconds ? seconds : generated.advancesTurn === false ? 0 : generated.secondsPerTurn ?? 15;
+  const afterParty = options.actionSeconds ? addSeconds(generated.elapsedSeconds ?? 0, seconds) : generated.endState?.elapsedSeconds;
+  if (next.enemy.hp === 0 && afterParty !== undefined) next.finishedAtSeconds = afterParty;
   const beforeIncoming = next.party[0].hp;
   let protagonistHit = false;
   if (next.enemy.hp > 0) {
     next.actionState = copy(generated.endState);
+    if (afterParty !== undefined) next.actionState!.elapsedSeconds = afterParty;
     // The enemy acts in the new mode, even when the party attacked during break.
     const wasBroken = next.enemy.modeBar?.mode === 3;
-    settleMode(next, generated.advancesTurn === false ? 0 : generated.secondsPerTurn ?? 15);
+    settleMode(next, partySeconds);
     const broken = next.enemy.modeBar?.mode === 3;
     const beforeCt = generated.enemyCtBeforeAction;
     let special = false;
@@ -633,13 +645,7 @@ export function beginGeneratedTurn(
     }
     if (next.actionState?.gale) next.actionState.gale.hits += hits;
     if (next.actionState?.assassin) next.actionState.assassin.hits += hits;
-    const activeChocolate = generated.endState.chocolateExpiresAt > generated.elapsedSeconds;
-    next.enemy.debuffs = [
-      ...(activeChocolate && generated.endState.chocolateStacks
-        ? [{ name: `菓製猛虎 ${generated.endState.chocolateStacks}` }]
-        : []),
-      ...(generated.endState.deathSentenceExpiresOnTurn > generated.turn ? [{ name: "刑死" }] : []),
-    ];
+    next.enemy.debuffs = [];
     const tracking = generated.weaponBattle;
     if (tracking) {
       for (const [id, name] of [["1080", "逆鱗の槍術"], ["1139", "三矢一体"], ["2428", "懺禍魔爵の神性"]]) {
@@ -769,6 +775,11 @@ export function beginGeneratedTurn(
           note: `闘心Lv5カウンター1行動・ゲージ+${reaction.chargeAfterCounter - reaction.chargeAfterIncoming}（ダメージ未加算）`,
         });
     }
+    // Enemy animation follows CT resolution. It cannot retroactively trigger a special.
+    if (options.actionSeconds && (attacked || (automatic && special && reaction.specialTargets) || apiReaction)) {
+      next.actionState!.elapsedSeconds = addSeconds(next.actionState!.elapsedSeconds, options.actionSeconds.enemy);
+      if (next.enemy.modeBar?.mode === 3) settleMode(next, options.actionSeconds.enemy);
+    }
     const ct = next.actionState?.enemyCt;
     if (ct && generated.advancesTurn !== false) {
       appendEvent(next, { kind: "effect", actor: next.enemy.name, target: next.enemy.name, amount: null,
@@ -781,8 +792,10 @@ export function beginGeneratedTurn(
 
 export function finishGeneratedTurn(next: BattleState, generated: Payload, endPackets: Payload[] = [], random = Math.random) {
   const tracking = generated.weaponBattle;
-  const endHits = applyPackets(next, endPackets, generated.overdrive);
-  if (endHits) settleMode(next, 0);
+  const { hits: endHits, seconds: endSeconds } = applyPackets(next, endPackets, generated.overdrive);
+  if (endSeconds && next.actionState)
+    next.actionState.elapsedSeconds = addSeconds(next.actionState.elapsedSeconds, endSeconds);
+  if (endHits || endSeconds) settleMode(next, endSeconds);
   if (next.actionState?.assassin) next.actionState.assassin.hits += endHits;
   if (generated.advancesTurn !== false && next.enemy.hp > 0) {
     const gale = next.actionState?.gale;
@@ -828,6 +841,9 @@ export function finishGeneratedTurn(next: BattleState, generated: Payload, endPa
   }
   if (generated.damageCompleteness) next.damageCompleteness = generated.damageCompleteness;
   if (generated.advancesTurn !== false) next.turn += 1;
+  // Victory can interrupt the action before its effects and CT updates are committed.
+  if (next.enemy.hp === 0 && next.actionState?.elapsedSeconds !== undefined)
+    next.finishedAtSeconds ??= next.actionState.elapsedSeconds;
   if (next.actionState) {
     expireAllyBuffs(next.actionState, next.turn);
     const defeated = next.party.filter((member: Payload) => member.hp <= 0).map((member: Payload) => member.slot);
@@ -858,7 +874,12 @@ export function finishGeneratedTurn(next: BattleState, generated: Payload, endPa
     if (generated.advancesTurn !== false && casts?.martialLevel && next.party[0].hp * 4 <= next.party[0].maxHp)
       casts.martialLevel = Math.max(0, casts.martialLevel - 5);
     const levels = next.actionState.weaponLevels;
-    const seconds = generated.nextElapsedSeconds ?? generated.elapsedSeconds ?? 0;
+    const seconds = next.finishedAtSeconds ?? next.actionState.elapsedSeconds ?? generated.nextElapsedSeconds ?? generated.elapsedSeconds ?? 0;
+    if (next.enemy.hp > 0) {
+      if (next.actionState.chocolateExpiresAt > seconds && next.actionState.chocolateStacks)
+        next.enemy.debuffs.push({ name: `菓製猛虎 ${next.actionState.chocolateStacks}` });
+      if (next.actionState.deathSentenceExpiresOnTurn > generated.turn) next.enemy.debuffs.push({ name: "刑死" });
+    }
     const list: EnemyDebuff[] | undefined = next.actionState.weaponDebuffs;
     if (list) {
       const live = activeDebuffs(list, next.turn, seconds);
@@ -936,9 +957,9 @@ export function restoreBattleSession(serialized: string | null, setup: Payload, 
   const matchesLoadout = (value: string[] | undefined) =>
     JSON.stringify([...(value ?? [])].sort()) === JSON.stringify([...(expectedLoadout ?? [])].sort());
   if (
-    !Number.isFinite(settings.secondsPerTurn) ||
-    settings.secondsPerTurn <= 0 ||
-    settings.secondsPerTurn > 3600 ||
+    !validDuration(settings.secondsPerTurn) ||
+    (settings.actionSeconds !== undefined && !validActionSeconds(settings.actionSeconds)) ||
+    (settings.turnDurations !== undefined && !validDurations(settings.turnDurations)) ||
     (settings.enemyInOverdrive !== undefined && typeof settings.enemyInOverdrive !== "boolean") ||
     (settings.enemyInBreak !== undefined && typeof settings.enemyInBreak !== "boolean") ||
     (settings.enemyInOverdrive && settings.enemyInBreak) ||
@@ -978,6 +999,10 @@ export function restoreBattleSession(serialized: string | null, setup: Payload, 
       (s.enemy?.hasModeGauge === true && initial.enemy.modeBar && !s.enemy.modeBar) ||
       (s.enemy?.hasModeGauge !== undefined && s.enemy.hasModeGauge !== initial.enemy.hasModeGauge) ||
       (s.actionState?.enemyCt !== undefined && !enemyCtSchema.safeParse(s.actionState.enemyCt).success) ||
+      (s.actionState?.elapsedSeconds !== undefined && (!Number.isFinite(s.actionState.elapsedSeconds) ||
+        s.actionState.elapsedSeconds < 0 || s.actionState.elapsedSeconds > 360000)) ||
+      (s.finishedAtSeconds !== undefined && (s.enemy?.hp !== 0 || !Number.isFinite(s.finishedAtSeconds) ||
+        s.finishedAtSeconds < 0 || s.finishedAtSeconds > 360000)) ||
       !Number.isSafeInteger(s.nextEventId) ||
       !Number.isFinite(s.enemy?.hp) ||
       s.enemy.hp < 0 ||
@@ -985,6 +1010,7 @@ export function restoreBattleSession(serialized: string | null, setup: Payload, 
       s.enemy.maxHp !== value.state.enemy.maxHp
     )
       throw new Error("保存した戦闘状態が不正です");
+    if (s.actionState) s.actionState.elapsedSeconds ??= elapsedAtStart(s, settings.secondsPerTurn);
     if (
       expectedLoadout !== undefined &&
       s.actionState?.fighterOrigin?.abilities &&

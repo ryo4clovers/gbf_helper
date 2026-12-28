@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { addSeconds } from "./battleTime.js";
 
 // Estimated from Old and Used Lignoid battle responses, 2026-12-28.
 // Keep the unrounded damage total. The reported gauge is rounded only for display.
@@ -48,7 +49,7 @@ export function finishModePhase(bar: ModeBar, seconds: number) {
     bar.mode = 3;
     bar.remainingSeconds = lignoid.breakSeconds;
   } else if (bar.mode === 3 && seconds > 0) {
-    bar.remainingSeconds = Math.max(0, bar.remainingSeconds - seconds);
+    bar.remainingSeconds = Math.max(0, addSeconds(bar.remainingSeconds, -seconds));
     if (bar.remainingSeconds === 0) bar.mode = 1;
   }
 }

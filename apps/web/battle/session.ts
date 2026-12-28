@@ -1,3 +1,5 @@
+import { actionKeys, defaultActionSeconds } from "@gbf/battle/battleTime.js";
+import { defaultTurnSeconds, readTiming } from "./timing.js";
 import { windExample, exampleRates } from "./windExample.js";
 import type { BattleState } from "@gbf/battle/battleState.js";
 import type { Payload } from "@gbf/ui/payload";
@@ -190,7 +192,10 @@ const fixedEnemyMode = setup.request.battleEffects?.enemyInOverdrive ? "1"
 let fields: Record<string, string | number> = {
   "enemy-od": fixedEnemyMode || (initialState.enemy.modeBar ? "auto" : ""),
   "enemy-max-hp-setting": initialState.enemy.maxHp,
-  "seconds-per-turn": 15,
+  "time-mode": example ? "turns" : "actions",
+  ...Object.fromEntries(actionKeys.map(key => ["seconds-" + key, defaultActionSeconds[key]])),
+  "seconds-per-turn": defaultTurnSeconds(initialState.enemy.name),
+  "turn-durations": example?.turnDurations.join(", ") ?? "",
 };
 const listeners = new Set<() => void>();
 function snapshot() {
@@ -203,6 +208,7 @@ function snapshot() {
     rateError,
     error: setupStatIssues.join("\n") || errorMessage,
     canUndo: history.length > 0,
+    previousSeconds: history.at(-1)?.actionState?.elapsedSeconds ?? 0,
     canRestore: !!sessionStorage.getItem(battleSaveKey),
   };
 }
@@ -295,6 +301,9 @@ function readReactionSettings() {
 }
 
 function readSettings() {
+  const timing = readTiming(fields);
+  if (!timing) throw Error(fields["time-mode"] === "actions" ? "各演出の秒数は0〜60で入力してください"
+    : "各ターンの秒数は0より大きく3600以下で、最大100ターン分を入力してください");
   const enemyMaxHp = Number(fields["enemy-max-hp-setting"]);
   if (!Number.isSafeInteger(enemyMaxHp) || enemyMaxHp < 1) throw new Error("敵最大HPは正の整数で入力してください");
   const characters: Record<string, Payload> = {};
@@ -350,7 +359,7 @@ function readSettings() {
     reactionSettings: readReactionSettings(),
     ...(Object.keys(debuffSettings).length ? { debuffSettings } : {}),
     ...(Object.keys(weaponSkillState).length ? { weaponSkillState } : {}),
-    secondsPerTurn: Number(fields["seconds-per-turn"]),
+    ...timing,
     ...(fields["enemy-od"] === "auto" ? {} : {
       enemyInOverdrive: fields["enemy-od"] === "1", enemyInBreak: fields["enemy-od"] === "break",
     }),
@@ -374,7 +383,8 @@ export function reset() {
   publish();
 }
 export function changeField(id: string, value: string) {
-  if (actionPending || (state.events.length && id !== "enemy-od" && !id.startsWith("reaction-") && !debuffInputs.some(input => id === "debuff-" + input.id) && !weaponInputs.some(input => id === "weapon-" + input.id))) return;
+  const timing = id === "time-mode" || id.startsWith("seconds-") || id === "turn-durations";
+  if (actionPending || (state.events.length && !timing && id !== "enemy-od" && !id.startsWith("reaction-") && !debuffInputs.some(input => id === "debuff-" + input.id) && !weaponInputs.some(input => id === "weapon-" + input.id))) return;
   fields = { ...fields, [id]: value };
   if (id === "enemy-max-hp-setting") {
     const hp = Number(value);
@@ -410,6 +420,10 @@ export function restore() {
     fields = {};
     fields["enemy-max-hp-setting"] = state.enemy.maxHp;
     fields["seconds-per-turn"] = restored.settings.secondsPerTurn;
+    fields["time-mode"] = restored.settings.actionSeconds ? "actions" : "turns";
+    for (const key of actionKeys)
+      fields["seconds-" + key] = (restored.settings.actionSeconds ?? defaultActionSeconds)[key];
+    fields["turn-durations"] = restored.settings.turnDurations?.join(", ") ?? "";
     fields["enemy-od"] = restored.settings.enemyInBreak ? "break" : restored.settings.enemyInOverdrive ? "1"
       : restored.settings.enemyInOverdrive === false ? "" : state.enemy.modeBar ? "auto" : fixedEnemyMode;
     const reaction = restored.settings.reactionSettings;

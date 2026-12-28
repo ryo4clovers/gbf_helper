@@ -1,3 +1,4 @@
+import { turnSeconds } from "@gbf/battle/battleTime.js";
 import { resolveCharacterModelId } from "@gbf/calculator/character/characterIdentity.js";
 import { windActors } from "@gbf/calculator/character/windSupport.js";
 import type { BattleState } from "@gbf/battle/battleState.js";
@@ -64,7 +65,7 @@ export function buildBattleTurnRequest(
     ...(settings.fighterLoadout ? { fighterLoadout: settings.fighterLoadout } : {}),
     ...(defeatedPositions.length || state.actionState?.defeatedPositions ? { defeatedPositions } : {}),
     mode,
-    secondsPerTurn: settings.secondsPerTurn,
+    secondsPerTurn: turnSeconds(state.turn, settings.secondsPerTurn, settings.turnDurations),
     ...(settings.reactionSettings ? { reactionSettings: settings.reactionSettings } : {}),
     ...(settings.debuffSettings ? { debuffSettings: settings.debuffSettings } : {}),
     characters: state.party

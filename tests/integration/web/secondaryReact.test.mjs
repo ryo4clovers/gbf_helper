@@ -324,15 +324,21 @@ test("Wind buffs select a target, share link cooldowns and undo without advancin
   const button = id => '[data-wind-ability="' + id + '"]';
   const select = 'select[aria-label="羊姿玉質の対象"]';
   await wait(() => find(select) && !find(select).disabled);
+  input("#time-mode", "actions");
+  await wait(() => find("#seconds-ability"));
+  input("#seconds-ability", "1.5");
   assert.equal(find("#reaction-undauntable").value, "");
   input("#reaction-undauntable", "25");
   input("#reaction-dodge-0", "0");
   click("#save-battle");
   await wait(() => !find("#restore-battle").disabled);
+  input("#time-mode", "turns");
+  await wait(() => find("#seconds-per-turn"));
   input("#reaction-undauntable", "0");
   input("#reaction-dodge-0", "");
   click("#restore-battle");
   await wait(() => find("#reaction-undauntable").value === "25" && find("#reaction-dodge-0").value === "0");
+  assert.equal(find("#seconds-ability").value, "1.5");
   assert.ok(find(button(222341)).disabled);
   assert.match(find(button(220191)).textContent, /颶風Lv10必要/);
   find(select).value = "0";
@@ -340,6 +346,7 @@ test("Wind buffs select a target, share link cooldowns and undo without advancin
   await wait(() => !find(button(222341)).disabled);
   click(button(222341));
   await wait(() => find(button(222341)).textContent.includes("あと7T") && !find(button(225941)).disabled);
+  assert.equal(find("#elapsed-time").textContent, "経過 1.5秒");
   assert.equal(find("#enemy-od").disabled, false);
   find("#enemy-od").value = "1";
   find("#enemy-od").dispatchEvent(new window.Event("change", { bubbles: true }));
@@ -349,14 +356,16 @@ test("Wind buffs select a target, share link cooldowns and undo without advancin
   assert.equal(find("#enemy-od").value, "1");
   assert.ok(find(button(225961)).disabled);
   assert.equal(find("#turn-number").textContent, "1");
+  assert.equal(find("#elapsed-time").textContent, "経過 3秒");
   click("#undo-action");
   await wait(() => !find(button(225961)).disabled);
+  assert.equal(find("#elapsed-time").textContent, "経過 1.5秒");
   assert.ok(find(button(222341)).disabled);
 });
 
 for (const [mode, hits] of [["on",[72,65,72,12,90,87,87,65]],["off",[72,65,65,65,65]]]) {
   test("Rhomphaia example " + mode + " runs the actual simulator without replacing the current deck", async t => {
-    const { find, click, wait } = mount(t, (url, body) =>
+    const { find, click, wait, input } = mount(t, (url, body) =>
       url === "/api/catalog/jobs" ? {jobs:[]} : calculations.get(url)(body));
     window.history.replaceState(null,"","/battle.html?example=rhomphaia-" + mode);
     sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY,"{}");
@@ -364,6 +373,9 @@ for (const [mode, hits] of [["on",[72,65,72,12,90,87,87,65]],["off",[72,65,65,65
     await import("../../../dist/calculator-ui/battle.js?wind-" + mode);
     await wait(() => find("#example-step"));
     assert.equal(find("#enemy-od").value, "auto");
+    assert.equal(find("#seconds-per-turn").value, "8");
+    const recorded = find("#turn-durations").value;
+    assert.equal(recorded.split(",").length, hits.length);
     const gauge = () => Number(find('[aria-label="敵モードゲージ"]').getAttribute("aria-valuenow"));
     assert.equal(gauge(), 0);
     const dummy = find("#enemy-emblem img");
@@ -373,6 +385,7 @@ for (const [mode, hits] of [["on",[72,65,72,12,90,87,87,65]],["off",[72,65,65,65
     click("#example-step");
     await wait(() => find(".example-results tbody tr") && !find("#example-run").disabled);
     assert.ok(gauge() > 0);
+    assert.equal(find("#elapsed-time").textContent, mode === "on" ? "経過 3秒" : "経過 7秒");
     click("#example-run");
     await wait(() => document.querySelectorAll(".example-results tbody tr").length === hits.length);
     const rows = [...document.querySelectorAll(".example-results tbody tr")];
@@ -382,9 +395,20 @@ for (const [mode, hits] of [["on",[72,65,72,12,90,87,87,65]],["off",[72,65,65,65
     click("#save-battle");
     click("#undo-action");
     await wait(() => !find("#example-step").disabled);
+    if (mode === "off") {
+      assert.equal(find("#elapsed-time").textContent, "経過 32秒");
+      assert.match(find('.enemy-mode[data-mode="3"]').textContent, /あと60秒.*12T目/);
+      input("#turn-durations", "1,,8");
+      await wait(() => find("#example-step").disabled && find(".battle-time [role=alert]"));
+      input("#turn-durations", "");
+      input("#seconds-per-turn", "20");
+      await wait(() => find('.enemy-mode[data-mode="3"]').textContent.includes("7T目"));
+      assert.equal(find("#elapsed-time").textContent, "経過 32秒");
+    }
     click("#restore-battle");
-    await wait(() => find("#example-step").disabled);
-    if (mode === "off") assert.match(find('.enemy-mode[data-mode="3"]').textContent, /あと45秒/);
+    await wait(() => find("#example-step").disabled && find("#turn-durations").value === recorded);
+    assert.equal(find("#elapsed-time").textContent, mode === "on" ? "経過 67秒" : "経過 40秒");
+    if (mode === "off") assert.match(find('.enemy-mode[data-mode="3"]').textContent, /あと52秒.*12T目/);
     assert.equal(sessionStorage.getItem(BATTLE_SETUP_STORAGE_KEY),"{}");
     assert.equal(sessionStorage.getItem("gbf-helper-battle-session-v1"),"unchanged");
   });

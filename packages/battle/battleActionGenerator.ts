@@ -1,6 +1,7 @@
 import { windActors, windSupport, type WindActor } from "@gbf/calculator/character/windSupport.js";
 import { windChargeNames } from "@gbf/calculator/character/windCharge.js";
 import { mutinyIds, weaponStackLimits } from "@gbf/calculator/weapon/weaponEventRules.js";
+import { addSeconds, elapsedAtStart } from "./battleTime.js";
 import { z } from "zod";
 import { debuffEffects, debuffKinds } from "./battleDebuffs.js";
 import { chargeGain, normalChargeGain, resolveWeaponAttackSequence, weaponSwings } from "@gbf/calculator/damage/normal/weaponAttackSequence.js";
@@ -70,6 +71,7 @@ type NormalAttackPatch = Pick<NormalAttackCalculationRequest, "attacker" | "myth
 type ActorKey = "protagonist" | "cidala" | "sariel" | "ilsa" | WindActor;
 export const battleActionStateSchema = z.object({
   turn: z.number().int().min(1).max(101),
+  elapsedSeconds: z.number().finite().min(0).max(360000).optional(),
   protagonistHitCount: z.number().int().min(0).max(100000),
   mythicalLancerLevel: z.number().int().min(0).max(5),
   otherSelfReady: z.boolean(),
@@ -283,8 +285,8 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
     return Math.max(guaranteed, random() < da / 100 ? 2 : 1);
   }
 
+  let elapsedSeconds = saved ? elapsedAtStart(saved, request.secondsPerTurn) : 0;
   for (let turn = saved?.turn ?? 1; turn <= request.turns; turn++) {
-    const elapsedSeconds = (turn - 1) * request.secondsPerTurn;
     if (elapsedSeconds >= chocolateExpiresAt) chocolateStacks = 0;
     const events: GeneratedBattleEvent[] = [];
     let tripleAttackActions = 0;
@@ -587,9 +589,10 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
     // Preserve CT after any drain. Rolled hit damage can change break status before the enemy acts.
     const enemyCtBeforeAction = enemyCt && { ...enemyCt };
     if (enemyCt) advanceEnemyCt(enemyCt, options.calculationContext?.battleEffects);
+    const nextElapsedSeconds = addSeconds(elapsedSeconds, request.secondsPerTurn);
     turns.push({ turn, elapsedSeconds, tripleAttackActions, chargeAttackActions, events,
       ...(enemyCtBeforeAction ? { enemyCtBeforeAction } : {}),
-      endState: { turn: turn + 1, mythicalLancerLevel: level, protagonistHitCount: ownHits, otherSelfReady,
+      endState: { turn: turn + 1, elapsedSeconds: nextElapsedSeconds, mythicalLancerLevel: level, protagonistHitCount: ownHits, otherSelfReady,
         chocolateStacks, chocolateExpiresAt, deathSentenceExpiresOnTurn,
         ...(gale ? { gale: { ...gale } } : {}),
         ...(Object.keys(windReady).length ? { windReady: { ...windReady } } : {}),
@@ -602,6 +605,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
         ...(saved?.athenaReadyOnTurn ? { athenaReadyOnTurn: saved.athenaReadyOnTurn } : {}),
         ...(options.protagonistCharge || saved?.weaponCharge ? { weaponCharge: { ...weaponCharge } } : {}), ...(ilsa ? { ilsa } : {}),
         ...(saved?.defeatedPositions ? { defeatedPositions: saved.defeatedPositions } : {}) } });
+    elapsedSeconds = nextElapsedSeconds;
   }
   return {
     schemaVersion: 1 as const,

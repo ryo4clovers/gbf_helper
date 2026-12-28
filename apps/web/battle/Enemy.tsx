@@ -5,11 +5,11 @@ import { numberFormat } from "./simulation.js";
 import { modeNames, modePercent, type ModeBar } from "@gbf/battle/enemyMode.js";
 import { prepareEnemyCt, type EnemyCt } from "@gbf/battle/enemyCt.js";
 
-function ModeGauge({ bar }: { bar: ModeBar }) {
+function ModeGauge({ bar, release }: { bar: ModeBar; release?: number }) {
   const value = modePercent(bar);
   return <div className="enemy-mode" data-mode={bar.mode}>
     <strong>{modeNames[bar.mode]}</strong>
-    {bar.mode === 3 ? <span>あと{Math.ceil(bar.remainingSeconds)}秒</span> : <>
+    {bar.mode === 3 ? <span>あと{bar.remainingSeconds}秒{release && `（${release}T目の攻撃後に解除予定）`}</span> : <>
       <div className="hp-bar" role="progressbar" aria-label="敵モードゲージ" aria-valuenow={value}>
         <span style={{ width: value + "%" }} />
       </div>
@@ -29,8 +29,8 @@ function Effects({ items }: { items: Payload[] }) {
     <span className="effect-chip empty">なし</span>
   );
 }
-export function Enemy({ enemy, modeSetting, ct = prepareEnemyCt(enemy.name) }: {
-  enemy: Payload; modeSetting: string; ct?: EnemyCt;
+export function Enemy({ enemy, modeSetting, ct = prepareEnemyCt(enemy.name), release }: {
+  enemy: Payload; modeSetting: string; ct?: EnemyCt; release?: number;
 }) {
   const hp = percent(enemy.hp, enemy.maxHp),
     element = elementMeta[enemy.elementCode] ?? { name: "不明", color: "#777" };
@@ -60,7 +60,7 @@ export function Enemy({ enemy, modeSetting, ct = prepareEnemyCt(enemy.name) }: {
           {ct && ct.max > 0 && <strong id="enemy-ct-value">CT {ct.current}/{ct.max}</strong>}
         </div>
         {enemy.hasModeGauge !== false && (modeSetting === "auto" && enemy.modeBar
-          ? <ModeGauge bar={enemy.modeBar} />
+          ? <ModeGauge bar={enemy.modeBar} release={release} />
           : <div className="enemy-mode">{modeSetting === "1" ? "オーバードライブ" : modeSetting === "break" ? "ブレイク" : "通常"}（固定）</div>)}
         <div className="effect-lines">
           <div>

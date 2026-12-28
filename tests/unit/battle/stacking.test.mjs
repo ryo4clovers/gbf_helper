@@ -239,6 +239,7 @@ test("Used Lignoid 2026-12-28: two 1020 entries plus Anila, then independent 180
   check(50);
   assert.throws(() => battle.step(job("1000")), /再使用待ち/);
   battle.state.turn = battle.state.actionState.turn = 13;
+  battle.state.actionState.elapsedSeconds = 180;
   check(40);
   check(20);
   check(0);

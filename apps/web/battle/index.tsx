@@ -1,3 +1,5 @@
+import { actionKeys, addSeconds, turnSeconds } from "@gbf/battle/battleTime.js";
+import { predictedRelease, readTiming, trialDurations } from "./timing.js";
 import { resolveCharacterModelId } from "@gbf/calculator/character/characterIdentity.js";
 import { GRIMNIR, NARMAYA, windActors } from "@gbf/calculator/character/windSupport.js";
 import { PageNavigation } from "../shared/PageNavigation";
@@ -32,6 +34,8 @@ import { Commands } from "./Commands";
 import { Enemy } from "./Enemy";
 import { Log, Rates } from "./BattleLog";
 
+const timeLabels = { ability: "アビリティ", sa: "SA", da: "DA", ta: "TA", charge: "奥義", enemy: "敵攻撃" };
+
 function Battle() {
   const example = activeExample;
   const {
@@ -41,6 +45,7 @@ function Battle() {
     simulationMode,
     error,
     canUndo,
+    previousSeconds,
     canRestore,
     calculatedMultiattackRates,
     rateError,
@@ -53,7 +58,14 @@ function Battle() {
   });
   const reactionField = (id: string) => ({ ...field("reaction-" + id), disabled: actionPending || state.enemy.hp === 0 });
   const exampleDone = !!example && state.turn > example.swings.length;
-  const blocked = actionPending || setupStatIssues.length > 0,
+  const timing = readTiming(fields);
+  const byAction = fields["time-mode"] === "actions";
+  const elapsed = state.finishedAtSeconds ?? state.actionState?.elapsedSeconds ?? 0;
+  const recorded = example?.turnDurations ?? trialDurations(state.enemy.name, state.enemy.elementCode);
+  const release = !byAction && timing && fields["enemy-od"] === "auto" && state.enemy.modeBar?.mode === 3 && state.enemy.hp > 0
+    ? predictedRelease(state.turn, state.enemy.modeBar.remainingSeconds, timing.secondsPerTurn, timing.turnDurations)
+    : undefined;
+  const blocked = actionPending || setupStatIssues.length > 0 || !timing,
     finished = state.enemy.hp === 0;
   return (
     <main className="battle-workspace">
@@ -107,7 +119,48 @@ function Battle() {
           <a href="/battle.html?example=rhomphaia-off" aria-current={example && !example.charge ? "page" : undefined}>奥義OFF・5T</a>
           {example && <a href="/battle.html">元の編成へ</a>}
         </div>
-        <Enemy enemy={state.enemy} modeSetting={fields["enemy-od"]} ct={state.actionState?.enemyCt} />
+        <Enemy enemy={state.enemy} modeSetting={fields["enemy-od"]} ct={state.actionState?.enemyCt} release={release} />
+        <details className="battle-settings battle-time">
+          <summary>
+            戦闘時間　<span id="elapsed-time">経過 {elapsed}秒</span>
+            {byAction && <span>　行動別{canUndo && `（直前 ＋${addSeconds(elapsed, -previousSeconds)}秒）`}</span>}
+            {!byAction && timing && !finished && !exampleDone && state.turn <= 100 &&
+              <span>　{state.turn}T目 ＋{turnSeconds(state.turn, timing.secondsPerTurn, timing.turnDurations)}秒</span>}
+            {!timing && <span role="alert">　秒数を確認してください</span>}
+          </summary>
+          <div className="timing-fields">
+            <label>計算方式
+              <select {...field("time-mode")} disabled={actionPending || finished}>
+                <option value="actions">行動別の固定秒数</option>
+                <option value="turns">ターンごとの秒数</option>
+              </select>
+            </label>
+            {byAction ? actionKeys.map(key =>
+              <label key={key}>{timeLabels[key]}
+                <input {...field("seconds-" + key)} type="number" min="0" max="60" step="0.1"
+                  disabled={actionPending || finished} />秒
+              </label>
+            ) : <>
+            <label>基本秒数
+              <input {...field("seconds-per-turn")} disabled={actionPending || finished} type="number" min="0" step="any" max="3600" />
+            </label>
+            <label className="turn-durations">1T目からの秒数
+              <input {...field("turn-durations")} disabled={actionPending || finished} placeholder="例　8, 9, 12, 8" />
+            </label>
+            {recorded && <Button variant="outline" disabled={actionPending || finished}
+              onClick={() => changeField("turn-durations", recorded.join(", "))}>風編成の実測値を入力（{recorded.length}T）</Button>}
+            <Button variant="outline" disabled={actionPending || finished || !fields["turn-durations"]}
+              onClick={() => changeField("turn-durations", "")}>基本秒数に戻す</Button>
+            </>}
+          </div>
+          {byAction ? <p className="section-note">
+            各演出1回の目安です（0〜60秒）。再攻撃・自動アビリティは発動ごとに加算し、分割攻撃・追撃・多段ヒットはまとめて数えます。
+            敵攻撃は特殊技も1回分です。召喚・チェインバースト・硬直・通信待ちは含みません。
+          </p> : <p className="section-note">
+            攻撃までの秒数を1T目から順にカンマ区切りで指定できます（各0秒超〜3600秒、最大100T）。
+            未指定のターンは基本秒数を使います。変更は次の攻撃から有効で、アビリティや召喚だけでは時間は進みません。
+          </p>}
+        </details>
         {example ? <>
           <div className="battle-actions">
             <button className="attack-button on" id="example-step" disabled={blocked || finished || exampleDone}
@@ -310,9 +363,6 @@ function Battle() {
           <summary>連撃・開始時の強化</summary>
           <label>
             敵最大HP <input {...field("enemy-max-hp-setting")} type="number" min="1" step="1" />
-          </label>
-          <label>
-            1ターンの経過秒数 <input {...field("seconds-per-turn")} type="number" min="1" max="3600" />
           </label>
           <p className="section-note">
             確定TAのキャラは入力不要です。通常モードはそれ以外のキャラに全補正込みのDA/TA率を入力してください。未入力の比較シナリオは既知の確定連撃だけを使います。ランダム強化は装備している場合だけ指定します。開始後は設定を固定します。

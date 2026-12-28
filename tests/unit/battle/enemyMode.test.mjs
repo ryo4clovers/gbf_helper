@@ -5,6 +5,7 @@ import { applyGeneratedTurn, createInitialBattleState, restoreBattleSession, ser
 import { buildBattleTurnRequest } from "../../../apps/web/battle/battleTurnClient.ts";
 import { calculateBattleTurn } from "../../../packages/battle/battleTurn.ts";
 import { windExample, exampleRates } from "../../../apps/web/battle/windExample.ts";
+import { defaultTurnSeconds, predictedRelease, readTiming, trialDurations } from "../../../apps/web/battle/timing.ts";
 import { chargeFromDamage } from "../../../packages/battle/lignoidAttack.ts";
 import { calculateNormalAttackFromRequest } from "../../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
 
@@ -20,6 +21,67 @@ function step(state, amounts, seconds = 8, advance = true) {
     advancesTurn: advance, warnings: [] }, packets);
 }
 
+test("measured intervals predict both break exits on each wind trial, including the neutral pause", () => {
+  for (const [name, element, length, base, boundaries] of [
+    ["オールド・木人", "3", 29, 8, [[4,12],[16,25]]],
+    ["ユーズド・木人", "3", 26, 9, [[4,11],[15,22]]],
+    ["ユーズド・木人", "7", 23, 9, [[5,11],[15,22]]],
+  ]) {
+    assert.equal(defaultTurnSeconds(name), base);
+    const durations = trialDurations(name, element);
+    assert.equal(durations.length, length);
+    for (const [enter, exit] of boundaries) {
+      assert.equal(predictedRelease(enter + 1, 60, base, durations), exit);
+      const bar = initialModeBar({ name });
+      Object.assign(bar, { mode: 2, points: 0 });
+      for (let turn = enter; turn <= exit; turn++) {
+        finishModePhase(bar, durations[turn - 1]);
+        assert.equal(bar.mode, turn === exit ? 1 : 3);
+      }
+    }
+  }
+  assert.equal(defaultTurnSeconds("別の敵"), 15);
+  assert.equal(predictedRelease(100, 60, 15, []), undefined);
+  assert.equal(predictedRelease(1, 60, 9, [59.8, 0.1, 0.1]), 3);
+});
+
+test("varying turn times accumulate, casts take no time and 180s debuffs expire at the boundary", () => {
+  const timing = readTiming({ "seconds-per-turn": "0.1", "turn-durations": "１３、 120,59.9" });
+  const initial = createInitialBattleState(setup);
+  let state = initial;
+  function act(action) {
+    const request = buildBattleTurnRequest(setup, state, "upside", { ...settings, ...timing }, action);
+    const turn = calculateBattleTurn(request, () => 0);
+    state = applyGeneratedTurn(state, turn, turn.events.filter(e => e.kind === "effect"));
+    return turn;
+  }
+  act();
+  const cast = act({ kind: "wind-ability", characterSlot: 1, abilityId: "222311" });
+  assert.equal(cast.elapsedSeconds, 13);
+  assert.equal(state.actionState.elapsedSeconds, 13);
+  assert.equal(state.turn, 2);
+  const saved = serializeBattleSession(setup, state, [initial], { ...settings, ...timing }, "upside");
+  const restored = restoreBattleSession(saved, setup, initial);
+  assert.deepEqual(restored.settings.turnDurations, [13,120,59.9]);
+  state = restored.state;
+  assert.equal(act().elapsedSeconds, 13);
+  assert.equal(act().elapsedSeconds, 133);
+  assert.ok(state.actionState.weaponDebuffs.some(d => d.expiresAt === 193));
+  assert.equal(act().elapsedSeconds, 192.9);
+  assert.equal(state.actionState.elapsedSeconds, 193);
+  assert.equal(state.actionState.weaponDebuffs.length, 0);
+  const legacy = JSON.parse(saved);
+  delete legacy.settings.turnDurations;
+  delete legacy.state.actionState.elapsedSeconds;
+  legacy.settings.secondsPerTurn = 13;
+  assert.equal(restoreBattleSession(JSON.stringify(legacy), setup, initial).state.actionState.elapsedSeconds, 13);
+  legacy.settings.turnDurations = [0];
+  assert.throws(() => restoreBattleSession(JSON.stringify(legacy), setup, initial), /戦闘設定/);
+  legacy.settings.turnDurations = [];
+  legacy.state.actionState.elapsedSeconds = -1;
+  assert.throws(() => restoreBattleSession(JSON.stringify(legacy), setup, initial), /戦闘状態/);
+});
+
 test("Used Lignoid: break stalls full CT before enemy action, release consumes it immediately", () => {
   const used = structuredClone(setup);
   used.request.enemy.name = "ユーズド・木人";
@@ -27,7 +89,7 @@ test("Used Lignoid: break stalls full CT before enemy action, release consumes i
   // 2026-12-28. Elapsed seconds, MC damage, other damage, mode after attacks, CT after enemy.
   // While broken, damage does not move the bar, including on the turn break ends.
   const rows = [
-    [9,1326520,2791884,1,1], [9,1325569,2763315,2,2],
+    [8,1326520,2791884,1,1], [9,1325569,2763315,2,2],
     [11,1328255,3129149,2,3], [9,1327092,2785173,3,3],
     ...[10,10,9,9,9,10].map(s => [s,0,0,3,3]), [9,1324248,3298618,1,0],
     [12,1327316,3110703,1,1], [9,1324705,2766556,2,2],
@@ -43,10 +105,13 @@ test("Used Lignoid: break stalls full CT before enemy action, release consumes i
     982,1041,1027,991,1034,1019,1018,986,1026,1020,994,954,1044,961,1030,974,962,987,951,1038,1039,1039,955,992];
   const lowStrikeTargets = [0.1,0.65,0.95,0.1,0.65,0.95,0.1,0.65,0.1,0.1];
   for (const [i, [secondsPerTurn, mc, allies, mode, ct]] of rows.entries()) {
-    const request = buildBattleTurnRequest(used, state, "normal", { secondsPerTurn,
+    const request = buildBattleTurnRequest(used, state, "normal", { secondsPerTurn: 9,
+      turnDurations: trialDurations(used.request.enemy.name, "3"),
       characters: { 1: { rates: exampleRates(swings[i]) } },
       reactionSettings: { target: targets[i] === null ? "auto" : String(targets[i]), dodge: { 0: 0 } } });
     const turn = calculateBattleTurn(request, () => 0.5);
+    assert.equal(turn.secondsPerTurn, secondsPerTurn);
+    assert.equal(turn.elapsedSeconds, rows.slice(0, i).reduce((sum, row) => sum + row[0], 0));
     const randoms = [];
     const hitCount = i === 25 ? 10 : targets[i] === null ? 4 : 1;
     for (let hit = 0; hit < hitCount; hit++) {

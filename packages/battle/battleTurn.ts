@@ -1,3 +1,4 @@
+import { elapsedAtStart } from "./battleTime.js";
 import { resolveRingOfDeathSettings, RING_OF_DEATH_WARNING } from "@gbf/calculator/environment/ringOfDeath.js";
 import { normalSkills, endSkills, weaponAbilities } from "./weaponAutomaticAbilities.js";
 import { castWeaponAbility } from "./weaponAbilityCasts.js";
@@ -136,6 +137,8 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     mythicalLancerLevel: resolveProtagonistNormalAttackSupport(deck).initialMythicalLancerLevel,
     otherSelfReady: false, chocolateStacks: 0, chocolateExpiresAt: 0, deathSentenceExpiresOnTurn: 0 };
   const state = structuredClone(request.state ?? initial) as import("./battleActionGenerator.js").BattleActionState;
+  const elapsedSeconds = elapsedAtStart(state, request.secondsPerTurn);
+  state.elapsedSeconds = elapsedSeconds;
   const fighter = deck.protagonist.job?.masterId === FIGHTER_ORIGIN_ID;
   const deckLoadout = fighterLoadoutFromDeck(protagonistConfig);
   if (deckLoadout !== undefined && request.fighterLoadout !== undefined
@@ -185,7 +188,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   else if (state.enemyCt) warnings.add("この敵の特殊技のダメージとHPトリガーは未対応です。");
   else if (weaponPlan.main.has("2428")) warnings.add("敵の最大CTが不明です。攻撃開始時のCT指定がある場合のみ懺禍魔爵の神性を判定します。");
   const debuffs = planDebuffs(deck, state, request.calculation, request.debuffSettings,
-    (state.turn - 1) * request.secondsPerTurn, request.mode, random, weaponPlan.main, warnings);
+    elapsedSeconds, request.mode, random, weaponPlan.main, warnings);
   if (request.defeatedPositions || defeated.length) state.defeatedPositions = defeated;
   let protagonistFullyHealed = false;
   let incomingFighterState = state.fighterOrigin;
@@ -202,7 +205,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     const battleEffects = applyStats(state, position ?? 0, state.turn,
       hasOath(state, position ?? 0) ? { ...base, bloodOath: true } : base);
     const legacyMultiplier = beastFangEnemyAttackMultiplier(incomingFighterState,
-      (state.turn - 1) * request.secondsPerTurn, state.turn < (state.ilsa?.sinExpiresOnTurn ?? 0));
+      elapsedSeconds, state.turn < (state.ilsa?.sinExpiresOnTurn ?? 0));
     const attackDown = debuffs.attackDown(100 * (1 - legacyMultiplier));
     return { ...request.calculation, ...patch, turn: state.turn,
       weaponSkillState: weaponPlan.forActor(position, patch.battleEffects?.attackActionNumber),
@@ -233,13 +236,12 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     grantPartyProtection(state, deck, defeated, "athena");
     warnings.add("アテナの召喚ダメージ・再生・召喚間隔短縮は未計算です。");
     return { schemaVersion: 1, verificationStatus: "下書き", modelVersion: "athena-cut-v1",
-      turn: state.turn, elapsedSeconds: (state.turn - 1) * request.secondsPerTurn, advancesTurn: false,
+      turn: state.turn, elapsedSeconds, advancesTurn: false,
       tripleAttackActions: 0, damageCompleteness: "partial", endState: state, warnings: [...warnings],
       events: [{ kind: "effect", actorPosition: 0, effect: "summon", name: "アテナ・神盾アイギス 全属性カット30%（1T）" }] };
   }
   if (request.action?.kind === "weapon-ability") {
     if (!request.protagonistCharge || defeated.includes(0)) throw new Error("生存中の主人公とゲージ設定が必要です");
-    const elapsedSeconds = (state.turn - 1) * request.secondsPerTurn;
     const battleEffects = applyBeastFangEffects(applyIlsaBattleEffects(request.calculation.battleEffects ?? {}, state.ilsa,
       state.turn, deck.protagonist.elementCode === "6"), state.fighterOrigin, state.turn, elapsedSeconds, true);
     const target = request.action.characterSlot;
@@ -262,7 +264,6 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     if (defeated.includes(0)) throw new Error("戦闘不能の主人公はアビリティを使用できません");
     state.fighterOrigin = configureFighterAbilities(state.fighterOrigin!, loadout ?? state.fighterOrigin?.abilities?.loadout ?? []);
     const previous = state.fighterOrigin!;
-    const elapsedSeconds = (state.turn - 1) * request.secondsPerTurn;
     const deathActive = state.turn < state.deathSentenceExpiresOnTurn;
     const chocolate = elapsedSeconds < state.chocolateExpiresAt ? state.chocolateStacks : 0;
     const effects = applyBeastFangEffects(applyIlsaBattleEffects({ ...request.calculation.battleEffects,
@@ -283,7 +284,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       { sequence: 2, kind: "effect" as const, actorPosition: 0, name: "アビ使用後の主人公奥義ゲージ", effect: "charge-ready" as const, value: cast.gauge },
       ...(previous.level !== cast.state.level ? [{ sequence: 3, kind: "effect" as const, actorPosition: 0, name: "闘心Lv", effect: "fighter-spirit-level" as const, value: cast.state.level }] : [])];
     return { schemaVersion: 1, ...(overdrive ? { overdrive } : {}), verificationStatus: "下書き", modelVersion: "composition-fighter-origin-abilities-v1", turn: state.turn,
-      elapsedSeconds: (state.turn - 1) * request.secondsPerTurn, advancesTurn: false, damageCompleteness: "partial", tripleAttackActions: 0,
+      elapsedSeconds, advancesTurn: false, damageCompleteness: "partial", tripleAttackActions: 0,
       endState: state, events, warnings: [...warnings] };
   }
   if (request.action?.kind === "wind-ability") {
@@ -292,7 +293,6 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     if (!actor || actor.masterId !== windAbilities[abilityId].owner || (actor.level ?? 0) < 80 ||
         defeated.includes(characterSlot) || !request.characters.some(c => c.characterSlot === characterSlot && c.currentHpPercent > 0))
       throw new Error("アビリティに対応する生存中の前衛（Lv80以上）を選択してください");
-    const elapsedSeconds = (state.turn - 1) * request.secondsPerTurn;
     if (isWindBuff(abilityId)) {
       const living = [0, ...deck.characters.filter(c => c.position === "front").map(c => c.slot)]
         .filter(s => !defeated.includes(s));
@@ -317,7 +317,6 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     if (!request.characters.some((entry) => entry.characterSlot === characterSlot && entry.currentHpPercent > 0)) throw new Error("イルザの生存時HP設定が必要です");
     const previous = state.ilsa!;
     const next = castIlsaAbility(previous, state.turn, ability);
-    const elapsedSeconds = (state.turn - 1) * request.secondsPerTurn;
     const chocolate = elapsedSeconds < state.chocolateExpiresAt ? state.chocolateStacks : 0;
     const deathActive = state.turn < state.deathSentenceExpiresOnTurn;
     const battleEffects = applyBeastFangEffects(applyIlsaBattleEffects({ ...request.calculation.battleEffects,
@@ -594,7 +593,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     ...(fighterChargeModifier ? { fighterChargeModifier } : {}),
     ...(incomingAttack ? { incomingAttack } : {}), ...(counterCalculation ? { counterCalculation } : {}),
     ...(debuffs.defense ? { weaponDefense: debuffs.defense } : {}),
-    ...(state.weaponCasts || state.weaponDebuffs || debuffs.defense ? { mode: request.mode, nextElapsedSeconds: turn.turn * request.secondsPerTurn } : {}),
+    ...(state.weaponCasts || state.weaponDebuffs || debuffs.defense ? { mode: request.mode, nextElapsedSeconds: turn.endState.elapsedSeconds } : {}),
     ...(weaponTurnEnd ? { weaponTurnEnd } : {}),
     ...(tracking ? { weaponBattle: { ...tracking, mode: request.mode } } : {}),
     ...(chainBurst ? { chainBurst } : {}),

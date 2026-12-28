@@ -4,7 +4,7 @@ import type { Payload } from "@gbf/ui/payload";
 import { ANILA, GRIMNIR, NARMAYA } from "@gbf/calculator/character/windSupport.js";
 
 // Anonymized start conditions from the 2026-12-27 Old Lignoid runs.
-// Only the stochastic multiattacks are inputs. A zero leaves the CA decision to the gauge.
+// A zero leaves the CA decision to the gauge. Times include the initial wait.
 export function windExample(query: string) {
   const key = new URLSearchParams(query).get("example");
   if (key !== "rhomphaia-on" && key !== "rhomphaia-off") return;
@@ -69,7 +69,8 @@ export function windExample(query: string) {
         incomingDamageModifierMode: "additional", incomingElementalDamageReductionPercents },
     },
   };
-  return { key, charge, swings, setup };
+  const turnDurations = charge ? [3, 8, 8, 8, 18, 8, 7, 7] : [7, 9, 8, 8, 8];
+  return { key, charge, swings, setup, turnDurations };
 }
 
 export function exampleRates(swings: number) {

@@ -113,6 +113,16 @@
 .battle-settings fieldset { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 12px; border: 1px solid var(--outline-soft); }
 .battle-settings label { display: flex; align-items: center; gap: 8px; font-size: .85rem; }
 .battle-settings input { width: 90px; }
+.battle-stage > .battle-time { margin: 0; padding: 10px 22px; border-top: 1px solid var(--outline-soft); font-size: .86rem; font-variant-numeric: tabular-nums; }
+.battle-time summary span { color: var(--ink-soft); }
+.battle-time summary [role="alert"] { color: var(--error); }
+.battle-time .section-note { margin: 10px 0 2px; line-height: 1.6; }
+.timing-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.timing-fields label { white-space: nowrap; }
+.timing-fields #time-mode { width: auto; }
+.timing-fields .turn-durations { flex: 1 1 260px; }
+.timing-fields input[type="number"] { width: 70px; }
+.timing-fields #turn-durations { flex: 1; min-width: 0; }
 .battle-settings input[type="checkbox"] { width: auto; }
 .battle-settings fieldset[hidden] { display: none; }
 .oath-ability { grid-column: 1 / -1; display: grid; gap: 6px; }

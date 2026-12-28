@@ -2,6 +2,7 @@ import { summarizeTurn } from "./windExample.js";
 import { countWeaponAbilityHits } from "@gbf/calculator/weapon/weaponEventRules.js";
 import { calculateChainBurst } from "@gbf/calculator/damage/common/chainBurst.js";
 import type { BattleState } from "@gbf/battle/battleState.js";
+import type { ActionSeconds } from "@gbf/battle/battleTime.js";
 import type { Payload } from "@gbf/ui/payload";
 import {
   beginGeneratedTurn,
@@ -219,8 +220,23 @@ export async function simulateTurn(
   if (!response.ok) throw new Error(generated.error ?? "編成の行動を計算できませんでした");
   const packets = [];
   const chargeRolls: number[] = [];
+  const duration: ActionSeconds | undefined = settings.actionSeconds;
+  // Anila's six elements share one cast, and Grimnir's CA has no damage packet.
+  const manual = action && action.kind !== "summon";
+  if (duration && manual) packets.push({ kind: "animation", seconds: duration.ability });
+  let countedManualCast = false;
   let protagonistResult = generated.protagonistCalculation;
   for (const event of generated.events) {
+    if (duration) {
+      const castStart = event.kind === "manual-ability" && !event.hitOffset;
+      if (event.kind === "normal") packets.push({ kind: "animation",
+        seconds: event.attackCount === 3 ? duration.ta : event.attackCount === 2 ? duration.da : duration.sa });
+      else if (event.kind === "charge-attack") packets.push({ kind: "animation", seconds: duration.charge });
+      else if (event.kind === "automatic-ability" || (event.kind === "fighter-ability" && !manual)
+        || (castStart && countedManualCast))
+        packets.push({ kind: "animation", seconds: duration.ability });
+      if (castStart) countedManualCast = true;
+    }
     const drainAction = generated.drainSlots?.includes(event.actorPosition) ? event.sequence : undefined;
     if (event.kind === "normal") {
       if (event.actorPosition === 0) protagonistResult = event.calculation;
@@ -253,6 +269,7 @@ export async function simulateTurn(
   protagonistResult = generated.protagonistCalculation ?? protagonistResult;
   if (snapshot.enemy.hp <= 0) return { next: snapshot, protagonistResult };
   const { next, tookDamage } = beginGeneratedTurn(snapshot, generated, packets, {
+    actionSeconds: duration,
     rollEnemyAttack: true,
     fixedMode: settings.enemyInOverdrive === undefined && settings.enemyInBreak === undefined ? undefined
       : settings.enemyInBreak ? "break" : settings.enemyInOverdrive ? "overdrive" : "normal",
@@ -270,6 +287,7 @@ export async function simulateTurn(
     const result = await response.json();
     if (!response.ok) throw new Error(result.error ?? "ターン末の武器スキルを計算できませんでした");
     for (const event of result.events) {
+      if (duration) endPackets.push({ kind: "animation", seconds: duration.ability });
       if (event.damage) {
         next.warnings = [...new Set([...(next.warnings ?? []), ...event.damage.issues])];
         endPackets.push(...automaticAbilityPackets(event, selectedMode));
