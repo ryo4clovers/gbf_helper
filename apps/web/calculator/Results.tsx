@@ -2,15 +2,26 @@ import { ChangeHighlight } from "./Controls";
 import * as React from "react";
 import { useScreen } from "./screen";
 import { Card } from "@gbf/ui/components/ui/card";
+import { Button } from "@gbf/ui/components/ui/button";
+import { RefreshCw } from "lucide-react";
+
+export function RecalculateButton() {
+  const { actions, busy } = useScreen();
+  return (
+    <Button type="submit" form="calculator-form" variant="outline" className="calculate-button"
+      disabled={!actions || busy} aria-busy={busy}>
+      <RefreshCw size={16} aria-hidden />{busy ? "計算中" : "再計算"}
+    </Button>
+  );
+}
 
 export function Predictions() {
   const { prediction } = useScreen();
   return (
     <section className="surface result-group prediction-group">
       <div className="section-heading compact">
-        <div>
-          <h2>本家予測ダメージ（推定）</h2>
-        </div>
+        <h2>本家予測ダメージ（推定）</h2>
+        <RecalculateButton />
       </div>
       <div className="metric-grid prediction-grid">
         <Card className="metric-card prediction-card">
@@ -74,19 +85,14 @@ export function Breakdown() {
         </div>
       </details>
       {details && details.notices.length > 0 && (
-        <section id="notice-panel" className="notice-panel">
-          <div className="notice-icon" aria-hidden="true">
-            !
-          </div>
-          <div>
-            <h2>確認事項</h2>
-            <ul id="notice-list">
-              {details.notices.map((notice, i) => (
-                <li key={i}>{notice}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        <details id="notice-panel" className="notice-panel">
+          <summary>確認事項（{details.notices.length}件）</summary>
+          <ul id="notice-list">
+            {details.notices.map((notice, i) => (
+              <li key={i}>{notice}</li>
+            ))}
+          </ul>
+        </details>
       )}
     </>
   );

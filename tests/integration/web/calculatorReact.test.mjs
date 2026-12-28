@@ -13,7 +13,7 @@ import { calculateNormalAttackFromRequest } from "../../../packages/calculator/d
 
 // Exercise the shipped React bundle with in-memory storage and local fixtures only.
 test("calculator bundle edits a party, recalculates and preserves independent slot changes", async (t) => {
-  const dom = new JSDOM('<div id="calculator"></div>', { url: "https://calculator.invalid/" });
+  const dom = new JSDOM('<div id="calculator"></div>', { url: "https://calculator.invalid/", pretendToBeVisual: true });
   const { window } = dom;
   const { document } = window;
   const errors = [];
@@ -76,6 +76,10 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
     window,
     document,
     localStorage: window.localStorage,
+    Node: window.Node,
+    CustomEvent: window.CustomEvent,
+    requestAnimationFrame: window.requestAnimationFrame,
+    cancelAnimationFrame: window.cancelAnimationFrame,
     Option: window.Option,
     fetch,
   });
@@ -127,7 +131,8 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   assert.equal(document.querySelectorAll(".weapon-slot:not(.summon-slot)").length, 10);
   assert.ok(find(".workspace > .result-pane"));
   assert.equal(find(".input-pane .calculate-button"), null);
-  assert.equal(find(".result-pane .result-heading .calculate-button").form, find("#calculator-form"));
+  assert.equal(find(".result-pane .result-heading"), null);
+  assert.equal(find(".prediction-group .calculate-button").form, find("#calculator-form"));
   const beforeRecalculate = request;
   await click(".calculate-button");
   await wait(() => request !== beforeRecalculate);
@@ -138,6 +143,8 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   assert.equal(find(".result-pane #enemy-defense").form, find("#calculator-form"));
   assert.equal(find(".comparison"), null);
   const [battle, damage] = document.querySelectorAll(".result-pane > details.condition-panel");
+  assert.equal(battle.nextElementSibling, damage);
+  assert.equal(damage.nextElementSibling, find(".actor-tabs"));
   assert.equal(battle.open, false);
   assert.equal(damage.open, false);
   await click("#battle-conditions-panel summary");
@@ -244,7 +251,7 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await click("#battle-conditions-panel summary");
   assert.equal(battle.open, false);
   assert.equal(battle.querySelector(".condition-values").textContent, "敵属性 水・防御値 20");
-  await click(".condition-panel + .condition-panel summary");
+  await click("#damage-conditions-panel summary");
   assert.equal(damage.open, true);
   assert.equal(battle.open, false);
   const hpSlider = find("#protagonist-hp-percent");
@@ -253,9 +260,9 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
     hpSlider.dispatchEvent(new window.Event("input", { bubbles: true }));
   };
   setHp("65");
-  await click(".condition-panel + .condition-panel summary");
+  await click("#damage-conditions-panel summary");
   assert.equal(damage.querySelector(".condition-values").textContent, "現在HP 65%");
-  await click(".condition-panel + .condition-panel summary");
+  await click("#damage-conditions-panel summary");
   setHp("100");
   await click("#battle-conditions-panel summary");
   enemyElement.value = "1";
@@ -270,7 +277,7 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   assert.ok(find("#result-drawer[open] #stage-rows tr"));
   assert.equal(find("#result-drawer #battle-conditions-panel").open, false);
   const beforeDrawerRecalculate = request;
-  await click("#result-drawer .result-heading .calculate-button");
+  await click("#result-drawer .prediction-group .calculate-button");
   await wait(() => request !== beforeDrawerRecalculate);
   assert.ok(find("#result-drawer[open]"));
   await click("#result-drawer .drawer-close");
@@ -696,16 +703,44 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await wait(() => request.deckConfig.characters[2].limitBonuses?.enmityLevel === 3);
   await click("dialog[open] .icon-button");
   const originalPrediction = find("#game-normal-prediction").textContent;
+  const notices = find("#notice-panel");
+  assert.equal(notices.open, false);
+  assert.equal(notices.querySelector("summary").textContent, "確認事項（" + notices.querySelectorAll("li").length + "件）");
+  await click("#notice-panel summary");
+  assert.equal(notices.open, true);
+  const sharedConditions = find("#damage-conditions-panel");
+  sharedConditions.open = true;
+  assert.ok(find('.actor-tabs [data-variant="browser"] #actor-tab-0'));
   assert.equal(find("#actor-tab-0").getAttribute("aria-selected"), "true");
   for (const [slot, attack, hp] of [[1, "29,943", "4,684"], [2, "32,153", "4,648"], [3, "32,868", "4,434"]]) {
     if (slot === 1) await click("#actor-tab-1");
-    else find("#actor-tab-" + (slot - 1)).dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    else {
+      const previous = find("#actor-tab-" + (slot - 1));
+      previous.focus();
+      previous.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    }
     await wait(() => find('[data-character-result="' + slot + '"]') && find("[data-character-damage]"));
     assert.equal(find("#actor-tab-" + slot).getAttribute("aria-selected"), "true");
+    assert.equal(find("#actor-results").parentElement.id, find("#actor-tab-" + slot).getAttribute("aria-controls"));
+    assert.equal(find("#actor-results").parentElement.getAttribute("aria-labelledby"), "actor-tab-" + slot);
     assert.equal(find("#game-normal-prediction"), null);
+    assert.equal(find("#damage-conditions-panel"), sharedConditions);
+    assert.equal(sharedConditions.open, true);
+    assert.equal(find("[data-character-result] .calculate-button").form, find("#calculator-form"));
     assert.equal(find(".character-breakdown tfoot td").textContent, attack);
     assert.equal(find(".character-breakdown tfoot td:last-child").textContent, hp);
     assert.equal(request.attacker.characterSlot, slot);
+  }
+  const sharedHp = find("#protagonist-hp-percent");
+  const fullHpDamage = find("[data-character-damage]").textContent;
+  for (const value of ["65", "100"]) {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(sharedHp, value);
+    sharedHp.dispatchEvent(new window.Event("input", { bubbles: true }));
+    await click("[data-character-result] .calculate-button");
+    await wait(() => request.attacker?.currentHpPercent === Number(value) && find("[data-character-damage]"));
+    assert.equal(request.attacker.characterSlot, 3);
+    assert.match(find("#actor-results").textContent, new RegExp("HP" + value + "%・アビリティ未使用"));
+    assert.equal(find("[data-character-damage]").textContent === fullHpDamage, value === "100");
   }
   await click("#actor-tab-0");
   assert.equal(find("#game-normal-prediction").textContent, originalPrediction);
