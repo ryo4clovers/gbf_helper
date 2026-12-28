@@ -16,6 +16,7 @@
 | 対象 | 対応方法 | 注意点 |
 | --- | --- | --- |
 | キャラ | 記事ID → [画像対応表](catalog/character-images.v1.json) の `entries[id]` | 同名の別バージョンは記事IDで区別。画像の対応は能力の検証範囲を示しません。 |
+| キャラアビリティ | `action_id` → [アイコン対応表](catalog/character-ability-icons.v1.json) の `icons[action_id]` | 値は画像ルートからの相対パス。表示時は `/images/` を先頭に付け、未登録・未保存の場合は画像を省略します。 |
 | 武器 | `weapon_id` → `weapons[].weaponId` → スキルの `skillId` | 外部カタログには説明用の行や未照合の行もあります。GameWithの `knowledge.file` は [武器フォルダー](../knowledge/weapons/) からの相対パスです。 |
 | 召喚石 | `summon_id` → `summons[].summonId` | ID未確認の記事は項目を省略します。名前だけで対応を確定しません。 |
 | ジョブ | 記事ID → [自由枠候補](../knowledge/abilities/free-slot-candidates.json) の `jobs[id]` | ゲーム内IDは `job_id`。Class I のファイター・ランサー・ウィザードは候補を導出し、レンジャー・オリジンは最小登録です。 |

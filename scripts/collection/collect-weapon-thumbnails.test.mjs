@@ -127,3 +127,50 @@ test("weapon skill icons use catalog PNG names and independent variants", async 
   assert.equal((await collect(["--collect", "skill_strife_ability_1"])).saved, 1);
   await assert.rejects(collect(["--collect", "skill_strife_normal_3"]), /one catalog/);
 });
+
+test("ability icons use only explicit names and share cached job images", async t => {
+  const dir = await setup(t);
+  const calls = [];
+  let clock = 0;
+  const collect = (...args) => run(["--ability", ...args], dir, async (url, options) => {
+    assert.equal(options.headers.Accept, "image/png");
+    calls.push([clock, new URL(url).pathname]);
+    return new Response(Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"), { headers: { "Content-Type": "image/png" } });
+  }, () => clock, async ms => { clock += ms; });
+  for (const bad of ["", "all", "12_3,../1", "12_3_low", "12-14"]) {
+    await assert.rejects(collect(bad, "--collect", "all"), /observed ability/);
+  }
+  const names = "12_3,12_3,45";
+  assert.equal((await collect(names)).missing, 2);
+  await assert.rejects(collect(names, "--collect", "12_4"), /one catalog/);
+  assert.equal((await collect(names, "--collect", "all")).saved, 2);
+  assert.equal((await collect(names, "--collect", "all")).skipped, 2);
+  assert.equal((await collect(names, "--collect", "45", "--low")).saved, 1);
+  assert.deepEqual(calls, [
+    [0, "/assets/img/sp/ui/icon/ability/m/12_3.png"],
+    [1500, "/assets/img/sp/ui/icon/ability/m/45.png"],
+    [3000, "/assets/img_low/sp/ui/icon/ability/m/45.png"],
+  ]);
+  assert.deepEqual((await fs.readdir(path.join(dir, "ability"))).sort(), ["12_3.png", "45.png", "45_low.png"]);
+});
+
+test("selectable ability icons use separate JPEG files and the shared limiter", async t => {
+  const dir = await setup(t);
+  const calls = [];
+  let clock = 0;
+  const collect = (name, ...args) => run(["--ability-item", name, ...all, ...args], dir, async (url, options) => {
+    assert.equal(options.headers.Accept, "image/jpeg");
+    calls.push([clock, new URL(url).pathname]);
+    return jpeg();
+  }, () => clock, async ms => { clock += ms; });
+  await assert.rejects(collect("16"), /observed ability/);
+  await assert.rejects(collect("../16_1"), /observed ability/);
+  assert.equal((await collect("16_1")).saved, 1);
+  assert.equal((await collect("16_1")).skipped, 1);
+  assert.equal((await collect("16_1", "--low")).saved, 1);
+  assert.deepEqual(calls, [
+    [0, "/assets/img/sp/assets/item/ability/s/16_1.jpg"],
+    [1500, "/assets/img_low/sp/assets/item/ability/s/16_1.jpg"],
+  ]);
+  assert.deepEqual((await fs.readdir(path.join(dir, "ability-item"))).sort(), ["16_1.jpg", "16_1_low.jpg"]);
+});

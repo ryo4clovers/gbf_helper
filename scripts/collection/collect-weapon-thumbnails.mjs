@@ -1,5 +1,7 @@
 // Offline inventory: node scripts/collection/collect-weapon-thumbnails.mjs
 // Prefix arguments with --character, --summon or --skill for those catalogs (default: weapons).
+// For observed character ability class_name values: --ability 123_1,456_3 [--collect all] [--low].
+// Use --ability-item instead for select_display_action_ability_info choices (JPEG).
 // Append --collect 1040620900 or --collect all. Run only one collector at a time.
 // Append --low for the low-resolution variant (including offline inventory).
 // Create .weapon-collection.stop in the image directory to pause, remove it to resume.
@@ -72,14 +74,22 @@ async function thumbnailIds(category) {
 }
 
 export async function run(args, dir = imageDirectory(root), request = fetch, now = Date.now, wait = sleep) {
-  const category = ["--character", "--summon", "--skill"].includes(args[0]) ? args[0].slice(2) : "weapon";
+  const category = ["--character", "--summon", "--skill", "--ability", "--ability-item"].includes(args[0]) ? args[0].slice(2) : "weapon";
   if (category !== "weapon") args = args.slice(1);
-  const ids = await thumbnailIds(category);
+  // Keep observations local. Never expand numeric ranges or guess icon variants.
+  const itemIcon = category === "ability-item";
+  const ability = category === "ability" || itemIcon;
+  const ids = ability ? new Set((args[0] ?? "").split(",")) : await thumbnailIds(category);
+  if (ability) {
+    const iconName = itemIcon ? /^\d+_\d+$/ : /^\d+(?:_\d+)?$/;
+    if ([...ids].some(id => !iconName.test(id))) throw new Error("Expected observed ability icon names");
+    args = args.slice(1);
+  }
   const folder = path.join(dir, category);
   const asset = category === "character" ? "npc" : category;
   const low = args.at(-1) === "--low";
   if (low) args = args.slice(0, -1);
-  const suffix = (low ? "_low" : "") + (category === "skill" ? ".png" : ".jpg");
+  const suffix = (low ? "_low" : "") + (category === "skill" || category === "ability" ? ".png" : ".jpg");
   if (!args.length) {
     const files = new Set(await fs.readdir(folder).catch(error => {
       if (error.code !== "ENOENT") throw error;
@@ -94,7 +104,7 @@ export async function run(args, dir = imageDirectory(root), request = fetch, now
   }
   const targets = target === "all" ? [...ids] : [target];
   const pattern = category === "skill" ? /^(?:skill_[a-z0-9_]+|(?:rosetta|io|eugen|diantha)_atk_def)$/ : category === "character" ? /^30[234]\d{7}_01(?:_st2)?$/ : /^\d{10}$/;
-  if (targets.some(id => !pattern.test(id))) throw new Error("Invalid thumbnail ID");
+  if (!ability && targets.some(id => !pattern.test(id))) throw new Error("Invalid thumbnail ID");
   await fs.mkdir(folder, { recursive: true });
   const lock = path.join(dir, ".weapon-collection.lock");
   const state = path.join(dir, ".weapon-collection.json");
@@ -113,9 +123,11 @@ export async function run(args, dir = imageDirectory(root), request = fetch, now
     let next = last ? last.start + interval : 0;
     let consecutiveMissing = 0;
     for (const id of targets) {
-      const relative = category === "skill" ? `ui/icon/skill/${id}.png` : `assets/${asset}/m/${id}.jpg`;
+      const relative = itemIcon ? `assets/item/ability/s/${id}.jpg`
+        : ability ? `ui/icon/ability/m/${id}.png`
+        : category === "skill" ? `ui/icon/skill/${id}.png` : `assets/${asset}/m/${id}.jpg`;
       const source = `https://prd-game-a-granbluefantasy.akamaized.net/assets/${low ? "img_low" : "img"}/sp/${relative}`;
-      const filename = path.join(folder, category === "skill" ? id + suffix : path.basename(localImagePath(source)));
+      const filename = path.join(folder, itemIcon || category === "skill" ? id + suffix : path.basename(localImagePath(source)));
       try {
         const existing = await fs.readFile(filename);
         if (!validImage(existing, filename)) throw new Error(`Invalid existing file: ${filename}`);
