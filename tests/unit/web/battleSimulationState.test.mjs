@@ -150,6 +150,24 @@ test("items target the selected member and elixir restores the whole party", () 
   assert.deepEqual(restored.party.map((member) => member.charge), [100, 100]);
 });
 
+test("a cure potion heals only the chosen living, injured slot and rejects invalid targets", () => {
+  const state = createInitialBattleState(setup());
+  const item = { name: "キュア", scope: "single", healPercent: 50, inventoryKey: "curePotion" };
+  state.party[0].hp = 500;
+  assert.equal(applyItem(state, item, 1), state);
+  assert.equal(applyItem(state, item, 9), state);
+  state.party[1].hp = 0;
+  assert.equal(applyItem(state, item, 1), state);
+  state.party[1].hp = 400;
+  const next = applyItem(state, item, 1);
+  assert.deepEqual(next.party.map(member => member.hp), [500, 1900]);
+  assert.equal(next.events[0].target, "アニラ");
+  assert.equal(next.events[0].amount, 1500);
+  assert.equal(next.items.curePotion, 1);
+  assert.equal(state.items.curePotion, 2);
+  assert.equal(state.events.length, 0);
+});
+
 test("potion maker grants two cure potions and item use consumes them", () => {
   const initial = createInitialBattleState(setup());
   initial.party[0].hp = 1;

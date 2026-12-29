@@ -1,3 +1,8 @@
+import { recordCharacterCast } from "./characterAbility.js";
+import { artifactCriticalRates, artifactValue } from "@gbf/calculator/character/characterArtifact.js";
+import type { DeckCharacter } from "@gbf/calculator/types/index.js";
+import { characterDebuffAccuracy } from "@gbf/calculator/character/characterEnhancements.js";
+import { masteryCriticalRates } from "@gbf/calculator/character/characterMastery.js";
 import { criticalByStars } from "@gbf/calculator/character/characterLimitBonuses.js";
 import { windAbilityIssue, windBuffAbilities, windDamageAbilities, type WindBuffId, type WindDamageId } from "@gbf/calculator/character/windAbilities.js";
 import { ANILA } from "@gbf/calculator/character/windSupport.js";
@@ -9,8 +14,23 @@ import { elementalSuperiorityPercent } from "@gbf/calculator/damage/common/baseD
 import { debuffEffects, elementDefenseKinds, type BattleMode } from "./battleDebuffs.js";
 import type { planDebuffs } from "./weaponDebuffs.js";
 
-export function castWindBuff(id: WindBuffId, slot: number, state: BattleActionState, living: number[],
+function finishCast(state: BattleActionState, actor: DeckCharacter, group: keyof NonNullable<BattleActionState["windReady"]>, profile: (typeof windBuffAbilities)[WindBuffId] | (typeof windDamageAbilities)[WindDamageId],
+  options: { living?: number[]; immune?: boolean }) {
+  const { interval, number: abilityNumber } = profile;
+  const link = group === "grimnir" || group === "butterfly";
+  const { progress, note } = recordCharacterCast(state, actor, profile.category, interval, { ...options, link });
+  const threshold = link && artifactValue(actor, "link_ability_cooldown_reduction");
+  const first = abilityNumber === 1 && interval > 1 && artifactValue(actor, "first_ability_hp_cost_cooldown_reduction");
+  const linkShortened = threshold && progress.linkUses % threshold === 0;
+  (state.windReady ??= {})[group] = state.turn + interval - (first || linkShortened ? 1 : 0);
+  const shortened = first ? "AF・1アビの再使用間隔を1ターン短縮"
+    : linkShortened ? "AF・リンクアビリティ再使用間隔を1ターン短縮" : "";
+  return [shortened, note].filter(Boolean).join("／");
+}
+
+export function castWindBuff(id: WindBuffId, actor: DeckCharacter, state: BattleActionState, living: number[],
   target: number | undefined, warnings: Set<string>) {
+  const slot = actor.slot;
   const profile = windBuffAbilities[id];
   const ready = state.windReady ??= {};
   const issue = windAbilityIssue(id, state.turn, ready[profile.group] ?? 1, state.gale?.level ?? 0);
@@ -62,23 +82,27 @@ export function castWindBuff(id: WindBuffId, slot: number, state: BattleActionSt
       grantCriticalAndKeen(buffs[slot], id, state.turn, 3);
       break;
   }
-  ready[profile.group] = state.turn + profile.interval;
-  return [{ sequence: 1, kind: "effect" as const, effect: "ability-used" as const,
+  const shortened = finishCast(state, actor, profile.group, profile, { living });
+  if (shortened) note += "／" + shortened;
+  return [{ sequence: 1, kind: "effect" as const, effect: id === "espoir" ? "party-clear" as const : "ability-used" as const,
     actorPosition: slot, name: profile.name + "・" + note, value: profile.number }];
 }
 
 // Roll each LB node once per action. TA, split hits and echoes inherit the same result.
-export function rollCharacterCritical(levels: number[], mode: BattleMode, random: () => number) {
-  return levels.reduce((sum, stars) => {
+export function rollCharacterCritical(levels: number[], mode: BattleMode, random: () => number, rates: number[] = [], afRates: number[] = []) {
+  const proc = (percent: number) => percent > 0 && (mode === "upside" || (mode === "normal" && random() < percent / 100));
+  const lb = levels.reduce((sum, stars) => {
     const percent = criticalByStars[stars];
-    return percent && (mode === "upside" || (mode === "normal" && random() < percent / 100)) ? sum + percent : sum;
+    return proc(percent) ? sum + percent : sum;
   }, 0);
+  // AF damage per proc is provisionally the ring/earring value. Keep the rolls separate.
+  return lb + rates.filter(proc).length * 30 + afRates.filter(proc).length * 30;
 }
 
 export function castWindDamage(id: WindDamageId, slot: number, state: BattleActionState,
   calculationFor: (element: string) => NormalAttackCalculationRequest,
   debuffs: ReturnType<typeof planDebuffs>, warnings: Set<string>,
-  criticalLevels: number[], mode: BattleMode, random: () => number) {
+  actor: DeckCharacter, mode: BattleMode, random: () => number, immune = false) {
   const profile = windDamageAbilities[id];
   const anila = profile.owner === ANILA;
   const group = anila ? "anila" : "grimnir";
@@ -88,7 +112,7 @@ export function castWindDamage(id: WindDamageId, slot: number, state: BattleActi
 
   // Finish all hits before rolling any of this cast's debuffs.
   const elements = [...new Set(profile.elements)];
-  const criticalBonus = rollCharacterCritical(criticalLevels, mode, random);
+  const criticalBonus = rollCharacterCritical(actor.limitBonuses?.criticalLevels ?? [], mode, random, masteryCriticalRates(actor), artifactCriticalRates(actor));
   const hits = elements.map((element, index) => {
     const hitCount = anila ? 1 : profile.elements.length;
     const calculation = calculationFor(element);
@@ -106,21 +130,25 @@ export function castWindDamage(id: WindDamageId, slot: number, state: BattleActi
       ...(bonus ? { lbCriticalPercent: bonus } : {}),
       abilityId: id, elementCode: element, hitCount, hitOffset: index, totalHits: profile.elements.length, damage };
   });
-  (state.windReady ??= {})[group] = state.turn + profile.interval;
+  const previousTaken = state.artifactTaken;
+  const shortened = finishCast(state, actor, group, profile, { immune });
   const effects: string[] = [];
+  const accuracy = characterDebuffAccuracy(actor, state.turn);
   if (anila) {
     warnings.add("森羅万象＋は土・火属性の木人で開幕ダメージを照合。属性防御DOWNの基本成功率は風100%・他85%で、敵の弱体耐性などで変動します。");
-    for (const kind of elementDefenseKinds) effects.push(debuffs.applyCharacterDebuff(kind, debuffEffects[kind].baseAccuracy));
+    for (const kind of elementDefenseKinds) effects.push(debuffs.applyCharacterDebuff(kind, debuffEffects[kind].baseAccuracy + accuracy));
   } else if (state.gale) {
     state.gale.level = id === "220161" ? Math.min(10, state.gale.level + 1) : state.gale.level - 7;
     effects.push("颶風Lv" + state.gale.level);
     if (id === "220181") {
       for (const kind of ["tempestAttack", "tempestDA", "tempestTA", "storm"] as const)
-        effects.push(debuffs.applyCharacterDebuff(kind, debuffEffects[kind].baseAccuracy));
+        effects.push(debuffs.applyCharacterDebuff(kind, debuffEffects[kind].baseAccuracy + accuracy));
       warnings.add("暴威の嵐は単体通常攻撃のミス率30%として試算。敵の連撃・特殊技・特殊行動は未再現です。");
     }
   }
-  warnings.add("ダメージアビリティの倍率と減衰は実機設定。クリティカルLBは使用ごとに各枠を独立判定する仮定。非確定の武器技巧は未反映です。");
+  if (shortened) effects.push(shortened);
+  warnings.add("ダメージアビリティの倍率と減衰は実機設定。LB・指輪・耳飾り・AFのクリティカルは使用ごとに各枠を独立判定する仮定。非確定の武器技巧は未反映です。");
   return [...hits, { sequence: hits.length + 1, kind: "effect" as const, effect: "ability-used" as const,
+    ...(state.artifactTaken !== previousTaken ? { grantsArtifactTaken: true } : {}),
     actorPosition: slot, name: effects.join("／"), value: profile.number }];
 }

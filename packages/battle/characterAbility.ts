@@ -1,0 +1,45 @@
+import { z } from "zod";
+import { recordAbilityUse } from "@gbf/calculator/character/abilityProgress.js";
+import { artifactValue } from "@gbf/calculator/character/characterArtifact.js";
+import type { DeckCharacter } from "@gbf/calculator/types/index.js";
+import type { BattleActionState } from "./battleActionGenerator.js";
+
+// The button category is independent of the damage, recovery and debuffs it produces.
+type Category = "damage" | "buff" | "debuff" | "healing" | "field";
+export const ilsaCategories = ["buff", "damage", "buff"] as const;
+const percent = z.number().int().min(4).max(20).multipleOf(4);
+export const takenSchema = z.object({ percent, remaining: z.number().int().min(1).max(2) }).strict();
+export const healingEchoesSchema = z.record(z.string().regex(/^[1-3]$/), percent);
+
+// Called once after a validated manual cast, never once per hit or successful status.
+export function recordCharacterCast(state: BattleActionState, actor: DeckCharacter, category: Category,
+  interval: number, options: { link?: boolean; living?: number[]; immune?: boolean } = {}) {
+  const progress = recordAbilityUse(state, actor.slot, interval, options.link);
+  let note = "";
+  if (category === "debuff") {
+    const percent = artifactValue(actor, "debuff_ability_enemy_damage_taken_up");
+    if (percent && options.immune) note = "AF・被ダメージUP無効";
+    else if (percent) {
+      state.artifactTaken = { percent, remaining: 2 };
+      note = "AF・敵の被ダメージ+" + percent + "%（2回）";
+    }
+  }
+  if (category === "healing") {
+    const percent = artifactValue(actor, "healing_ability_next_ally_echo");
+    const target = actor.slot + 1;
+    if (percent && options.living?.includes(target)) {
+      const echoes = state.healingEchoes ??= {};
+      echoes[target] = Math.max(echoes[target] ?? 0, percent);
+      note = "AF・前衛" + target + "に自属性追撃" + echoes[target] + "%（1回）";
+    } else if (percent) note = "AF・次の配置に生存中の味方なし";
+  }
+  return { progress, note };
+}
+
+const affected = new Set(["damage", "pursuit", "manual-ability", "automatic-ability", "fighter-ability", "charge-attack"]);
+export function consumeTaken(owner: { artifactTaken?: z.infer<typeof takenSchema> }, kind: string, damage: number) {
+  const effect = owner.artifactTaken;
+  if (!effect || !affected.has(kind) || !(damage > 0)) return 0;
+  if (--effect.remaining === 0) delete owner.artifactTaken;
+  return effect.percent;
+}

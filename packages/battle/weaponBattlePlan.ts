@@ -1,3 +1,7 @@
+import { characterLb } from "@gbf/calculator/character/characterLimitBonuses.js";
+import { startingArtifact } from "@gbf/calculator/character/characterArtifact.js";
+import { characterHealingBonus } from "@gbf/calculator/character/characterEnhancements.js";
+import { chargeGain } from "@gbf/calculator/damage/normal/weaponAttackSequence.js";
 import type { DeckSnapshot } from "@gbf/calculator/types/index.js";
 import type { NormalAttackCalculationRequest } from "@gbf/calculator/damage/normal/normalAttackCalculationRequest.js";
 import { characterWeaponActor } from "@gbf/calculator/character/characterNormalAttack.js";
@@ -79,13 +83,17 @@ export function planWeaponBattle(deck: DeckSnapshot, state: BattleActionState, c
         if (!recovery || defeated.includes(slot)) continue;
         if (party ? id === "2354" && actor.elementCode !== "1" : !matchesWeaponSkillTarget({ ...deck, protagonist: actor }, e)) continue;
         const mainCaster = party || slot === 0;
+        const member = deck.characters.find(c => c.slot === slot);
         const profile = weaponHealing(mainCaster ? deck : { ...deck, protagonist: actor }, bonuses,
-          recovery.rate, recovery.cap, mainCaster, mainCaster ? observed : undefined);
-        const artifact = autoCount && deck.characters.find(c => c.slot === slot)?.artifact?.skills.some(s => s.skillId === "50211")
-          ? characters.find(c => c.characterSlot === slot)?.artifactStartBuffs : undefined;
-        recoveries.push({ slot, id, name: e.sourceSkillName, requiresMain: party, gauge: recovery.gauge,
+          recovery.rate, recovery.cap, mainCaster, mainCaster ? observed : undefined,
+          characterHealingBonus(member));
+        const start = autoCount && state.turn === 1 && startingArtifact(member);
+        const artifact = start ? characters.find(c => c.characterSlot === slot)?.artifactStartBuffs : undefined;
+        const startBuffCount = start && start.effectValue === "5個" ? 5 : Number(!!artifact?.attackUp) + Number(!!artifact?.damageCapUp);
+        recoveries.push({ slot, id, name: e.sourceSkillName, requiresMain: party,
+          gauge: recovery.gauge && chargeGain(recovery.gauge, characterLb(member).gauge),
           ...(autoCount ? { minimumBuffs: perseverance.minimumBuffs,
-            additionalBuffs: (observed?.additionalBuffs?.[slot] ?? 0) + Number(!!artifact?.attackUp) + Number(!!artifact?.damageCapUp) } : {}),
+            additionalBuffs: (observed?.additionalBuffs?.[slot] ?? 0) + startBuffCount } : {}),
           healingPercent: profile.healingPercent, healingCap: profile.healingCap });
       }
     }

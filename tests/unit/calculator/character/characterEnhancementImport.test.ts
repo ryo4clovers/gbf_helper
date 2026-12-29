@@ -9,7 +9,7 @@ const detail = { master: { id: "3040512000" }, id: "owned-private", user: { id: 
 test("detail import keeps only master effects, without replacing displayed stats or copying owned identifiers", () => {
   const [setting] = importCharacterEnhancementExports([{ apiCalls: [call(JSON.stringify(detail))] }]);
   assert.deepEqual(setting, { characterId: "3040512000", awakening: { level: 9, formCode: "4" }, perpetuityRing: false,
-    artifact: { skills: [{ skillId: "30231", name: "HPが100%の時、与ダメージUP", effectValue: "+2.2%" }] } });
+    artifact: { skills: [{ slot: 3, skillId: "30231", name: "HPが100%の時、与ダメージUP", effectValue: "+2.2%" }] } });
   assert.ok(!JSON.stringify(setting).includes("private"));
 });
 
@@ -18,6 +18,21 @@ test("latest chronological detail wins and LB uses the public master ID rather t
     call(detail, undefined, 1), call({ bonus_list: [{ name: "渾身", current_level: 2 }] }, "/npczenith/bonus_list/3040512000", 2)] }]);
   assert.equal(settings[0].awakening?.level, 10);
   assert.equal(settings[0].limitBonuses?.staminaLevel, 2);
+});
+
+test("duplicate attack and defense LB nodes retain slot order and contribute the attack total once", () => {
+  const [member] = importCharacterEnhancementExports([{ apiCalls: [
+    call({ bonus_list: [
+      { name: "攻撃力", current_level: 0 }, { name: "防御力", current_level: 1 },
+      { name: "攻撃力", current_level: 3 }, { name: "防御力", current_level: 2 },
+      { name: "HP", current_level: 2 }, { name: "リミットボーナスアビリティ", current_level: 3 },
+    ] }, "/npczenith/bonus_list/3040288000", 1),
+  ] }]);
+  assert.deepEqual(member.limitBonuses?.attackLevels, [0, 3]);
+  assert.deepEqual(member.limitBonuses?.defenseLevels, [1, 2]);
+  assert.equal(member.limitBonuses?.attackFlatBonus, 1000);
+  assert.equal(member.limitBonuses?.hpFlatBonus, 500);
+  assert.equal(member.limitBonuses?.supportLevel, 3);
 });
 
 test("Narmaya keeps enmity and all three critical LB nodes", () => {
@@ -95,4 +110,13 @@ test("separate captures preserve character identity and import earring flat dama
   assert.equal(settings.find(s => s.characterId === "3040512000")?.mastery?.earring[0].value, 5);
   assert.deepEqual(settings.find(s => s.characterId === "3040611000")?.mastery?.earring,
     [{ bonusId: "160008", name: "与ダメージ上昇", value: 12_000, unit: "flat" }]);
+});
+
+test("ordinary LB import retains repeated charge and critical slots in the same order as the editor", () => {
+  const [member] = importCharacterEnhancementExports([{ apiCalls: [call({ bonus_list: [
+    { name: "奥義ダメージ", current_level: 1 }, { name: "クリティカル確率", current_level: 2 },
+    { name: "奥義ダメージ", current_level: 2 }, { name: "クリティカル確率", current_level: 0 },
+    { name: "奥義ダメージ", current_level: 3 }, { name: "クリティカル確率", current_level: 3 },
+  ] }, "/npczenith/bonus_list/3040456000")] }]);
+  assert.deepEqual(member.limitBonuses?.slotLevels, [0,0,2,1,2, 0,0,0,0,3, 0,0,3,0,0]);
 });

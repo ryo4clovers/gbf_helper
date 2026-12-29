@@ -1,9 +1,13 @@
+import { normalStaminaLimitBonusPercent } from "@gbf/calculator/character/characterMastery.js";
 import * as React from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@gbf/ui/components/ui/tabs";
 import { Crown, UserRound } from "lucide-react";
 import type { CalculatorDeckCharacterConfig as Member } from "@gbf/calculator/types/index.js";
 import type { Payload } from "@gbf/ui/payload";
 import { resolveCharacterModelId } from "@gbf/calculator/character/characterIdentity.js";
+import { characterLBLayout } from "./characterLBLayouts";
+import { resolveCharacterLbSlots } from "@gbf/calculator/character/characterLbSlots.js";
+import { characterElementAttack, characterElementReduction, characterMultiattackLb, characterLb, criticalByStars, sumCharacterLb, standardLb, enmityLimitBonusPercent } from "@gbf/calculator/character/characterLimitBonuses.js";
 import { CHARACTER_STAT_PROFILES } from "@gbf/calculator/character/characterDisplayedStats.js";
 import { characterStatNames, statModeLabel } from "./Characters";
 import { elementMeta, useFormation } from "./formation";
@@ -50,17 +54,20 @@ function CharacterDamage({ member }: { member: Member }) {
   const supported = member.position === "front" && Object.hasOwn(CHARACTER_STAT_PROFILES, model)
     && member.attackOverride != null && member.elementCode === calculatedRequest?.deckConfig.protagonist.elementCode;
   const slot = member.slot;
+  const start = member.artifact?.skills.find(s => s.skillId === "50211");
+  const previewWithoutRandom = !!start && start.effectValue !== "5個";
   const currentHpPercent = calculatedRequest?.protagonistCurrentHpPercent ?? 100;
   React.useEffect(() => {
     if (!supported || !calculatedRequest || busy || error) return;
     let live = true;
     const attacker = { characterSlot: slot, currentHpPercent,
+      ...(previewWithoutRandom ? { artifactStartBuffs: { attackUp: false, damageCapUp: false } } : {}),
       ...(model === "3040512000" ? { coupledConfectionActive: false } : {}) };
     void postJson("/api/calculate", { ...currentTargetRequest(calculatedRequest), attacker })
       .then(({ result }) => { if (live) setAnswer({ request: calculatedRequest, result }); })
       .catch(e => { if (live) setAnswer({ request: calculatedRequest, message: e.message }); });
     return () => { live = false; };
-  }, [supported, calculatedRequest, currentHpPercent, slot, model, busy, error]);
+  }, [supported, calculatedRequest, currentHpPercent, slot, model, busy, error, previewWithoutRandom]);
   if (!supported || error) return null;
   if (busy || !answer || answer.request !== calculatedRequest) return <small>通常攻撃を計算中…</small>;
   if (!answer.result) return <small>{answer.message}</small>;
@@ -72,9 +79,63 @@ function CharacterDamage({ member }: { member: Member }) {
       <h2>通常攻撃 <small>HP{currentHpPercent}%・アビリティ未使用</small></h2>
       <strong data-character-damage>{formatDamage(distribution.minimumDamage)} 〜 {formatDamage(distribution.maximumDamage)}</strong>
       <small>本体1hit・追撃を除く{useWeaponCritical ? "・武器技巧発動" : "・武器技巧未発動"}
-        {member.limitBonuses?.criticalLevels?.some(n => n > 0) && "・キャラのクリティカルLBは未発動"}</small>
+        {answer.result.attacker?.unresolvedInputs?.includes("character-critical-lb-non-proc") && "・LB・指輪・耳飾り・AFのクリティカルは未発動"}
+        {previewWithoutRandom && "・AFの開始時ランダム強化を除く"}
+      </small>
     </section>
   );
+}
+
+function CharacterLbSummary({ member, masterId, elementCode }: { member: Member; masterId: string; elementCode?: string }) {
+  if (!member.limitBonuses) return null;
+  const actor = { masterId, elementCode, slot: member.slot, position: member.position,
+    limitBonuses: resolveCharacterLbSlots(characterLBLayout(masterId), member.limitBonuses) };
+  const { da, ta } = characterMultiattackLb(actor);
+  const bonuses: string[] = [];
+  if (da) bonuses.push("DA +" + da + "%");
+  if (ta) bonuses.push("TA +" + ta + "%");
+  Array.from("火水土風光闇").forEach((name, i) => {
+    const code = String(i + 1);
+    const attack = characterElementAttack(actor, code);
+    const reduction = characterElementReduction(actor, code);
+    if (attack) bonuses.push(name + "属性攻撃力 +" + attack + "%");
+    if (reduction) bonuses.push(name + "属性軽減 " + reduction + "%");
+  });
+  const lb = characterLb(actor);
+  function add(name: string, value: number, unit = "%") {
+    if (value) bonuses.push(name + " " + (value > 0 ? "+" : "") + value.toLocaleString("ja-JP") + unit);
+  }
+  add("攻撃力", (actor.limitBonuses?.attackFlatBonus ?? 0) + lb.attack, "");
+  add("HP", actor.limitBonuses?.hpFlatBonus ?? 0, "");
+  add("防御力", lb.defense);
+  add("弱体耐性", lb.resistance);
+  add("弱体成功率", lb.accuracy);
+  add("回復性能", lb.healing);
+  add("奥義ゲージ上昇量", lb.gauge);
+  add("OD抑制", lb.suppression);
+  add("対OD攻撃", sumCharacterLb(actor, "overdriveAttackLevel", standardLb));
+  add("対ブレイク攻撃", lb.breakAttack);
+  add("モードゲージ減少量", lb.modeCut);
+  add("回避", lb.dodge);
+  add("反射", lb.reflect);
+  add("敵対心", lb.hostility, "");
+  add("ダメージ上限", lb.cap);
+  add("アビリティダメージ", lb.abilityDamage);
+  add("アビリティダメージ上限", lb.abilityCap);
+  add("奥義ダメージ", lb.chargeDamage);
+  add("奥義ダメージ上限", lb.chargeCap);
+  add("奥義ダメージ特殊上限", lb.specialChargeCap);
+  add("通常攻撃の与ダメージ", lb.normalAmp);
+  add("カウンターの与ダメージ", lb.counterAmp);
+  add("アビリティの与ダメージ", lb.abilitySupplemental, "");
+  add("奥義の与ダメージ", lb.chargeSupplemental, "");
+  const critical = actor.limitBonuses?.criticalLevels?.filter(Boolean).map(stars => criticalByStars[stars] + "%");
+  if (critical?.length) bonuses.push("クリティカル（個別抽選） " + critical.join("・"));
+  add("渾身（HP100%）", sumCharacterLb(actor, "staminaLevel", n => normalStaminaLimitBonusPercent(n, 100)));
+  add("背水（HP1%）", sumCharacterLb(actor, "enmityLevel", n => enmityLimitBonusPercent(n, 1)));
+  if (!bonuses.length) return null;
+  return <small data-character-lb-summary>LB補正　{bonuses.join(" ／ ")}
+    {!Object.hasOwn(CHARACTER_STAT_PROFILES, masterId) && "（補正の集計のみ）"}</small>;
 }
 
 export function CharacterResults({ member }: { member: Member }) {
@@ -105,6 +166,8 @@ export function CharacterResults({ member }: { member: Member }) {
             <small>表示HP {formatDamage(member.hpOverride ?? NaN)}</small>
           </div>
         </div>}
+        <CharacterLbSummary member={member} masterId={master?.masterId ?? resolveCharacterModelId(member.characterId)}
+          elementCode={member.elementCode ?? master?.elementCode} />
         {display?.issues?.map((issue: string) => <small key={issue}>{issue}</small>)}
         {member.attackOverride == null && !display?.issues?.length && <small>キャラの強化設定から表示値を入力してください。</small>}
       </section>

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { masteryStaminaPercent, normalStaminaLimitBonusPercent, resolveCharacterMastery } from "../../../../packages/calculator/character/characterMastery.ts";
+import { masteryEnmityPercent, masteryStaminaPercent, normalStaminaLimitBonusPercent, resolveCharacterMastery } from "../../../../packages/calculator/character/characterMastery.ts";
 import { calculateNormalAttackFromRequest } from "../../../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
 
 test("mastery stamina ratings use the published plateau and slope, rather than the displayed number as percent", () => {
@@ -12,6 +12,34 @@ test("mastery stamina ratings use the published plateau and slope, rather than t
   assert.equal(masteryStaminaPercent(10, 50), 8);
   assert.equal(masteryStaminaPercent(10, 0), 4);
   assert.throws(() => masteryStaminaPercent(13, 100));
+});
+
+test("mastery enmity uses each rating's curve and adds ring and earring together", () => {
+  assert.equal(masteryEnmityPercent(10, 100), 1);
+  assert.equal(masteryEnmityPercent(10, 75), 5);
+  assert.equal(masteryEnmityPercent(10, 50), 15 - 100 / 11);
+  assert.equal(masteryEnmityPercent(10, 25), 15 - 50 / 11);
+  assert.throws(() => masteryEnmityPercent(13, 50));
+  const bonus = { bonusId: "0", name: "背水", unit: "rating" as const, value: 10 };
+  const member = { masterId: "3040335000", slot: 1, position: "front" as const, attack: 1000, hp: 1000,
+    mastery: { ring: [bonus], earring: [{ ...bonus, value: 12 }] } };
+  assert.equal(resolveCharacterMastery(member, 75).enmityPercent, 12);
+});
+
+test("manual elemental earrings and enmity change the wearer's attack only", () => {
+  const request = { schemaVersion: 1, deckConfig: {
+    schemaVersion: 1, format: "gbf-helper-calculator-deck", protagonist: { attackOverride: 1000, elementCode: "4" }, weapons: [], summons: [],
+    characters: [{ slot: 1, position: "front", characterId: "3040288000", elementCode: "4", attackOverride: 1000,
+      mastery: { ring: [{ bonusId: "0", name: "背水", value: 10, unit: "rating" }],
+        earring: [{ bonusId: "0", name: "属性攻撃力", value: 20, unit: "percent" }] } }],
+  }, attacker: { characterSlot: 1, currentHpPercent: 75 }, enemy: { elementCode: "3", defense: 10 } };
+  const withEarring = calculateNormalAttackFromRequest(request).result;
+  const mc = () => calculateNormalAttackFromRequest({ ...request, attacker: undefined }).result.bodyDamageDistribution.minimumDamage;
+  const before = mc();
+  request.deckConfig.characters[0].mastery.earring = [];
+  assert.equal(mc(), before);
+  assert.equal(withEarring.baseDamage.stages.find(s => s.stage === "character-enmity")?.totalPercent, 5);
+  assert.ok(withEarring.bodyDamageDistribution.minimumDamage > calculateNormalAttackFromRequest(request).result.bodyDamageDistribution.minimumDamage);
 });
 
 test("earring supplemental damage uses 1% of enemy max HP with a flat cap and preserves missing-HP uncertainty", () => {

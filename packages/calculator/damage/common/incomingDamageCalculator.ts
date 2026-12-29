@@ -59,6 +59,7 @@ export function predictActorIncoming(deck: DeckSnapshot, turn: number, hp: numbe
       (e.elementCode === undefined || e.elementCode === deck.protagonist.elementCode)),
     resolveSummonDefense(deck.summons, deck.protagonist.elementCode), hp, penalty, attack.overdriveReductionPercent,
     attack.rampartReductionPercent);
+  if (!result) return undefined;
   // A multi-hit enemy action can remove or restore this condition between hits.
   if (fullHp) {
     result.fullHpDefensePercent = fullHp * (1 - penalty / 100);
@@ -106,7 +107,7 @@ export function calculateIncomingDamagePrediction(
   weaponDefenseDownPercent = 0,
   overdriveReductionPercent = 0,
   rampartReductionPercent = 0,
-): IncomingDamagePredictionResult {
+): IncomingDamagePredictionResult | undefined {
   const weaponDefenseContributions = weaponEffects.map(effect => effect.kind === "weapon-garrison"
     ? { ...effect, effectiveAmountPercent: garrisonDefensePercent(effect.effectiveAmountPercent, hpPercent) }
     : effect);
@@ -120,6 +121,8 @@ export function calculateIncomingDamagePrediction(
   const finalDefensePercent = weaponDefenseDownPercent
     ? (100 + totalDefensePercent) * (100 - weaponDefenseDownPercent) / 100 - 100
     : totalDefensePercent;
+  // The defense floor when AF and other penalties stack is unverified.
+  if (finalDefensePercent <= -100) return undefined;
   const { damage, reductionMultiplier } = incomingDamageBase(enemyAttack, finalDefensePercent, elementalDamageReductionPercents, rampartReductionPercent);
   // Keep the preview's OD reduction separate. Combat checks the mode after the party attacks.
   const baseDamage = damage * (1 - overdriveReductionPercent / 100);

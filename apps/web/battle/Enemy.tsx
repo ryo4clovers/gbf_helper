@@ -2,6 +2,7 @@ import type { Payload } from "@gbf/ui/payload";
 import { EnemyThumbnail } from "../shared/EnemyThumbnail";
 import { elementMeta, percent } from "./Party.js";
 import { numberFormat } from "./simulation.js";
+import { StatusEffects } from "./StatusEffect";
 import { modeNames, modePercent, type ModeBar } from "@gbf/battle/enemyMode.js";
 import { prepareEnemyCt, type EnemyCt } from "@gbf/battle/enemyCt.js";
 
@@ -18,16 +19,25 @@ function ModeGauge({ bar, release }: { bar: ModeBar; release?: number }) {
   </div>;
 }
 
-function Effects({ items }: { items: Payload[] }) {
-  return items.length ? (
-    items.map((e, i) => (
-      <span key={i} className="effect-chip">
-        {e.name ?? String(e)}{e.remaining ? " あと" + e.remaining : ""}
-      </span>
-    ))
-  ) : (
-    <span className="effect-chip empty">なし</span>
-  );
+function EnemyCtValue({ ct, name }: { ct?: EnemyCt; name: string }) {
+  if (!ct || !ct.max) {
+    const absent = ct?.max === 0 || name === "オールド・木人";
+    return <strong id="enemy-ct-value">{absent ? "CT なし" : "CT 未設定"}</strong>;
+  }
+  return <strong id="enemy-ct-value">
+    CT {ct.current}/{ct.max}
+    {ct.max <= 5 && <span className="ct-diamonds" aria-hidden="true">
+      {Array.from({ length: ct.max }, (_, i) => <span key={i} data-filled={i < ct.current} />)}
+    </span>}
+  </strong>;
+}
+
+function Effects({ name, items }: { name: string; items: Payload[] }) {
+  if (!items.length) return <span className="effect-chip">なし</span>;
+  return <StatusEffects name={name} effects={items.map(e => ({
+    status: e.status ?? e.status_id,
+    label: (e.name ?? String(e)) + (e.remaining ? " あと" + e.remaining : ""),
+  }))} />;
 }
 export function Enemy({ enemy, modeSetting, ct = prepareEnemyCt(enemy.name), release }: {
   enemy: Payload; modeSetting: string; ct?: EnemyCt; release?: number;
@@ -54,10 +64,8 @@ export function Enemy({ enemy, modeSetting, ct = prepareEnemyCt(enemy.name), rel
           <span id="enemy-hp-fill" style={{ width: hp + "%" }}></span>
         </div>
         <div className="hp-numbers">
-          <strong id="enemy-hp">{numberFormat.format(enemy.hp)}</strong>
-          <span>/</span>
-          <span id="enemy-max-hp">{numberFormat.format(enemy.maxHp)}</span>
-          {ct && ct.max > 0 && <strong id="enemy-ct-value">CT {ct.current}/{ct.max}</strong>}
+          <EnemyCtValue ct={ct} name={enemy.name} />
+          <span><strong id="enemy-hp">{numberFormat.format(enemy.hp)}</strong> / <span id="enemy-max-hp">{numberFormat.format(enemy.maxHp)}</span></span>
         </div>
         {enemy.hasModeGauge !== false && (modeSetting === "auto" && enemy.modeBar
           ? <ModeGauge bar={enemy.modeBar} release={release} />
@@ -65,14 +73,14 @@ export function Enemy({ enemy, modeSetting, ct = prepareEnemyCt(enemy.name), rel
         <div className="effect-lines">
           <div>
             <span className="effect-label">BUFF</span>
-            <div id="enemy-buffs" className="effect-list">
-              <Effects items={enemy.buffs} />
+            <div id="enemy-buffs">
+              <Effects name="敵の強化効果" items={enemy.buffs} />
             </div>
           </div>
           <div>
             <span className="effect-label debuff">DEBUFF</span>
-            <div id="enemy-debuffs" className="effect-list">
-              <Effects items={enemy.debuffs} />
+            <div id="enemy-debuffs">
+              <Effects name="敵の弱体効果" items={enemy.debuffs} />
             </div>
           </div>
         </div>

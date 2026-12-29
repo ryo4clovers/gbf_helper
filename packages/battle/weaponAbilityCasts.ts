@@ -1,3 +1,5 @@
+import { characterLb } from "@gbf/calculator/character/characterLimitBonuses.js";
+import { chargeGain } from "@gbf/calculator/damage/normal/weaponAttackSequence.js";
 import { drainEnemyCt } from "./enemyCt.js";
 import { createSelectableJobCatalog } from "@gbf/calculator/catalog/jobCatalogView.js";
 import { parseCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckConfig.js";
@@ -65,15 +67,18 @@ export function castWeaponAbility(id: string, calculation: () => NormalAttackCal
   if (action.chargeCost && gauge < action.chargeCost) throw new Error(entry.name + "には奥義ゲージ" + action.chargeCost + "%以上が必要です");
   const cooldown = Number(proc("2589")?.cooldown ?? action.cooldown);
   casts.readyOnTurn[id] = turn + cooldown;
-  const events: { kind: string; actorPosition: number; name: string; effect?: string; value?: number; healingPercent?: number; hitCount?: number;
+  const events: { kind: string; actorPosition: number; name: string; effect?: string; value?: number; chargeCost?: number; gaugeBySlot?: Record<number, number>; healingPercent?: number; hitCount?: number;
     damage?: ReturnType<typeof calculateProfileDamage> | null; weaponSkillId?: string }[] = [];
   const effect = (name: string, type = "weapon-buff", value = 0) => events.push({ kind: "effect", actorPosition: 0, name, effect: type, value });
+  const spendCharge = (name: string, chargeCost: number) => events.push({
+    kind: "effect", actorPosition: 0, name, effect: "charge-ready", value: gauge - chargeCost, chargeCost,
+  });
   const repeat = Number(proc("1009")?.casts ?? 1);
   const phalanx = id === "class4-spartan:fixed:1";
   const plus = (protagonist.masterLevel ?? 0) >= 30;
   effect((phalanx && !plus ? "ファランクスIII" : entry.name) + "・再使用まで" + cooldown + "T");
   if (action.chargeCost) {
-    effect("奥義ゲージ消費 " + action.chargeCost + "%", "charge-ready", gauge - action.chargeCost);
+    spendCharge("奥義ゲージ消費 " + action.chargeCost + "%", action.chargeCost);
     if (protagonist.jobId === FIGHTER_ORIGIN_ID && state.fighterOrigin)
       state.fighterOrigin = consumeFighterOriginGauge(state.fighterOrigin, action.chargeCost, protagonist.jobLevel ?? 1);
   }
@@ -94,7 +99,7 @@ export function castWeaponAbility(id: string, calculation: () => NormalAttackCal
     if (!companionWeapon(deck)) throw new Error("第2枠に同属性の剣または刀が必要です");
     if (gauge < 20) throw new Error("ディプティクには奥義ゲージ20%以上が必要です");
     casts.diptychUntil = turn + 2;
-    effect("ディプティク・再攻撃と追撃20%（2T）", "charge-ready", gauge - 20);
+    spendCharge("ディプティク・再攻撃と追撃20%（2T）", 20);
   }
   if (action.damage) {
     const profile = damageProfiles[actionId];
@@ -124,13 +129,16 @@ export function castWeaponAbility(id: string, calculation: () => NormalAttackCal
         const buffs = (state.allyBuffs ??= {})[slot] ??= {};
         grantEcho(buffs, id, turn, 3);
       }
-      effect("シークレットトライアド・味方全体のゲージ＋30%", "party-charge", 30);
+      const gaugeBySlot = Object.fromEntries(deck.characters.filter(c => c.position === "front")
+        .map(c => [c.slot, chargeGain(30, characterLb(c).gauge)]));
+      events.push({ kind: "effect", actorPosition: 0, name: "シークレットトライアド・味方全体のゲージ＋30%",
+        effect: "party-charge", value: 30, gaugeBySlot });
       if (state.enemyCt) {
         const ct = state.enemyCt;
         ct.current = Math.min(ct.max, ct.current + 3);
         effect(`シークレットトライアド・敵CT ${ct.current}/${ct.max}`);
       } else warnings.add("敵CT不明のためシークレットトライアドのCT増加は未計算です。");
-      warnings.add("シークレットトライアドの追撃は強化数のみ。追撃ダメージ・ゲージ上昇量補正は未計算です。");
+      warnings.add("シークレットトライアドの追撃は強化数のみ。追撃ダメージと、キャラLB以外のゲージ上昇量補正は未計算です。");
     } else if (state.enemyCt) {
       if (drainEnemyCt(state.enemyCt))
         effect("エーテルサクション・敵CTを1吸収・ゲージ+30%", "charge-ready", Math.min(100, gauge + 30));

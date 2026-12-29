@@ -1,4 +1,5 @@
-import { bonusGroups } from "../../../apps/web/calculator/bonusGroups.ts";
+import { characterLBLayout } from "../../../apps/web/calculator/characterLBLayouts.ts";
+import { bonusGroups, jobBonusGroups } from "../../../apps/web/calculator/bonusGroups.ts";
 import { Delta } from "../../../apps/web/calculator/Comparison.tsx";
 import {normalizeWeapon,publish,currentFormation} from "../../../apps/web/calculator/formation.js";
 import {WeaponFields,EquipmentDialog,EquipmentSlots} from "../../../apps/web/calculator/Equipment.tsx";
@@ -391,6 +392,30 @@ test("protagonist LB editor follows the ten in-game groups and preserves each un
   assert.ok(entries.every(d => d.values.length === 4));
   assert.equal(entries.find(d => d.id === "103").field, "hp2LimitBonusLevel");
   assert.equal(entries.find(d => d.id === "87").connected, false);
+});
+
+test("LB layouts use master definitions without personal levels or unlocks", async () => {
+  const catalog = JSON.parse(await readFile(new URL("../../../data/catalog/character-lb-layouts.v1.json", import.meta.url), "utf8"));
+  assert.deepEqual(Object.keys(catalog).sort(), ["layouts", "schemaVersion", "source", "types"]);
+  for (const definition of Object.values(catalog.types)) {
+    assert.ok(Object.keys(definition).every(k => ["name", "icon", "values"].includes(k)));
+    assert.ok(Number.isInteger(definition.icon));
+    if (definition.values) assert.equal(definition.values.length, 4);
+  }
+  for (const [id, layout] of Object.entries(catalog.layouts)) {
+    assert.match(id, /^30[234]\d{7}$/);
+    assert.ok([15, 18, 20].includes(layout.length));
+    assert.ok(layout.every(k => k === 0 || Object.hasOwn(catalog.types, k)));
+  }
+  assert.equal(characterLBLayout("3040030000").length, 20);
+  assert.equal(characterLBLayout("3040288000")[8].icon, 27);
+  assert.equal(characterLBLayout("unknown"), undefined);
+  for (const [id, key] of [["230201","25"],["230301","82"],["240201","26"],["240301","86"]]) {
+    const groups = jobBonusGroups(id);
+    assert.deepEqual(groups.map(g => g.id), [1,2,3,4,5,6,7,8,9,10,11]);
+    assert.equal(groups[9].entries[0].id, key);
+  }
+  assert.equal(jobBonusGroups("110301"), bonusGroups);
 });
 
 test("catalog pickers expose element and rarity filters below search", async () => {

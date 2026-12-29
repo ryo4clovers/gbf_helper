@@ -38,6 +38,8 @@ export function conflictsWithThirdSkillSelection(
 const statusSchema = z.enum(["検証済み", "下書き"]);
 const targetSchema = z.union([
   z.literal("primal-or-mc"),
+  z.object({ characterType: z.string().min(1) }).strict(),
+  z.object({ race: z.string().min(1) }).strict(),
   z.object({ weaponKindCode: z.string().min(1) }).strict(),
   z.object({ characterSlot: z.number().int().min(1).max(3) }).strict(),
 ]).optional();

@@ -41,12 +41,12 @@ const definitions: Bonus[] = [
   ], "hp", ""),
   ...PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS,
 ];
-const byId = new Map(definitions.map(entry => [Number(entry.id), entry]));
+const bonusById = new Map(definitions.map(entry => [Number(entry.id), entry]));
 
 // Display order from the supplied group_list. Catalog categories still drive calculations.
 function group(id: number, label: string, ids: number[]) {
   return { id, label, entries: ids.map(key => {
-    const entry = byId.get(key);
+    const entry = bonusById.get(key);
     if (!entry) throw new Error("Unknown protagonist LB: " + key);
     return entry;
   }) };
@@ -64,3 +64,15 @@ export const bonusGroups = [
   group(9, "回復性能・弱体耐性", [4, 90, 101, 7, 104]),
   group(11, "その他", [6, 59, 87, 100]),
 ];
+
+const jobOnly: Record<string, Bonus> = {
+  "230201": { id: "25", label: "剣気上限", connected: false, values: [0, 1, 2, 3], unit: "" },
+  "230301": { id: "82", label: "剣気上限", connected: false, values: [0, 1, 2, 3], unit: "" },
+  "240201": { id: "26", label: "バレット生成技術", connected: false, values: [0, 1, 2, 3], unit: "" },
+  "240301": { id: "86", label: "バレット生成技術 II", connected: false, values: [0, 1, 2, 3], unit: "" },
+};
+
+export function jobBonusGroups(jobId?: string) {
+  if (!jobId || !Object.hasOwn(jobOnly, jobId)) return bonusGroups;
+  return [...bonusGroups.slice(0, -1), { id: 10, label: "ジョブ専用", entries: [jobOnly[jobId]] }, bonusGroups.at(-1)!];
+}

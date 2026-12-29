@@ -1,3 +1,4 @@
+import { lookupCharacterLbLayout, type CharacterLbCatalog } from "./characterLbSlots.js";
 import { knowledgeFilesSync } from "../../shared/knowledgeFiles.mjs";
 import { createMasterCache } from "../catalog/masterCache.js";
 import { bonusCharacterId } from "../environment/characterBonuses.js";
@@ -59,6 +60,15 @@ const imageCache = createMasterCache<z.infer<typeof imageSchema>>();
 function characterImageCatalog() {
   const file = catalogPath("character-images.v1.json");
   return imageCache([file], () => imageSchema.parse(JSON.parse(readFileSync(file, "utf8"))));
+}
+
+const lbCache = createMasterCache<CharacterLbCatalog>();
+export function catalogCharacterLbLayout(id: string) {
+  const file = catalogPath("character-lb-layouts.v1.json");
+  const catalog = lbCache([file], () => JSON.parse(readFileSync(file, "utf8")));
+  const entries = /^\d+$/.test(id) ? undefined : characterImageCatalog().entries;
+  const masterId = entries && Object.hasOwn(entries, id) ? entries[id].masterId : id;
+  return lookupCharacterLbLayout(catalog, masterId);
 }
 
 // Resolve account bonuses without enabling a combat model for an alternate style.

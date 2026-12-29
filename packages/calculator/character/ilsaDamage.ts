@@ -13,13 +13,13 @@ export function ilsaSinProfile(flowers: number): SkillDamageProfile {
       lines: [.8, .6, .4, .01].map((passRate, i) => ({ threshold: step * (i + 3), passRate })) } };
 }
 
-export function calculateIlsaDamage(calculation: NormalAttackCalculationRequest, kind: "ability" | "charge", flowers: number) {
+export function calculateIlsaDamage(calculation: NormalAttackCalculationRequest, kind: "ability" | "charge", flowers: number, criticalBonus = 0) {
   const profile: SkillDamageProfile = kind === "ability" ? ilsaSinProfile(flowers) : {
     name: "バースト・イレイザー", multiplier: 4.5, fixedChargeDamage: 2000, element: "character", characterId: ILSA_ID,
     attenuation: PROVISIONAL_STANDARD_DAMAGE_ATTENUATION_PROFILES.chargeAttackMassive,
     source: "https://gbf.wiki/User:Cajunwildcat/Skill_Attenuation", multiplierStatus: "二次情報・要検証",
   };
-  const result = calculateProfileDamage(calculation, kind === "ability" ? "ilsa-sin" : "ilsa-charge", profile, 0, kind, 1);
+  const result = calculateProfileDamage(calculation, kind === "ability" ? "ilsa-sin" : "ilsa-charge", profile, criticalBonus, kind, 1);
   return { ...result, modelVersion: "ilsa-skill-candidate-v3", attenuationEvidence: { status: "候補" as const,
     source: kind === "ability" ? "共通4ライン仮説。上限増加分ceil・渾身精度保持で旧減衰診断85/85一致、追加2戦8発一致。内部ID未取得" : "Wiki標準奥義表・ユーザー指定" },
     issues: [

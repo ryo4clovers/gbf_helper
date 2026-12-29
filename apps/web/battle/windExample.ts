@@ -27,13 +27,13 @@ export function windExample(query: string) {
   // The battle initializer also needs the observed stats before the first calculation.
   const characters = [
     { characterId: ANILA, nameHint: "アニラ", attackOverride: 29943, hpOverride: 4684,
-      limitBonuses: { attackFlatBonus: 1000, staminaLevel: 3, overdriveAttackLevel: 1, criticalLevels: [0], abilityCapLevels: [3] },
+      limitBonuses: { attackLevels: [0, 3], attackFlatBonus: 1000, staminaLevel: 3, overdriveAttackLevel: 1, tripleAttackLevel: 3, criticalLevels: [0], abilityCapLevels: [3] },
       mastery: { ring: ring(1800, 900, 10), earring: supplemental(20000) } },
     { characterId: GRIMNIR, nameHint: "グリームニル", attackOverride: 32153, hpOverride: 4648,
-      limitBonuses: { attackFlatBonus: 2000, elementAttackLevels: [3], criticalLevels: [3, 3], abilityCapLevels: [3] },
+      limitBonuses: { attackLevels: [3, 3], attackFlatBonus: 2000, elementAttackLevels: [3], criticalLevels: [3, 3], abilityCapLevels: [3] },
       mastery: { ring: ring(2100, 1050, 7, 9), earring: supplemental(22000) } },
     { characterId: NARMAYA, nameHint: "ナルメア", attackOverride: 32868, hpOverride: 4434,
-      limitBonuses: { attackFlatBonus: 1500, staminaLevel: 3, enmityLevel: 3, criticalLevels: [3, 3, 3] },
+      limitBonuses: { attackLevels: [1, 1, 1], attackFlatBonus: 1500, staminaLevel: 3, enmityLevel: 3, criticalLevels: [3, 3, 3] },
       mastery: { ring: ring(2100, 1050, 10, 18), earring: [{ bonusId: "140002", name: "渾身", value: 10, unit: "rating" }] } },
   ].map((member, i) => ({ ...member, slot: i + 1, elementCode: "4", level: 80, position: "front", uncapLevel: 4,
     displayedStatMode: "auto", perpetuityRing: false, artifact: { skills: [] },
@@ -77,13 +77,12 @@ export function exampleRates(swings: number) {
   return { doubleAttackRatePercent: swings === 2 ? 100 : 0, tripleAttackRatePercent: swings === 3 ? 100 : 0 };
 }
 
-export function summarizeTurn(turn: number, actions: Payload[], packets: Payload[], party: Payload[]) {
+export function summarizeTurn(turn: number, actions: Payload[], packets: Payload[], party: Payload[], burst?: number) {
   const normalHits = packets.filter(p => p.kind === "damage" || p.kind === "pursuit").length;
   const members = party.map(member => {
     const action = actions.find(a => a.actorPosition === member.slot && (a.kind === "normal" || a.kind === "charge-attack"));
     const label = action?.kind === "charge-attack" ? "奥義" : ["—", "SA", "DA", "TA"][action?.attackCount ?? 0];
     return { label, gauge: member.charge };
   });
-  const burst = packets.find(p => p.kind === "chain-burst")?.damage;
   return { turn, members, normalHits, burst };
 }

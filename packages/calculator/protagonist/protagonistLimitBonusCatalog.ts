@@ -77,5 +77,5 @@ export const PROTAGONIST_OTHER_LIMIT_BONUS_CATEGORIES = Object.freeze([
 ]);
 
 export const PROTAGONIST_OTHER_LIMIT_BONUS_IDS = new Set(
-  [...PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS.map(({ id }) => id), "103"],
+  [...PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS.map(({ id }) => id), "103", "25", "26", "82", "86"],
 );

@@ -41,12 +41,16 @@ function crestBonuses(level: number) {
 }
 
 // A missing record is not evidence that the crest was obtained.
-export function extinctionHealingCap(settings: MemorialSettings | undefined, element?: string) {
-  if (!settings?.items || settings.includeExtinctionCrestInLocalResults === false) return 0;
+export function activeExtinctionCrest(settings: MemorialSettings | undefined, element?: string) {
+  if (!settings?.items || settings.includeExtinctionCrestInLocalResults === false) return;
   const crest = MEMORIAL_ITEM_DEFINITIONS.find(d => d.kind === "extinction-crest" && d.elementCode === element);
-  if (!crest || !settings.items[crest.id]) return 0;
+  if (!crest || !settings.items[crest.id]) return;
   const state = activeSetting(settings, crest);
-  return state.enabled ? crestBonuses(state.level).healingCap : 0;
+  return state.enabled ? crestBonuses(state.level) : undefined;
+}
+
+export function extinctionHealingCap(settings: MemorialSettings | undefined, element?: string) {
+  return activeExtinctionCrest(settings, element)?.healingCap ?? 0;
 }
 
 export function defaultMemorialItemSettings() {

@@ -6,6 +6,7 @@ export interface ChainBurstModifiers {
   damagePercent: number;
   capPercent: number;
   supplementalDamage?: number;
+  artifactAmplificationPercent?: number;
 }
 
 /** Use the actual CA rolls. Echoes and attacks beyond the fourth are not parents. */
@@ -23,5 +24,6 @@ export function calculateChainBurst(parentDamage: readonly number[], modifiers: 
   const raw = base * superiority * damage / 10_000;
   const profile = count === 2 ? profiles.chainBurst2 : count === 3 ? profiles.chainBurst3 : profiles.chainBurst4;
   const attenuation = calculateDamageAttenuation(raw, profile, { damageCapUpPercent: modifiers.capPercent });
-  return { count, sum, divisor, raw, damage: Math.ceil(attenuation.damage) + (modifiers.supplementalDamage ?? 0), elementCode: modifiers.elementCode };
+  const amplified = attenuation.damage * (1 + (modifiers.artifactAmplificationPercent ?? 0) / 100);
+  return { count, sum, divisor, raw, damage: Math.ceil(amplified) + (modifiers.supplementalDamage ?? 0), elementCode: modifiers.elementCode };
 }

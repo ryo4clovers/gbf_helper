@@ -1,10 +1,13 @@
+import { extraLbTables, type ExtraLb } from "../character/characterLbEffects.js";
 import { z } from "zod";
+import { attackTotal } from "../character/characterLimitBonuses.js";
 import { isCharacterBonuses, type CharacterBonuses } from "../environment/characterBonuses.js";
 import { parseDeckResponse } from "../parsers/deckParser.js";
 import type { CalculatorDeckConfig } from "../types/index.js";
 import { createSelectableJobCatalog } from "../catalog/jobCatalogView.js";
 import { validateAbilitySelection } from "../protagonist/protagonistAbilities.js";
 
+const characterLbStars = z.number().int().min(0).max(3);
 const idSchema = z
   .union([z.string(), z.number().finite()])
   .transform((value) => String(value).trim())
@@ -224,20 +227,41 @@ const characterSchema = z
     artifact: z.object({ skills: z.array(z.object({
       skillId: z.string().regex(/^\d+$/).max(16), name: z.string().min(1).max(200),
       effectValue: z.string().max(100),
-    }).strict()).max(4) }).strict().optional(),
+      slot: z.number().int().min(1).max(4).optional(),
+    }).strict()).max(4).refine(skills => {
+      const slots = skills.flatMap(s => s.slot === undefined ? [] : [s.slot]);
+      return new Set(slots).size === slots.length;
+    }, "AFの枠番号が重複しています") }).strict().optional(),
     awakening: awakeningSchema.refine((value) => value.level === undefined || value.level <= 10).optional(),
     perpetuityRing: z.boolean().optional(),
     elementCode: z.enum(["1", "2", "3", "4", "5", "6"]).optional(),
     limitBonuses: z.object({
+      slotLevels: z.array(characterLbStars).max(20).optional(),
+      attackLevels: z.array(characterLbStars).max(5).optional(),
+      defenseLevels: z.array(characterLbStars).max(5).optional(),
+      debuffResistanceLevel: characterLbStars.optional(),
+      overdriveSuppressionLevel: characterLbStars.optional(),
+      earthReductionLevel: characterLbStars.optional(),
+      chargeGaugeLevel: characterLbStars.optional(),
+      chargeDamageLevel: characterLbStars.optional(),
+      chargeCapLevel: characterLbStars.optional(),
+      abilityDamageLevel: characterLbStars.optional(),
+      supportLevel: characterLbStars.optional(),
       attackFlatBonus: z.number().int().min(0).max(10000).optional(),
       hpFlatBonus: z.number().int().min(0).max(10000).optional(),
-      elementAttackLevels: z.array(z.number().int().min(0).max(3)).max(2).optional(),
-      abilityCapLevels: z.array(z.number().int().min(0).max(3)).max(3).optional(),
-      staminaLevel: z.number().int().min(0).max(3).optional(),
-      enmityLevel: z.number().int().min(0).max(3).optional(),
-      overdriveAttackLevel: z.number().int().min(0).max(3).optional(),
-      criticalLevels: z.array(z.number().int().min(0).max(3)).max(3).optional(),
-    }).strict().optional(),
+      elementAttackLevels: z.array(characterLbStars).max(2).optional(),
+      extraLevels: z.record(z.enum(Object.keys(extraLbTables) as [ExtraLb, ...ExtraLb[]]), z.array(characterLbStars).max(5)).optional(),
+      elementalLevels: z.record(z.string().regex(/^(?:[火水土風光闇]?属性攻撃力|[火水土風光闇]属性軽減)$/), z.array(characterLbStars).max(5)).optional(),
+      doubleAttackLevels: z.array(characterLbStars).max(5).optional(),
+      tripleAttackLevels: z.array(characterLbStars).max(5).optional(),
+      abilityCapLevels: z.array(characterLbStars).max(3).optional(),
+      staminaLevel: characterLbStars.optional(),
+      enmityLevel: characterLbStars.optional(),
+      overdriveAttackLevel: characterLbStars.optional(),
+      tripleAttackLevel: characterLbStars.optional(),
+      criticalLevels: z.array(characterLbStars).max(3).optional(),
+    }).strict().transform(lb => lb.attackLevels
+      ? { ...lb, attackFlatBonus: attackTotal(lb.attackLevels) } : lb).optional(),
     slot: positiveSlotSchema,
     position: z.enum(["front", "back"]),
     characterId: idSchema,

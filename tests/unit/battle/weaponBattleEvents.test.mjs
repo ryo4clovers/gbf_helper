@@ -12,6 +12,8 @@ import { createInitialBattleState, applyGeneratedTurn, serializeBattleSession, r
 import { calculateBattleTurn } from "../../../packages/battle/battleTurn.ts";
 import { bodyDamageForMultiplier } from "../../../packages/battle/battleHitDamage.ts";
 import { rollCharacterCritical } from "../../../packages/battle/windAbilityCasts.ts";
+import { characterMultiattackRates } from "../../../packages/calculator/character/characterMultiattack.ts";
+import { importCharacterLimitBonuses } from "../../../packages/calculator/character/characterNormalAttack.ts";
 import { enmityLimitBonusPercent } from "../../../packages/calculator/character/characterLimitBonuses.ts";
 import { createWeaponSkillDirectory } from "../../../packages/calculator/catalog/weaponSkillDirectory.ts";
 
@@ -20,7 +22,7 @@ import { resolveCalculatorDeckConfig } from "../../../packages/calculator/deck/c
 import { calculateOtherWeaponSkills } from "../../../packages/calculator/weapon/otherWeaponSkillCalculator.ts";
 
 import { selectEnemyTarget } from "../../../packages/battle/incomingAttack.ts";
-import { grantRhomphaia, rhomphaiaEffects, rhomphaiaLabels, countActiveBuffs } from "../../../packages/battle/weaponBuffs.ts";
+import { grantRhomphaia, rhomphaiaEffects, rhomphaiaStatuses, countActiveBuffs } from "../../../packages/battle/weaponBuffs.ts";
 import { prepareAssassin, finishAssassin, sharpSource } from "../../../packages/battle/weaponAssassin.ts";
 
 const directory = createWeaponSkillDirectory();
@@ -176,9 +178,9 @@ test("Rhomphaia limits buffs to living Wind frontliners and refreshes without st
     abilityNormalPursuitPercent:20, criticalDamageBonusPercent:30, criticalSupplementalDamage:2400,
   });
   assert.equal(countActiveBuffs(state,{slot:1},6),3);
-  assert.equal(rhomphaiaLabels(state,1,6).length,3);
+  assert.deepEqual(rhomphaiaStatuses(state,1,6).map(s => s.status), ["1383", "1279", "6622"]);
   assert.deepEqual(rhomphaiaEffects(state,1,7,1e9),{});
-  assert.equal(rhomphaiaLabels(state,1,7).length,0);
+  assert.equal(rhomphaiaStatuses(state,1,7).length,0);
 });
 
 test("Rhomphaia gates Majesty per slot at Lv150 and MC defense ignore at Lv210", () => {
@@ -305,6 +307,230 @@ function windBuffParty() {
   const state = createInitialBattleState(setup);
   return { setup, state, settings: { characters: { 1: { rates: exampleRates(1) } } } };
 }
+
+function windWithLb(...bonuses) {
+  const t = windBuffParty();
+  bonuses.forEach((lb, i) => Object.assign(t.setup.request.deckConfig.characters[i].limitBonuses, lb));
+  t.state = createInitialBattleState(t.setup);
+  return t;
+}
+
+test("wind AF: skill and charge caps and supplemental damage follow the equipped ally", async ctx => {
+  const run = localSimulation(ctx);
+  async function traces(equipped) {
+    const t = windBuffParty();
+    const [, grimnir, narmaya] = t.setup.request.deckConfig.characters;
+    if (equipped) {
+      grimnir.artifact = { skills: [
+        { slot: 1, skillId: "0", name: "アビリティダメージ上限", effectValue: "+12%" },
+        { slot: 3, skillId: "0", name: "アビリティ与ダメージ上昇", effectValue: "+15000" },
+      ] };
+      narmaya.artifact = { skills: [
+        { slot: 3, skillId: "0", name: "奥義ダメージ上限", effectValue: "+9%" },
+        { slot: 4, skillId: "0", name: "奥義与ダメージ上昇", effectValue: "+150000" },
+      ] };
+    }
+    const [skill] = await run(t, undefined, "downside", windCast("220161", 2));
+    for (const ally of t.state.party) ally.charge = 100;
+    const [turn] = await run(t, undefined, "downside", undefined, true);
+    return [skill.events[0].damage.trace, turn.events.find(e => e.windCharge === "narmaya").damage.trace];
+  }
+  const [baseSkill, baseCharge] = await traces(false);
+  const [skill, charge] = await traces(true);
+  assert.equal(skill.capContributions.artifactCap, 12);
+  assert.equal(skill.supplementalDamage - baseSkill.supplementalDamage, 15000);
+  assert.equal(charge.capContributions.artifactCap, 9);
+  assert.equal(charge.supplementalDamage - baseCharge.supplementalDamage, 150000);
+});
+
+test("wind AF: maximum HP trade lowers only the wearer's defense by 70 points at every roll", () => {
+  function hit(effectValue, target = "1") {
+    const t = windBuffParty();
+    const ally = t.setup.request.deckConfig.characters[0];
+    ally.awakening = { formCode: "3", level: 8 };
+    if (effectValue) ally.artifact = { skills: [
+      { slot: 3, skillId: "0", name: "最大HP上昇/防御力-70%", effectValue },
+    ] };
+    Object.assign(t.setup.request.enemy, { elementCode: "3", name: "ユーズド・木人", attack: 2000 });
+    return calculateBattleTurn(buildBattleTurnRequest(t.setup, createInitialBattleState(t.setup), "downside", {
+      ...settings, ...t.settings, reactionSettings: { target },
+    })).incomingAttack.incomingDamage;
+  }
+  const base = hit();
+  const reduced = hit("+8.8%");
+  assert.equal(reduced.defensePercent, base.defensePercent - 70);
+  assert.ok(reduced.nominalDamage > base.nominalDamage);
+  assert.deepEqual(reduced, hit("+20%"));
+  assert.deepEqual(hit("+20%", "2"), hit(undefined, "2"));
+  assert.deepEqual(hit("+20"), base);
+});
+
+test("wind mastery: defense awakening, Earth earring and resistance apply only to the targeted ally", () => {
+  const incoming = (level, target = "1", elementCode = "3") => {
+    const t = windBuffParty();
+    const ally = t.setup.request.deckConfig.characters[0];
+    ally.awakening = { formCode: "3", level };
+    ally.mastery.ring[3] = { name: "弱体耐性", value: 15, unit: "percent", bonusId: "0" };
+    ally.mastery.earring = [{ name: "属性軽減", value: 12, unit: "percent", bonusId: "0" }];
+    Object.assign(t.setup.request.enemy, { elementCode, name: "ユーズド・木人", attack: 2000 });
+    const request = buildBattleTurnRequest(t.setup, createInitialBattleState(t.setup), "downside", {
+      ...settings, ...t.settings, reactionSettings: { target }, debuffSettings: { incomingChance: 80 },
+    });
+    return calculateBattleTurn(request).incomingAttack;
+  };
+  assert.equal(incoming(10).incomingChance, 68);
+  const hit = level => incoming(level).incomingDamage;
+  assert.equal(hit(5).defensePercent - hit(4).defensePercent, 5);
+  assert.equal(hit(8).defensePercent - hit(4).defensePercent, 20);
+  assert.deepEqual(hit(10).elementalDamageReductionPercents.slice(-2), [5, 12]);
+  assert.deepEqual(incoming(10, "1", "7").elements[2].elementalDamageReductionPercents.slice(-2), [5, 12]);
+  assert.ok(!incoming(10, "1", "1").incomingDamage.elementalDamageReductionPercents.includes(12));
+  assert.deepEqual(incoming(1, "2").incomingDamage, incoming(10, "2").incomingDamage);
+});
+
+test("wind mastery: ring and earring crit use independent chances and add 30 each", async ctx => {
+  const run = localSimulation(ctx);
+  assert.equal(rollCharacterCritical([], "normal", () => 0.3, [30, 35]), 30);
+  assert.equal(rollCharacterCritical([3], "upside", Math.random, [30, 35]), 85);
+  const t = windBuffParty();
+  const grim = t.setup.request.deckConfig.characters[1];
+  const bonus = { name: "クリティカル確率", value: 30, unit: "percent", bonusId: "0" };
+  grim.mastery.ring[2] = bonus;
+  grim.mastery.earring = [{ ...bonus, value: 35 }];
+  const [skill] = await run(t, undefined, "upside", windCast("220161", 2));
+  assert.equal(skill.events[0].lbCriticalPercent, 110);
+  const [turn] = await run(t, undefined, "upside");
+  assert.deepEqual(turn.events.find(e => e.kind === "normal" && e.actorPosition === 2).calculation.characterMasteryCriticalRates, [30, 35]);
+});
+
+test("wind mastery: earring counters only trigger once on the selected ally's normal incoming hit", async ctx => {
+  const run = localSimulation(ctx);
+  for (const kind of ["回避", "被ダメージ"]) {
+    const t = windBuffParty();
+    t.setup.request.deckConfig.characters[0].mastery.earring = [
+      { name: "カウンター（" + kind + "）", value: 12, unit: "percent", bonusId: "0" },
+    ];
+    t.state.enemy.attacks = true;
+    t.setup.request.enemy.attack = 10000;
+    t.settings.reactionSettings = { enabled: true, target: "1" };
+    await run(t, undefined, "upside");
+    assert.equal(t.state.events.filter(e => e.note.includes("耳飾り・" + kind + "カウンター")).length, 1);
+    assert.equal(t.state.party[1].hp === t.state.party[1].maxHp, kind === "回避");
+  }
+});
+
+test("wind LB: Grimnir skill damage and Narmaya charge damage and cap stay on the matching action", async ctx => {
+  const run = localSimulation(ctx);
+  for (const stars of [0, 1, 2, 3]) {
+    const t = windWithLb({}, { abilityDamageLevel: stars }, { chargeDamageLevel: stars, chargeCapLevel: stars });
+    const damage = [0, 10, 15, 20][stars];
+    const [skill] = await run(t, undefined, "downside", windCast("220161", 2));
+    const trace = skill.events[0].damage.trace;
+    assert.equal(trace.damageContributions.limitBonus, damage);
+    assert.equal(trace.effectiveMultiplier, trace.intrinsicMultiplier + trace.damageUpPercent / 100);
+    for (const ally of t.state.party) ally.charge = 100;
+    const [turn] = await run(t, undefined, "downside", undefined, true);
+    const ougi = turn.events.find(e => e.windCharge === "narmaya").damage.trace;
+    assert.equal(ougi.damageContributions.limitBonus, damage);
+    assert.equal(ougi.capContributions.limitBonusCap, [0, 5, 8, 10][stars]);
+    assert.equal(ougi.effectiveMultiplier, 12.5 * (1 + ougi.damageUpPercent / 100));
+    assert.equal(turn.events.find(e => e.windCharge === "anila").damage.trace.damageContributions.limitBonus, 0);
+  }
+});
+
+test("wind LB: both defense nodes, earth reduction, resistance and living party support follow the actual target", () => {
+  function incoming(elementCode, enabled, defeated = false, defenseLevels = [1, 2]) {
+    const t = windWithLb({ defenseLevels, earthReductionLevel: 2, debuffResistanceLevel: 3 },
+      { supportLevel: enabled ? 3 : 0, chargeGaugeLevel: 3 }, { earthReductionLevel: 3 });
+    Object.assign(t.setup.request.enemy, { elementCode, name: "ユーズド・木人", attack: 2000 });
+    t.state = createInitialBattleState(t.setup);
+    if (defeated) t.state.party[2].hp = 0;
+    const request = buildBattleTurnRequest(t.setup, t.state, "downside", { ...settings, ...t.settings,
+      reactionSettings: { target: "1" }, debuffSettings: { incomingChance: 80 } });
+    return calculateBattleTurn(request);
+  }
+  const earth = incoming("3", true), noSupport = incoming("3", false), ko = incoming("3", true, true);
+  const hit = earth.incomingAttack;
+  assert.equal(hit.incomingChance, 72);
+  assert.equal(hit.incomingDamage.defensePercent - incoming("3", true, false, []).incomingAttack.incomingDamage.defensePercent, 13);
+  assert.deepEqual(hit.incomingDamage.elementalDamageReductionPercents.slice(-2), [4, 5]);
+  assert.deepEqual(ko.incomingAttack.incomingDamage.elementalDamageReductionPercents,
+    noSupport.incomingAttack.incomingDamage.elementalDamageReductionPercents);
+  const mc = result => result.protagonistCalculation.incomingDamage.elementalDamageReductionPercents;
+  assert.deepEqual(mc(earth), [...mc(noSupport), 5]);
+  assert.deepEqual(mc(ko), mc(noSupport));
+  const mixed = incoming("7", true).incomingAttack.elements;
+  assert.deepEqual(mixed[2].elementalDamageReductionPercents.slice(-2), [4, 5]);
+  assert.deepEqual(mixed[1], incoming("7", false).incomingAttack.elements[1]);
+});
+
+test("wind LB: charge bar speed applies per swing and to preceding charge attacks, not split hits", async ctx => {
+  const run = localSimulation(ctx);
+  const t = windWithLb({ chargeGaugeLevel: 3 }, { chargeGaugeLevel: 3 });
+  t.settings.characters[1].rates = exampleRates(3);
+  for (const member of t.state.party) member.charge = 0;
+  await run(t);
+  assert.deepEqual(t.state.party.slice(1).map(m => m.charge), [11 + 14 + 17, 8 + 9 + 12, 0]);
+  t.state.party[0].charge = 100;
+  t.state.party[1].charge = 89;
+  t.state.party[2].charge = 0;
+  const [turn] = await run(t, undefined, "downside", undefined, true);
+  assert.ok(turn.events.some(e => e.windCharge === "anila"));
+  assert.equal(t.state.party[2].charge, 7 + 7 + 29);
+});
+
+test("wind LB: Anila's three-star cooldown proc uses a 5% threshold in normal mode", () => {
+  const t = windWithLb({ supportLevel: 3 });
+  const request = buildBattleTurnRequest(t.setup, t.state, "normal", { ...settings, ...t.settings });
+  const cast = calculateBattleTurn({ ...request, action: windCast("222331", 1) }, () => 0.5);
+  const attack = roll => calculateBattleTurn({ ...request, state: cast.endState }, () => roll);
+  assert.equal(attack(0.049).endState.windReady.summer, 6);
+  assert.equal(attack(0.05).endState.windReady.summer, 7);
+});
+
+test("wind LB: Anila rolls once per normal action for all of her active cooldowns, never on charge", async ctx => {
+  const run = localSimulation(ctx);
+  for (const [mode, stars, charge, cut] of [["downside",3,false,0],["upside",3,false,1],["upside",2,false,0],["upside",3,true,0]]) {
+    const t = windWithLb({ supportLevel: stars });
+    await run(t, undefined, mode, windCast("222311", 1));
+    await run(t, undefined, mode, windCast("222331", 1));
+    await run(t, undefined, mode, { ...windCast("222341", 1), targetSlot: 3 });
+    if (charge) t.state.party[1].charge = 100;
+    const [turn] = await run(t, undefined, mode, undefined, charge);
+    assert.equal(turn.endState.windReady.anila, 7 - cut);
+    assert.equal(turn.endState.windReady.sheep, 8 - cut);
+    assert.equal(turn.endState.windReady.summer, charge ? undefined : 7 - cut);
+    assert.equal(turn.events.filter(e => e.name.includes("LBサポアビ")).length, cut);
+    assert.equal(turn.warnings.some(w => w.includes("★1・2")), stars === 2);
+  }
+});
+
+test("wind LB: Narmaya's bonus is granted once per counter and capped at 100", async ctx => {
+  const run = localSimulation(ctx);
+  for (const [stars, before, after] of [[0,0,5],[1,0,6],[2,0,8],[3,0,10],[3,96,100]]) {
+    const t = windWithLb({}, {}, { supportLevel: stars });
+    t.state.enemy.attacks = true;
+    t.setup.request.enemy.attack = 10000;
+    t.state.party[3].charge = before;
+    t.settings.reactionSettings = { enabled:true, target:"1" };
+    await run(t, undefined, "downside", windCast("225961", 3));
+    await run(t);
+    assert.equal(t.state.party[3].charge, after);
+  }
+});
+
+test("wind LB: OD suppression applies only to the acting ally, including a manual skill", async ctx => {
+  const run = localSimulation(ctx);
+  for (const mode of [1, 2]) {
+    const t = windWithLb({ overdriveSuppressionLevel: 3 }, { overdriveSuppressionLevel: 1 });
+    const start = mode === 1 ? 0 : 7150000;
+    Object.assign(t.state.enemy.modeBar, { mode, points: start });
+    const before = t.state.enemy.hp;
+    await run(t, undefined, "downside", windCast("220161", 2));
+    const damage = before - t.state.enemy.hp;
+    assert.equal(t.state.enemy.modeBar.points, Math.round((start * 100 + damage * (mode === 1 ? 95 : -105))) / 100);
+  }
+});
 
 test("action clock: one cast for six elements, one animation per actor, repeats and non-damaging charge", async ctx => {
   const run = localSimulation(ctx), t = windBuffParty();
@@ -644,12 +870,12 @@ test("Rhomphaia refreshes its own critical separately from Narmaya's and shares 
   const effects = rhomphaiaEffects(owner, 3, 1, 1e9);
   assert.equal(effects.criticalDamageBonusPercent, 50);
   assert.equal(rhomphaiaEffects(owner, 3, 4, 1e9).criticalDamageBonusPercent, 30);
-  assert.equal(rhomphaiaLabels(owner, 3, 1).filter(s => s.includes("クリティカル")).length, 2);
+  assert.equal(rhomphaiaStatuses(owner, 3, 1).filter(s => s.status === "1279" && s.label.includes("クリティカル")).length, 2);
   assert.equal(effects.anilaEcho, true);
   assert.equal(effects.abilityNormalPursuitPercent, 15);
   assert.equal(effects.criticalSupplementalDamage, 50000);
-  assert.ok(rhomphaiaLabels(owner, 3, 1).some(s => s.includes("風追撃15%")));
-  assert.ok(rhomphaiaLabels(owner, 3, 1).some(s => s.includes("弱点追撃30%")));
+  assert.ok(rhomphaiaStatuses(owner, 3, 1).some(s => s.status === "1383" && s.label.includes("風追撃15%")));
+  assert.ok(rhomphaiaStatuses(owner, 3, 1).some(s => s.status === "1383" && s.label.includes("弱点追撃30%")));
   assert.equal(rhomphaiaEffects(owner, 3, 4, 1e9).anilaEcho, undefined);
   assert.equal(rhomphaiaEffects(owner, 3, 4, 1e9).abilityNormalPursuitPercent, 15);
 });
@@ -994,6 +1220,24 @@ test("Summer Anila 1: fire Old Lignoid, 14 opening casts, only water hits crit",
   ]);
 });
 
+test("バレグリームニル2アビは指輪・AFの弱体成功率を敵耐性の前に加算する", () => {
+  const { setup } = windExample("?example=rhomphaia-on");
+  const request = buildBattleTurnRequest(setup, createInitialBattleState(setup), "normal",
+    { characters: {}, secondsPerTurn: 15 }, windCast("220181", 2));
+  const state = calculateBattleTurn({ ...request, action: windCast("220161", 2) }, () => .99).endState;
+  state.gale.level = 7;
+  delete state.windReady;
+  const storm = roll => calculateBattleTurn({ ...request, state, debuffSettings: { enemyResistance: 50 } },
+    () => roll).endState.weaponDebuffs.some(d => d.kind === "storm");
+  assert.equal(storm(.75), false);
+  const grimnir = request.calculation.deckConfig.characters[1];
+  grimnir.mastery = { ring: [{ bonusId: "0", name: "弱体成功率", value: 9, unit: "percent" }], earring: [] };
+  grimnir.artifact = { skills: [{ skillId: "0", name: "弱体成功率", effectValue: "+7.2%" }] };
+  // (150 + 9 + 7.2) × 0.5 = 83.1%
+  assert.equal(storm(.8309), true);
+  assert.equal(storm(.8311), false);
+});
+
 test("Summer Anila 1: base accuracy is 85% or 100% before enemy resistance", () => {
   const { setup } = windExample("?example=rhomphaia-on");
   const request = buildBattleTurnRequest(setup, createInitialBattleState(setup), "normal",
@@ -1185,6 +1429,38 @@ test("Wind party reproduces observed CA on/off hits, gauges, echo duration and 2
       }
     }
   }
+});
+
+test("Summer Anila combines her own base, awakening, TA LB, mastery, artifact and targeted weapon rates", () => {
+  const member = { masterId: "3040288000", limitBonuses: importCharacterLimitBonuses({
+    bonus_list: [{ name: "トリプルアタック確率", current_level: 3 }],
+  }), awakening: { formCode: "4", level: 8 },
+    mastery: { ring: [{ name: "ダブルアタック確率", unit: "percent", value: 6 }] },
+    artifact: { skills: [{ name: "トリプルアタック確率", effectValue: "+1.5%" }] } };
+  const weapon = { weaponSkillDoubleAttackRatePercent: 8, weaponSkillTripleAttackRatePercent: 4 };
+  assert.deepEqual(characterMultiattackRates(member, weapon, {}), { doubleAttackRatePercent: 29, tripleAttackRatePercent: 17.5 });
+  assert.deepEqual(characterMultiattackRates({masterId:member.masterId, awakening:{formCode:"1",level:9}},weapon,{}),
+    { doubleAttackRatePercent: 17, tripleAttackRatePercent: 10 });
+  assert.deepEqual(characterMultiattackRates({masterId:"3040512000"},weapon,{}), { doubleAttackRatePercent: 20, tripleAttackRatePercent: 10 });
+  assert.equal(characterMultiattackRates({masterId:"unknown"},weapon,{}), undefined);
+});
+
+test("Wind battle samples Anila at TA19 / DA24, respects crest scope and prioritizes guaranteed TA", () => {
+  const { setup } = windExample("?example=rhomphaia-off");
+  const request = buildBattleTurnRequest(setup, createInitialBattleState(setup), "normal", settings);
+  const attacks = roll => calculateBattleTurn(request, () => roll).events
+    .find(e => e.kind === "normal" && e.actorPosition === 1).attackCount;
+  assert.deepEqual([0.189,0.19,0.239,0.24].map(attacks), [3,2,2,1]);
+  request.calculation.modifiers.extinctionCrestTripleAttackRatePercent = 0;
+  request.calculation.modifiers.extinctionCrestDoubleAttackRatePercent = 0;
+  assert.deepEqual([0.119,0.12,0.15].map(attacks), [3,2,1]);
+  request.calculation.deckConfig.weapons = []; // Mainhand would force the protagonist back to Wind.
+  request.calculation.deckConfig.protagonist.elementCode = "1";
+  assert.equal(attacks(0.18),3);
+  request.calculation.deckConfig.protagonist.memorialItems.includeExtinctionCrestInLocalResults = false;
+  assert.equal(attacks(0.18),1);
+  request.state = calculateBattleTurn({ ...request, action:windCast("222331",1) }).endState;
+  assert.equal(attacks(0.99),3);
 });
 
 test("Wind party Gale counts positive hits once per turn, with a 30-hit threshold and level 10 cap", () => {
@@ -2459,4 +2735,51 @@ test("dodge heals on evasion, gem barrier does not double counter, and cut occur
   step(kill,{mode:"upside"});
   assert.equal(kill.state.enemy.hp,0);
   assert.equal(kill.state.party[0].hp,1000);
+});
+
+test("AFクリティカルと指輪・耳飾りは独立。水着アニラ1アビでは有利なhitにだけ適用", async ctx => {
+  const run = localSimulation(ctx), t = windBuffParty();
+  const member = t.setup.request.deckConfig.characters[0];
+  const bonus = { name: "クリティカル確率", value: 30, unit: "percent", bonusId: "0" };
+  member.limitBonuses = {};
+  member.mastery = { ring: [bonus], earring: [bonus] };
+  member.artifact = { skills: [
+    { name: "クリティカル確率", effectValue: "+18%", skillId: "0" },
+    { name: "クリティカル発動時、ダメージ上限UP", effectValue: "+3%", skillId: "0" },
+  ] };
+  const [cast] = await run(t, undefined, "upside", windCast("222311", 1));
+  const hits = cast.events.filter(e => e.kind === "manual-ability");
+  assert.deepEqual(hits.map(e => e.lbCriticalPercent ?? 0), [0,0,0,90,0,0]);
+  assert.deepEqual(hits.map(e => e.damage.trace.capContributions.artifactCriticalCap ?? 0), [0,0,0,3,0,0]);
+});
+
+test("AFのクリティカル時上限は発生源を問わず本体・追撃に一度だけ加算", () => {
+  const t = windParty();
+  const actor = t.deck.characters[0];
+  const input = { ...t.setup.request, attacker: { characterSlot: 1 } };
+  const normal = () => calc(input).result;
+  const before = normal();
+  actor.artifact = { skills: [{ name: "クリティカル発動時、ダメージ上限UP", effectValue: "+5%", skillId: "0" }] };
+  const after = normal();
+  assert.equal(after.bodyDamageAttenuation.damageCapUpPercent, before.bodyDamageAttenuation.damageCapUpPercent);
+  assert.equal(after.bodyDamageAttenuation.criticalHitBonus.capPercent, (before.bodyDamageAttenuation.criticalHitBonus?.capPercent ?? 0) + 5);
+  for (const pursuitPercent of [100, 30]) {
+    const hit = (r, bonus) => bodyDamageForMultiplier(r, 1, bonus, { rawBaseDamage: 20000000, pursuitPercent });
+    assert.equal(hit(after, 0), hit(before, 0));
+    assert.ok(hit(after, 50) > hit(before, 50));
+  }
+});
+
+test("風キャラの奥義にもAFの抽選と特殊上限を渡す", async ctx => {
+  const run = localSimulation(ctx), t = windParty();
+  t.deck.characters[0].artifact = { skills: [
+    { name: "クリティカル確率", effectValue: "+13.2%", skillId: "0" },
+    { name: "奥義ダメージ特殊上限UP", effectValue: "+5.6%", skillId: "0" },
+  ] };
+  t.state.party[1].charge = 100;
+  const [turn] = await run(t, undefined, "upside", undefined, true);
+  const ca = turn.events.find(e => e.kind === "charge-attack" && e.actorPosition === 1);
+  assert.equal(ca.lbCriticalPercent, 30);
+  assert.equal(ca.damage.trace.specialChargeCapPercent, 5.6);
+  assert.equal(ca.damage.trace.capContributions.artifactCap, undefined);
 });

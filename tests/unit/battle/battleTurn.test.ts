@@ -34,15 +34,16 @@ test("removing a character removes both its attacks and its debuff from subseque
   assert.equal(output.endState.chocolateStacks, 0);
 });
 
-test("missing sampling rates or artifact outcomes never silently become zero", () => {
+test("dark allies sample automatically, effective overrides win and unknown artifact outcomes require input", () => {
   const input = request(); input.mode = "normal";
-  assert.throws(() => calculateBattleTurn(input), /前衛1.*実効DA\/TA/);
+  const automatic = calculateBattleTurn(input, () => 0.99);
+  assert.equal(automatic.events.find(e => e.kind === "normal" && e.actorPosition === 1)?.attackCount, 2);
   const withRates = { ...input, characters: input.characters.map((entry) => ({ ...entry, rates: { doubleAttackRatePercent: 100, tripleAttackRatePercent: 100 } })) };
   const output = calculateBattleTurn(withRates, () => 0.5);
   assert.equal(output.events.filter((event) => event.kind === "normal" && event.actorPosition > 0).every((event) => event.attackCount === 3), true);
   input.mode = "downside";
   input.calculation.deckConfig.characters[0].artifact = { skills: [{ skillId: "50211", name: "バトル開始時に自分に一定個数ランダムな強化効果", effectValue: "+3" }] };
-  assert.throws(() => calculateBattleTurn(input), /explicit observed outcomes/);
+  assert.throws(() => calculateBattleTurn(input), /AFの開始時ランダム強化/);
 });
 
 test("ordinary protagonist-only composition uses the same endpoint", () => {
@@ -54,4 +55,88 @@ test("ordinary protagonist-only composition uses the same endpoint", () => {
   assert.equal(result.events.length, 1);
   assert.equal(result.events[0].kind, "normal");
   assert.equal(result.endState.mythicalLancerLevel, 0);
+});
+
+test("Sariel's opening guaranteed TA precedes DA/TA LB sampling and explicit rates are already final", () => {
+  const input = request();
+  input.mode = "normal";
+  const dark = input.calculation.deckConfig;
+  dark.weapons = [{ slot: 1, position: "main", weaponId: "1040014300", level: 1, skillLevel: 1 }];
+  dark.summons = [];
+  dark.protagonist = { elementCode: "6", jobId: "190501", jobLevel: 50, attackOverride: 10000, hpOverride: 2000 };
+  dark.characters = [{ slot: 1, position: "front", level: 80, characterId: "3040611000", elementCode: "6",
+    attackOverride: 1000, hpOverride: 1000, limitBonuses: { slotLevels: [0,0,3,0,0,0,0,0,0,0,3] } }];
+  input.characters = [input.characters[0]];
+  const first = calculateBattleTurn(input, () => 0.99);
+  const attacks = (turn: ReturnType<typeof calculateBattleTurn>) => turn.events.filter(e => e.kind === "normal" && e.actorPosition === 1)
+    .map(e => e.attackCount);
+  assert.deepEqual(attacks(first), [3,3,3]);
+  const next = { ...input, state: first.endState };
+  assert.deepEqual(attacks(calculateBattleTurn(next, () => 0.109)), [3]);
+  assert.deepEqual(attacks(calculateBattleTurn(next, () => 0.11)), [2]);
+  assert.deepEqual(attacks(calculateBattleTurn(next, () => 0.18)), [1]);
+  const explicit = { ...next, characters: [{ ...input.characters[0], rates: { doubleAttackRatePercent: 0, tripleAttackRatePercent: 0 } }] };
+  assert.deepEqual(attacks(calculateBattleTurn(explicit, () => 0.01)), [1]);
+});
+
+test("neutral Used Lignoid matches each incoming element and never grants personal reductions to the MC", () => {
+  const input = request();
+  Object.assign(input.calculation.enemy, { name: "ユーズド・木人", elementCode: "7", attack: 2000 });
+  const actor = input.calculation.deckConfig.characters[0];
+  const hit = (target: string) => calculateBattleTurn({ ...input, reactionSettings: { target } }).incomingAttack!;
+  const before = hit("1");
+  const mc = hit("0");
+  actor.limitBonuses = { elementalLevels: { 火属性軽減: [1], 水属性軽減: [2], 土属性軽減: [3],
+    風属性軽減: [1,2], 光属性軽減: [3,1], 闇属性軽減: [2,3] } };
+  const result = hit("1");
+  assert.equal(result.elements?.length, 6);
+  for (const [i, percent] of [2,4,5,6,7,9].entries()) {
+    const previous = before.elements![i].elementalDamageReductionPercents;
+    const current = [...result.elements![i].elementalDamageReductionPercents];
+    const index = current.indexOf(percent);
+    assert.ok(index >= 0);
+    current.splice(index, 1);
+    assert.deepEqual(current, previous);
+  }
+  assert.deepEqual(hit("0").elements, mc.elements);
+});
+
+test("Cidala's accuracy LB applies once before enemy resistance; immunity still wins", () => {
+  const input = request();
+  const roll = (resistance: number, immune = 0) => calculateBattleTurn({
+    ...input, debuffSettings: { enemyResistance: resistance, immune },
+  }).endState.chocolateStacks;
+  assert.equal(roll(5), 0);
+  input.calculation.deckConfig.characters[0].limitBonuses = { slotLevels: [...Array(13).fill(0), 3] };
+  assert.equal(roll(5), 1);
+  assert.equal(roll(10), 0);
+  assert.equal(roll(0, 1), 0);
+});
+
+test("AFのクリティカル2枠は有利・無属性の通常攻撃と自動アビで個別抽選する", () => {
+  const input = request();
+  const actor = input.calculation.deckConfig.characters[0];
+  // The legacy example has no explicit element. Both paths must infer dark.
+  Object.assign(actor, { mastery: { ring: [], earring: [] }, limitBonuses: {}, artifact: { skills: [
+    { skillId: "30011", name: "クリティカル確率", effectValue: "+13.2%" },
+    { skillId: "0", name: "クリティカル確率", effectValue: "+18%" },
+    { skillId: "0", name: "クリティカル発動時、ダメージ上限UP", effectValue: "+4.2%" },
+  ] } });
+  function actions(elementCode: string, mode: string, roll = 0.5) {
+    input.calculation.enemy.elementCode = elementCode;
+    input.mode = mode;
+    const result = calculateBattleTurn(input, () => roll);
+    const own = result.events.filter(e => e.actorPosition === 1);
+    const normal = own.find(e => e.kind === "normal")!;
+    const skill = own.find(e => e.kind === "automatic-ability")!;
+    assert.equal(result.events.some(e => e.actorPosition === 0 && e.lbCriticalPercent), false);
+    return [normal.lbCriticalPercent ?? 0, skill.damage.criticalDamageBonusPercent,
+      skill.damage.trace.capContributions.artifactCriticalCap ?? 0];
+  }
+  assert.deepEqual(actions("5", "upside"), [60, 60, 4.2]);
+  assert.deepEqual(actions("7", "upside"), [60, 60, 4.2]);
+  assert.deepEqual(actions("4", "upside"), [0, 0, 0]);
+  assert.deepEqual(actions("5", "downside"), [0, 0, 0]);
+  assert.deepEqual(actions("5", "normal", .15), [30, 30, 4.2]);
+  assert.deepEqual(actions("5", "normal", .18), [0, 0, 0]);
 });

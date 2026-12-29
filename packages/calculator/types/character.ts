@@ -4,7 +4,10 @@ import type { DeckAwakening } from "./weapon.js";
 export interface DeckCharacter extends DeckStats {
   mastery?: CharacterMasteryBonuses;
   artifact?: CharacterArtifact;
-  limitBonuses?: CharacterLimitBonuses;
+  limitBonuses?: CharacterLimitBonuses & {
+    /** Repeated stars for legacy single-value fields, derived only for this snapshot. */
+    repeatedLevels?: Partial<Record<CharacterLbSingleField, number[]>>;
+  };
   awakening?: DeckAwakening;
   perpetuityRing?: boolean;
   slot: number;
@@ -40,14 +43,33 @@ export interface CalculatorDeckCharacterConfig {
   hpOverride?: number;
 }
 
+export type CharacterLbSingleField = Extract<keyof CharacterLimitBonuses, `${string}Level`>;
+
 export interface CharacterLimitBonuses {
+  slotLevels?: number[];
+  attackLevels?: number[];
+  defenseLevels?: number[];
+  debuffResistanceLevel?: number;
+  overdriveSuppressionLevel?: number;
+  earthReductionLevel?: number;
+  chargeGaugeLevel?: number;
+  chargeDamageLevel?: number;
+  chargeCapLevel?: number;
+  abilityDamageLevel?: number;
+  supportLevel?: number;
   attackFlatBonus?: number;
   hpFlatBonus?: number;
+  /** Legacy own-element stars. New layouts keep each named element separate. */
   elementAttackLevels?: number[];
+  extraLevels?: Partial<Record<import("../character/characterLbEffects.js").ExtraLb, number[]>>;
+  elementalLevels?: Record<string, number[]>;
+  doubleAttackLevels?: number[];
+  tripleAttackLevels?: number[];
   abilityCapLevels?: number[];
   staminaLevel?: number;
   enmityLevel?: number;
   overdriveAttackLevel?: number;
+  tripleAttackLevel?: number;
   criticalLevels?: number[];
 }
 
@@ -57,12 +79,16 @@ export interface CharacterNormalAttackContext {
   /** Explicit battle state, required for Valentine Cidala. */
   coupledConfectionActive?: boolean;
   /** Observed outcomes, not the number of random buffs rolled. */
+  artifactEntry?: boolean;
+  chargeSpentLastTurn?: number;
+  artifactActions?: import("../character/artifactActions.js").ActionProgress;
+  abilityProgress?: import("../character/abilityProgress.js").AbilityProgress;
   artifactStartBuffs?: { attackUp: boolean; damageCapUp: boolean };
 }
 
 export interface CharacterArtifact {
-  /** Only master skill IDs and displayed effects; no owned-item identifiers. */
-  skills: Array<{ skillId: string; name: string; effectValue: string }>;
+  /** Slot is one-based. Older saves have ordered skills only. ID "0" is a manual entry. */
+  skills: Array<{ slot?: number; skillId: string; name: string; effectValue: string }>;
 }
 
 export interface CharacterMasteryBonuses {

@@ -16,7 +16,7 @@ export interface DamageAttenuationProfile {
 export type DamageAttenuationRounding = "none" | "floor" | "ceil" | "nearest";
 
 export interface DamageAttenuationOptions {
-	/** Raises every attenuation threshold; 10 means +10%. */
+	/** Signed change to every attenuation threshold, including AF penalties. */
 	damageCapUpPercent?: number;
 	/** Opt in for normal-hit calibration; existing ability profiles retain continuous lines. */
 	thresholdRounding?: "none" | "ceil-increase";
@@ -109,7 +109,9 @@ export function calculateDamageAttenuation(
 	assertFiniteNonNegative(inputDamage, "inputDamage");
 	validateDamageAttenuationProfile(profile);
 	const damageCapUpPercent = options.damageCapUpPercent ?? 0;
-	assertFiniteNonNegative(damageCapUpPercent, "damageCapUpPercent");
+	if (!Number.isFinite(damageCapUpPercent) || damageCapUpPercent <= -100) {
+		throw new RangeError("damageCapUpPercent must be finite and greater than -100");
+	}
 	const rounding = options.rounding ?? "none";
 	const thresholdMultiplier = 1 + damageCapUpPercent / 100;
 	const thresholdRounding = options.thresholdRounding ?? "none";

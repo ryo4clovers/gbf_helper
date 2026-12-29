@@ -1,6 +1,8 @@
 /** Explicit, provisional battle effects; application/expiry belongs to the caller's battle state. */
 export interface BattleDamageEffects {
   normalBuffPercent?: number;
+  quirkPenalty?: number;
+  fangStacks?: number;
   uniqueBuffPercent?: number;
   stackedBuffPercent?: number;
   perpetuityBuffPercent?: number;

@@ -199,6 +199,7 @@ export function resolveEffectiveWeaponSkillEffects(
   battleAt?: string,
   actor?: DeckSnapshot["protagonist"],
   observedTypeCount?: number,
+  lanterns: DeckSnapshot["characters"] = [],
 ): WeaponEffectResolution {
   const issues: WeaponEffectResolutionIssue[] = [];
   const reportedLevelIssues = new Set<string>();
@@ -323,7 +324,7 @@ export function resolveEffectiveWeaponSkillEffects(
         + characterSkillBoosts.filter((boost) => boost.boostGroup === group
           && boost.elementCode === source.effect.elementCode && boost.prefixes.includes(prefix))
           .reduce((sum, boost) => sum + boost.amountPercent, 0);
-      return percent;
+      return lanternBoost(percent, group, source.effect.elementCode, lanterns).percent;
     }));
     const strongest = Math.max(0, ...percentages);
     return strongest >= (condition.minimumPercent ?? 0) && strongest <= (condition.maximumPercent ?? Infinity);
@@ -383,7 +384,13 @@ export function resolveEffectiveWeaponSkillEffects(
         }),
       ),
     ];
-    const boostPercent = appliedModifiers.reduce((sum, modifier) => sum + modifier.amountPercent, 0);
+    const before = appliedModifiers.reduce((sum, modifier) => sum + modifier.amountPercent, 0);
+    const { percent: boostPercent, wearer } = lanternBoost(before, source.effect.boostGroup, source.effect.elementCode, lanterns);
+    if (wearer && boostPercent !== before) appliedModifiers.push({
+      kind: "normal-skill-boost", sourceType: "character-passive", sourceCharacterSlot: wearer.slot,
+      sourceCharacterId: wearer.masterId, sourceCharacterName: wearer.name ?? wearer.masterId, sourcePassiveName: "幻麗の明鉱",
+      amountPercent: boostPercent - before, verificationStatus: "下書き", source: "https://gbf.wiki/Fantosmik_Lanterne",
+    });
     const observation = source.effect.requiresHpObservation ? source.weapon.chargeDamageObservation : undefined;
     const eventValue = observedEvent(source);
     const observedPercent = observation?.amountPercent ?? eventValue?.amountPercent ?? observedRate(source);
@@ -450,4 +457,11 @@ export function resolveEffectiveWeaponSkillEffects(
     || types.count >= e.activationCondition.count) : selected;
   const awakening = resolveWeaponAwakenings(weapons);
   return { ...(types ? { activeWeaponSkillTypes: types } : {}), effects: [...active, ...awakening.effects], issues: [...issues, ...awakening.issues] };
+}
+
+// Apply once after combining aura and skill enhancement, including threshold checks.
+function lanternBoost(percent: number, group: string | undefined, element: string | undefined, lanterns: DeckSnapshot["characters"]) {
+  const wearer = element && (group === "normal" || group === "magna")
+    ? lanterns.find(c => c.elementCode === element) : undefined;
+  return { wearer, percent: wearer ? Math.max(0, percent - 50) : percent };
 }

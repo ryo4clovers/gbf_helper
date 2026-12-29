@@ -37,8 +37,9 @@ import type { DamageCalculationInput } from "../../types/index.js";
 import { resolveWeaponAttackSequence, weaponSwings } from "./weaponAttackSequence.js";
 import { calculateNormalAttackSkillFrames, multiattackSupplements } from "./normalAttackSkillFrames.js";
 import { prepareNormalAttackActor, resolveNormalAttackSupport, selectedCharacter, resolveCharacterArtifact } from "../../character/characterNormalAttack.js";
-import { resolveCharacterMastery } from "../../character/characterMastery.js";
-import { overdriveAttackByStars } from "../../character/characterLimitBonuses.js";
+import { artifactCriticalRates } from "../../character/characterArtifact.js";
+import { masteryCriticalRates, resolveCharacterMastery } from "../../character/characterMastery.js";
+import { characterModeAttack } from "../../character/characterLimitBonuses.js";
 import { resolveSummonDamageEffects } from "../../summon/summonDamageEffects.js";
 import { resolveBattleDamageEffects } from "../common/battleDamageEffects.js";
 import {
@@ -160,6 +161,8 @@ export interface NormalAttackDamageResult {
   criticalBodyDamage?: CriticalBodyDamageResult;
   protagonistLimitBonusCritical?: ProtagonistLimitBonusCriticalResult;
   characterCriticalLevels?: number[];
+  characterMasteryCriticalRates?: number[];
+  characterArtifactCriticalRates?: number[];
   anilaEcho?: boolean;
   narmayaEcho?: boolean;
   anilaEchoFirst?: boolean;
@@ -229,8 +232,7 @@ export function calculateNormalAttackDamage(
   const baseDamage = useArticleModel
     ? calculateArticleBaseDamage(input, attackPower, hpDependentAttack, "character", {
         formationPreview: options.formationPreview,
-        overdriveAttackPercent: input.battleEffects?.enemyInOverdrive && !input.battleEffects.enemyInBreak
-          ? overdriveAttackByStars[character?.limitBonuses?.overdriveAttackLevel ?? 0] : 0,
+        modeAttackPercent: characterModeAttack(character, input.battleEffects),
       })
     : calculateDefenseAdjustedBaseDamage(input, attackPower, hpDependentAttack);
   const weaponDefenseDownPercent = weaponDefensePenalty(input.deck);
@@ -288,25 +290,26 @@ export function calculateNormalAttackDamage(
     + (advantageous ? normalAttackSkillFrames.elementalSuperiority.effectivePercent : 0);
   const byHit = multiattackSupplements(input.deck, otherWeaponSkills, target?.maxHp);
   const postAttenuationPercent = (baseDamage.articleTrace?.postCapDamagePercent ?? 0)
-    + characterArtifact.fullHpAmplificationPercent
+    + characterArtifact.fullHpAmplificationPercent + Math.max(characterArtifact.entryAmplification, characterArtifact.ability.amplificationPercent, characterArtifact.actions.amp)
     + protagonistNormalAttackSupport.normalAttackAmplificationPercent
     + normalAttackSkillFrames.damageAmplification.effectivePercent
     + normalAttackSkillFrames.specialDamageAmplification.effectivePercent
     + summonDamageEffects.amplificationPercent + targetAmplification;
+  const standardSupplemental = Math.max(characterMastery.supplementalDamage, characterArtifact.chargeSpentSupplemental, characterArtifact.actions.supplemental);
   const supplementalDamagePerHit = otherWeaponSkills.supplementalDamage.effectiveAmount
     + normalAttackSkillFrames.supplementalDamage.effectiveAmount
     + normalAttackSkillFrames.separateSupplementalDamage.effectiveAmount
     + battleDamageEffects.supportSkillSupplementalDamage + battleDamageEffects.enemySupplementalDamage
     + summonDamageEffects.supplementalDamage
-    // Earring (Standard) and the existing normal-only buff are provisional separate categories.
-    + battleDamageEffects.normalAttackSupplementalDamage + characterMastery.supplementalDamage
+    // Standard and the existing normal-only buff are provisional separate categories.
+    + battleDamageEffects.normalAttackSupplementalDamage + standardSupplemental
     + characterArtifact.normalAttackSupplementalDamage;
   const criticalHit = otherWeaponSkills.criticalHit;
-  // Earring damage is already present in every hit; Keen replaces only the smaller amount.
-  const keen = Math.max(0, (input.battleEffects?.criticalSupplementalDamage ?? 0) - characterMastery.supplementalDamage);
-  const windCap = support.wind?.criticalCap ?? 0;
-  const criticalStages = criticalHit || keen || windCap ? { criticalHitBonus: {
-    ...(criticalHit?.damageCap || windCap ? { capPercent: (criticalHit?.damageCap?.effectivePercent ?? 0) + windCap } : {}),
+  // Standard supplemental damage is already present in every hit; Keen replaces only the smaller amount.
+  const keen = Math.max(0, (input.battleEffects?.criticalSupplementalDamage ?? 0) - standardSupplemental);
+  const conditionalCap = (support.wind?.criticalCap ?? 0) + characterArtifact.criticalCapPercent;
+  const criticalStages = criticalHit || keen || conditionalCap ? { criticalHitBonus: {
+    ...(criticalHit?.damageCap || conditionalCap ? { capPercent: (criticalHit?.damageCap?.effectivePercent ?? 0) + conditionalCap } : {}),
     amplificationPercent: criticalHit?.damageDealt.effectivePercent ?? 0,
     supplementalDamage: (criticalHit?.supplementalDamage ?? 0) + keen,
   } } : {};
@@ -359,7 +362,7 @@ export function calculateNormalAttackDamage(
   // Preserve the calibrated low-damage/displayed-base path. Soft caps, split
   // hits and supplemental damage require raw input and the staged model.
   const passive = options.pursuitSourceSkillId === undefined ? sequence.normal.source : undefined;
-  const needsStagedPursuit = !!passive || sequence.variable || !!criticalHit || windCap > 0 || keen > 0 || protagonistNormalAttackSupport.randomTargetHitCount > 1 || supplementalDamagePerHit > 0
+  const needsStagedPursuit = !!passive || sequence.variable || !!criticalHit || conditionalCap > 0 || keen > 0 || protagonistNormalAttackSupport.randomTargetHitCount > 1 || supplementalDamagePerHit > 0
     || !!byHit || targetAmplification > 0
     || battleDamageEffects.enemyDamageTakenAmplificationPercent > 0
     || preAttenuationNominalDamage * (options.multiplierMax ?? 1.05) > bodyAttenuationProfile.lines[0].threshold * (1 + bodyDamageCapUpPercent / 100);
@@ -414,7 +417,7 @@ export function calculateNormalAttackDamage(
         } }) : undefined;
   const criticalBodyDamage = canWeaponSkillCritical
     ? calculateCriticalBodyDamage(input.deck, baseDamage, {
-        ...(criticalHit || keen || windCap ? { stagedDamage: (roll: number, multiplier: number) => {
+        ...(criticalHit || keen || conditionalCap ? { stagedDamage: (roll: number, multiplier: number) => {
           const damage = criticalHitDamage(preAttenuationNominalDamage * roll, (multiplier - 1) * 100 + guaranteedCriticalPercent);
           return bodyDamageDistribution.finalRounding === "ceil" ? Math.ceil(damage) : Math.floor(damage);
         } } : {}),
@@ -521,6 +524,8 @@ export function calculateNormalAttackDamage(
         multiplierStep: options.multiplierStep,
       });
 
+  const artifactRates = canWeaponSkillCritical ? artifactCriticalRates(character) : [];
+  const masteryRates = canWeaponSkillCritical ? masteryCriticalRates(character) : [];
   return {
     schemaVersion: 1,
     status: "provisional",
@@ -531,7 +536,7 @@ export function calculateNormalAttackDamage(
         ...(character.perpetuityRing === undefined ? ["perpetuityRing"] : []),
         ...(receivesDivineStampBook(character.masterId) && input.divineStampBookEnabled === undefined ? ["divineStampBookEnabled"] : []),
         ...(character.limitBonuses === undefined ? ["limitBonuses"] : []),
-        ...(character.limitBonuses?.criticalLevels?.some(level => level > 0) ? ["character-critical-lb-non-proc"] : []),
+        ...(artifactRates.length || masteryRates.length || character.limitBonuses?.criticalLevels?.some(level => level > 0) ? ["character-critical-lb-non-proc"] : []),
         ...(character.awakening?.formCode === undefined ? ["awakeningForm"] : []),
         ...(character.awakening?.level === undefined ? ["awakeningLevel"] : []),
         ...(character.mastery === undefined ? ["overMastery-aetherialMastery-effects"]
@@ -550,6 +555,8 @@ export function calculateNormalAttackDamage(
     protagonistNormalAttackSupport,
     summonDamageEffects,
     battleDamageEffects,
+    ...(artifactRates.length ? { characterArtifactCriticalRates: artifactRates } : {}),
+    ...(masteryRates.length ? { characterMasteryCriticalRates: masteryRates } : {}),
     ...(canWeaponSkillCritical && character?.limitBonuses?.criticalLevels?.some(level => level > 0)
       ? { characterCriticalLevels: character.limitBonuses.criticalLevels } : {}),
     ...(input.battleEffects?.anilaEcho ? { anilaEcho: true } : {}),

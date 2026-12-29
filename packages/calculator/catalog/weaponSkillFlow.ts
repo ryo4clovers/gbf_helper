@@ -82,7 +82,8 @@ export function weaponSkillFlow(rows: Effect[]): SkillFlow {
     conditions: common(e => [
       e.mainWeaponOnly && "メイン装備", e.protagonistOnly && "主人公のみ",
       e.target === "primal-or-mc" ? "主人公または星晶獣" : e.target && ("characterSlot" in e.target
-        ? `主人公を含めて${e.target.characterSlot + 1}番目` : `得意武器種ID ${e.target.weaponKindCode}`),
+        ? `主人公を含めて${e.target.characterSlot + 1}番目` : "characterType" in e.target ? e.target.characterType + "タイプ"
+        : "race" in e.target ? e.target.race : `得意武器種ID ${e.target.weaponKindCode}`),
       e.activationCondition && conditionLabel(e.activationCondition),
       e.activeThroughTurn && `${e.activeThroughTurn}ターン目まで`,
       e.fridayAfternoonOnly && "金曜15時〜24時未満（日本時間）",

@@ -170,3 +170,18 @@ test("resuming a turn carries timed effects and reaction progress", () => {
   assert.deepEqual(withoutSequence(resumed.turns[0].events), withoutSequence(batch.turns[1].events));
   assert.deepEqual(resumed.turns[0].endState, batch.turns[1].endState);
 });
+
+test("菓製猛虎は本人のLB、指輪、AFと初ターン限定の強化を一度ずつ合算する", () => {
+  const input = request();
+  Object.assign(input.deckConfig.characters[0], {
+    limitBonuses: { extraLevels: { 弱体成功率: [1] } },
+    mastery: { ring: [{ bonusId: "0", name: "弱体成功率", value: 9, unit: "percent" }], earring: [] },
+    artifact: { skills: [
+      { slot: 1, skillId: "0", name: "弱体成功率", effectValue: "+6.6%" },
+      { slot: 4, skillId: "50211", name: "バトル開始時に自分に一定個数ランダムな強化効果", effectValue: "5個" },
+    ] },
+  });
+  const chances: number[] = [];
+  generateBattleActions(input, { landsCharacterAbility: value => { chances.push(value); return true; } });
+  assert.deepEqual(chances, [130.6, 120.6, 120.6]);
+});

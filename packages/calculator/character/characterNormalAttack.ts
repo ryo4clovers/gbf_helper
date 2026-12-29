@@ -1,39 +1,41 @@
+import { getQuirk } from "./quirkArtifact.js";
+import { actionBonuses } from "./artifactActions.js";
+import { characterExtraLb, extraLbKey } from "./characterLbEffects.js";
+import { elementalLbKind, flatLbTotal, orderedLbStars, type CharacterLBLayout } from "./characterLbSlots.js";
+import { sumCharacterLb, enmityLimitBonusPercent, attackTotal, hpByStars } from "./characterLimitBonuses.js";
+import { actionArtifactRules, abilityArtifactBonuses, abilityArtifactRules, artifactSummary, chargeSpentSupplemental } from "./characterArtifact.js";
+import { awakeningCombat, perpetuityBonuses } from "./characterEnhancements.js";
 import { receivesDivineStampBook } from "./characterIdentity.js";
 import { GRIMNIR, NARMAYA, windActors, windSupport } from "./windSupport.js";
 import { CHARACTER_STAT_PROFILES, characterWeaponTraits } from "./characterDisplayedStats.js";
 import { resolveProtagonistNormalAttackSupport } from "../protagonist/protagonistNormalAttackSupport.js";
 import type { CharacterLimitBonuses, DamageCalculationInput, DeckCharacter, DeckSnapshot } from "../types/index.js";
-import { normalStaminaLimitBonusPercent, resolveCharacterMastery } from "./characterMastery.js";
+import { masteryPercent, normalStaminaLimitBonusPercent, resolveCharacterMastery } from "./characterMastery.js";
 
 const modelElement = (id: string) => Object.hasOwn(windActors, id) ? "4" : "6";
 
-const NORMAL_IRRELEVANT_ARTIFACTS = new Set(["攻撃力", "HP", "防御力", "ダブルアタック確率", "トリプルアタック確率",
-  "アビリティダメージ", "奥義ダメージ", "弱体耐性"]);
-
 export function resolveCharacterArtifact(input: DamageCalculationInput) {
   const character = selectedCharacter(input);
-  let fullHpAmplificationPercent = 0;
-  let elementalAttackPercent = 0;
-  let normalAttackSupplementalDamage = 0;
-  let normalAttackCapPercent = 0;
-  let randomStartBuffs = false;
-  const unsupportedSkills: string[] = [];
-  for (const skill of character?.artifact?.skills ?? []) {
-    if (NORMAL_IRRELEVANT_ARTIFACTS.has(skill.name)) continue;
-    if (skill.skillId === "50211" && skill.name === "バトル開始時に自分に一定個数ランダムな強化効果") { randomStartBuffs = true; continue; }
-    const percent = /^\+(\d+(?:\.\d+)?)%$/.exec(skill.effectValue)?.[1];
-    const amount = /^\+(\d+)$/.exec(skill.effectValue)?.[1];
-    if (skill.name === "HPが100%の時、与ダメージUP" && percent !== undefined) fullHpAmplificationPercent += Number(percent);
-    else if (skill.name === "自属性攻撃力" && percent !== undefined) elementalAttackPercent += Number(percent);
-    else if (skill.name === "通常攻撃の与ダメージ上昇" && amount !== undefined) normalAttackSupplementalDamage += Number(amount);
-    else if (skill.name === "通常攻撃ダメージ上限" && percent !== undefined) normalAttackCapPercent += Number(percent);
-    else unsupportedSkills.push(skill.skillId);
-  }
-  if (randomStartBuffs && input.attacker?.artifactStartBuffs === undefined) throw new Error("Artifact random start buffs require explicit observed outcomes");
-  return { fullHpAmplificationPercent: (input.attacker?.currentHpPercent ?? input.protagonistCurrentHpPercent ?? 100) === 100 ? fullHpAmplificationPercent : 0,
-    elementalAttackPercent, normalAttackSupplementalDamage,
-    damageCapPercent: normalAttackCapPercent + (randomStartBuffs && input.attacker?.artifactStartBuffs?.damageCapUp ? 10 : 0),
-    normalAttackPercent: randomStartBuffs && input.attacker?.artifactStartBuffs?.attackUp ? 50 : 0,
+  const { start, values, capTrade, unsupportedSkills } = artifactSummary(character);
+  const actions = actionBonuses(actionArtifactRules(values), input.attacker?.artifactActions);
+  const ability = abilityArtifactBonuses(abilityArtifactRules(values), input.attacker?.abilityProgress, input.battle.turn ?? 1);
+  const firstTurn = !!start && (input.battle.turn ?? 1) === 1;
+  const allStartBuffs = firstTurn && start.effectValue === "5個";
+  if (firstTurn && !allStartBuffs && input.attacker?.artifactStartBuffs === undefined)
+    throw new Error("AFの開始時ランダム強化を「連撃・開始時の強化」で指定してください");
+  const startCapPercent = allStartBuffs || (firstTurn && input.attacker?.artifactStartBuffs?.damageCapUp) ? 10 : 0;
+  const delayedCapPercent = input.battle.turn === 4 ? values.battle_start_hp_cost_delayed_damage_cap_up ?? 0 : 0;
+  const entryAmplification = input.attacker?.artifactEntry ? values.battle_entry_damage_up_once ?? 0 : 0;
+  return { entryAmplification, fullHpAmplificationPercent: (input.attacker?.currentHpPercent ?? input.protagonistCurrentHpPercent ?? 100) === 100 ? values.full_hp_damage_up ?? 0 : 0,
+    chargeSpentSupplemental: chargeSpentSupplemental(values.turn_end_charge_spent_damage_up,
+      input.attacker?.chargeSpentLastTurn, input.battle.enemies[0]?.maxHp),
+    criticalCapPercent: values.critical_damage_cap_up ?? 0,
+    elementalAttackPercent: values.element_attack ?? 0,
+    normalAttackSupplementalDamage: values.normal_attack_supplemental_damage ?? 0,
+    allStartBuffs,
+    startCapPercent, delayedCapPercent, capTrade, ability, actions: { ...actions, supplemental: chargeSpentSupplemental(actions.supplemental, 100, input.battle.enemies[0]?.maxHp) },
+    damageCapPercent: (values.normal_attack_damage_cap ?? 0) + startCapPercent + delayedCapPercent + capTrade.normal + ability.capPercent + actions.cap,
+    normalAttackPercent: actions.attack + (allStartBuffs || (firstTurn && input.attacker?.artifactStartBuffs?.attackUp) ? 50 : 0),
     unsupportedSkills, source: "https://gbf.wiki/Artifacts", verificationStatus: "下書き" as const };
 }
 
@@ -42,7 +44,7 @@ export function hasCharacterNormalAttackModel(characterId: string): boolean {
 }
 
 /** Flat LB totals are used only when deriving stats; manual displayed totals already include them. */
-export function importCharacterLimitBonuses(value: unknown): CharacterLimitBonuses {
+export function importCharacterLimitBonuses(value: unknown, layout?: CharacterLBLayout): CharacterLimitBonuses {
   const rows = (value as { bonus_list?: unknown[] })?.bonus_list;
   if (!Array.isArray(rows)) throw new Error("Character LB list is missing");
   const byName = (name: string) => rows.flatMap((row) => {
@@ -56,10 +58,48 @@ export function importCharacterLimitBonuses(value: unknown): CharacterLimitBonus
     if (!Number.isInteger(stars) || stars < 0 || stars > 3) throw new Error("Character LB stars must be in 0..3");
     return [stars];
   });
-  return { attackFlatBonus: byName("攻撃力").reduce((sum, lv) => sum + [0, 500, 800, 1000][lv], 0),
-    hpFlatBonus: byName("HP").reduce((sum, lv) => sum + [0, 250, 500, 750][lv], 0),
+  if (layout) {
+    // A named field cannot store a repeated single-value bonus (e.g. Ilsa's
+    // charge damage). Keep partial single entries in the legacy format.
+    const counts = new Map<string, number>();
+    for (const slot of layout) if (slot) counts.set(slot.name, (counts.get(slot.name) ?? 0) + 1);
+    const levels = new Map([...counts.keys()].map(name => [name, byName(name)]));
+    const matched = [...levels.values()].reduce((sum, group) => sum + group.length, 0);
+    const fits = matched === rows.length && [...levels].every(([name, group]) => group.length <= counts.get(name)!);
+    if (fits && (matched === layout.length || [...levels].some(([name, group]) => group.length && extraLbKey(name)) || [...levels.values()].some(group => group.length > 1))) {
+      const slotLevels = orderedLbStars(layout, (name, index) => levels.get(name)?.[index] ?? 0);
+      return { slotLevels, attackFlatBonus: flatLbTotal(layout, slotLevels, "攻撃力"), hpFlatBonus: flatLbTotal(layout, slotLevels, "HP") };
+    }
+  }
+  const extraLevels: NonNullable<CharacterLimitBonuses["extraLevels"]> = {};
+  const elementalLevels: Record<string, number[]> = {};
+  for (const row of rows) {
+    const name = (row as { name?: string }).name;
+    const key = name && extraLbKey(name);
+    if (key) extraLevels[key] ??= byName(key);
+    if (name && elementalLbKind(name)) elementalLevels[name] ??= byName(name);
+  }
+  const caps = extraLevels.ダメージ上限;
+  if (caps && caps.length === 2) extraLevels.ダメージ上限小 = caps.splice(1);
+  const attackLevels = byName("攻撃力");
+  const ta = byName("トリプルアタック確率");
+  return { attackLevels, attackFlatBonus: attackTotal(attackLevels),
+    defenseLevels: byName("防御力"),
+    ...(Object.keys(extraLevels).length ? { extraLevels } : {}),
+    ...(Object.keys(elementalLevels).length ? { elementalLevels } : {}),
+    doubleAttackLevels: byName("ダブルアタック確率"),
+    debuffResistanceLevel: byName("弱体耐性")[0],
+    overdriveSuppressionLevel: byName("オーバードライブ抑制")[0],
+    earthReductionLevel: byName("土属性軽減")[0],
+    chargeGaugeLevel: byName("奥義ゲージ上昇量")[0],
+    chargeDamageLevel: byName("奥義ダメージ")[0],
+    chargeCapLevel: byName("奥義ダメージ上限")[0],
+    abilityDamageLevel: byName("アビリティダメージ")[0],
+    supportLevel: byName("リミットボーナスアビリティ")[0],
+    hpFlatBonus: byName("HP").reduce((sum, lv) => sum + hpByStars[lv], 0),
     elementAttackLevels: [...byName("闇属性攻撃力"), ...byName("風属性攻撃力")], staminaLevel: byName("渾身")[0],
     enmityLevel: byName("背水")[0], overdriveAttackLevel: byName("対オーバードライブ時攻撃")[0],
+    ...(ta.length > 1 ? { tripleAttackLevels: ta } : { tripleAttackLevel: ta[0] }),
     abilityCapLevels: byName("アビリティダメージ上限"), criticalLevels: byName("クリティカル確率") };
 }
 
@@ -72,10 +112,6 @@ export function selectedCharacter(input: DamageCalculationInput) {
   if (character.masterId === "3040512000" && input.attacker.coupledConfectionActive === undefined) {
     throw new Error("Cidala requires explicit coupledConfectionActive state");
   }
-  // The battle simulation rolls wind character LB separately from the static non-proc preview.
-  if (!Object.hasOwn(windActors, character.masterId) && character.limitBonuses?.criticalLevels?.some((level) => level > 0)) {
-    throw new Error("Character random critical LB is not yet supported; do not omit an active allocation");
-  }
   return character;
 }
 
@@ -85,7 +121,7 @@ export function characterWeaponActor(character: DeckCharacter): DeckSnapshot["pr
     attack: character.attack, hp: character.hp,
     // Older snapshots may omit the element. Only registered models supply a fallback.
     elementCode: character.elementCode ?? (hasCharacterNormalAttackModel(character.masterId) ? modelElement(character.masterId) : undefined),
-    allyTraits: { ...characterWeaponTraits(character.masterId), characterSlot: character.slot },
+    allyTraits: { ...characterWeaponTraits(character.masterId), ...(getQuirk(character) === "lantern" ? { lantern: true } : {}), characterSlot: character.slot },
   };
 }
 
@@ -93,8 +129,8 @@ export function characterWeaponActor(character: DeckCharacter): DeckSnapshot["pr
 export function prepareNormalAttackActor(input: DamageCalculationInput): DamageCalculationInput {
   const character = selectedCharacter(input);
   if (!character) return input;
-  const elementalPercent = (character.limitBonuses?.elementAttackLevels ?? []).reduce((sum, stars) => sum + [0, 5, 8, 10][stars], 0)
-    + resolveCharacterArtifact(input).elementalAttackPercent;
+  const elementalPercent = resolveCharacterArtifact(input).elementalAttackPercent
+    + masteryPercent(character, "earring", "属性攻撃力", "属性攻撃", "火水土風光闇"[Number(character.elementCode ?? modelElement(character.masterId)) - 1] + "属性攻撃力");
   return { ...input, protagonistCurrentHpPercent: input.attacker?.currentHpPercent ?? 100,
     incomingDamage: undefined, abilityDamage: undefined,
     deck: { ...input.deck, protagonist: characterWeaponActor(character),
@@ -102,7 +138,7 @@ export function prepareNormalAttackActor(input: DamageCalculationInput): DamageC
     accountBonuses: { schemaVersion: 1, issues: input.accountBonuses?.issues ?? [], modifiers: [
       ...(input.accountBonuses?.modifiers ?? []),
       ...(elementalPercent === 0 ? [] : [{ stage: "elemental-attack" as const, amountPercent: elementalPercent,
-        sourceType: "user-input" as const, sourceId: "character-element-enhancements", sourceName: "キャラクター属性攻撃LB/アーティファクト",
+        sourceType: "user-input" as const, sourceId: "character-element-enhancements", sourceName: "キャラクター耳飾り/アーティファクト",
         elementCode: character.elementCode ?? modelElement(character.masterId), verificationStatus: "下書き" as const }]),
     ] } };
 }
@@ -119,28 +155,34 @@ export function resolveNormalAttackSupport(input: DamageCalculationInput) {
       criticalDamageBonusPercent: support.criticalDamageBonusPercent + buffCritical,
       criticalTriggerRatePercent: buffCritical > 0 ? 100 : support.criticalTriggerRatePercent, normalAttackSupplementalDamage: 0, normalAttackAmplificationPercent: 0, sources: [support.source] };
   }
+  const lb = characterExtraLb(character.limitBonuses);
+  const artifact = resolveCharacterArtifact(input);
   const cidala = character.masterId === "3040512000" && input.attacker?.coupledConfectionActive;
-  const multiattackAwakeningLevel = character.awakening?.formCode === "4" ? character.awakening.level ?? 0 : 0;
+  const perpetuity = perpetuityBonuses(character);
+  const awakening = awakeningCombat(character.awakening?.level, character.awakening?.formCode);
   return { initialMythicalLancerLevel: 0, mythicalLancerLevel: 0, levelSource: "explicit-character-state",
     ...(wind && { wind }),
-    perpetuityAttackPercent: (wind?.attack ?? 0) + (character.perpetuityRing ? 10 : 0) + (receivesDivineStampBook(character.masterId) && input.divineStampBookEnabled ? 10 : 0),
-    randomTargetHitCount: cidala ? 2 : character.masterId === GRIMNIR || character.masterId === "3040456000" ? 3 : 1,
+    perpetuityAttackPercent: (wind?.attack ?? 0) + perpetuity.attack + (receivesDivineStampBook(character.masterId) && input.divineStampBookEnabled ? 10 : 0),
+    randomTargetHitCount: Math.max(artifact.actions.split, cidala ? 2 : character.masterId === GRIMNIR || character.masterId === "3040456000" ? 3 : 1),
     // Coupled Confection is normal-only, not Support Skill B. Its coexistence
     // with Ereshkigal is provisional and verified conditionally against captures.
     supplementalDamage: 0, normalAttackSupplementalDamage: cidala ? 50_000 : 0,
-    damageCapPercent: buffCap + (character.perpetuityRing ? 5 : 0) + (multiattackAwakeningLevel >= 10 ? 5 : 0)
-      + resolveCharacterArtifact(input).damageCapPercent,
-    normalAttackAmplificationPercent: (character.masterId === NARMAYA ? 20 : 0) + (multiattackAwakeningLevel >= 9 ? 5 : 0),
+    damageCapPercent: buffCap + lb.cap + perpetuity.cap + awakening.normalCap
+      + artifact.damageCapPercent,
+    normalAttackAmplificationPercent: (character.masterId === NARMAYA ? 20 : 0) + awakening.normalAmp + lb.normalAmp,
     criticalDamageBonusPercent: buffCritical, criticalTriggerRatePercent: buffCritical > 0 ? 100 : 0,
     verificationStatus: "下書き" as const, source: CHARACTER_STAT_PROFILES[character.masterId].source, sources: [CHARACTER_STAT_PROFILES[character.masterId].source,
       ...(receivesDivineStampBook(character.masterId) && input.divineStampBookEnabled ? ["https://gbf.wiki/Wonders#Other"] : []),
       "https://gbf.wiki/Character_Extended_Mastery_Perks#Awakening", "https://gbf.wiki/Character_Extended_Mastery_Perks#Perpetuity_Ring"] };
 }
 
-export function characterStaminaPercent(input: DamageCalculationInput): number {
+export function characterHpBonuses(input: DamageCalculationInput) {
   const character = selectedCharacter(input);
   const hpPercent = input.protagonistCurrentHpPercent ?? 100;
   // Ordinary LB and ring/earring stamina share one frame, separate from weapon stamina.
-  return normalStaminaLimitBonusPercent(character?.limitBonuses?.staminaLevel ?? 0, hpPercent)
-    + resolveCharacterMastery(character, hpPercent).staminaPercent;
+  const mastery = resolveCharacterMastery(character, hpPercent);
+  return {
+    stamina: sumCharacterLb(character, "staminaLevel", stars => normalStaminaLimitBonusPercent(stars, hpPercent)) + mastery.staminaPercent,
+    enmity: sumCharacterLb(character, "enmityLevel", stars => enmityLimitBonusPercent(stars, hpPercent)) + mastery.enmityPercent,
+  };
 }

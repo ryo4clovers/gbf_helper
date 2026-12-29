@@ -85,3 +85,30 @@ test("character HP remains actor-specific below 1 percent for normals, skills an
   const charge = calculateBattleTurn({ ...request, ilsaChargeEnabled: true, characters: [{ characterSlot: 1, currentHpPercent: .5, chargeGauge: 100 }] });
   assert.ok(charge.events.some(e => e.kind === "charge-attack" && e.actorPosition === 1));
 });
+
+test("Ilsa common slots apply three independent critical rolls to each action and three damage nodes only to charge", () => {
+  const config = setup();
+  config.request.deckConfig.protagonist.elementCode = "6";
+  config.request.enemy.elementCode = "5";
+  config.request.deckConfig.weapons = [{ slot: 1, position: "main", weaponId: "1040014300", level: 150, uncapLevel: 4, skillLevel: 15 }];
+  config.request.deckConfig.characters = [{ slot: 1, position: "front", characterId: "dark-ssr-ilsa-yukata", level: 80,
+    elementCode: "6", attackOverride: 20000, hpOverride: 1000, limitBonuses: { slotLevels: [0,0,1,1,2, 0,0,2,0,3, 0,0,3,0,0] } }];
+  config.characterMaxHp = { 1: 20000 };
+  const state = createInitialBattleState(config);
+  const request = buildBattleTurnRequest(config, state, "upside", settings);
+  const action = { kind: "ilsa-ability", characterSlot: 1, ability: 2 };
+  const skill: any = calculateBattleTurn({ ...request, action }).events[0];
+  const low: any = calculateBattleTurn({ ...request, mode: "downside", action }).events[0];
+  assert.equal(skill.lbCriticalPercent, 57);
+  assert.equal(skill.damage.trace.damageContributions.limitBonus, 0);
+  assert.ok(skill.damage.perHit.minimum > low.damage.perHit.minimum);
+  const attack: any = calculateBattleTurn(request).events.find(e => e.kind === "normal" && e.actorPosition === 1);
+  assert.equal(attack.lbCriticalPercent, 57);
+  const charge: any = calculateBattleTurn({ ...request, ilsaChargeEnabled: true,
+    characters: [{ characterSlot: 1, currentHpPercent: 100, chargeGauge: 100 }] }).events.find(e => e.kind === "charge-attack" && e.actorPosition === 1);
+  assert.equal(charge.lbCriticalPercent, 57);
+  assert.equal(charge.damage.trace.damageContributions.limitBonus, 45);
+  request.calculation.enemy.elementCode = "1";
+  const neutral: any = calculateBattleTurn({ ...request, action }).events[0];
+  assert.equal(neutral.lbCriticalPercent, undefined);
+});

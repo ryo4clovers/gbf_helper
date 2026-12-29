@@ -1,4 +1,4 @@
-import { CHARACTER_STAT_PROFILES } from "@gbf/calculator/character/characterDisplayedStats.js";
+import { characterDefaults } from "../characterLevels";
 import type { Payload } from "@gbf/ui/payload";
 import { readDeckConfig, writeDeckConfig, applyCatalogWeaponLevelStats, setSupportSummon } from "../formation";
 import { reconcileAbilitySelection } from "@gbf/calculator/protagonist/protagonistAbilities.js";
@@ -66,12 +66,7 @@ export function createSelectionActions(calculate: () => void) {
       characterId: master.characterId,
       nameHint: master.name,
       elementCode: master.elementCode,
-      level: 80,
-      displayedStatMode:
-        Object.hasOwn(CHARACTER_STAT_PROFILES, master.masterId) && !master.styleId
-          ? "auto"
-          : "manual",
-      plusMark: 0,
+      ...characterDefaults(master),
     });
     writeDeckConfig(config);
 

@@ -1,6 +1,5 @@
 import { summarizeTurn } from "./windExample.js";
 import { countWeaponAbilityHits } from "@gbf/calculator/weapon/weaponEventRules.js";
-import { calculateChainBurst } from "@gbf/calculator/damage/common/chainBurst.js";
 import type { BattleState } from "@gbf/battle/battleState.js";
 import type { ActionSeconds } from "@gbf/battle/battleTime.js";
 import type { Payload } from "@gbf/ui/payload";
@@ -74,35 +73,45 @@ function damagePacketsForHit(
     triggeredLimitBonusCriticals.reduce((sum: number, source: Payload) => sum + source.damageBonusPercent, 0) +
     (["5", "7"].includes(request.enemy.elementCode) ? weaponBuffCritical : 0);
   const criticalTriggered = criticalDamageBonusPercent > 0;
-  const bodyDamage = bodyDamageForMultiplier(result, bodyMultiplier, criticalDamageBonusPercent);
+  // Reuse the exact same roll and critical outcome for the limited damage-taken effect.
+  const hit = (multiplier: number, criticalBonus: number, options: Parameters<typeof bodyDamageForMultiplier>[3] = {}) => {
+    const damage = bodyDamageForMultiplier(result, multiplier, criticalBonus, options);
+    const stages = options.attenuation ?? result.bodyDamageAttenuation;
+    const percent = result.artifactTaken?.percent;
+    if (!percent) return { damage };
+    const artifactDamage = bodyDamageForMultiplier(result, multiplier, criticalBonus, { ...options,
+      attenuation: { ...stages, enemyDamageTakenAmplificationPercent: Math.max(percent, stages.enemyDamageTakenAmplificationPercent ?? 0) } });
+    return { damage, artifactDamage };
+  };
   const criticalNote = criticalTriggered
     ? `・クリティカル ×${(1 + criticalDamageBonusPercent / 100).toLocaleString("ja-JP", { maximumFractionDigits: 3 })}`
     : "";
   const packets = [
     {
       kind: "damage",
-      damage: bodyDamage,
-      note: `${note}・乱数 ${bodyMultiplier.toFixed(3)}${criticalNote}` + (lbCriticalPercent ? `（LB＋${lbCriticalPercent}%）` : ""),
+      ...hit(bodyMultiplier, criticalDamageBonusPercent),
+      note: `${note}・乱数 ${bodyMultiplier.toFixed(3)}${criticalNote}` + (lbCriticalPercent ? `（${result.characterArtifactCriticalRates ? "キャラ強化" : "LB"}＋${lbCriticalPercent}%）` : ""),
     },
   ];
   if (result.pursuitDamage) {
     const pursuitMultiplier = randomMultiplier(request, mode);
     packets.push({
       kind: "pursuit",
-      damage: result.pursuitDamage.stages
-        ? bodyDamageForMultiplier(result, pursuitMultiplier, criticalDamageBonusPercent, {
+      ...(result.pursuitDamage.stages
+        ? hit(pursuitMultiplier, criticalDamageBonusPercent, {
             pursuitPercent: result.pursuitDamage.effectivePursuitPercentage,
             finalRounding: "floor",
             rawBaseDamage: result.pursuitDamage.damageDistribution.preparedNominalDamage,
             attenuation: result.pursuitDamage.stages,
           })
-        : Math.floor(result.pursuitDamage.nominalPursuitDamage * pursuitMultiplier),
+        : { damage: Math.floor(result.pursuitDamage.nominalPursuitDamage * pursuitMultiplier) }),
       note: `追撃 ${numberFormat.format(result.pursuitDamage.effectivePursuitPercentage)}%・独立乱数 ${pursuitMultiplier.toFixed(3)}`,
     });
   }
   const wind = result.protagonistNormalAttackSupport.wind;
   const pursuit = result.abilityPursuitDamage;
-  if (pursuit || wind || result.anilaEcho || result.narmayaEcho) {
+  const afEcho = result.characterArtifact?.actions?.echo;
+  if (result.fangEcho || result.healingEcho || afEcho || pursuit || wind || result.anilaEcho || result.narmayaEcho) {
     // Resolve buffs newest first, then the two supports. Each consumes its own roll.
     const echoes: { note: string; percent: number; stages?: Payload; baseDamage?: number }[] = [];
     if (result.narmayaEcho) echoes.push({ note: "槿花泡影・弱点属性追撃100%", percent: 100 });
@@ -112,12 +121,15 @@ function damagePacketsForHit(
       note: `自属性追撃${pursuit.effectivePursuitPercentage}%（アビ通常枠）`,
       percent: pursuit.effectivePursuitPercentage, stages: pursuit.stages, baseDamage: pursuit.baseDamage,
     });
+    if (result.fangEcho) echoes.push({ note: "幻麗の犀牙・追撃50%", percent: 50 });
+    if (result.healingEcho) echoes.push({ note: "AF・回復アビ自属性追撃" + result.healingEcho + "%", percent: result.healingEcho });
+    if (afEcho) echoes.push({ note: "AF・自属性追撃" + afEcho + "%", percent: afEcho });
     if (attackCount === 3 && wind?.tripleEcho) echoes.push({ note: `アニラ・TA追撃${wind.tripleEcho}%`, percent: wind.tripleEcho });
     if (criticalTriggered && wind?.criticalEcho) echoes.push({ note: `ナルメア・クリティカル追撃${wind.criticalEcho}%`, percent: wind.criticalEcho });
     for (const echo of echoes) {
       packets.push({
         kind: "pursuit",
-        damage: bodyDamageForMultiplier(result, randomMultiplier(request, mode), criticalDamageBonusPercent, {
+        ...hit(randomMultiplier(request, mode), criticalDamageBonusPercent, {
           pursuitPercent: echo.percent, finalRounding: "floor", rawBaseDamage: echo.baseDamage,
           attenuation: echo.stages ?? { ...result.bodyDamageAttenuation, beforePursuitRounding: "ceil" },
         }),
@@ -130,8 +142,7 @@ function damagePacketsForHit(
     const multiplier = randomMultiplier(request, mode);
     packets.push({
       kind: "pursuit",
-      damage: bodyDamageForMultiplier(
-        result,
+      ...hit(
         multiplier,
         pursuit.stages.criticalDamageBonusPercent + weaponBuffCritical,
         {
@@ -219,7 +230,6 @@ export async function simulateTurn(
   const generated = await response.json();
   if (!response.ok) throw new Error(generated.error ?? "編成の行動を計算できませんでした");
   const packets = [];
-  const chargeRolls: number[] = [];
   const duration: ActionSeconds | undefined = settings.actionSeconds;
   // Anila's six elements share one cast, and Grimnir's CA has no damage packet.
   const manual = action && action.kind !== "summon";
@@ -242,7 +252,7 @@ export async function simulateTurn(
       if (event.actorPosition === 0) protagonistResult = event.calculation;
       packets.push(
         ...damagePackets(
-          event.calculation,
+          { ...event.calculation, fangEcho: event.fangEcho, healingEcho: event.healingEcho, artifactTaken: snapshot.actionState?.artifactTaken },
           setup.request,
           selectedMode,
           event.attackCount,
@@ -254,17 +264,14 @@ export async function simulateTurn(
         ).map((packet) => ({ ...packet, actorPosition: event.actorPosition, drainAction })),
       );
     } else if (["automatic-ability", "manual-ability", "charge-attack", "fighter-ability"].includes(event.kind)) {
-      const hits = automaticAbilityPackets(event, selectedMode);
-      if (event.kind === "charge-attack" && event.damage && "damage" in hits[0]) chargeRolls.push(hits[0].damage);
+      const hits = automaticAbilityPackets(event, selectedMode, Math.random, snapshot.actionState?.artifactTaken?.percent);
+      if (event.kind === "charge-attack" && event.damage && hits[0]) Object.assign(hits[0], { chargeParent: true });
       packets.push(...(event.kind === "charge-attack" && drainAction !== undefined
         ? hits.map(hit => ({ ...hit, drainAction })) : hits));
     } else packets.push(event);
   }
-  if (generated.chainBurst) {
-    const burst = calculateChainBurst(chargeRolls, generated.chainBurst.modifiers);
-    if (burst) packets.push({ kind: "chain-burst", actorPosition: generated.chainBurst.first, damage: burst.damage,
-      note: `${burst.count}チェイン・チェインバースト（暫定）` });
-  }
+  if (generated.chainBurst) packets.push({ kind: "chain-burst", actorPosition: generated.chainBurst.first,
+    modifiers: generated.chainBurst.modifiers });
   // The API may calculate incoming damage after normal-action effects have changed.
   protagonistResult = generated.protagonistCalculation ?? protagonistResult;
   if (snapshot.enemy.hp <= 0) return { next: snapshot, protagonistResult };
@@ -290,7 +297,7 @@ export async function simulateTurn(
       if (duration) endPackets.push({ kind: "animation", seconds: duration.ability });
       if (event.damage) {
         next.warnings = [...new Set([...(next.warnings ?? []), ...event.damage.issues])];
-        endPackets.push(...automaticAbilityPackets(event, selectedMode));
+        endPackets.push(...automaticAbilityPackets(event, selectedMode, Math.random, next.actionState?.artifactTaken?.percent));
       } else {
         next.damageCompleteness = "partial";
         endPackets.push({ kind: "unresolved", actorPosition: 0, note: event.name + "・倍率未確認のため" + event.hitCount + "hit未加算" });
@@ -305,9 +312,10 @@ export async function simulateTurn(
       }
     }
   }
-  const finished = finishGeneratedTurn(next, generated, endPackets);
+  const finished = finishGeneratedTurn(next, generated, endPackets, Math.random, settings.artifactConditions);
   if (setup.example && !action) {
-    (finished.turnSummaries ??= []).push(summarizeTurn(snapshot.turn, generated.events, packets, finished.party));
+    (finished.turnSummaries ??= []).push(summarizeTurn(snapshot.turn, generated.events, packets, finished.party,
+      finished.events.find(e => e.turn === snapshot.turn && e.kind === "chain-burst")?.amount));
   }
   return { next: finished, protagonistResult };
 }

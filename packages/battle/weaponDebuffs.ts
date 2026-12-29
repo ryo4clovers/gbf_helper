@@ -50,15 +50,17 @@ export function planDebuffs(deck: DeckSnapshot, state: BattleActionState, input:
   }
   if (list.length || state.weaponDebuffs) state.weaponDebuffs = list;
   const skills = calculateOtherWeaponSkills(deck);
-  const reduction = () => debuffAmount(list, "resistance") + debuffAmount(list, "stackResistance");
-  function attempt(kind: Exclude<DebuffKind, "amplify">, amount = 1, prior = reduction(), accuracy?: number) {
-    const ability = kind !== "defense";
+  const reduction = () => debuffAmount(list, "resistance") + debuffAmount(list, "stackResistance") + debuffAmount(list, "afResistance");
+  function lands(base: number, ability: boolean, prior: number) {
     const bonus = (settings.bonus ?? 0) + (skills.debuffSuccess?.effectivePercent ?? 0)
       + (ability ? skills.abilityAccuracy?.effectivePercent ?? 0 : 0);
+    const chance = settings.immune ? 0 : debuffChance(base, bonus, settings.enemyResistance ?? 0, prior);
+    return debuffRoll(mode, chance, random);
+  }
+  function attempt(kind: Exclude<DebuffKind, "amplify">, amount = 1, prior = reduction(), accuracy?: number) {
     const observed = kind === "resistance" ? settings.havenResistance : kind === "accuracy" ? settings.havenAccuracy : settings.stackResistance;
     const base = accuracy ?? (kind === "shock" ? 10000 : kind === "defense" ? 100 : observed ?? settings.baseAccuracy ?? 100);
-    const chance = settings.immune ? 0 : debuffChance(base, bonus, settings.enemyResistance ?? 0, prior);
-    const success = debuffRoll(mode, chance, random);
+    const success = lands(base, kind !== "defense", prior);
     if (success) {
       state.weaponDebuffs = list;
       putDebuff(list, kind, turn, seconds, amount);
@@ -81,7 +83,7 @@ export function planDebuffs(deck: DeckSnapshot, state: BattleActionState, input:
     // Fang already contributed 25% to the input when active. Armor Break shares that frame.
     const fang = seconds < (state.fighterOrigin?.abilities?.fangDebuffExpiresAt ?? 0);
     const defense = debuffAmount(list, "defense") + (kind ? debuffAmount(list, kind) : 0)
-      + debuffAmount(list, "mistDefense") + (fang ? 0 : debuffAmount(list, "armorDefense"));
+      + debuffAmount(list, "afDefense") + debuffAmount(list, "mistDefense") + (fang ? 0 : debuffAmount(list, "armorDefense"));
     const amplify = debuffAmount(list, "amplify");
     if (!defense && !amplify) return effects;
     return { ...effects,
@@ -103,9 +105,10 @@ export function planDebuffs(deck: DeckSnapshot, state: BattleActionState, input:
   const defense = veilSlots.length || cleanse !== undefined || incoming !== undefined || settings.clearEnemy
     ? { veil: veilSlots, cleanse, incoming, clearEnemy: settings.clearEnemy } : undefined;
   return { patch, haven, shock, defense,
+    landsCharacterAbility: (accuracy: number) => lands(accuracy, true, reduction()),
     attackDown(existingSingle: number) {
       return Math.min(50, Math.max(existingSingle, debuffAmount(list, "rainAttack"))
-        + debuffAmount(list, "mistAttack") + debuffAmount(list, "tempestAttack"));
+        + debuffAmount(list, "afAttack") + debuffAmount(list, "mistAttack") + debuffAmount(list, "tempestAttack"));
     },
     applyJobDebuff(kind: "mistAttack" | "mistDefense" | "rainAttack" | "armorDefense") {
       const accuracy = kind === "rainAttack" ? settings.rainAccuracy ?? 100 : debuffEffects[kind].baseAccuracy;

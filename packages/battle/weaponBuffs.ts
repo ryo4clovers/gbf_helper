@@ -5,7 +5,7 @@ import type { BattleDamageEffects } from "@gbf/calculator/damage/common/battleDa
 import type { BattleActionState } from "./battleActionGenerator.js";
 
 // ブラッド・オウス・マーカー (203651). Count partners by formation slot, not casts.
-const oathStatus = "6268_5";
+export const oathStatus = "6268_5";
 
 export function hasOath(state: Owner, slot: number) {
   return !!state.allyBuffs?.[slot]?.[oathStatus];
@@ -83,10 +83,10 @@ export function grantPartyProtection(state: BattleActionState, deck: DeckSnapsho
   }
 }
 
-export function mitigateHit(raw: number, buffs: Buffs[number] | undefined, turn: number, otherCut: number) {
+export function mitigateHit(raw: number, buffs: Buffs[number] | undefined, turn: number, otherCut: number, artifactBlock = 0) {
   const active = (id: string) => (buffs?.[id]?.expiresOnTurn ?? 0) > turn;
   const cutPercent = Math.min(100, otherCut + (active("1019_0_70") ? 70 : 0) + (active("1019_0_30") ? 30 : 0));
-  const blockPercent = active("6083") ? 30 : 0;
+  const blockPercent = Math.max(active("6083") ? 30 : 0, artifactBlock);
   // Provisional rounding: keep fractional damage until both multipliers have been applied.
   const damage = Math.max(0, Math.floor(raw * (100 - cutPercent) * (100 - blockPercent) / 10000));
   return { damage, cutPercent, blockPercent };
@@ -184,26 +184,26 @@ export function rhomphaiaEffects(owner: Owner, slot: number, turn: number, maxHp
   return effects;
 }
 
-export function rhomphaiaLabels(owner: Owner, slot: number, turn: number) {
+export function rhomphaiaStatuses(owner: Owner, slot: number, turn: number) {
   const list = owner.allyBuffs?.[slot];
   const labels: Record<string, string> = {
-    [keen]: "会心", "1279_4": "天佑神助晄・クリティカル（確率100%・倍率30%）",
-    "1044": "確定TA", "1240": "ストレングス", "1410": "弱点追撃100%", "7122": "慧眼", "6724": "高霞",
-    "1075": "全体かばう", "1062_3": "カウンター残" + list?.["1062_3"]?.count + "回",
-    "1045": "反射残" + list?.["1045"]?.count + "回",
+    [keen]: "会心・クリティカル時に敵最大HPの1%加算（最大5万）", "1279_4": "天佑神助晄・クリティカル（確率100%・倍率30%）",
+    "1044": "確定TA", "1240": "ストレングス・攻撃10～20%UP", "1410": "弱点追撃100%", "7122": "慧眼", "6724": "高霞・攻撃大幅UP 50%",
+    "1075": "全体かばう", "1062_3": "カウンター2.5倍 残り" + list?.["1062_3"]?.count + "回",
+    "1045": "反射50% 残り" + list?.["1045"]?.count + "回",
     "1019_0_70": "全属性カット70%", "1019_0_30": "全属性カット30%", "6083": "ブロック30%",
   };
   const echoLabels = activeEchoes(list, turn).map(e => {
     const name = e.source === "222341" ? "弱点追撃30%" : e.source === "201861" ? "シークレットトライアド・追撃" : "風追撃15%";
-    return name + " あと" + (e.expiresOnTurn - turn) + "T";
+    return { status: windEcho, label: name + " あと" + (e.expiresOnTurn - turn) + "T" };
   });
   const criticalLabels = activeCriticals(list, turn).map(c => {
     const name = c.source === "225971" ? "花風・薄紅舞" : "ロムフェーヤ奥義";
-    return name + "・確定クリティカル倍率" + criticalBonus[c.source] + "% あと" + (c.expiresOnTurn - turn) + "T";
+    return { status: critical, label: name + "・確定クリティカル倍率" + criticalBonus[c.source] + "% あと" + (c.expiresOnTurn - turn) + "T" };
   });
   return echoLabels.concat(criticalLabels, Object.entries(labels).flatMap(([id, name]) => {
     const turns = (owner.allyBuffs?.[slot]?.[id]?.expiresOnTurn ?? 0) - turn;
-    return turns > 0 ? [name + " あと" + turns + "T"] : [];
+    return turns > 0 ? [{ status: id, label: name + " あと" + turns + "T" }] : [];
   }));
 }
 
@@ -219,14 +219,18 @@ export function grantCrest(owner: Owner, deck: DeckSnapshot, element: string, de
   return names[id] + "の刻印";
 }
 
+export function openingCrestElement(id: string, uncap?: number, level?: number) {
+  return uncap === 4 || (uncap === undefined && (level ?? 0) > 100) ? crestSummons[id] : undefined;
+}
+
 export function prepareAllyBuffs(state: BattleActionState, deck: DeckSnapshot, defeated: number[]) {
   // Manual casts can run repeatedly on T1. Never grant the opening aura twice.
   if (state.turn === 1 && !state.allyBuffs) {
     const main = deck.summons.find(s => s.position === "main");
-    if (main && (main.uncapLevel === 4 || (main.uncapLevel === undefined && (main.level ?? 0) > 100))
-      && crestSummons[main.masterId]) {
+    const element = main && openingCrestElement(main.masterId, main.uncapLevel, main.level);
+    if (element) {
       state.allyBuffs = {};
-      grantCrest(state, deck, crestSummons[main.masterId], defeated, true);
+      grantCrest(state, deck, element, defeated, true);
     }
   }
   expireAllyBuffs(state, state.turn);
@@ -243,8 +247,13 @@ export function expireAllyBuffs(state: Owner, turn: number) {
     }
 }
 
-export function crestLabels(buffs: Buffs | undefined, slot: number) {
-  return Object.entries(buffs?.[slot] ?? {}).flatMap(([id,b]) => names[id] ? [names[id] + "の刻印 " + b.count] : []);
+export function crestStatus(status: string, count: number) {
+  return { status, label: names[status] + "の刻印 " + count };
+}
+
+export function crestStatuses(buffs: Buffs | undefined, slot: number) {
+  return Object.entries(buffs?.[slot] ?? {}).flatMap(([id,b]) =>
+    names[id] ? [crestStatus(id, b.count)] : []);
 }
 
 // Count current effects, not uses, remaining charges, or the number of stacks.
@@ -258,6 +267,11 @@ export function countActiveBuffs(state: Partial<BattleActionState>, member: Reco
     const id = b.status_id ?? b.status;
     if (id && b.kind !== "debuff" && (b.count ?? 1) > 0 && (b.expiresOnTurn ?? Infinity) > turn)
       active.add(String(id));
+  }
+  if (state.healingEchoes?.[slot]) active.add("artifact-healing-echo");
+  if (member.entryUntil > turn) active.add("artifact-entry");
+  for (const [key, until] of Object.entries<number>(member.rescue ?? {})) {
+    if (until > turn) active.add("artifact-rescue-" + key);
   }
   if (member.veil) active.add("1003");
   let count = member.shield?.amount > 0 && member.shield.expiresOnTurn > turn ? 1 : 0;

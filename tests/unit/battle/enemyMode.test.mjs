@@ -645,3 +645,31 @@ test("explicitly absent and unknown gauges never inherit Old Lignoid transitions
   assert.equal(unknown.enemy.hasModeGauge, undefined);
   assert.equal(effects(unknown, { enemyInOverdrive: true }).enemyInOverdrive, true);
 });
+
+test("ally LB hostility, dodge, reflection and mode cut apply to their own target only", () => {
+  const used = neutralUsedLignoid();
+  const member = used.request.deckConfig.characters[0];
+  member.limitBonuses = { extraLevels: { 敵対心UP: [3], 回避: [3], 反射: [3], モードゲージ減少量: [3] } };
+  const state = createInitialBattleState(used);
+  const attack = mcTurn(used, state, { target: "1" });
+  const expected = attack.incomingAttack.probabilities.find(p => p.slot === 1);
+  assert.equal(expected.percent, 40);
+  assert.equal(attack.incomingAttack.lbDodge, 3);
+  assert.equal(attack.incomingAttack.lbReflect, 5);
+  assert.equal(mcTurn(used, state, { target: "1", dodge: { 1: 0 } }).incomingAttack.lbDodge, undefined);
+  assert.equal(mcTurn(used, state).incomingAttack.lbReflect, undefined);
+  const normal = applyGeneratedTurn(state, attack, [{ kind: "damage", actorPosition: 1, damage: 1000 }], {
+    enemyAttack: { damage: 1000 }, random: (() => { const draws = [.5, .01]; return () => draws.shift() ?? .5; })(),
+  });
+  assert.ok(normal.events.some(e => e.note?.includes("LB・反射") && e.amount === 990));
+  assert.equal(normal.enemy.modeBar.points, 1000);
+  state.enemy.modeBar.mode = 2;
+  state.enemy.modeBar.points = 10000;
+  const after = applyGeneratedTurn(state, attack, [{ kind: "damage", actorPosition: 1, damage: 1000 }]);
+  assert.equal(after.enemy.modeBar.points, 8900);
+  after.actionState.enemyCt.current = 3;
+  const special = mcTurn(used, after, { target: "1" });
+  const next = applyGeneratedTurn(after, special, [], { rollEnemyAttack: true, random: () => .01 });
+  assert.equal(next.events.filter(e => e.note?.includes("LB回避")).length, 1);
+  assert.equal(next.party[1].hp, state.party[1].hp);
+});

@@ -1,7 +1,7 @@
 import type { Payload } from "@gbf/ui/payload";
 import { updateScreen } from "../screen";
 import { currentTargetRequest } from "../damageView.js";
-import { BATTLE_SETUP_STORAGE_KEY, battleSetupStatIssues } from "@gbf/battle/battleState.js";
+import { BATTLE_SETUP_STORAGE_KEY, battleEnemyMaxHp, battleSetupStatIssues } from "@gbf/battle/battleState.js";
 import { applyCharacterStats } from "../state/equipment.js";
 import { buildRequest } from "../state/request.js";
 import { persistRequest } from "./persistence.js";
@@ -42,7 +42,7 @@ export async function openBattle() {
         characterMaxHp: Object.fromEntries(
           response.battleHp.characters.map((entry: Payload) => [entry.slot, entry.result?.hp]),
         ),
-        enemyMaxHp: "maxHp" in request.enemy ? (request.enemy.maxHp ?? 1_000_000) : 1_000_000,
+        enemyMaxHp: battleEnemyMaxHp(request.enemy),
       }),
     );
     window.location.href = "/battle.html";

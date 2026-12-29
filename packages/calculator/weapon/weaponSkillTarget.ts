@@ -30,8 +30,11 @@ export function matchesWeaponSkillActor(
   if (!target) return true;
   if (!actor) return false;
   const { allyTraits, job } = actor;
-  if (target === "primal-or-mc") return !allyTraits || allyTraits.isPrimal;
+  if (target === "primal-or-mc") return !allyTraits || !!allyTraits.lantern || allyTraits.isPrimal;
   if ("characterSlot" in target) return allyTraits?.characterSlot === target.characterSlot;
+  if (allyTraits?.lantern) return true;
+  if ("characterType" in target) return allyTraits?.characterType === target.characterType;
+  if ("race" in target) return allyTraits?.race === target.race;
   const specialties = allyTraits?.weaponKinds ?? job?.weaponKindCodes;
   return specialties?.includes(target.weaponKindCode) ?? false;
 }

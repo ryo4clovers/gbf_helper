@@ -37,3 +37,10 @@ test("adds weapon-skill defense to the existing defense frame", () => {
   assert.equal(result.defensePercent, 123);
   assert.equal(result.nominalDamage, Math.ceil(10_000 / 2.23));
 });
+
+test("AFと他の防御低下が重なる場合は、加算後の防御が正のときだけ予測する", () => {
+  assert.equal(calculateIncomingDamagePrediction(2000, -70, [])?.nominalDamage, 6667);
+  assert.equal(calculateIncomingDamagePrediction(2000, -100, []), undefined);
+  assert.equal(calculateIncomingDamagePrediction(2000, -140, []), undefined);
+  assert.equal(calculateIncomingDamagePrediction(2000, -100, [], {}, [], 20)?.nominalDamage, 10000);
+});

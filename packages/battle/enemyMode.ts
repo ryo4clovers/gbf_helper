@@ -29,9 +29,9 @@ export function modePercent(bar: ModeBar) {
 }
 
 // The whole attack phase uses the same mode, even if the threshold was crossed mid-TA.
-export function addModeDamage(bar: ModeBar, amount: number, slot: number, reduction = 0) {
+export function addModeDamage(bar: ModeBar, amount: number, slot: number, reduction = 0, allySuppression = 0) {
   if (bar.mode === 3) return;
-  const suppression = slot === 0 ? bar.suppression : 0;
+  const suppression = slot === 0 ? bar.suppression : allySuppression;
   // Accumulate in hundredths to keep integer percentage modifiers exact across hits.
   const points = Math.round(bar.points * 100);
   if (bar.mode === 1) {

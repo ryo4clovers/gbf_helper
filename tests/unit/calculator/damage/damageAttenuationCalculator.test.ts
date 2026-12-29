@@ -125,6 +125,17 @@ test("uses an empty profile as an identity transform", () => {
 	);
 });
 
+test("AF penalties reduce continuous and rounded thresholds without reducing uncapped damage", () => {
+	const profile = { id: "af", name: "af", lines: [{ threshold: 100, passRate: 0.5 }] };
+	for (const thresholdRounding of ["none", "ceil-increase"] as const) {
+		for (const damageCapUpPercent of [-20, -60, -80]) {
+			const options = { thresholdRounding, damageCapUpPercent };
+			assert.equal(calculateDamageAttenuation(10, profile, options).damage, 10);
+			assert.equal(calculateDamageAttenuation(100, profile, options).damage, 100 + damageCapUpPercent / 2);
+		}
+	}
+});
+
 test("rejects invalid damage, cap boosts, thresholds, and pass rates", () => {
 	const validProfile: DamageAttenuationProfile = {
 		id: "valid",
@@ -136,11 +147,9 @@ test("rejects invalid damage, cap boosts, thresholds, and pass rates", () => {
 		() => calculateDamageAttenuation(-1, validProfile),
 		/inputDamage/,
 	);
-	assert.throws(
-		() =>
-			calculateDamageAttenuation(1, validProfile, { damageCapUpPercent: -1 }),
-		/damageCapUpPercent/,
-	);
+	for (const damageCapUpPercent of [-100, -101, NaN, Infinity]) {
+		assert.throws(() => calculateDamageAttenuation(1, validProfile, { damageCapUpPercent }), /damageCapUpPercent/);
+	}
 	assert.throws(
 		() =>
 			calculateDamageAttenuation(1, {

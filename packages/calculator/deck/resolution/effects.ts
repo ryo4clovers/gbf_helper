@@ -1,3 +1,4 @@
+import { getQuirk } from "../../character/quirkArtifact.js";
 import {
   resolveEffectiveCharacterHpAuras,
   resolveEffectiveCharacterHpFlatAuras,
@@ -23,6 +24,7 @@ export function applyEffects(
     deck.battleAt,
     ally ? characterWeaponActor(ally) : deck.protagonist,
     context?.activeWeaponSkillTypeCount,
+    deck.characters.filter(c => getQuirk(c) === "lantern").map(c => ({ ...c, elementCode: characterWeaponActor(c).elementCode })),
   );
   if (effectResolution.activeWeaponSkillTypes) deck.activeWeaponSkillTypes = effectResolution.activeWeaponSkillTypes;
   deck.effectiveWeaponSkillEffects = effectResolution.effects;

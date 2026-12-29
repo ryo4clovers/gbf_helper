@@ -1,6 +1,7 @@
 // Order is oldest to newest. Sources use weapon skill IDs or character action IDs.
 export const elementDefenseKinds = ["fireDefense", "waterDefense", "earthDefense", "windDefense", "lightDefense", "darkDefense"] as const;
-export const debuffKinds = ["defense", "resistance", "accuracy", "stackResistance", "amplify", "shock",
+export const reserveDebuffs = ["afAttack", "afDefense", "afResistance", "afMulti"] as const;
+export const debuffKinds = [...reserveDebuffs, "defense", "resistance", "accuracy", "stackResistance", "amplify", "shock",
   ...elementDefenseKinds, "tempestAttack", "tempestDA", "tempestTA", "storm",
   "mistAttack", "mistDefense", "rainAttack", "armorDefense"] as const;
 export type DebuffKind = typeof debuffKinds[number];
@@ -8,6 +9,11 @@ export type EnemyDebuff = { kind: DebuffKind; count: number; expiresAt?: number;
 export type BattleMode = "normal" | "downside" | "upside";
 
 export const debuffEffects = {
+  // Provisional magnitudes. 180s per stack group, refreshed on a second application.
+  afAttack: { skill: "AF", amount: 5, max: 6, seconds: 180, name: "AF・攻撃" },
+  afDefense: { skill: "AF", amount: 5, max: 6, seconds: 180, name: "AF・防御" },
+  afResistance: { skill: "AF", amount: 5, max: 6, seconds: 180, name: "AF・弱体耐性" },
+  afMulti: { skill: "AF", amount: 5, max: 6, seconds: 180, name: "AF・DA/TA率" },
   // Free-slot action IDs. The same 1010/1020 icon occurs in both stacking frames.
   mistAttack: { skill: "1600", status: "1010", amount: 25, baseAccuracy: 80, max: 1, seconds: 180, name: "攻撃（両面）" },
   mistDefense: { skill: "1600", status: "1020", amount: 25, baseAccuracy: 80, max: 1, seconds: 180, name: "防御（両面）" },

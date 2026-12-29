@@ -3,7 +3,7 @@ import { parseBattleStartResponse } from "@gbf/calculator/parsers/battleStartPar
 import { convertDeckResponseToCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckConfig.js";
 import { parseDeckResponse } from "@gbf/calculator/parsers/deckParser.js";
 import { importProtagonistLimitBonuses } from "@gbf/calculator/protagonist/protagonistLimitBonusImport.js";
-import { importCharacterLimitBonuses } from "@gbf/calculator/character/characterNormalAttack.js";
+import { importCharacterLbForMaster } from "@gbf/calculator/character/characterEnhancementImport.js";
 
 type RecordValue = Record<string, unknown>;
 type DamageKind = "normal" | "charge" | "ability" | "turn-end";
@@ -127,7 +127,7 @@ export function parseRecordedBattleExports(inputs: unknown[]) {
     const call = calls.filter((call) => call.time <= start.time
       && call.path === `/npczenith/bonus_list/${character.characterId}`).at(-1);
     if (!call) continue;
-    character.limitBonuses = importCharacterLimitBonuses(call.body);
+    character.limitBonuses = importCharacterLbForMaster(call.body, character.characterId);
     characterLimitBonusesImported.push(character.slot);
   }
   const displayedDamageInfo = parsedDeck?.displayedDamageInfo;

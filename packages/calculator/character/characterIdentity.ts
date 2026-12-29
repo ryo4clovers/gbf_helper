@@ -1,6 +1,7 @@
 // Explicit aliases for implemented models. Image IDs alone must not select a combat
 // model: alternate styles can share the same image master ID.
 const MODEL_ALIASES: Readonly<Record<string, string>> = {
+  "wind-ssr-lena-wind": "3040021000",
   "wind-ssr-anila-summer": "3040288000",
   "wind-ssr-grimnir-valentine": "3040261000",
   "wind-ssr-narmaya-grand": "3040335000",

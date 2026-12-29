@@ -52,6 +52,7 @@ export type BaseDamageStage =
   | "character-stamina"
   | "character-enmity"
   | "character-overdrive-attack"
+  | "character-break-attack"
   | "character-perpetuity-attack"
   | "unique-attack-buff"
   | "stacked-attack-buff"
@@ -311,8 +312,8 @@ export function calculateDefenseAdjustedBaseDamage(
     { stage: "elemental-attack", contributions: elementalContributions },
     {
       stage: "normal-weapon-skill",
-      contributions: [...attackPower.contributions, ...normalAuras, ...normalAttackBuffModifiers(buffs?.normalBuffPercent)],
-      totalPercentOverride: attackPower.totalEffectiveNormalAttackPercent + (buffs?.normalBuffPercent ?? 0),
+      contributions: [...attackPower.contributions, ...normalAuras, ...normalAttackBuffModifiers((buffs?.normalBuffPercent ?? 0) - (buffs?.quirkPenalty ?? 0))],
+      totalPercentOverride: attackPower.totalEffectiveNormalAttackPercent + (buffs?.normalBuffPercent ?? 0) - (buffs?.quirkPenalty ?? 0),
     },
     ...((attackPower.magnaAttackContributions?.length ?? 0) === 0 ? [] : [{ stage: "magna-weapon-skill" as const,
       contributions: attackPower.magnaAttackContributions, totalPercentOverride: attackPower.totalEffectiveMagnaAttackPercent }]),

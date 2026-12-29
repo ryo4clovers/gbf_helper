@@ -1,3 +1,5 @@
+import { resolveCharacterLbSlots } from "../../character/characterLbSlots.js";
+import { catalogCharacterLbLayout } from "../../character/characterCatalogView.js";
 import { parseCalculatorDeckConfig } from "../calculatorDeckConfig.js";
 import { applyCalculatorDeckEquipmentRules } from "../calculatorDeckEquipmentRules.js";
 import { createSelectableJobCatalog } from "../../catalog/jobCatalogView.js";
@@ -174,6 +176,10 @@ export function loadDeckContext(input: unknown) {
     fallbackWeapons: fallbackWeaponCatalog,
     weapons: catalog,
   });
+  for (const character of config.characters) {
+    if (!character.limitBonuses?.slotLevels) continue;
+    character.limitBonuses = resolveCharacterLbSlots(catalogCharacterLbLayout(character.characterId), character.limitBonuses);
+  }
   const summonCatalog = loadIncrementalSummonCatalog();
   const selectedJob = jobCatalog.jobs.find((job) => job.jobId === config.protagonist.jobId);
   // Missing completion data is unknown, never the UI's default of all jobs.

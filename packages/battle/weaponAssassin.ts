@@ -16,13 +16,22 @@ type Trigger = {
   wind: number[]; lightningLevel: number; skipped: number[]; observedHits?: number;
 };
 
-function grantLightning(buff: AssassinState, setup: Trigger, turn: number) {
+function grantLightning(buff: AssassinState, setup: Pick<Trigger, "wind" | "lightningLevel">, turn: number) {
   const proc = lightningProc(buff.level);
   buff.level = proc.nextStacks;
   buff.fullTurn = proc.target === "wind" ? [...setup.wind] : [0];
   buff.doubleStrike = proc.target === "wind" && setup.lightningLevel >= 240;
   if (setup.lightningLevel >= 220)
     for (const slot of buff.fullTurn) buff.counterUntil[slot] = turn + 3;
+}
+
+export function initialAssassin(lightningLevel: number, wind: number[], stacks = 0): AssassinState {
+  const buff: AssassinState = { once: [], fullTurn: [], hits: 0, level: 0, doubleStrike: false, counterUntil: {}, rest: false };
+  if (lightningLevel > 0) {
+    buff.level = Math.min(2, stacks);
+    grantLightning(buff, { lightningLevel, wind }, 1);
+  }
+  return buff;
 }
 
 export function prepareAssassin(deck: DeckSnapshot, state: BattleActionState, defeated: number[],
@@ -36,20 +45,17 @@ export function prepareAssassin(deck: DeckSnapshot, state: BattleActionState, de
   }
   const wind = [{slot: 0, elementCode: deck.protagonist.elementCode}, ...deck.characters.filter(c => c.position === "front")]
     .filter(c => c.elementCode === "4" && !defeated.includes(c.slot)).map(c => c.slot);
-  const opening = state.turn === 1 && !state.assassin;
-  const buff = state.assassin ??= { once: [], fullTurn: [], hits: 0, level: 0, doubleStrike: false, counterUntil: {}, rest: false };
+  const lightningLevel = lightning ? deck.weapons.find(w => w.position === "main")?.level ?? 1 : 0;
+  const buff = state.assassin ??= initialAssassin(
+    state.turn === 1 && !defeated.includes(0) ? lightningLevel : 0, wind, observed?.stacks?.["1930"]);
   const skipped = temperance ? wind.filter(slot => observed?.skipAttackSlots?.includes(slot) ||
     (slot === 0 && (observed?.attacked === false || buff.rest))) : [];
-  const setup: Trigger = { wind, skipped, observedHits: observed?.targetHits,
-    lightningLevel: lightning ? deck.weapons.find(w => w.position === "main")?.level ?? 1 : 0 };
+  const setup: Trigger = { wind, skipped, observedHits: observed?.targetHits, lightningLevel };
   if (!temperance) buff.once = [];
   if (!lightning) {
     buff.fullTurn = [];
     buff.doubleStrike = false;
     buff.counterUntil = {};
-  } else if (opening && !defeated.includes(0)) {
-    buff.level = Math.min(2, observed?.stacks?.["1930"] ?? 0);
-    grantLightning(buff, setup, 1);
   }
   return setup;
 }

@@ -121,7 +121,7 @@ export interface WeaponSkillEffectDefinition {
   /** Converts the table's reference amount into an amount at the configured current HP. */
   hpDependentCurve?: HpDependentAttackCurve;
   mainWeaponOnly?: boolean;
-  target?: "primal-or-mc" | { weaponKindCode: string } | { characterSlot: number };
+  target?: "primal-or-mc" | { characterType: string } | { race: string } | { weaponKindCode: string } | { characterSlot: number };
   fridayAfternoonOnly?: boolean;
   protagonistOnly?: boolean;
   /** Only the strongest active contribution per effect kind and group applies. */

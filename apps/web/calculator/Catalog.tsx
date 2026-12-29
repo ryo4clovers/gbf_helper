@@ -2,6 +2,7 @@ import type { Payload } from "@gbf/ui/payload";
 type CatalogKind = keyof typeof placeholders;
 import { Button } from "@gbf/ui/components/ui/button";
 import * as React from "react";
+import { characterLBLayout } from "./characterLBLayouts";
 import {
   useFormation,
   closeEditor,
@@ -49,7 +50,7 @@ export function CatalogCard({ kind, item, onSelect }: {kind:CatalogKind;item:Pay
   const description = job
     ? item.classTier + " ・ " + item.weaponKinds.map((w: Payload) => w.name).join(" / ")
     : character
-      ? (element?.name ?? "属性不明") + "属性 ・ " + item.rarity
+      ? (element ? element.name + "属性" : "属性不明") + " ・ " + item.rarity
       : weapon
         ? item.skills.map((s: Payload) => s.name).join(" / ") || "武器スキルなし"
         : item.auraName + "：" + item.auraDescription;
@@ -102,7 +103,7 @@ export function catalogMatches(catalog: Payload[], kind: CatalogKind, query: str
         kind === "weapon"
           ? [item.name, item.nameEn, item.weaponId, ...item.skills.map((s: Payload) => s.name)]
           : kind === "character"
-            ? [item.name, item.nameEn, item.characterId, elementMeta[item.elementCode]?.name, item.rarity]
+            ? [item.name, item.nameEn, item.characterId, item.masterId, elementMeta[item.elementCode]?.name, item.rarity]
             : [item.name, item.summonId, item.auraName, item.auraDescription];
       return normalize(fields.join(" ")).includes(search);
     }),
@@ -144,6 +145,10 @@ export function Catalog({ kind }: {kind:CatalogKind}) {
       ? catalogs!.summon.filter((s) => s.supportSelectable)
       : catalogs![kind];
   const matches = active ? catalogMatches(catalog, kind, query, element, rarity, group) : [];
+  const id = query.trim();
+  if (active && character && !element && !rarity && !matches.length && characterLBLayout(id)) {
+    matches.push({ characterId: id, name: "未登録キャラ " + id, nameEn: "LB収録・キャラ未登録", rarity: "—" });
+  }
   const shown = weapon || character ? matches.slice(0, 100) : matches;
   const fighter = catalogs?.job.find((j) => j.jobId === "100001");
   const item = weapon

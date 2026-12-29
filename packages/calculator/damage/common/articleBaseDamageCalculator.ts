@@ -1,3 +1,4 @@
+import { characterElementAttack } from "../../character/characterLimitBonuses.js";
 import {
   appliesToTarget,
   attackAuraFrames,
@@ -11,8 +12,7 @@ import type { NormalAttackPowerResult } from "../normal/normalAttackPowerCalcula
 import type { HpDependentAttackResult } from "../normal/hpDependentAttackCalculator.js";
 import { effectiveEnemyDefense } from "../normal/normalAttackSkillFrames.js";
 import { summarizeWeaponDamageDealt } from "../../weapon/otherWeaponSkillCalculator.js";
-import { resolveNormalAttackSupport, characterStaminaPercent, resolveCharacterArtifact, selectedCharacter } from "../../character/characterNormalAttack.js";
-import { enmityLimitBonusPercent } from "../../character/characterLimitBonuses.js";
+import { selectedCharacter, resolveNormalAttackSupport, characterHpBonuses, resolveCharacterArtifact } from "../../character/characterNormalAttack.js";
 import type {
   DamageCalculationInput,
   DamageModifier,
@@ -24,7 +24,7 @@ const ARTICLE_SOURCE =
   "https://gbf-dmg-calc.hatenablog.com/entry/2026/07/30/184000" as const;
 
 export interface ArticleBaseDamageOptions {
-  overdriveAttackPercent?: number;
+  modeAttackPercent?: number;
   /** Multi-element skills keep the character's weapon grid but resolve affinity per hit. */
   hitElementCode?: string;
   formationPreview?: boolean;
@@ -167,7 +167,7 @@ export function calculateArticleBaseDamage(
   } = crewSteps;
 
   const artifactAttackPercent = resolveCharacterArtifact(input).normalAttackPercent;
-  const normalBuff = input.battleEffects?.normalBuffPercent ?? 0;
+  const normalBuff = (input.battleEffects?.normalBuffPercent ?? 0) - (input.battleEffects?.quirkPenalty ?? 0);
   const normalPercent = attackPower.totalEffectiveNormalAttackPercent + artifactAttackPercent + normalBuff;
   const weaponSkillRaw = crewAdjustedAttack * (1 + normalPercent / 100);
   const weaponSkill = options.weaponSkillRoundingStage === "normal-weapon-skill" ? Math.ceil(weaponSkillRaw) : weaponSkillRaw;
@@ -200,6 +200,13 @@ export function calculateArticleBaseDamage(
     { stage: "elemental-attack", amountPercent: input.battleEffects?.elementAttackPercent ?? 0,
       sourceType: "user-input", sourceId: "battle-element-attack", sourceName: "戦闘中の属性攻撃UP", verificationStatus: "下書き" },
   ];
+  const member = destruction ? undefined : selectedCharacter(input);
+  const lbPercent = member ? characterElementAttack(member, hitElement, protagonistElementCode) : 0;
+  if (lbPercent) elementalContributions.push({
+    stage: "elemental-attack", amountPercent: lbPercent, sourceType: "user-input",
+    sourceId: "character-element-lb", sourceName: "キャラクター属性攻撃LB",
+    elementCode: hitElement, verificationStatus: "下書き",
+  });
   const superiorityPercent = destruction || input.battleEffects?.piercingSight ? 50 : elementalSuperiorityPercent(hitElement, target.elementCode);
   if (superiorityPercent !== 0) {
     elementalContributions.push({
@@ -233,15 +240,14 @@ export function calculateArticleBaseDamage(
   const magnaStaminaRaw = staminaRaw * (hpDependentAttack?.magnaStaminaMultiplier ?? 1);
   const enmityRaw = magnaStaminaRaw * (hpDependentAttack?.normalEnmityMultiplier ?? 1);
   const magnaEnmityRaw = enmityRaw * (hpDependentAttack?.magnaEnmityMultiplier ?? 1);
-  const characterStamina = characterStaminaPercent(input)
+  const { stamina, enmity: characterEnmity } = characterHpBonuses(input);
+  const characterStamina = stamina
     + (input.battleEffects?.summerStrength ? 10 + (input.protagonistCurrentHpPercent ?? 100) / 10 : 0);
   const characterStaminaRaw = magnaEnmityRaw * (1 + characterStamina / 100);
-  const characterEnmity = enmityLimitBonusPercent(selectedCharacter(input)?.limitBonuses?.enmityLevel ?? 0,
-    input.protagonistCurrentHpPercent ?? 100);
   const characterEnmityRaw = characterStaminaRaw * (1 + characterEnmity / 100);
   // OD LB and Rhomphaia's attack boost did not stack. The LB alone does not unlock assassin caps.
   const assassin = preview ? 0 : input.deck.weaponAssassinPercent ?? 0;
-  const sharp = Math.max(assassin, options.overdriveAttackPercent ?? 0);
+  const sharp = Math.max(assassin, options.modeAttackPercent ?? 0);
   const sharpRaw = characterEnmityRaw * (1 + sharp / 100);
   const elementalRaw = sharpRaw * (1 + elementalPercent / 100);
   const defense = effectiveEnemyDefense(input.deck, target.defense, input.battleEffects);
@@ -378,7 +384,9 @@ export function calculateArticleBaseDamage(
       characterStaminaRaw, characterStaminaRaw, "none", [])]),
     ...(characterEnmity ? [stage("character-enmity", characterStaminaRaw, characterEnmity,
       characterEnmityRaw, characterEnmityRaw, "none", [])] : []),
-    ...(sharp ? [stage(sharp > assassin ? "character-overdrive-attack" : "assassin-attack",
+    ...(sharp ? [stage(sharp > assassin
+      ? input.battleEffects?.enemyInBreak ? "character-break-attack" : "character-overdrive-attack"
+      : "assassin-attack",
       characterEnmityRaw, sharp, sharpRaw, sharpRaw, "none", [])] : []),
     stage(
       "elemental-attack",

@@ -1,6 +1,17 @@
 import { z } from "zod";
 import { parseCharacterDamageSettings } from "../deck/calculatorDeckConfig.js";
 import { importCharacterLimitBonuses } from "./characterNormalAttack.js";
+import { catalogCharacterLbLayout } from "./characterCatalogView.js";
+import { windActors } from "./windSupport.js";
+
+export function importCharacterLbForMaster(value: unknown, masterId: string) {
+  // The dedicated wind editors store named fields, including their support LB.
+  if (!Object.hasOwn(windActors, masterId)) return importCharacterLimitBonuses(value, catalogCharacterLbLayout(masterId));
+  const lb = importCharacterLimitBonuses(value);
+  // The wind boards edit the legacy self-attack and earth-reduction fields.
+  delete lb.elementalLevels;
+  return lb;
+}
 
 const captureSchema = z.object({ apiCalls: z.array(z.object({ url: z.string(), timestamp: z.number().finite(), body: z.unknown() })).max(10_000) });
 const record = (value: unknown): Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value)
@@ -64,7 +75,7 @@ export function importCharacterEnhancementExports(inputs: unknown[]) {
     const skills = [1, 2, 3, 4].flatMap((slot) => {
       const skill = record(artifact[`skill${slot}_info`]);
       if (Object.keys(skill).length === 0) return [];
-      return [{ skillId: String(skill.skill_id), name: skill.name, effectValue: skill.effect_value }];
+      return [{ slot, skillId: String(skill.skill_id), name: skill.name, effectValue: skill.effect_value }];
     });
     const [setting] = parseCharacterDamageSettings([{ characterId,
       awakening: { level: body.npc_arousal_level, formCode: body.npc_arousal_form },
@@ -77,7 +88,7 @@ export function importCharacterEnhancementExports(inputs: unknown[]) {
     const characterId = /^\/npczenith\/bonus_list\/(\d{10})$/.exec(call.path)?.[1];
     if (!characterId) continue;
     const setting = settings.get(characterId) ?? { characterId };
-    setting.limitBonuses = importCharacterLimitBonuses(call.body);
+    setting.limitBonuses = importCharacterLbForMaster(call.body, characterId);
     settings.set(characterId, setting);
   }
   return [...settings.values()];

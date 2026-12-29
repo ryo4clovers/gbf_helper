@@ -332,6 +332,8 @@ export function weaponSkillCoverage(skill: WeaponSkillCatalogEntry, includeAmoun
           effect.turnGrowthCapPercent !== undefined ? "経過ターンで増加（1ターン目から適用）" : "",
           effect.target === "primal-or-mc" ? "主人公・星晶獣限定" :
             effect.target && "characterSlot" in effect.target ? `主人公を含めて${effect.target.characterSlot + 1}番目` :
+            effect.target && "characterType" in effect.target ? effect.target.characterType + "タイプ限定" :
+            effect.target && "race" in effect.target ? effect.target.race + "限定" :
             effect.target ? `得意武器限定（武器種ID ${effect.target.weaponKindCode}）` : "",
           effect.fridayAfternoonOnly ? "金曜15時〜24時未満（日本時間）" : "",
           effect.activationCondition ? `発動条件: ${conditionLabel(effect.activationCondition)}` : "", effect.note ?? ""]).filter(Boolean))].join(" / "),

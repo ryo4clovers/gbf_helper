@@ -22,3 +22,14 @@ test("profile and AF routes preserve local POST rules and error responses", asyn
   assert.equal((await post("/missing")).status, 405);
   assert.deepEqual(await post(profiles), { status: 200, data: { names: [] } });
 });
+
+test("LB icons work without a personal data endpoint", async t => {
+  const base = await startServer(t, "offline", {
+    "lb/1.png": Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]),
+  });
+  assert.equal((await fetch(base + "/api/local-lb", { method: "POST",
+    headers: { origin: base, "content-type": "application/json" },
+    body: JSON.stringify({ kind: "job", id: "230201" }) })).status, 405);
+  assert.equal((await fetch(base + "/images/lb/1.png")).status, 200);
+  assert.equal((await fetch(base + "/images/lb/2.png")).status, 404);
+});

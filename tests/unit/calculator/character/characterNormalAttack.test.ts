@@ -121,11 +121,14 @@ test("awakening type without a level never assumes max level; Lv9 amplification 
   assert.equal(ten.bodyDamageAttenuation.damageCapUpPercent, 5);
 });
 
-test("unsupported character or active random critical LB is rejected rather than silently ignored", () => {
+test("unknown actors are rejected and dark critical LB stays unrolled in the damage preview", () => {
   assert.throws(() => calculateNormalAttackFromRequest(request("unknown")), /no supported/);
   const input = request();
   Object.assign(input.deckConfig.characters[0], { limitBonuses: { criticalLevels: [3] } });
-  assert.throws(() => calculateNormalAttackFromRequest(input), /critical LB/);
+  const preview = calculateNormalAttackFromRequest(input).result;
+  assert.deepEqual(preview.characterCriticalLevels, [3]);
+  assert.equal(preview.bodyDamageDistribution.minimumDamage, 150);
+  assert.ok(preview.attacker?.unresolvedInputs.includes("character-critical-lb-non-proc"));
   assert.throws(() => calculateNormalAttackFromRequest({ ...request(), attacker: { characterSlot: 4 } }));
   assert.throws(() => importCharacterLimitBonuses({ bonus_list: [{ name: "クリティカル確率", current_level: 4 }] }));
 });
@@ -148,7 +151,7 @@ test("artifact random outcomes must be supplied and affect normal ATK and cap on
   Object.assign(input.deckConfig.characters[0], { artifact: { skills: [
     { skillId: "50211", name: "バトル開始時に自分に一定個数ランダムな強化効果", effectValue: "4個" },
   ] } });
-  assert.throws(() => calculateNormalAttackFromRequest(input), /observed outcomes/);
+  assert.throws(() => calculateNormalAttackFromRequest(input), /AFの開始時ランダム強化/);
   const active = calculateNormalAttackFromRequest({ ...input, attacker: { characterSlot: 1, artifactStartBuffs: { attackUp: true, damageCapUp: true } } }).result;
   const expired = calculateNormalAttackFromRequest({ ...input, attacker: { characterSlot: 1, artifactStartBuffs: { attackUp: false, damageCapUp: false } } }).result;
   assert.equal(active.baseDamage.articleTrace?.prePostCapDamage, 225);
@@ -156,6 +159,19 @@ test("artifact random outcomes must be supplied and affect normal ATK and cap on
   assert.equal(active.bodyDamageAttenuation.damageCapUpPercent, 10);
   assert.equal(expired.baseDamage.articleTrace?.prePostCapDamage, 150);
   assert.equal(expired.bodyDamageAttenuation.damageCapUpPercent, 0);
+});
+
+test("artifact with all five opening buffs is automatic for turn one only", () => {
+  const input = request();
+  Object.assign(input.deckConfig.characters[0], { artifact: { skills: [
+    { slot: 4, skillId: "50211", name: "バトル開始時に自分に一定個数ランダムな強化効果", effectValue: "5個" },
+  ] } });
+  const first = calculateNormalAttackFromRequest(input).result;
+  const second = calculateNormalAttackFromRequest({ ...input, turn: 2 }).result;
+  assert.equal(first.baseDamage.articleTrace?.prePostCapDamage, 225);
+  assert.equal(first.bodyDamageAttenuation.damageCapUpPercent, 10);
+  assert.equal(second.baseDamage.articleTrace?.prePostCapDamage, 150);
+  assert.equal(second.bodyDamageAttenuation.damageCapUpPercent, 0);
 });
 
 test("normal artifact supplemental damage stacks per split hit; unknown skills stay unresolved", () => {

@@ -1,3 +1,6 @@
+import { actionProgressSchema } from "../../character/artifactActions.js";
+import { abilityProgressSchema } from "../../character/abilityProgress.js";
+import { characterElementReductions } from "../../character/characterLimitBonuses.js";
 import { divineStampBookEnabled } from "../../character/characterIdentity.js";
 import { incomingAttackPower, rampartReduction } from "../common/incomingDamageCalculator.js";
 import { USED_LIGNOID_ATTACK } from "../common/incomingDamageBase.js";
@@ -40,6 +43,10 @@ export const normalAttackCalculationRequestSchema = z
       characterSlot: z.number().int().min(1).max(3),
       currentHpPercent: z.number().finite().positive().max(100).optional(),
       coupledConfectionActive: z.boolean().optional(),
+      artifactEntry: z.boolean().optional(),
+      chargeSpentLastTurn: z.number().int().nonnegative().safe().optional(),
+      artifactActions: actionProgressSchema.optional(),
+      abilityProgress: abilityProgressSchema.optional(),
       artifactStartBuffs: z.object({ attackUp: z.boolean(), damageCapUp: z.boolean() }).strict().optional(),
     }).strict().optional().describe("前衛キャラの単発通常攻撃。シンダラ(バレンタイン)/サリエル/浴衣イルザのアビリティ未使用時に対応。シンダラは双子緒虎の有無を明示"),
     protagonistCurrentHpPercent: z.number().finite().positive().max(100).default(100),
@@ -49,6 +56,8 @@ export const normalAttackCalculationRequestSchema = z
     weaponSkillState: weaponSkillStateSchema.optional(),
     battleEffects: z.object({
       normalBuffPercent: optionalPercent,
+      quirkPenalty: z.number().min(0).max(90).optional(),
+      fangStacks: z.number().int().min(0).max(5).optional(),
       uniqueBuffPercent: optionalPercent,
       stackedBuffPercent: optionalPercent,
       perpetuityBuffPercent: optionalPercent,
@@ -112,6 +121,7 @@ export const normalAttackCalculationRequestSchema = z
         defense: z.number().finite().positive().max(10000),
         attack: z.number().finite().nonnegative().max(1_000_000_000).optional(),
         maxHp: z.number().int().positive().optional(),
+        specialDamageCap: z.union([z.literal(6600000), z.literal(13100000)]).optional(),
         hasModeGauge: z.boolean().optional(),
       })
       .strict().transform(enemy => ({
@@ -339,6 +349,9 @@ export function resolveDamageCalculationRequest(input: unknown) {
   const defense = resolution.protagonistDefenseCompletion;
   const fixedDefense = request.modifiers.incomingDamageModifierMode !== "additional"
     && request.modifiers.protagonistDefensePercent !== undefined;
+  const incoming = resolveProtagonistIncomingDamageBonuses(protagonist, request.enemy.elementCode, request.modifiers);
+  incoming.elementalDamageReductionPercents = [...incoming.elementalDamageReductionPercents,
+    ...characterElementReductions(resolution.deck, request.battleEffects?.defeatedPositions, request.enemy.elementCode)];
   const calculationInput: DamageCalculationInput = {
     schemaVersion: 1,
     divineStampBookEnabled: divineStampBookEnabled(memorialItems, request.modifiers),
@@ -360,7 +373,7 @@ export function resolveDamageCalculationRequest(input: unknown) {
     incomingDamage: {
       enemyAttack: incomingAttackPower(request.enemy, protagonistElementCode),
       rampartReductionPercent: rampartReduction(resolution.deck, request.battleEffects?.defeatedPositions),
-      ...resolveProtagonistIncomingDamageBonuses(protagonist, request.enemy.elementCode, request.modifiers),
+      ...incoming,
       ...(!request.attacker && !fixedDefense && defense.fullHpDefensePercent
         ? { fullHpDefensePercent: defense.fullHpDefensePercent } : {}),
       ...(!request.attacker && request.enemy.hasModeGauge !== false && request.battleEffects?.enemyInOverdrive

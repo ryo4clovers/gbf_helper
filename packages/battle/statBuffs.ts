@@ -34,9 +34,11 @@ export function activeStats(state: Owner, slot: number, turn: number) {
   return (state.statBuffs ?? []).filter(b => b.slot === slot && b.expiresOnTurn > turn);
 }
 
-export function statLabels(state: Owner, slot: number, turn: number) {
-  return activeStats(state, slot, turn).map(b => frames[b.frame].label +
-    (b.amount ? b.amount + "%" : "（数値未設定）") + " あと" + (b.expiresOnTurn - turn) + "T");
+export function statStatuses(state: Owner, slot: number, turn: number) {
+  return activeStats(state, slot, turn).map(b => ({
+    status: b.status,
+    label: frames[b.frame].label + (b.amount ? b.amount + "%" : "（数値未設定）") + " あと" + (b.expiresOnTurn - turn) + "T",
+  }));
 }
 
 // Successful equal-strength reapplications refresh the timer. A rejected weaker cast never extends it.

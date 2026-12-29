@@ -28,16 +28,17 @@ export type HealingBonuses = ReturnType<typeof resolveHealingBonuses>;
 
 // Party heals use the caster's bonuses. Regeneration uses the recipient's.
 export function weaponHealing(deck: DeckSnapshot, bonuses: HealingBonuses, rate: number, cap: number,
-  main: boolean, observed?: { healingType?: boolean; healingCapPercent?: number; maxHp?: number; currentHp?: number }) {
+  main: boolean, observed?: { healingType?: boolean; healingCapPercent?: number; maxHp?: number; currentHp?: number },
+  allyHealing = 0) {
   const recoveryType = observed?.healingType ?? (main && bonuses.healingType);
   const grace = recoveryType ? deck.effectiveWeaponSkillEffects?.find(e => e.sourceSkillId === "37")?.effectiveAmountPercent ?? 0 : 0;
-  const healingPercent = rate * (100 + (main ? bonuses.amountPercent : 0)) * (100 + grace) / 10000;
+  const healingPercent = rate * (100 + (main ? bonuses.amountPercent : allyHealing)) * (100 + grace) / 10000;
   const crest = extinctionHealingCap(bonuses.memorialItems, deck.protagonist.elementCode);
   // Provisional rounding order fitted to the 956 / 809 / 1147 observations for 2354.
   const base = Math.floor(cap * (100 + (main ? bonuses.completionCapPercent : 0)) * (100 + crest) / 10000);
   const weapon = calculateOtherWeaponSkills(deck).healingCap.effectivePercent;
   const healingCap = observed?.healingCapPercent === undefined
-    ? Math.floor(base * (100 + (main ? bonuses.capPercent : 0)) * (100 + weapon) / 10000)
+    ? Math.floor(base * (100 + (main ? bonuses.capPercent : allyHealing)) * (100 + weapon) / 10000)
     : Math.floor(cap * (100 + observed.healingCapPercent) / 100);
   const recovery = observed?.maxHp === undefined ? undefined
     : percentRecovery(healingPercent, healingCap, observed.maxHp, observed.currentHp);

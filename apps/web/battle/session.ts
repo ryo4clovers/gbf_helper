@@ -1,6 +1,9 @@
+import { artifactConditionsSchema } from "@gbf/battle/artifactTriggers.js";
+import { artifactBattleEffects } from "@gbf/calculator/character/characterArtifact.js";
 import { actionKeys, defaultActionSeconds } from "@gbf/battle/battleTime.js";
 import { defaultTurnSeconds, readTiming } from "./timing.js";
 import { windExample, exampleRates } from "./windExample.js";
+import { characterMultiattackMode } from "@gbf/calculator/character/characterMultiattack.js";
 import type { BattleState } from "@gbf/battle/battleState.js";
 import type { Payload } from "@gbf/ui/payload";
 import { battleTools, registerPageTools } from "../shared/calculatorWebMcp.js";
@@ -10,7 +13,7 @@ import {
   SIMULATION_MODES,
   applyItem,
   createInitialBattleState,
-  selectPartyMember,
+  migrateTrainingDummyHp,
   serializeBattleSession,
   restoreBattleSession,
 } from "@gbf/battle/battleState.js";
@@ -27,9 +30,9 @@ const itemDefinitions: Record<string, Payload> = {
     scope: "single",
     healPercent: 50,
     inventoryKey: "curePotion",
-    note: "選択中の味方を最大HPの50%回復（暫定）",
+    note: "味方1人を最大HPの50%回復（暫定）",
   },
-  all: { name: "オールポーション", scope: "all", healPercent: 35, note: "味方全体を最大HPの35%回復（暫定）" },
+  all: { potion: "all", name: "オールポーション", scope: "all", healPercent: 35, note: "味方全体を最大HPの35%回復（暫定）" },
   elixir: {
     name: "エリクシール",
     scope: "all",
@@ -42,7 +45,11 @@ const itemDefinitions: Record<string, Payload> = {
 
 function loadSetup() {
   const saved = sessionStorage.getItem(BATTLE_SETUP_STORAGE_KEY);
-  if (saved) return JSON.parse(saved);
+  if (saved) {
+    const setup = JSON.parse(saved);
+    migrateTrainingDummyHp(setup);
+    return setup;
+  }
   return {
     schemaVersion: 1,
     enemyMaxHp: 1_000_000,
@@ -85,6 +92,9 @@ export const debuffInputs = [
     ? [{ id: "cleanseChance", label: "暁の結界の発動率（%）", max: 100, placeholder: "抽選なし" }] : []),
 ];
 // Only expose observations the engine can use for this deck. Eligibility is rechecked by the server.
+const skipArtifactInputs = new Set(setup.request.deckConfig.characters
+  .filter((member: Payload) => member.position === "front" && artifactBattleEffects(member)?.actions?.skipCount)
+  .map((member: Payload) => "skip-" + member.slot));
 export const weaponInputs = [
   ...(setup.request.enemy.hasModeGauge !== false && setup.request.deckConfig.weapons.some((w: Payload) => w.weaponId === "1040304200" || (w.weaponId === "1040802100" && w.position === "main" && w.level >= 120))
     ? [{ id: "overdriveCapacity", label: "OD開始残量（無補正ダメージ換算）", weaponId: "", max: 1e12, level: 1 }] : []),
@@ -93,7 +103,7 @@ export const weaponInputs = [
   { id: "fanCapPerHit", label: "蕣花透扇・1hit概算上限", weaponId: "1040122900", max: 10000000, level: 120 },
   { id: "targetHits", label: "稲妻の連撃・全員の合計hit数（空欄で自動）", weaponId: "1040217400", max: 9999, level: 1 },
   ...[0, ...setup.request.deckConfig.characters.filter((c: Payload) => c.position === "front").map((c: Payload) => c.slot)]
-    .map(slot => ({ id: "skip-" + slot, label: (slot ? "前衛" + slot : "主人公") + "の攻撃を休む（風属性・休む1／攻撃0）",
+    .map(slot => ({ id: "skip-" + slot, label: (slot ? "前衛" + slot : "主人公") + "の攻撃を休む（休む1／攻撃0）",
       weaponId: "1040418200", max: 1, level: 1, sub: true })),
   { id: "enemyCtMax", label: "敵の最大CT", weaponId: "1040423200", max: 99, level: 100 },
   { id: "enemyCt", label: "攻撃開始時の敵CT（固定）", weaponId: "1040423200", max: 99, level: 100 },
@@ -107,7 +117,7 @@ export const weaponInputs = [
   ...[0, ...setup.request.deckConfig.characters.filter((c: Payload) => c.position === "front").map((c: Payload) => c.slot)]
     .map(slot => ({ id: "extra-" + slot, label: (slot ? "前衛" + slot : "主人公") + "の未再現分の強化数", weaponId: "1040215500", max: 999, level: 1, sub: true })),
   { id: "buffCount", label: "主人公の強化数（合計を指定）", weaponId: "1040215500", max: 999, level: 1, sub: true },
-].filter(input => input.id === "overdriveCapacity" || setup.request.deckConfig.weapons.some((w: Payload) => w.weaponId === input.weaponId &&
+].filter(input => skipArtifactInputs.has(input.id) || input.id === "overdriveCapacity" || setup.request.deckConfig.weapons.some((w: Payload) => w.weaponId === input.weaponId &&
   (w.position === "main" ? (w.level ?? 1) >= input.level : "sub" in input && input.sub && w.level >= 150)));
 // Missing choices in old battle setups mean empty free slots, never all abilities.
 if (setup.request.deckConfig.protagonist.abilityIds === undefined)
@@ -170,7 +180,7 @@ const initialState = createInitialBattleState(setup);
 let state: BattleState = structuredClone(initialState);
 let history: BattleState[] = [];
 let actionPending = false;
-let simulationMode: string = SIMULATION_MODES.downside;
+let simulationMode: string = SIMULATION_MODES.normal;
 
 let calculatedMultiattackRates: Payload | null = null,
   rateError = "";
@@ -178,7 +188,7 @@ const fighterEnabled = fighterEnabledForSetup();
 const battleSaveKey = "gbf-helper-battle-session-v1" + (example ? "-" + example.key : "");
 
 const modeGuidance = {
-  normal: "通常：連撃と通常攻撃のクリティカルを抽選。キャラの実効DA/TA率は追加設定が必要です。",
+  normal: "通常：編成に応じて連撃と通常攻撃のクリティカルを抽選します。",
   downside: "比較シナリオ（下振れ）：最低攻撃乱数・既知の確定連撃を使用。総ダメージの厳密な下限ではありません。",
   upside: "比較シナリオ（上振れ）：最高攻撃乱数・可能な最大連撃を使用。総ダメージの厳密な上限ではありません。",
 };
@@ -232,20 +242,14 @@ export {
   isIlsa,
   itemDefinitions,
 };
-export function select(id: string) {
-  if (!actionPending) {
-    state = selectPartyMember(state, id);
-    publish();
-  }
-}
 export function changeMode(mode: string) {
   if (!actionPending) {
     simulationMode = mode;
     publish();
   }
 }
-export function consumeItem(key: string) {
-  if (!actionPending) commit(applyItem(state, itemDefinitions[key]));
+export function consumeItem(...[key, slot]: ["cure", number] | ["all" | "elixir"]) {
+  if (!actionPending) commit(applyItem(state, itemDefinitions[key], slot));
 }
 function commit(nextState: BattleState) {
   if (nextState === state) return;
@@ -308,8 +312,9 @@ function readSettings() {
   if (!Number.isSafeInteger(enemyMaxHp) || enemyMaxHp < 1) throw new Error("敵最大HPは正の整数で入力してください");
   const characters: Record<string, Payload> = {};
   for (const member of state.party.slice(1)) {
-    const da = fields[`da-${member.slot}`] ?? "",
-      ta = fields[`ta-${member.slot}`] ?? "";
+    const manual = characterMultiattackMode(member.id) === "manual";
+    const da = manual ? fields[`da-${member.slot}`] ?? "" : "",
+      ta = manual ? fields[`ta-${member.slot}`] ?? "" : "";
     if ((da === "") !== (ta === "")) throw new Error(`${member.name}のDA率・TA率を両方入力してください`);
     const artifact = fields[`artifact-${member.slot}`] ?? "";
     characters[member.slot] = {
@@ -354,8 +359,12 @@ function readSettings() {
     throw Error("蕣花透扇は1hit倍率と概算上限を両方入力してください");
   if (skipAttackSlots.length) weaponSkillState.skipAttackSlots = skipAttackSlots;
   if (Object.keys(additionalBuffs).length) weaponSkillState.additionalBuffs = additionalBuffs;
+  const inputs = Object.entries(fields).filter(([id, value]) => id.startsWith("af-test-") && value !== "");
+  const artifactConditions = artifactConditionsSchema.safeParse(Object.fromEntries(inputs.map(([id, value]) => [id.slice(8), Number(value)])));
+  if (!artifactConditions.success) throw Error("AF検証条件の数値を確認してください。確率は0～100%、ダメージと経験値は0以上の整数です。");
   return {
     characters,
+    ...(inputs.length ? { artifactConditions: artifactConditions.data } : {}),
     reactionSettings: readReactionSettings(),
     ...(Object.keys(debuffSettings).length ? { debuffSettings } : {}),
     ...(Object.keys(weaponSkillState).length ? { weaponSkillState } : {}),
@@ -376,7 +385,11 @@ export function undo() {
 }
 export function reset() {
   if (actionPending) return;
-  state = structuredClone(initialState);
+  if (initialState.party.some(m => m.af?.quirk === "mallet") || initialState.reserves?.some(m => m.af?.quirk === "mallet")) {
+    const fresh = createInitialBattleState(setup);
+    fresh.enemy.maxHp = fresh.enemy.hp = initialState.enemy.maxHp;
+    state = fresh;
+  } else state = structuredClone(initialState);
   history = [];
   fields = { ...fields, "enemy-max-hp-setting": state.enemy.maxHp };
   errorMessage = "";
@@ -384,7 +397,8 @@ export function reset() {
 }
 export function changeField(id: string, value: string) {
   const timing = id === "time-mode" || id.startsWith("seconds-") || id === "turn-durations";
-  if (actionPending || (state.events.length && !timing && id !== "enemy-od" && !id.startsWith("reaction-") && !debuffInputs.some(input => id === "debuff-" + input.id) && !weaponInputs.some(input => id === "weapon-" + input.id))) return;
+  const openingRates = state.turn === 1 && /^(da|ta)-\d+$/.test(id);
+  if (actionPending || (state.events.length && !timing && !id.startsWith("af-test-") && !openingRates && id !== "enemy-od" && !id.startsWith("reaction-") && !debuffInputs.some(input => id === "debuff-" + input.id) && !weaponInputs.some(input => id === "weapon-" + input.id))) return;
   fields = { ...fields, [id]: value };
   if (id === "enemy-max-hp-setting") {
     const hp = Number(value);
@@ -426,6 +440,8 @@ export function restore() {
     fields["turn-durations"] = restored.settings.turnDurations?.join(", ") ?? "";
     fields["enemy-od"] = restored.settings.enemyInBreak ? "break" : restored.settings.enemyInOverdrive ? "1"
       : restored.settings.enemyInOverdrive === false ? "" : state.enemy.modeBar ? "auto" : fixedEnemyMode;
+    for (const key of Object.keys(artifactConditionsSchema.shape))
+      fields["af-test-" + key] = restored.settings.artifactConditions?.[key] ?? "";
     const reaction = restored.settings.reactionSettings;
     fields["reaction-target"] = reaction?.target ?? "auto";
     fields["reaction-passive"] = reaction?.passiveAllies ? "yes" : "";
