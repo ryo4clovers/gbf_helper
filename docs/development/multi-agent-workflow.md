@@ -2,27 +2,27 @@
 
 ## 適用範囲と権限
 
-本書のworktree分離・専用レビュー・統合確認手順は、dot（dots）が同時並行作業を指揮する場合に必須です。
-worktreeを使った同時並行運用はdotからの利用に限り、直接指示の単独タスクを独断で並行化しません。
-単独作業は既存チェックアウトの作業ブランチで進められます。ブランチとReleaseの基準は [開発とリリースの手順](../../CONTRIBUTING.md#-ブランチとリリース) を参照してください。
-dot/cloverを経由した単独タスクも経由だけでは分離必須になりません。同じworktreeの同時編集、他人の変更の上書きは禁止です。
-単独作業でも状態・範囲・検証結果を確認し、必要なら任意に分離します。
+- **並行作業**では、並行化の許可を確認し、調整担当を決めます。実装担当ごとにタスク・ブランチ・worktreeを1つずつ割り当て、レビューと統合確認にもそれぞれ専用のworktreeを使います。
+- **単独作業**では、委譲された場合も既存チェックアウトの作業ブランチを使えます。必要に応じてworktreeを分けます。単独の依頼を独断で並行化しません。
+
+どちらの場合も作業状態・担当範囲・検証結果を確認します。同じworktreeの同時編集、他人の変更の上書きは禁止です。
+ブランチとリリースの基準は [開発とリリースの手順](../../CONTRIBUTING.md#-ブランチとリリース) を参照してください。
 
 コミット・merge・push・PR・公開等の権限は、ユーザーの最新依頼・適用される委譲・実行環境の有効な承認に従います。
 操作が許可範囲に含まれていれば再承認を求めません。不明な操作は確認し、リポジトリの文章を包括的な恒久権限にはしません。
 委譲はアクセス制限や機密保護、ゲームAPI禁止を解除しません。以下のコマンド例自体も実行許可ではありません。
 
-最初は「実装担当1人＋レビュー担当1人」で始めます。cloverが開発を指揮し、
-ユーザーの依頼を整理してタスクと担当範囲を決めます。実装担当は自分のworktreeだけを編集します。
-レビュー担当は編集を止めた成果を確認し、統合担当（cloverが調整し、そのセッションの許可範囲で作業する担当）が1件ずつ統合します。
+複数のエージェントで作業するときは、まず実装担当1人とレビュー担当1人で始めます。
+調整担当はユーザーの依頼を整理し、タスク・担当範囲・統合担当を決めます。実装担当は自分のworktreeだけを編集します。
+レビュー担当は編集を止めた成果を確認し、統合担当はそのセッションの許可範囲で1件ずつ統合します。
 常駐サービス、追加依存、外部サービスは不要です。
 
-## cloverが指揮する流れ
+## 依頼の整理からレビューまで
 
 1. **依頼整理**: ユーザーの基本依頼を、目的・完了条件・編集範囲・必要な実測・検証に分けます。
-   cloverが分かる内容は整理して進め、仕様判断や不足する実機資料はユーザーへ具体的に依頼します。
-2. **調査**: clover自身のクラウド環境でWiki等の公開情報を調べます。
-   ユーザーPCのブラウザーを調査用に操作しません。`docs/development/data-policy.md`の現行方針を守り、
+   手元の情報で進められる部分を整理し、仕様判断や不足する実機資料はユーザーへ具体的に依頼します。
+2. **調査**: クラウド環境でWiki等の公開情報を調べます。
+   ユーザーPCのブラウザーを調査用に操作しません。[データ取得・保護方針](data-policy.md)を守り、
    認証や閲覧制限を回避しません。ゲームAPIを直接呼ばず、ゲーム内操作・実測の取得はユーザーに依頼します。
 3. **情報整理**: 採用する主張ごとに、出典URL・ページ名・参照日（YYYY-MM-DD）・対象のバージョンや条件、
    確定/仮説・実測の有無と対象条件・異なる資料の不一致を記録します。
@@ -31,10 +31,10 @@ dot/cloverを経由した単独タスクも経由だけでは分離必須にな�
    合成テストは実装の回帰確認として区別し、実測が足りなければ警告と保留を残します。
 4. **提案と採用**: 調査中に見つけた機能案は、効果・根拠・不確実性・影響範囲・必要な資料・概算規模を
    チャットで提案します。ユーザーが採用するまではタスク化して実装しません。
-5. **分担と進捗**: cloverが基点・worktree・担当範囲を割り当て、タスクを
+5. **分担と進捗**: 調整担当が基点・worktree・担当範囲を割り当て、タスクを
    「調査中／資料待ち／実装中／レビュー待ち／統合待ち／完了」で追います。
    共通部分が重なるときは順番を決め、進捗・障害・次に必要なユーザー判断を短く報告します。
-6. **レビュー・検証**: cloverがレビュー指摘の解消、確認対象SHA、check/build、必要な実測との照合を確認し、
+6. **レビュー・検証**: 調整担当がレビュー指摘の解消、確認対象SHA、check/build、必要な実測との照合を確認し、
    結果と未実施事項をユーザーへ提示します。統合・公開等は許可範囲に従います。
 
 進捗と提案はまずチャットで管理します。追加サービスや共有ファイルへの同時書き込みは不要です。
@@ -57,7 +57,7 @@ dot/cloverを経由した単独タスクも経由だけでは分離必須にな�
 | [GBFAL：Asset Lookup](https://mizagbf.github.io/GBFAL/) | ID・名称・タグの調査。ゲーム素材の権利はプロジェクトのMITライセンスと別に扱う |
 | [GBFTU：Tool Utility](https://mizagbf.github.io/GBFTU/) | 計算・トラッカー等の比較参考。ダメージ計算はexperimentalと明記された比較実装で、唯一の正解判定にしない |
 
-初回取得状況はcloverのクラウド調査による記録です。複数サイトの記述が一致していても、
+表中の初回取得状況は、クラウド環境で調査した時点の記録です。複数サイトの記述が一致していても、
 同じ元情報を引用している場合は独立した検証になりません。採用時に引用元と実測の有無を確認します。
 
 ## branchとworktreeの違い
@@ -70,7 +70,8 @@ dot/cloverを経由した単独タスクも経由だけでは分離必須にな�
   フォルダーを分けても、同じ共通部分を変更すれば統合時に競合しえます。
 
 同じブランチを複数worktreeで開くことは通常Gitが拒否します。`--force`で回避しません。
-レビューは実装担当と同じフォルダーを同時操作せず、保存済みコミットのdetached worktreeを使います。
+並行作業のレビューには、合意したコミットSHAのdetached worktreeを使います。
+単独作業では、編集を止めて同じworktreeでレビューできます。
 
 ## タスクを始める前の約束
 
@@ -78,10 +79,10 @@ dot/cloverを経由した単独タスクも経由だけでは分離必須にな�
 
 ```text
 タスク: 武器選択画面の表示改善
-指揮: clover / 実装担当: Codex / レビュー担当: Claude / 統合担当: cloverが調整
+調整担当: A / 実装担当: B / レビュー担当: C / 統合担当: A
 基点: develop のコミットSHA（git rev-parse origin/developで取得）
 ブランチ: feature/weapon-picker
-worktree: C:\...\gbf_helper-worktrees\weapon-picker
+worktree: 実装用worktreeの絶対パス
 編集範囲: apps/web/...（具体的なファイル名）
 共通部分: 変更なし。必要になったら実装前に相談
 出典・実測: 採用する仕様のURL・参照日・確度、必要な実測と対応テスト
@@ -98,7 +99,7 @@ worktree: C:\...\gbf_helper-worktrees\weapon-picker
 | `packages/calculator/`、`packages/calculator/damage/normal/normalAttackRounding.ts` | 計算コア担当を1人に決める。WebとMCPの両経路、丸め・警告・入力不変性を確認 |
 | `packages/knowledge/`、`apps/mcp/tools/`、`apps/server/`、型・入出力スキーマ | API契約の変更を先に共有。利用側と対応テストを同じタスクで調整 |
 | `data/catalog/`、`knowledge/`、カテゴリREADME、`docs/history/data-collection-notes.md` | カテゴリごとに所有者を決める。出典・確度・ID・索引・記録をまとめて更新 |
-| `package.json`、`package-lock.json` | 依存担当1人。追加理由を先に報告。並行更新をしない |
+| `package.json`、`pnpm-lock.yaml` | 依存担当1人。追加理由を先に報告。並行更新をしない |
 | `AGENTS.md`、`CONTRIBUTING.md`、運用スクリプト | 運用担当1人が指示を整合。変更中は他タスクに新ルールの採用時点を伝える |
 
 担当範囲が重なる・共通部分が必要になる場合は、先行タスクの統合と確認を待ち、
@@ -111,19 +112,23 @@ worktree: C:\...\gbf_helper-worktrees\weapon-picker
 
 ## 1. 作業フォルダーを作る
 
-Windows PowerShellで、運用ファイルが導入された元のリポジトリへ移動します。
-以下のパスは例です。`BASE_SHA`は合意した基点の実際のSHAに置き換えます。
-現在の既存チェックアウトは `C:\Users\iriwa\Desktop\00_workspace\gbf_helper`、統合先は `develop` です。
+以下はWindows PowerShellで、元のリポジトリのルートから実行する例です。
+元のリポジトリと同じ親フォルダーに各worktreeの置き場を設け、`develop` への統合を想定します。
+`BASE_SHA` は合意した基点のSHAに置き換えます。別の端末で作業するときは、冒頭のパス変数を同じ値に設定してください。
 
 ```powershell
-Set-Location 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper'
+$worktreeRoot = Join-Path (Split-Path -Parent (Get-Location).Path) 'gbf_helper-worktrees'
+$implementationPath = Join-Path $worktreeRoot 'weapon-picker'
+$reviewPath = Join-Path $worktreeRoot 'review-weapon-picker'
+$integrationPath = Join-Path $worktreeRoot 'integration-weapon-picker'
+
 node scripts/development/worktree.mjs status
 git rev-parse origin/develop
-node scripts/development/worktree.mjs new weapon-picker --base BASE_SHA --directory 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\weapon-picker' --dry-run
+node scripts/development/worktree.mjs new weapon-picker --base BASE_SHA --directory $implementationPath --dry-run
 # 表示された基点・ブランチ・パスを確認後、同じコマンドから--dry-runを外す
-node scripts/development/worktree.mjs new weapon-picker --base BASE_SHA --directory 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\weapon-picker'
+node scripts/development/worktree.mjs new weapon-picker --base BASE_SHA --directory $implementationPath
 # 作成成功後、新しいworktreeで作業開始前に一時名を変更する
-git -C 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\weapon-picker' branch -m task/weapon-picker feature/weapon-picker
+git -C $implementationPath branch -m task/weapon-picker feature/weapon-picker
 ```
 
 作成スクリプトは一時的に `task/<task名>` を使います。作成と改名の各段階で失敗したら停止し、既存ブランチを上書きしないでください。
@@ -149,13 +154,13 @@ worktreeの作成・削除は統合担当だけが行い、同時に実行しま
 ## 2. 依存関係・生成物・ポートを分ける
 
 ```powershell
-Set-Location 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\weapon-picker'
+Set-Location -LiteralPath $implementationPath
 pnpm.cmd install --frozen-lockfile
 pnpm.cmd run check
 pnpm.cmd run build
 ```
 
-Windows版Node.js（`node --version`、現在の要件は18以上）とWindows版Gitを使います。
+WindowsではWindows版Node.jsとWindows版Gitを使います。`node --version` が [package.json](../../package.json) の `engines.node` を満たすことを確認します。
 `pnpm.cmd`はPowerShellでpnpm.ps1が実行ポリシーにより止まる場合にも使えます。
 `pnpm install --frozen-lockfile`はこのworktreeの`node_modules/`を再作成するため、実行中のサーバーがあるフォルダーで行いません。
 キャッシュに依存が揃っていれば `pnpm.cmd install --frozen-lockfile --offline` も使えます。
@@ -214,8 +219,8 @@ git rev-parse HEAD
 統合担当は存在しない別パスにレビュー用worktreeを作ります。
 
 ```powershell
-git worktree add --detach 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\review-weapon-picker' TASK_SHA
-Set-Location 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\review-weapon-picker'
+git worktree add --detach $reviewPath TASK_SHA
+Set-Location -LiteralPath $reviewPath
 git rev-parse HEAD
 git diff BASE_SHA...HEAD --stat
 git diff BASE_SHA...HEAD
@@ -232,7 +237,7 @@ git diff BASE_SHA...HEAD
 ## 4. 統合担当が1件ずつ試してから取り込む
 
 実装単体のテスト成功だけでは、他タスクと合わせた成功を保証しません。
-dot指揮の並行作業では、統合が最新依頼と有効な承認の範囲にあることを確認し、現在の`develop`から**統合確認専用**worktreeを作り、そこでmergeします。
+並行作業では、統合担当が最新依頼と有効な承認の範囲を確認し、現在の`develop`から**統合確認専用**worktreeを作り、そこでmergeします。
 単独作業は作業ブランチから、複数タスクを統合確認した場合は統合ブランチから、検証済みの変更を `develop` に取り込みます。
 以下は並行作業の統合例で、実装・レビュー担当への無条件の権限付与ではありません。
 
@@ -241,8 +246,8 @@ dot指揮の並行作業では、統合が最新依頼と有効な承認の範�
 git fetch origin
 git rev-parse develop origin/develop
 git merge-base --is-ancestor DEVELOP_SHA TASK_SHA
-git worktree add -b integration/weapon-picker 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\integration-weapon-picker' DEVELOP_SHA
-Set-Location 'C:\Users\iriwa\Desktop\00_workspace\gbf_helper-worktrees\integration-weapon-picker'
+git worktree add -b integration/weapon-picker $integrationPath DEVELOP_SHA
+Set-Location -LiteralPath $integrationPath
 git status --short --branch   # 未コミット変更なしを確認
 git merge --ff-only TASK_SHA
 git diff --stat DEVELOP_SHA HEAD
@@ -274,8 +279,8 @@ push・PR作成・公開はローカル統合から権限を推定せず、最�
 ## 最初の依頼例
 
 ```text
-cloverへ: この依頼を調査・実装・レビューへ分けて指揮してください。
-Wiki等はcloverのクラウドで調査し、必要な実測資料や仕様判断は私に具体的に依頼してください。
+調整担当へ: この依頼を調査・実装・レビューに分け、担当範囲と進捗を管理してください。
+Wiki等の公開情報はクラウド環境で調査し、必要な実測資料や仕様判断は私に具体的に依頼してください。
 調査から出た新しい機能案は提案してください。採用前に実装しないでください。
 
 実装担当へ: 指定worktreeと作業ブランチで、この1タスクだけを実装してください。

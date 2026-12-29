@@ -6,10 +6,11 @@
 - Start knowledge lookups with `knowledge/README.md`. Use `data/README.md` for catalog keys and source data. Keep article IDs stable across directory changes.
 - Prefer small, reviewable changes that preserve the existing Markdown and JSON formats.
 - Do not introduce a database, embeddings, or a new framework unless the task explicitly requires it.
-- clover coordinates requests, public-source research in its cloud environment, task ownership, progress, review, and verification. Ask the user for specification decisions or necessary in-game observations. Record sources, access dates, uncertainty, and observation coverage, and connect adopted calculation claims to regression tests. Ideas discovered by clover are proposals until the user adopts them; do not implement them independently. See `docs/development/multi-agent-workflow.md`.
+- Clarify the request and coordinate research, task ownership, progress, review, and verification. Ask the user for specification decisions or necessary in-game observations. Propose new ideas to the user and implement them only after the user adopts them.
 
 ## Source and data policy
 
+- Research public sources in a cloud environment without operating the user's local browser. Record sources, access dates, uncertainty, and observation coverage. Link adopted calculation claims to regression tests.
 - Treat `status: 下書き` and `status: 未着手` as unverified. Never present them as confirmed facts.
 - Change an entry to `検証済み` only when its contents have been checked against an official source or actual in-game behavior, and record the source and confirmation date.
 - Preserve uncertainty and disagreements between sources in `未確認・要検証事項`.
@@ -29,10 +30,15 @@
 - Update the category README index when adding, removing, or renaming an indexed knowledge file.
 - Keep durable rules in this file and `CONTRIBUTING.md`, current data policy in `docs/development/data-policy.md`, provisional calculator specifications and implementation coverage in `docs/specifications/calculator-current-spec.md`, dated collection history in `docs/history/data-collection-notes.md`, and unadopted ideas in `docs/ideas/future-ideas.md`. See `docs/development/development-docs.md`. Do not treat history or ideas as implementation authorization.
 - Do not overwrite unrelated user changes. Check `git status` before and after editing.
-- Worktree separation is mandatory when dot (dots) directs concurrent agent work: one task, branch, and worktree per implementation agent, with agreed ownership. Concurrent worktree operation is coordinated through dot; do not independently parallelize a direct solo request. Follow Git Flow roles with fast-forward-only integration. Name branches by purpose, independent of the AI tool. Use feature/* from the latest origin/develop for routine changes and integrate tested changes directly into develop. Use a development pull request when specifically requested. Follow the release PR and verification requirements for master. Use release/* from develop and hotfix/* from master for versioned releases. Tag the release commit on master and propagate changes back to develop, including urgent fixes in any active release branch. A solo task may use its topic branch in the existing checkout. See CONTRIBUTING.md. A solo task routed through dot/clover does not by itself require separation. Never edit the same worktree concurrently; see `docs/development/multi-agent-workflow.md`.
+- Follow Git Flow roles with fast-forward-only integration. Name branches by purpose, independent of the AI tool. Use `feature/*` from the latest `origin/develop` for routine changes and integrate tested changes directly into `develop`. Use a development pull request when specifically requested. Follow the release PR and verification requirements for `master`. Use `release/*` from `develop` and `hotfix/*` from `master` for versioned releases. Tag the release commit on `master` and propagate changes back to `develop`, including urgent fixes in any active release branch. See `CONTRIBUTING.md`.
+
+## Task ownership and review
+
 - Before editing, report the absolute worktree path, branch, base commit, owned files, and verification plan. Stop if existing changes or ownership are unclear. Never reset, stash, overwrite, or commit another agent's work.
+- For solo work, including delegated solo tasks, use a topic branch in the existing checkout or a separate worktree. Review in place only while editing is paused. Do not independently parallelize a solo request.
+- For authorized parallel work, designate a coordinator to assign each implementation agent one task, a dedicated branch and worktree, and an agreed scope. Never edit the same worktree concurrently. Review committed changes at an agreed SHA in a separate worktree. See `docs/development/multi-agent-workflow.md`.
 - Assign one owner for shared calculator code, schemas, catalogs/knowledge indexes, dependency lockfiles, and workflow instructions. Coordinate cross-cutting changes before editing and integrate one task at a time.
-- For dot-directed concurrent work, review committed changes at an agreed SHA in a separate worktree and integrate one task at a time. Solo work may be reviewed in place with editing stopped. Report checks and remaining risks. For commit, merge, push, PR creation, and publication, follow the current user request and effective environment approvals; do not infer authorization from editing alone or repeat an approval already granted.
+- Report checks and remaining risks. For commit, merge, push, PR creation, and publication, follow the current user request and effective environment approvals. Do not infer authorization from editing alone or repeat an approval already granted.
 
 ## Required verification
 
@@ -43,7 +49,7 @@ pnpm run check
 pnpm run build
 ```
 
-On this Windows checkout, use Windows Node.js. Do not reuse its `node_modules/` from WSL/Linux; use a separate checkout or clean CI environment for Linux execution.
+For Windows checkouts, use Windows Node.js. For WSL or Linux, use a separate checkout or a clean CI environment with its own `node_modules/`.
 
 ## MCP server
 
