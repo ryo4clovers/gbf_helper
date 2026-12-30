@@ -6,10 +6,12 @@
 - Start knowledge lookups with `knowledge/README.md`. Use `data/README.md` for catalog keys and source data. Keep article IDs stable across directory changes.
 - Prefer small, reviewable changes that preserve the existing Markdown and JSON formats.
 - Do not introduce a database, embeddings, or a new framework unless the task explicitly requires it.
-- Clarify the request and coordinate research, task ownership, progress, review, and verification. Ask the user for specification decisions or necessary in-game observations. Propose new ideas to the user and implement them only after the user adopts them.
+- Clarify the request and coordinate research, task ownership, progress, review, and verification. Ask the user for specification decisions. Propose new ideas to the user and implement them only after the user adopts them.
 
 ## Source and data policy
 
+- **For player-facing use only**, leave game operation to the player and ask them for any necessary in-game observations.
+- **In all contexts**, never call the game API directly or replay game API requests.
 - Research public sources in a cloud environment without operating the user's local browser. Record sources, access dates, uncertainty, and observation coverage. Link adopted calculation claims to regression tests.
 - Treat `status: 下書き` and `status: 未着手` as unverified. Never present them as confirmed facts.
 - Change an entry to `検証済み` only when its contents have been checked against an official source or actual in-game behavior, and record the source and confirmation date.
