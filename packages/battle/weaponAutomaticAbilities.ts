@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { parseCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckConfig.js";
+import { braveSoulPercent } from "./statBuffs.js";
 import { calculateProfileDamage } from "@gbf/calculator/damage/ability/automaticAbilityDamage.js";
 import { normalAttackCalculationRequestSchema, resolveDamageCalculationRequest,
   type NormalAttackCalculationRequest } from "@gbf/calculator/damage/normal/normalAttackCalculationRequest.js";
@@ -54,11 +57,32 @@ export function weaponAbilities(input: NormalAttackCalculationRequest, phase: "n
   });
 }
 
+const turnEndSchema = normalAttackCalculationRequestSchema.extend({
+  braveSoulMaxHp: z.number().int().positive().optional(),
+});
+
 export function calculateTurnEndWeaponAbilities(input: unknown) {
-  const calculation = normalAttackCalculationRequestSchema.parse(input);
+  const { braveSoulMaxHp, ...calculation } = turnEndSchema.parse(input);
   if (calculation.attacker) throw new Error("ターン末の武器自動アビリティは主人公が対象です");
+  if (braveSoulMaxHp) calculation.battleEffects = { ...calculation.battleEffects,
+    normalBuffPercent: (calculation.battleEffects?.normalBuffPercent ?? 0) +
+      braveSoulPercent(braveSoulMaxHp, calculation.protagonistCurrentHpPercent) };
   const events = weaponAbilities(calculation, "turn-end");
-  if (calculation.weaponSkillState?.ability === "mantra" && calculation.weaponSkillState.martialLevel)
-    events.push(...weaponAbilities(calculation, "ability"));
+  if (calculation.weaponSkillState?.ability === "mantra" && calculation.weaponSkillState.martialLevel &&
+      parseCalculatorDeckConfig(calculation.deckConfig).protagonist.jobId === "430301") {
+    const boosted = weaponAbilities(calculation, "ability").find(event => event.weaponSkillId === "1558");
+    if (boosted) events.push(boosted);
+    else {
+      const name = "武芸百般";
+      const hitCount = calculation.weaponSkillState.fervor ? 8 : 4;
+      const profile = profiles["1558"]!;
+      const damage = calculateProfileDamage(calculation, "monk-mantra", {
+        name, characterId: undefined, multiplier: 2, element: "character", source: profile.source, multiplierStatus: "二次情報",
+        attenuation: { id: "monk-mantra", name: name + "（候補）", lines: profile.lines },
+      }, 0, "weapon-ability", hitCount);
+      events.push({ kind: "automatic-ability", actorPosition: 0, weaponSkillId: "monk-mantra", name,
+        hitCount, target: "random", dispel: false, resetRetribution: false, calculationStatus: "下書き", damage });
+    }
+  }
   return { events };
 }

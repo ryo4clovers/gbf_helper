@@ -58,5 +58,6 @@ export function effectiveEnemyDefense(deck: DeckSnapshot, defense: number, effec
   const debuffs = resolveBattleDamageEffects(effects);
   const defenseAfterDebuffs = defense * (1 - debuffs.totalDefenseDownPercent / 100);
   return { originalDefense: defense, defenseAfterDebuffs, defenseDownPercent: debuffs.totalDefenseDownPercent,
-    effectiveDefense: defenseAfterDebuffs * (1 - frame.effectivePercent / 100), ...frame };
+    effectiveDefense: defenseAfterDebuffs * (1 - frame.effectivePercent / 100) * (1 - (effects?.jobDefenseIgnorePercent ?? 0) / 100),
+    ...(effects?.jobDefenseIgnorePercent ? { jobDefenseIgnorePercent: effects.jobDefenseIgnorePercent } : {}), ...frame };
 }

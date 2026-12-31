@@ -91,8 +91,8 @@ function MeasurementRequests() {
     <div className="skill-search">
       <label>名前・ID・効果文<Input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="例　仲間LB、アスカロン、808" /></label>
       <label>募集対象<select value={category} onChange={e => {setCategory(e.target.value); setElement("");}}>
-        <option value="">すべて</option><option>仲間LB</option><option>AF</option><option>武器スキル</option></select></label>
-      <label>武器属性<select disabled={category === "仲間LB" || category === "AF"} value={element} onChange={e => setElement(e.target.value)}><option value="">全属性</option>
+        <option value="">すべて</option><option>基礎ステータス</option><option>アビリティ</option><option>仲間LB</option><option>AF</option><option>武器スキル</option></select></label>
+      <label>武器属性<select disabled={!!category && category !== "武器スキル"} value={element} onChange={e => setElement(e.target.value)}><option value="">全属性</option>
         {Object.entries(elementLabels).map(([id, value]) => <option key={id} value={id}>{value}</option>)}</select></label>
       <label>確認場所<select value={filter} onChange={e => setFilter(e.target.value)}><option value="">すべて</option>
         {["編成", "戦闘", "武器詳細"].map(x => <option key={x}>{x}</option>)}</select></label>
@@ -100,7 +100,7 @@ function MeasurementRequests() {
         <option>優先</option><option>追加検証</option></select></label>
       <Button variant="outline" onClick={() => {setFilter("");setQuery("");setPriority("");setElement("");setCategory("");}}>クリア</Button>
     </div>
-    {error && (!category || category === "武器スキル") && <p role="alert">武器スキルを読み込めませんでした。仲間LB・AFの募集は確認できます。</p>}
+    {error && (!category || category === "武器スキル") && <p role="alert">武器スキルを読み込めませんでした。基礎ステータス・アビリティ・仲間LB・AFの募集は確認できます。</p>}
     <p role="status" className="coverage-legend">募集項目　{count} / {measurementRequests.length}件</p>
     {!count ? <p className="empty-state">条件に一致する項目がありません。</p> :
     <div className="request-list">{jobs.map(job => <article className="request-item" key={job.title}>
@@ -124,8 +124,8 @@ export function Measurements() {
     <section className="surface catalog-panel" aria-labelledby="measurement-title">
       <div className="progress-intro">
         <header>
-          <h2 id="measurement-title">武器スキル・仲間LB・AFの実測データ</h2>
-          <p>武器名・LB名・AFの効果名で検索できます。既存の記録で分かる範囲だけで十分です。</p>
+          <h2 id="measurement-title">武器スキル・基礎ステータス・仲間LB・AFの実測データ</h2>
+          <p>武器名・キャラのLv・LB名・AFの効果名で検索できます。既存の記録で分かる範囲だけで十分です。</p>
         </header>
         <p className="scope-note">共有時はアカウント情報・所持個体IDを除き、必要な数値や該当箇所だけをお知らせください。</p>
       </div>

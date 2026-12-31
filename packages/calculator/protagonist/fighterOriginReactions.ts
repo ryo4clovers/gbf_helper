@@ -5,8 +5,12 @@ export interface FighterOriginIncomingInput {
   level: number; hpBefore: number; hpAfter: number; maxHp: number; chargeBefore: number; incomingChargeGain?: number;
 }
 
-/** Shared partial reaction model. Actual HP loss is after barrier absorption.
- * incomingChargeGain is an explicit observed/input amount, never inferred from damage.
+export function risingHeartGain(loss: number, maxHp: number, modifier = 0) {
+  return chargeGain(2 * Math.ceil(50 * loss / maxHp), modifier);
+}
+
+/** Actual HP loss is measured after barrier absorption.
+ * An observed gauge gain overrides the estimate.
  * This currently supports one incoming hit on the protagonist per turn.
  */
 export function resolveFighterOriginIncoming(input: FighterOriginIncomingInput): {
@@ -22,14 +26,14 @@ export function resolveFighterOriginIncoming(input: FighterOriginIncomingInput):
   }
   const hpLost = Math.max(0, hpBefore - hpAfter);
   const warnings = [];
-  const gain = hpLost > 0 ? incomingChargeGain ?? 0 : 0;
-  if (hpLost > 0 && incomingChargeGain === undefined) warnings.push("オリファイ被弾ゲージ：+4/+8を観測したが一般式未確定のため、明示入力がない被弾ゲージは未加算");
+  const gain = hpLost > 0 ? incomingChargeGain ?? risingHeartGain(hpLost, maxHp, input.chargeGainModifier) : 0;
+  if (hpLost > 0 && incomingChargeGain === undefined) warnings.push("被弾ゲージはHP減少率×50の切り上げを2倍。複数の上昇量補正との合成順は暫定");
   const chargeAfterIncoming = Math.min(100, chargeBefore + gain);
   const counterActions = hpLost > 0 && hpAfter > 0 && level === 5 ? 1 : 0;
   const counterGain = chargeGain(5, input.chargeGainModifier ?? 0);
-  if (counterActions) warnings.push(`闘心Lv5カウンター1行動とゲージ+${counterGain}のみ接続。観測した2成分の分類・倍率が未確定のため、敵へのカウンターダメージは未加算`);
+  if (counterActions) warnings.push("闘心Lv5のカウンターダメージは1倍1回で試算。観測した2成分の内訳と倍率は要検証");
   const turnEndThresholdReached = hpLost * 10 >= maxHp;
-  if (turnEndThresholdReached) warnings.push("HP10%消費の終了強化は発動実測・累積数値が未確認のため未適用");
-  return { hpLost, chargeAfterIncoming, counterActions, counterDamageSupported: false,
+  if (turnEndThresholdReached) warnings.push("HP10%消費時の累積強化はターン終了処理で試算");
+  return { hpLost, chargeAfterIncoming, counterActions, counterDamageSupported: true,
     chargeAfterCounter: Math.min(100, chargeAfterIncoming + counterActions * counterGain), turnEndThresholdReached, warnings };
 }

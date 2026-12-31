@@ -9,7 +9,7 @@ import { ANILA } from "@gbf/calculator/character/windSupport.js";
 import { calculateProfileDamage } from "@gbf/calculator/damage/ability/automaticAbilityDamage.js";
 import type { NormalAttackCalculationRequest } from "@gbf/calculator/damage/normal/normalAttackCalculationRequest.js";
 import type { BattleActionState } from "./battleActionGenerator.js";
-import { grantCriticalAndKeen, grantEcho } from "./weaponBuffs.js";
+import { grantCriticalAndKeen, grantEcho, grantSummerStrength } from "./weaponBuffs.js";
 import { elementalSuperiorityPercent } from "@gbf/calculator/damage/common/baseDamageCalculator.js";
 import { debuffEffects, elementDefenseKinds, type BattleMode } from "./battleDebuffs.js";
 import type { planDebuffs } from "./weaponDebuffs.js";
@@ -47,10 +47,9 @@ export function castWindBuff(id: WindBuffId, actor: DeckCharacter, state: Battle
     case "222331": {
       const all = !!buffs[slot]?.["6945"];
       if (all) delete buffs[slot]["6945"];
-      for (const position of all ? living : [slot]) {
-        add(position, "1044", 1);
-        add(position, "1240", 3);
-      }
+      const targets = all ? living : [slot];
+      for (const position of targets) add(position, "1044", 1);
+      grantSummerStrength(state, targets, all ? "party" : "single", state.turn);
       note = (all ? "味方全体" : "自分") + "に確定TA（1T）・ストレングス（3T）";
       break;
     }
@@ -136,13 +135,13 @@ export function castWindDamage(id: WindDamageId, slot: number, state: BattleActi
   const accuracy = characterDebuffAccuracy(actor, state.turn);
   if (anila) {
     warnings.add("森羅万象＋は土・火属性の木人で開幕ダメージを照合。属性防御DOWNの基本成功率は風100%・他85%で、敵の弱体耐性などで変動します。");
-    for (const kind of elementDefenseKinds) effects.push(debuffs.applyCharacterDebuff(kind, debuffEffects[kind].baseAccuracy + accuracy));
+    for (const kind of elementDefenseKinds) effects.push(debuffs.applyCharacterDebuff(kind, debuffEffects[kind].baseAccuracy + accuracy,actor.elementCode));
   } else if (state.gale) {
     state.gale.level = id === "220161" ? Math.min(10, state.gale.level + 1) : state.gale.level - 7;
     effects.push("颶風Lv" + state.gale.level);
     if (id === "220181") {
       for (const kind of ["tempestAttack", "tempestDA", "tempestTA", "storm"] as const)
-        effects.push(debuffs.applyCharacterDebuff(kind, debuffEffects[kind].baseAccuracy + accuracy));
+        effects.push(debuffs.applyCharacterDebuff(kind, debuffEffects[kind].baseAccuracy + accuracy,actor.elementCode));
       warnings.add("暴威の嵐は単体通常攻撃のミス率30%として試算。敵の連撃・特殊技・特殊行動は未再現です。");
     }
   }

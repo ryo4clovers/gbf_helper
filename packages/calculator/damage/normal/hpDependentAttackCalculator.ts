@@ -5,6 +5,7 @@ export interface HpDependentAttackResult {
   schemaVersion: 1;
   protagonistCurrentHpPercent: number;
   staminaContributions: EffectiveWeaponSkillEffect[];
+  dragoonStaminaPercent?: number;
   magnaStaminaContributions: EffectiveWeaponSkillEffect[];
   enmityContributions: EffectiveWeaponSkillEffect[];
   magnaEnmityContributions: EffectiveWeaponSkillEffect[];
@@ -104,9 +105,19 @@ function sumEnmity(effects: EffectiveWeaponSkillEffect[]): number {
   return roundPercentage(Math.min(800, effects.reduce((sum, effect) => sum + effect.effectiveAmountPercent, 0)));
 }
 
+/** Order of the Dragoon follows the caster's HP even when computing an ally's attack.
+ * Provisional fit to the table at https://gbf.wiki/Cavalier#Order_of_the_Dragoon */
+export function dragoonStamina(input: { deck: DeckSnapshot; protagonistCurrentHpPercent?: number; battleEffects?: { defeatedPositions?: number[] } }) {
+  const hp = input.protagonistCurrentHpPercent ?? 100;
+  if (input.deck.protagonist.job?.masterId !== "420301" || hp < 50 || input.battleEffects?.defeatedPositions?.includes(0)
+    || !input.deck.weapons.some(w => w.position === "main" && w.weaponKindCode === "6")) return 0;
+  return 15 * (hp / 100) ** 3.3;
+}
+
 export function calculateHpDependentAttack(
   deck: DeckSnapshot,
   protagonistCurrentHpPercent = 100,
+  dragoonStaminaPercent = 0,
 ): HpDependentAttackResult {
   if (
     !Number.isFinite(protagonistCurrentHpPercent) ||
@@ -125,7 +136,7 @@ export function calculateHpDependentAttack(
   const enmityContributions = applicable.filter((effect) => effect.kind === "normal-enmity-up");
   const magnaEnmityContributions = applicable.filter((effect) => effect.kind === "magna-enmity-up");
   const totalEffectiveNormalStaminaPercent =
-    staminaContributions.reduce((sum, effect) => sum + effect.effectiveAmountPercent, 0);
+    staminaContributions.reduce((sum, effect) => sum + effect.effectiveAmountPercent, dragoonStaminaPercent);
   const totalEffectiveMagnaStaminaPercent =
     magnaStaminaContributions.reduce((sum, effect) => sum + effect.effectiveAmountPercent, 0);
   const totalEffectiveNormalEnmityPercent = sumEnmity(enmityContributions);
@@ -147,6 +158,7 @@ export function calculateHpDependentAttack(
     schemaVersion: 1,
     protagonistCurrentHpPercent,
     staminaContributions,
+    ...(dragoonStaminaPercent ? { dragoonStaminaPercent } : {}),
     magnaStaminaContributions,
     enmityContributions,
     magnaEnmityContributions,

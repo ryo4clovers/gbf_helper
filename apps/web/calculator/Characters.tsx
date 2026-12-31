@@ -1,6 +1,8 @@
 import { resolveCharacterModelId } from "@gbf/calculator/character/characterIdentity.js";
 import type { CalculatorDeckCharacterConfig } from "@gbf/calculator/types/index.js";
-import { UserRound } from "lucide-react";
+import { FastForward, UserRound } from "lucide-react";
+import { AutoSwitches } from "../shared/AutoSwitches.js";
+import { characterAutoSlots, setAutoEnabled } from "../shared/fullAuto.js";
 import { CharacterSection } from "./CharacterSection";
 import { characterDefaults, characterLevelCaps, characterStage, characterStageName } from "./characterLevels";
 import { CharacterArtifactSettings } from "./CharacterArtifact";
@@ -176,24 +178,26 @@ export function CharacterDialog() {
   const name = master?.name ?? character.nameHint ?? character.characterId;
   const auto = character.displayedStatMode === "auto";
   const board = characterBoard(resolveCharacterModelId(character.characterId));
+  const autoSlots = characterAutoSlots(id ?? character.characterId, master?.styleId);
   const before = character.displayedStatMode === "beforeBonuses";
   const defaults = characterDefaults(master ?? character);
   const caps = characterLevelCaps(master ?? character);
   const stage = characterStage(caps, character);
   const maximum = caps[stage];
   const minimum = stage >= 5 ? caps[stage - 1] : 1;
-  const canAuto = defaults.displayedStatMode === "auto" && character.level === 80;
+  const autoLevels: number[] = master?.autoStatLevels ?? [];
+  const canAuto = character.level != null && autoLevels.includes(character.level);
   const update = (change: (character: CalculatorDeckCharacterConfig & Payload) => void) => editDeck((d: Payload) => change(d.characters.find((c: Payload) => c.slot === dialog.slot)));
   function setGrowth(uncapLevel: number, level: number) {
     update(c => {
       c.uncapLevel = uncapLevel;
       c.level = level;
-      if (auto && level !== 80) {
+      if (auto && !autoLevels.includes(level)) {
         c.displayedStatMode = "manual";
         delete c.attackOverride;
         delete c.hpOverride;
-      } else if (level === 80 && !before && c.attackOverride == null && c.hpOverride == null) {
-        c.displayedStatMode = defaults.displayedStatMode;
+      } else if (autoLevels.includes(level) && !before && c.attackOverride == null && c.hpOverride == null) {
+        c.displayedStatMode = "auto";
       }
     });
   }
@@ -303,12 +307,17 @@ export function CharacterDialog() {
               </label>
             </div>
             {before && <p className="supporting-text">旧設定の環境補正を含む表示値です。HP・ATKを編集すると両方とも入力値で固定します。</p>}
-            {!canAuto && defaults.displayedStatMode === "auto" && <p className="supporting-text">このキャラの自動算出はLv80で利用できます。</p>}
+            {!canAuto && autoLevels.length > 0 && <p className="supporting-text">自動算出に対応しているのは{autoLevels.map(level => "Lv" + level).join("・")}です。現在のLvでは表示HP・ATKを入力してください。</p>}
           </CharacterSection>
           {!board && layout && <StandardBonusGrid model={resolveCharacterModelId(character.characterId)} layout={layout} lb={character.limitBonuses} auto={auto}
             onChange={lb => update(c => { c.limitBonuses = lb; })} />}
           {board && <CharacterBonusGrid board={board} layout={layout} lb={character.limitBonuses} auto={auto}
             onChange={lb => update(c => { c.limitBonuses = lb; })} />}
+          {!!autoSlots.length && <CharacterSection title="フルオート" className="character-auto"
+            icon={<FastForward size={16} />} onReset={() => autoSlots.forEach(slot => setAutoEnabled(slot, true))}>
+            <AutoSwitches owner={name} slots={autoSlots} />
+            <p className="supporting-text">この端末で全編成に共通です。「設定のみ」は戦闘効果が未実装です。</p>
+          </CharacterSection>}
         </div>
         <div className="character-column">
           <CharacterEnhancements character={character} name={name} update={update} />

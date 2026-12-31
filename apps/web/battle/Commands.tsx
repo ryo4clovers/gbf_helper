@@ -2,7 +2,7 @@ import { stageLabel } from "@gbf/calculator/summon/supportSummonLevels.js";
 import type { BattleState } from "@gbf/battle/battleState.js";
 import { attack, consumeItem } from "./session.js";
 import { PartyTargetButton } from "./Party.js";
-import { ATHENA, athenaReady } from "@gbf/battle/athena.js";
+import { ATHENA, THE_SUN, summonReady, sunPositions } from "@gbf/battle/summonCalls.js";
 import { FlaskConical, HeartPulse, Sparkles, Gem } from "lucide-react";
 
 const summonSlots = ["deck:main:1", "deck:grid:2", "deck:grid:3", "deck:grid:4", "deck:grid:5", "support"];
@@ -18,12 +18,15 @@ export function Summons({ state, blocked }: { state: BattleState; blocked: boole
           const s = state.summons.find(summon => summon.id === id);
           const position = index === 0 ? "メイン" : id === "support" ? "サポート" : (index + 1) + "枠目";
           if (!s) return <span className="summon-empty" key={id}>{position}・空き</span>;
-          const supported = s.summonId === ATHENA;
-          const wait = supported ? athenaReady(s.id, state.turn, state.actionState?.athenaReadyOnTurn) - state.turn : 0;
+          const sun = s.summonId === THE_SUN && id !== "support" ? sunPositions(s.uncapLevel, s.level) : 0;
+          const supported = s.summonId === ATHENA || sun > 0;
+          const wait = supported ? summonReady(s.id, state.turn, state.actionState?.athenaReadyOnTurn,
+            sun, state.party[0].elementCode === "1") - state.turn : 0;
           return (
             <button key={s.id} type="button" className="summon-button"
               disabled={!supported || blocked || wait > 0 || state.party[0].hp <= 0}
-              title={supported ? "神盾アイギス・全属性カット30%（召喚ダメージと再生は未計算）" : "召喚効果は未対応です"}
+              title={sun ? sun + "番目までの火属性キャラに再攻撃（1T・召喚ダメージ未計算）"
+                : supported ? "神盾アイギス・全属性カット30%（召喚ダメージと再生は未計算）" : "召喚効果は未対応です"}
               onClick={() => attack(false, { kind: "summon", slot: s.id })}>
               {s.summonId && <img src={`/images/summon/${s.summonId}.jpg`} alt="" onError={e => { e.currentTarget.hidden = true; }} />}
               <span><small>{position}</small>{s.name}
@@ -34,17 +37,25 @@ export function Summons({ state, blocked }: { state: BattleState; blocked: boole
           );
         })}
       </div>
-      <p className="section-note">アテナの全属性カット30%（1T）のみ対応</p>
+      <p className="section-note">アテナの30%カットとザ・サンの再攻撃に対応。召喚ダメージは未計算です。
+        {state.summons.some(s => s.summonId === THE_SUN) && "ザ・サンは対象の火属性前衛に付与します。再攻撃のダメージ計算は火属性の主人公のみです。"}</p>
     </section>
   );
 }
 
 export function Recovery({ state, blocked }: { state: BattleState; blocked: boolean }) {
+  const bout = state.actionState?.weaponCasts?.bout;
+  blocked ||= !!bout;
   const potions = state.items.curePotion ?? 0;
+  const doctor = state.doctorMasterLevel !== undefined && state.party[0].hp > 0;
+  const alchemist = state.alchemist && state.party[0].hp > 0;
+  const boost = doctor && (state.doctorMasterLevel ?? 0) >= 20 ? "・奥義ゲージUP（基本30%）" : "";
+  const cure = alchemist ? "主人公60%・他の味方50%回復" : "味方1人を選んで" + (doctor ? 60 : 50) + "%回復" + boost;
+
   return (
     <section className="recovery-section">
       <div className="section-heading compact">
-        <div><HeartPulse aria-hidden /><h2>回復</h2><small>回復量は暫定</small></div>
+        <div><HeartPulse aria-hidden /><h2>回復</h2><small>{bout ? "取組中は使用不可" : "回復量は暫定"}</small></div>
       </div>
       <div className="item-actions">
         <PartyTargetButton
@@ -53,7 +64,7 @@ export function Recovery({ state, blocked }: { state: BattleState; blocked: bool
           party={state.party}
           healing
           actionName="キュアポーション"
-          description="味方1人のHPを最大HPの50%回復します。"
+          description={cure}
           onTarget={slot => consumeItem("cure", slot)}
           className="item-button cure"
         >
@@ -61,7 +72,7 @@ export function Recovery({ state, blocked }: { state: BattleState; blocked: bool
           <strong>キュアポーション</strong>
           <small>
             {potions
-              ? "残り" + potions + "個・味方1人を選んで50%回復"
+              ? "残り" + potions + "個・" + cure
               : "所持していません（ポーションメーカーで追加）"}
           </small>
         </PartyTargetButton>
@@ -74,7 +85,7 @@ export function Recovery({ state, blocked }: { state: BattleState; blocked: bool
         >
           <span><HeartPulse aria-hidden /></span>
           <strong>オールポーション</strong>
-          <small>味方全体を35%回復</small>
+          <small>味方全体を{doctor || alchemist ? 42 : 35}%回復{boost}</small>
         </button>
         <button
           data-item="elixir"

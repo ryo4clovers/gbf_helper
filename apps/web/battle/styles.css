@@ -21,6 +21,15 @@
 .history-actions { display: flex; flex-wrap: wrap; margin-inline-start: auto; gap: 6px; }
 .battle-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(170px, 23%); gap: 20px; padding: 18px; align-items: center; background: var(--surface-container); }
 .battle-controls { min-width: 0; display: grid; gap: 12px; }
+.auto-panel { padding: 12px 18px; border-block: 1px solid var(--outline-soft); font-size: .82rem; }
+.auto-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.auto-controls label { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; }
+.auto-controls input[type="number"] { width: 68px; min-height: 32px; text-align: center; }
+.auto-controls [role="status"] { color: var(--ink-soft); }
+.auto-options summary { cursor: pointer; margin-top: 10px; font-weight: 650; }
+.auto-members { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 14px; }
+.auto-members > div { min-width: 0; padding: 10px; border-radius: var(--radius-md); background: var(--surface-container); }
+.auto-members strong { display: block; padding-bottom: 6px; border-bottom: 1px solid var(--outline-soft); }
 .enemy-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 16px; min-width: 0; }
 .enemy-card .enemy-thumbnail { display: block; width: clamp(100px, 10vw, 154px); height: auto; border-radius: var(--radius-md); }
 .enemy-emblem { width: 76px; height: 76px; display: grid; place-items: center; border-radius: var(--radius-xl); color: #fff; background: linear-gradient(145deg, #e14a54, #871b38); font-size: 2rem; }

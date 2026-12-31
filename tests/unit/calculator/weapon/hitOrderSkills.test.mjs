@@ -137,7 +137,7 @@ test("battle plan overwrites preview action numbers and counts each actor's acti
     fighterOrigin: { level: 5, consumedGaugeRemainder: 0, abilities: { loadout: r.fighterLoadout, endless: true, unlimitedUsed: true } } };
   const events = calculateBattleTurn(r).events.filter(e => e.kind === "normal");
   assert.deepEqual(events.map(e => [e.bodyHitCount, e.calculation.bodyDamageAttenuation.supplementalDamagePerHit]),
-    [[9, 0], [9, 50000]]);
+    [[9, 30000], [9, 80000]]);
 });
 
 test("simulation reuses the swing's supplement for every split, echo and fourth hit", async t => {

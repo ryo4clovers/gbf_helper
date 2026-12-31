@@ -2,7 +2,6 @@ import { weaponAwakeningOptions } from "../../weapon/weaponAwakening.js";
 import { weaponAwakeningStatBonus } from "../../weapon/weaponAwakeningStats.js";
 import { createSelectableJobCatalog } from "../../catalog/jobCatalogView.js";
 import { calculateCharacterDisplayedStats } from "../../character/characterDisplayedStats.js";
-import { catalogBonusId } from "../../character/characterCatalogView.js";
 import type {
   CalculatorDeckConfig,
   SummonMasterCatalogEntry,
@@ -107,7 +106,6 @@ export function resolveDeckStats(context: DeckContext) {
         0,
       ),
       config.protagonist.characterBonuses,
-      config.protagonist.characterBonuses && catalogBonusId(character.characterId),
     ),
   );
   const canDeriveDisplayedStats =
@@ -143,6 +141,7 @@ export function resolveDeckStats(context: DeckContext) {
         completionHpPercent: config.protagonist.masterBonusHpPercent!,
         mainWeaponCompletionAttack: config.protagonist.mainWeaponCompletionAttackContribution!,
         jobWeaponKindCodes: selectedJob!.weaponKinds.map((weaponKind) => weaponKind.code),
+        originPride: selectedJob!.classTier === "オリジン" && (config.protagonist.jobLevel ?? 1) >= 1,
         weapons: resolvedWeaponStats.map((entry) => ({
           attack: entry.stats!.attack,
           hp: entry.stats!.hp,

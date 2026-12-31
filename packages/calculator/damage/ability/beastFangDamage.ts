@@ -3,7 +3,7 @@ import type { NormalAttackCalculationRequest } from "../normal/normalAttackCalcu
 import type { FighterOriginState } from "../../protagonist/fighterOriginState.js";
 
 export const BEAST_FANG_SOURCE = "https://gbf.wiki/index.php?title=Berserker&oldid=1004023";
-export const BEAST_FANG_WARNING = "ビーストファング：4倍・攻防25%DOWN(片面180秒)・自分全上限50%UP(2T)は公開二次情報。最終ダメージは40発照合の暫定曲線（5000006相当、数値ID未確認）。闘心0・手動・今回の編成範囲以外は要検証。弱体命中未指定は新規付与なし。枠不明の既存防御DOWNとは非加算の最大値（別枠なら過小評価）、上限バフも最大値。枠競合・再付与による期限更新は未検証。無窮/ウールヴ等の未接続強化で実測値とは一致しない場合があります。";
+export const BEAST_FANG_WARNING = "ビーストファング：4倍・攻防25%DOWN(片面180秒)・自分全上限50%UP(2T)は公開二次情報。最終ダメージは40発照合の暫定曲線（5000006相当、数値ID未確認）。闘心0・手動・今回の編成範囲以外は要検証。弱体命中未指定は新規付与なし。枠不明の既存防御DOWNとは非加算の最大値（別枠なら過小評価）、上限バフも最大値。枠競合・再付与による期限更新は未検証。無窮とウールヴを併用した場合の補正と発動順は未検証です。";
 
 const profile: SkillDamageProfile = {
   name: "ビーストファング", multiplier: 4, element: "character", characterId: undefined,
@@ -38,10 +38,15 @@ export function beastFangPreAttenuationDamage(calculation: NormalAttackCalculati
 /** Apply once to effects before the cast; actor buffs never leak to allies. */
 export function applyBeastFangEffects(effects: NormalAttackCalculationRequest["battleEffects"], state: FighterOriginState | undefined,
   turn: number, elapsedSeconds: number, protagonist: boolean) {
-  const a = state?.abilities;
+  return { ...applyBeastFangCap(effects, state, turn, protagonist),
+    enemyDefenseDownPercent: Math.max(effects?.enemyDefenseDownPercent ?? 0, elapsedSeconds < (state?.abilities?.fangDebuffExpiresAt ?? 0) ? 25 : 0),
+  };
+}
+
+export function applyBeastFangCap(effects: NormalAttackCalculationRequest["battleEffects"], state: FighterOriginState | undefined,
+  turn: number, protagonist: boolean) {
   return { ...effects,
-    enemyDefenseDownPercent: Math.max(effects?.enemyDefenseDownPercent ?? 0, elapsedSeconds < (a?.fangDebuffExpiresAt ?? 0) ? 25 : 0),
-    damageCapPercent: Math.max(effects?.damageCapPercent ?? 0, protagonist && turn < (a?.fangCapExpiresOnTurn ?? 0) ? 50 : 0),
+    damageCapPercent: Math.max(effects?.damageCapPercent ?? 0, protagonist && turn < (state?.abilities?.fangCapExpiresOnTurn ?? 0) ? 50 : 0),
   };
 }
 

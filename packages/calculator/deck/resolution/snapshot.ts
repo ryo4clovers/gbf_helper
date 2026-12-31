@@ -35,6 +35,7 @@ export function buildSnapshot(context: DeckContext, stats: DeckStatsResult): Dec
               level: config.protagonist.jobLevel,
               masterLevel: config.protagonist.masterLevel,
               perfectionProofLevel: config.protagonist.perfectionProofLevel,
+              shieldCount: config.protagonist.shieldCount,
             },
     },
     weapons: config.weapons.map((weapon, index) => {
@@ -81,6 +82,8 @@ export function buildSnapshot(context: DeckContext, stats: DeckStatsResult): Dec
         slot: weapon.slot,
         position: weapon.position,
         masterId: weapon.weaponId,
+        ...(weapon.axAttackPercent ? { axAttackPercent: weapon.axAttackPercent } : {}),
+        ...(weapon.axAbilityCapPercent ? { axAbilityCapPercent: weapon.axAbilityCapPercent } : {}),
         ...(weapon.emblem ? { emblem: weapon.emblem } : {}),
         ...(weapon.anklet ? { anklet: weapon.anklet } : {}),
         ...(weapon.feralObservation ? { feralObservation: weapon.feralObservation } : {}),

@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { activeStats } from "./statBuffs.js";
+import { activeStats, dispellableStat, statBuffCount, woodcutterEffects } from "./statBuffs.js";
 import type { DeckSnapshot } from "@gbf/calculator/types/index.js";
-import type { BattleDamageEffects } from "@gbf/calculator/damage/common/battleDamageEffects.js";
+import { summerStrengthPercent, type BattleDamageEffects } from "@gbf/calculator/damage/common/battleDamageEffects.js";
 import type { BattleActionState } from "./battleActionGenerator.js";
 
 // ブラッド・オウス・マーカー (203651). Count partners by formation slot, not casts.
@@ -57,36 +57,61 @@ const criticalSchema = z.object({
   expiresOnTurn: z.number().int().positive(),
 }).strict();
 type Critical = z.infer<typeof criticalSchema>;
+const strengthSchema = z.object({
+  frame: z.enum(["single", "party"]),
+  expiresOnTurn: z.number().int().positive(),
+}).strict();
+type Strength = z.infer<typeof strengthSchema>;
 const criticalBonus = { "1040217400": 30, "225971": 20 };
-export const allyBuffsSchema = z.record(z.string().regex(/^[0-3]$/), z.record(
+export const allyBuffsSchema = z.record(z.string().regex(/^[0-5]$/), z.record(
   z.string().regex(/^\d+(?:_\d+)*$/), z.object({
-    count: z.number().int().min(1).max(5),
+    count: z.number().int().min(1).max(10),
     source: z.enum(["222341", "225971"]).optional(),
     echoOrder: z.number().int().positive().optional(),
     echoes: z.array(echoSchema).min(1).max(3).optional(),
     criticals: z.array(criticalSchema).min(1).max(2).optional(),
+    strengths: z.array(strengthSchema).min(1).max(2).refine(entries =>
+      entries.length === 1 || entries[0].frame !== entries[1].frame).optional(),
     expiresOnTurn: z.number().int().positive().optional(),
   }).strict(),
-));
+)).refine(rows => Object.entries(rows).every(([slot, buffs]) =>
+  Object.entries(buffs).every(([status, buff]) => buff.count <= 5 || (slot === "0" && !!names[status]))));
 type Buffs = z.infer<typeof allyBuffsSchema>;
 type Owner = { allyBuffs?: Buffs; windField?: "5031"; statBuffs?: BattleActionState["statBuffs"] };
 
+const switchTargets = ["4","1","2","3","6","5"];
+export function favorableHitElement(element?: string) {
+  return switchTargets[Number(element) - 1];
+}
+export function phalanxElement(buffs: Buffs[number] | undefined, turn: number) {
+  return buffs && switchTargets.find(code => (buffs["1019_" + code + "_80"]?.expiresOnTurn ?? 0) > turn);
+}
+
 // Each icon lasts through the current enemy action. Reapplying the same source refreshes it.
 export function grantPartyProtection(state: BattleActionState, deck: DeckSnapshot, defeated: number[],
-  source: "phalanx" | "phalanxPlus" | "athena") {
+  source: "cross" | "crossBlock" | "phalanx50" | "phalanx" | "phalanxPlus" | "athena" | "elemental") {
   const slots = [0, ...deck.characters.filter(c => c.position === "front").map(c => c.slot)];
   for (const slot of slots) {
     if (defeated.includes(slot)) continue;
     const buffs = (state.allyBuffs ??= {})[slot] ??= {};
-    buffs[source === "athena" ? "1019_0_30" : "1019_0_70"] = { count: 1, expiresOnTurn: state.turn + 1 };
+    if (source === "elemental") {
+      const code = favorableHitElement(deck.protagonist.elementCode);
+      if (!code) throw new Error("エレメンタル・ファランクスには主人公の属性が必要です");
+      buffs["1019_" + code + "_80"] = { count: 1, expiresOnTurn: state.turn + 1 };
+      continue;
+    }
+    const status = source.startsWith("cross") ? "1019_0_40" : source === "athena" ? "1019_0_30" : source === "phalanx50" ? "1019_0_50" : "1019_0_70";
+    buffs[status] = { count: 1, expiresOnTurn: state.turn + 1 };
     if (source === "phalanxPlus") buffs["6083"] = { count: 1, expiresOnTurn: state.turn + 1 };
+    if (source === "crossBlock" && !slot) buffs["6083_60"] = { count: 1, expiresOnTurn: state.turn + 1 };
   }
 }
 
 export function mitigateHit(raw: number, buffs: Buffs[number] | undefined, turn: number, otherCut: number, artifactBlock = 0) {
   const active = (id: string) => (buffs?.[id]?.expiresOnTurn ?? 0) > turn;
-  const cutPercent = Math.min(100, otherCut + (active("1019_0_70") ? 70 : 0) + (active("1019_0_30") ? 30 : 0));
-  const blockPercent = Math.max(active("6083") ? 30 : 0, artifactBlock);
+  const phalanx = active("1019_0_70") ? 70 : active("1019_0_50") ? 50 : active("1019_0_40") ? 40 : 0;
+  const cutPercent = Math.min(100, otherCut + phalanx + (active("1019_0_30") ? 30 : 0) + (phalanxElement(buffs, turn) ? 80 : 0));
+  const blockPercent = Math.max(active("6083_60") ? 60 : 0, active("6083") ? 30 : 0, artifactBlock);
   // Provisional rounding: keep fractional damage until both multipliers have been applied.
   const damage = Math.max(0, Math.floor(raw * (100 - cutPercent) * (100 - blockPercent) / 10000));
   return { damage, cutPercent, blockPercent };
@@ -131,6 +156,11 @@ export function grantCriticalAndKeen(buffs: Buffs[number], source: Critical["sou
   buffs[keen] = { count: 1, expiresOnTurn };
 }
 
+export function grantKeen(owner: Owner, slot: number, turn: number) {
+  const buffs = (owner.allyBuffs ??= {})[slot] ??= {};
+  buffs[keen] = { count: 1, expiresOnTurn: turn + 4 };
+}
+
 export function grantRhomphaia(owner: Owner, deck: DeckSnapshot, stage: number, turn: number, defeated: number[]) {
   const targets = [{ slot: 0, elementCode: deck.protagonist.elementCode }, ...deck.characters.filter(c => c.position === "front")];
   for (const target of targets) {
@@ -139,6 +169,28 @@ export function grantRhomphaia(owner: Owner, deck: DeckSnapshot, stage: number, 
     grantEcho(buffs, "1040217400", turn, 4);
     if (stage >= 4) grantCriticalAndKeen(buffs, "1040217400", turn, 4);
   }
+}
+
+// Older saves held one 1240. A matching expiry on another ally indicates a party cast.
+function activeStrengths(owner: Owner, slot: number, turn: number): Strength[] {
+  const status = owner.allyBuffs?.[slot]?.["1240"];
+  if (!status?.expiresOnTurn || status.expiresOnTurn <= turn) return [];
+  if (status.strengths) return status.strengths.filter(s => s.expiresOnTurn > turn);
+  const party = Object.values(owner.allyBuffs ?? {}).some(list =>
+    list["1240"] !== status && list["1240"]?.expiresOnTurn === status.expiresOnTurn);
+  return [{ frame: party ? "party" : "single", expiresOnTurn: status.expiresOnTurn }];
+}
+
+export function grantSummerStrength(owner: Owner, slots: number[], frame: Strength["frame"], turn: number) {
+  // Infer legacy frames before refreshing any of the party's expiry times.
+  const previous = slots.map(slot => activeStrengths(owner, slot, turn));
+  const buffs = owner.allyBuffs ??= {};
+  slots.forEach((slot, i) => {
+    const strengths = previous[i].filter(s => s.frame !== frame);
+    strengths.push({ frame, expiresOnTurn: turn + 3 });
+    const list = buffs[slot] ??= {};
+    list["1240"] = { count: 1, strengths, expiresOnTurn: Math.max(...strengths.map(s => s.expiresOnTurn)) };
+  });
 }
 
 export function grantGrimnir(owner: Owner, deck: DeckSnapshot, turn: number, defeated: number[]) {
@@ -158,18 +210,24 @@ export function rhomphaiaEffects(owner: Owner, slot: number, turn: number, maxHp
   const list = owner.allyBuffs?.[slot];
   const echoes = activeEchoes(list, turn);
   const anila = echoes.find(e => e.source === "222341");
+  const triad = echoes.find(e => e.source === "201861");
   const weapon = echoes.find(e => e.source === "1040217400");
   if (anila) effects.anilaEcho = true;
   if (active("1410")) effects.narmayaEcho = true;
   const narmayaOrder = effects.narmayaEcho ? list?.["1410"].echoOrder ?? 0 : undefined;
   if (anila && narmayaOrder !== undefined && anila.echoOrder > narmayaOrder) effects.anilaEchoFirst = true;
-  if (weapon) {
-    effects.abilityNormalPursuitPercent = Math.max(15, current.abilityNormalPursuitPercent ?? 0);
-    const newer = [anila?.echoOrder, narmayaOrder].filter(order => order !== undefined && order > weapon.echoOrder);
-    if (effects.abilityNormalPursuitPercent === 15 && newer.length) effects.abilityEchoIndex = newer.length;
+  if (triad || weapon) {
+    const echo = triad ?? weapon!;
+    const amount = triad ? 20 : 15;
+    effects.abilityNormalPursuitPercent = Math.max(amount, current.abilityNormalPursuitPercent ?? 0);
+    const newer = [anila?.echoOrder, narmayaOrder].filter(order => order !== undefined && order > echo.echoOrder);
+    if (effects.abilityNormalPursuitPercent === amount && newer.length) effects.abilityEchoIndex = newer.length;
   }
   if (active("7122")) effects.piercingSight = true;
-  if (active("1240")) effects.summerStrength = true;
+  for (const strength of activeStrengths(owner, slot, turn)) {
+    if (strength.frame === "party") effects.summerPartyStrength = true;
+    else effects.summerStrength = true;
+  }
   if (active("6724")) effects.fallingMist = true;
   if (owner.windField) {
     effects.lastStorm = true;
@@ -177,34 +235,51 @@ export function rhomphaiaEffects(owner: Owner, slot: number, turn: number, maxHp
       + Math.min(30000, Math.ceil((maxHp ?? 3000000) / 100));
   }
   const bonus = activeCriticals(list, turn).reduce((sum, c) => sum + criticalBonus[c.source], 0)
-    + Number(active("1279_4")) * 30;
+    + Number(active("1279_4")) * 30
+    + activeStats(owner, slot, turn).filter(b => b.frame === "arcane" || b.frame === "gloryVow").length * 20
+    + (activeStats(owner, slot, turn).find(b => b.frame === "rationCritical")?.amount ?? 0);
   if (bonus) effects.criticalDamageBonusPercent = (current.criticalDamageBonusPercent ?? 0) + bonus;
   if (active(keen)) effects.criticalSupplementalDamage = Math.max(current.criticalSupplementalDamage ?? 0,
     maxHp === undefined ? 50_000 : Math.min(50_000, Math.ceil(maxHp / 100)));
   return effects;
 }
 
-export function rhomphaiaStatuses(owner: Owner, slot: number, turn: number) {
+export function rhomphaiaStatuses(owner: Owner, slot: number, turn: number, hpPercent?: number) {
   const list = owner.allyBuffs?.[slot];
   const labels: Record<string, string> = {
     [keen]: "会心・クリティカル時に敵最大HPの1%加算（最大5万）", "1279_4": "天佑神助晄・クリティカル（確率100%・倍率30%）",
-    "1044": "確定TA", "1240": "ストレングス・攻撃10～20%UP", "1410": "弱点追撃100%", "7122": "慧眼", "6724": "高霞・攻撃大幅UP 50%",
+    "1044": "確定TA", "1410": "弱点追撃100%", "7122": "慧眼", "6724": "高霞・攻撃大幅UP 50%",
     "1075": "全体かばう", "1062_3": "カウンター2.5倍 残り" + list?.["1062_3"]?.count + "回",
     "1045": "反射50% 残り" + list?.["1045"]?.count + "回",
-    "1019_0_70": "全属性カット70%", "1019_0_30": "全属性カット30%", "6083": "ブロック30%",
+    "1019_0_70": "全属性カット70%", "1019_0_50": "全属性カット50%", "1019_0_30": "全属性カット30%", "6083": "ブロック30%",
+    "1019_0_40": "全属性カット40%", "6083_60": "ブロック60%",
   };
+  const code = phalanxElement(list, turn);
+  if (code) labels["1019_" + code + "_80"] = "被ダメージを" + "火水土風光闇"[Number(code)-1] + "属性に変換・同属性カット80%";
   const echoLabels = activeEchoes(list, turn).map(e => {
-    const name = e.source === "222341" ? "弱点追撃30%" : e.source === "201861" ? "シークレットトライアド・追撃" : "風追撃15%";
+    const name = e.source === "222341" ? "弱点追撃30%" : e.source === "201861" ? "シークレットトライアド・追撃20%" : "風追撃15%";
     return { status: windEcho, label: name + " あと" + (e.expiresOnTurn - turn) + "T" };
   });
   const criticalLabels = activeCriticals(list, turn).map(c => {
     const name = c.source === "225971" ? "花風・薄紅舞" : "ロムフェーヤ奥義";
     return { status: critical, label: name + "・確定クリティカル倍率" + criticalBonus[c.source] + "% あと" + (c.expiresOnTurn - turn) + "T" };
   });
-  return echoLabels.concat(criticalLabels, Object.entries(labels).flatMap(([id, name]) => {
+  const strengthLabels = activeStrengths(owner, slot, turn).map(s => {
+    const frame = s.frame === "party" ? "全体" : "自己";
+    const amount = hpPercent === undefined ? "10～20" : Number(summerStrengthPercent(hpPercent).toFixed(2));
+    return { status: "1240", label: `ストレングス（${frame}）・攻撃${amount}%UP あと${s.expiresOnTurn - turn}T` };
+  });
+  return echoLabels.concat(criticalLabels, strengthLabels, Object.entries(labels).flatMap(([id, name]) => {
     const turns = (owner.allyBuffs?.[slot]?.[id]?.expiresOnTurn ?? 0) - turn;
     return turns > 0 ? [{ status: id, label: name + " あと" + turns + "T" }] : [];
   }));
+}
+
+export function checkCrestLimit(owner: Owner | undefined, deck: DeckSnapshot) {
+  const hero = deck.protagonist;
+  const allowed = hero.job?.masterId === "130501" && (hero.job.level ?? 0) >= 30 ? crestByElement[hero.elementCode ?? ""] : undefined;
+  for (const [status, buff] of Object.entries(owner?.allyBuffs?.[0] ?? {}))
+    if (buff.count > 5 && status !== allowed) throw new Error("主人公の刻印がジョブ・属性ごとの上限を超えています");
 }
 
 export function grantCrest(owner: Owner, deck: DeckSnapshot, element: string, defeated: number[], matchingOnly = false) {
@@ -214,7 +289,9 @@ export function grantCrest(owner: Owner, deck: DeckSnapshot, element: string, de
   for (const actor of targets) {
     if (defeated.includes(actor.slot) || (matchingOnly && actor.elementCode !== element)) continue;
     const buffs = (owner.allyBuffs ??= {})[actor.slot] ??= {};
-    buffs[id] = { count: Math.min(5, (buffs[id]?.count ?? 0) + 1) };
+    const wizard = actor.slot === 0 && deck.protagonist.job?.masterId === "130501" && (deck.protagonist.job.level ?? 0) >= 30
+      && actor.elementCode === element;
+    buffs[id] = { count: Math.min(wizard ? 10 : 5, (buffs[id]?.count ?? 0) + 1) };
   }
   return names[id] + "の刻印";
 }
@@ -237,14 +314,79 @@ export function prepareAllyBuffs(state: BattleActionState, deck: DeckSnapshot, d
   updateOaths(state, defeated);
 }
 
+// A status icon can hold multiple independently timed buffs. A stack or a charge still counts as one.
+function timedFrames(buff: Buffs[number][string]) {
+  return buff.echoes ?? buff.criticals ?? buff.strengths;
+}
+
+function pruneFrames(buffs: Buffs[number], id: string, turn: number, dispel: boolean) {
+  const buff = buffs[id];
+  const frames = timedFrames(buff);
+  if (!frames) {
+    if (dispel || (buff.expiresOnTurn ?? Infinity) <= turn) delete buffs[id];
+    return;
+  }
+  for (let i = frames.length - 1; i >= 0; i--) {
+    if (frames[i].expiresOnTurn <= turn) frames.splice(i, 1);
+  }
+  // Provisional dispel priority within an icon: newest first. Strength saves append new casts.
+  if (dispel) {
+    if (buff.strengths) frames.pop();
+    else frames.shift();
+  }
+  if (!frames.length) delete buffs[id];
+  else buff.expiresOnTurn = Math.max(...frames.map(frame => frame.expiresOnTurn));
+}
+
+export function dispelAllyBuff(buffs: Buffs[number], id: string, turn: number) {
+  pruneFrames(buffs, id, turn, true);
+}
+
+// Preserve each source's expiry on icons containing several pursuit or critical frames.
+export function extendPartyBuffs(state: Owner, turn: number) {
+  for (const row of state.statBuffs ?? []) {
+    if (row.expiresOnTurn > turn && row.expiresOnTurn < Number.MAX_SAFE_INTEGER && !row.singleTurn &&
+        !["defensePenalty","attackPenalty","selfBlind","shorted","outperformLoss","madHealth","abyssDown","trineDown","syringeDown","noMulti"].includes(row.frame))
+      row.expiresOnTurn++;
+  }
+  for (const buffs of Object.values(state.allyBuffs ?? {})) {
+    for (const buff of Object.values(buffs)) {
+      if (!buff.expiresOnTurn || buff.expiresOnTurn <= turn || buff.expiresOnTurn === Number.MAX_SAFE_INTEGER) continue;
+      const frames = timedFrames(buff);
+      if (frames?.length) {
+        for (const f of frames) if (f.expiresOnTurn > turn) f.expiresOnTurn++;
+        buff.expiresOnTurn = Math.max(...frames.map(f => f.expiresOnTurn));
+      } else if (buff.expiresOnTurn > turn + 1) buff.expiresOnTurn++;
+    }
+  }
+}
+
+// Duration cuts affect every timed, removable frame. Leave one-turn effects
+// in place for the remaining end-of-turn reactions and normal expiry.
+export function shortenAllyBuffs(state: Owner, slot: number, turn: number) {
+  let changed = false;
+  function shorten(row: { expiresOnTurn?: number }) {
+    if (row.expiresOnTurn && row.expiresOnTurn > turn + 1 && row.expiresOnTurn < Number.MAX_SAFE_INTEGER) {
+      row.expiresOnTurn--;
+      changed = true;
+    }
+  }
+  for (const row of state.statBuffs ?? [])
+    if (row.slot === slot && dispellableStat(row)) shorten(row);
+  for (const buff of Object.values(state.allyBuffs?.[slot] ?? {})) {
+    const frames = timedFrames(buff);
+    if (frames?.length) {
+      for (const frame of frames) shorten(frame);
+      buff.expiresOnTurn = Math.max(...frames.map(f => f.expiresOnTurn));
+    } else shorten(buff);
+  }
+  return changed;
+}
+
 export function expireAllyBuffs(state: Owner, turn: number) {
   if (state.statBuffs) state.statBuffs = state.statBuffs.filter(b => b.expiresOnTurn > turn);
   for (const buffs of Object.values(state.allyBuffs ?? {}))
-    for (const [id, b] of Object.entries(buffs)) {
-      if ((b.expiresOnTurn ?? Infinity) <= turn) delete buffs[id];
-      else if (b.echoes) b.echoes = b.echoes.filter(e => e.expiresOnTurn > turn);
-      else if (b.criticals) b.criticals = b.criticals.filter(c => c.expiresOnTurn > turn);
-    }
+    for (const id of Object.keys(buffs)) pruneFrames(buffs, id, turn, false);
 }
 
 export function crestStatus(status: string, count: number) {
@@ -261,13 +403,20 @@ export function crestStatuses(buffs: Buffs | undefined, slot: number) {
 export function countActiveBuffs(state: Partial<BattleActionState>, member: Record<string, any>, turn: number) {
   const slot = member.slot;
   const active = new Set<string>();
-  for (const [id,b] of Object.entries(state.allyBuffs?.[slot] ?? {}))
-    if ((b.expiresOnTurn ?? Infinity) > turn) active.add(id);
+  let extraFrames = 0;
+  for (const [id,b] of Object.entries(state.allyBuffs?.[slot] ?? {})) {
+    if ((b.expiresOnTurn ?? Infinity) <= turn) continue;
+    const count = timedFrames(b)?.filter(frame => frame.expiresOnTurn > turn).length ?? 1;
+    if (!count) continue;
+    active.add(id);
+    extraFrames += count - 1;
+  }
   for (const b of member.buffs ?? []) {
     const id = b.status_id ?? b.status;
     if (id && b.kind !== "debuff" && (b.count ?? 1) > 0 && (b.expiresOnTurn ?? Infinity) > turn)
       active.add(String(id));
   }
+  if (state.gale && state.gale.slot === slot && state.gale.level > 0) active.add("6796" + state.gale.level);
   if (state.healingEchoes?.[slot]) active.add("artifact-healing-echo");
   if (member.entryUntil > turn) active.add("artifact-entry");
   for (const [key, until] of Object.entries<number>(member.rescue ?? {})) {
@@ -277,18 +426,22 @@ export function countActiveBuffs(state: Partial<BattleActionState>, member: Reco
   let count = member.shield?.amount > 0 && member.shield.expiresOnTurn > turn ? 1 : 0;
   const casts = state.weaponCasts;
   if (!slot) {
+    if ((casts?.song?.expires ?? 0) > turn) count += woodcutterEffects.length;
+    if (casts?.cells || casts?.arrows) count++;
+    if (casts?.autoRevive) count++;
+    if (casts?.therapy) count++;
     if (casts?.dodge) active.add("1405_21");
+    if (casts?.burstCharge) { active.add("6082"); active.add("1476"); }
     if (casts?.protection) active.add("10282");
     const fa = state.fighterOrigin?.abilities;
+    if (state.fighterOrigin?.toughness) count += 3;
+    if ((fa?.weaponBurstExpiresOnTurn ?? 0) > turn) count += 3; // 攻撃、上限、貫撃
     count += [casts?.counter?.count && casts.counter.expires > turn, casts?.bladeSwap,
       (casts?.authorityUntil ?? 0) > turn, (fa?.fangCapExpiresOnTurn ?? 0) > turn,
-      (fa?.woolExpiresOnTurn ?? 0) > turn, fa?.unlimitedPrepared, fa?.endless,
+      (casts?.woolUntil ?? fa?.woolExpiresOnTurn ?? 0) > turn, fa?.unlimitedPrepared, fa?.endless,
       state.weaponCharge?.darkAttackStacks, (state.weaponCharge?.criticalExpiresOnTurn ?? 0) > turn,
       (state.weaponCharge?.tripleAttackExpiresOnTurn ?? 0) > turn].filter(Boolean).length;
   }
   if (casts?.prayer && casts.prayer.expires > turn && (!slot || member.elementCode === "5")) count++;
-  const extraEchoes = Math.max(0, activeEchoes(state.allyBuffs?.[slot], turn).length - 1);
-  const extraCriticals = Math.max(0, activeCriticals(state.allyBuffs?.[slot], turn).length - 1);
-  const stats = activeStats(state, slot, turn).filter(b => b.frame !== "defensePenalty");
-  return count + active.size + extraEchoes + extraCriticals + stats.length;
+  return count + active.size + extraFrames + activeStats(state, slot, turn).reduce((n, b) => n + statBuffCount(b.frame), 0);
 }

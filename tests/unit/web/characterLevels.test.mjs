@@ -31,3 +31,25 @@ test("character defaults and legacy stage inference preserve explicit stages at 
   assert.equal(characterStage(caps, { level: 140, uncapLevel: 10 }), 10);
   assert.equal(characterStage(caps, { level: 25, uncapLevel: 0 }), 0);
 });
+
+test("each catalogued SSR starts on a supported level, including alternate styles", () => {
+  const { entries } = JSON.parse(readFileSync(new URL("../../../data/catalog/character-images.v1.json", import.meta.url)));
+  const stats = JSON.parse(readFileSync(new URL("../../../data/catalog/character-base-stats.v1.json", import.meta.url))).entries;
+  const ids = new Set();
+  for (const [characterId, image] of Object.entries(entries)) {
+    if (!image.masterId.startsWith("304")) continue;
+    const key = image.masterId + (image.styleId === 2 ? ":2" : "");
+    assert.ok(!ids.has(key), characterId);
+    ids.add(key);
+    const levels = stats[key].points.map(point => point.level);
+    const master = { characterId, ...image, autoStatLevels: levels };
+    const caps = characterLevelCaps(master);
+    assert.deepEqual(levels, [...new Set(levels)].sort((a, b) => a - b));
+    assert.ok(levels.every(level => caps.includes(level)), characterId);
+    const defaults = characterDefaults(master);
+    assert.equal(defaults.displayedStatMode, "auto", characterId);
+    assert.equal(defaults.level, levels[0], characterId);
+  }
+  assert.equal(ids.size, 673);
+  assert.deepEqual(ids, new Set(Object.keys(stats)));
+});

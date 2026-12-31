@@ -2,7 +2,7 @@ import { getQuirk } from "../../character/quirkArtifact.js";
 import { artifactBattleEffects, artifactHpTrade } from "../../character/characterArtifact.js";
 import { perpetuityBonuses } from "../../character/characterEnhancements.js";
 import { receivesDivineStampBook } from "../../character/characterIdentity.js";
-import { characterWeaponTraits } from "../../character/characterDisplayedStats.js";
+import { characterWeaponTraits } from "../../character/characterCombatProfiles.js";
 import { calculateCombatHp, calculateProtagonistHp } from "../../protagonist/protagonistHpCalculator.js";
 import { resolveEffectiveCharacterHpAuras, resolveEffectiveCharacterHpFlatAuras } from "../../summon/summonAuraEffectResolver.js";
 import type { DeckSnapshot, EffectiveWeaponSkillEffect, ResolvedSupportSummon } from "../../types/index.js";
@@ -41,7 +41,7 @@ export function calculateBattleHp(deck: DeckSnapshot, supportSummon?: ResolvedSu
       const divineStampBookPercent = divineStampBookEnabled && receivesDivineStampBook(character.masterId) ? 10 : 0;
       const ringOfDeathHpPercent = ringOfDeathHpEnabled && character.elementCode === "6" ? 30 : 0;
       const result = calculateCombatHp({ baseHp: character.hp, elementCode: character.elementCode,
-        actor: { allyTraits: { ...characterWeaponTraits(character.masterId), lantern: getQuirk(character) === "lantern" } },
+        actor: { allyTraits: { ...characterWeaponTraits(character.masterId, deck), lantern: getQuirk(character) === "lantern" } },
         effects: allyEffects,
         auras: resolveEffectiveCharacterHpAuras(deck.summons, character.elementCode, supportSummon),
         flatAuras: resolveEffectiveCharacterHpFlatAuras(deck.summons, character.elementCode, supportSummon),

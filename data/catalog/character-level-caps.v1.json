@@ -1,9 +1,10 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-29",
+  "reviewedAt": "2026-12-30",
   "verificationStatus": "下書き",
   "description": "キャラクターの通常上限を超える選択肢。レアリティ別の通常上限を既定とし、記事IDで別バージョンを区別。GameWithの最終一覧と年別履歴を併用。スタイルシフトは同一キャラの上限を使用。実機未照合。",
   "sources": {
+    "風フィーナの最終上限解放": "https://granbluefantasy.com/ja/news/9800/",
     "上限解放の方法・レアリティ別上限": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/21493",
     "最終上限解放キャラ一覧・実装履歴": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/22824",
     "十天衆限界超越": "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/246381",
@@ -167,6 +168,7 @@
     "wind-ssr-carmelina-normal": 100,
     "wind-ssr-christina-normal": 100,
     "wind-ssr-estarriola-normal": 120,
+    "wind-ssr-feena-normal": 100,
     "wind-ssr-gawain-wind": 100,
     "wind-ssr-grimnir-limited": 100,
     "wind-ssr-henriette-normal": 100,

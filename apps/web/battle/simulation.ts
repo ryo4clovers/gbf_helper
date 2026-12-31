@@ -1,7 +1,8 @@
 import { summarizeTurn } from "./windExample.js";
 import { countWeaponAbilityHits } from "@gbf/calculator/weapon/weaponEventRules.js";
 import type { BattleState } from "@gbf/battle/battleState.js";
-import type { ActionSeconds } from "@gbf/battle/battleTime.js";
+import { castSeconds, type ActionSeconds } from "@gbf/battle/battleTime.js";
+import { weaponAbilityActions } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
 import type { Payload } from "@gbf/ui/payload";
 import {
   beginGeneratedTurn,
@@ -90,6 +91,7 @@ function damagePacketsForHit(
     {
       kind: "damage",
       ...hit(bodyMultiplier, criticalDamageBonusPercent),
+      ...(criticalTriggered ? { critical: true } : {}),
       note: `${note}・乱数 ${bodyMultiplier.toFixed(3)}${criticalNote}` + (lbCriticalPercent ? `（${result.characterArtifactCriticalRates ? "キャラ強化" : "LB"}＋${lbCriticalPercent}%）` : ""),
     },
   ];
@@ -97,6 +99,7 @@ function damagePacketsForHit(
     const pursuitMultiplier = randomMultiplier(request, mode);
     packets.push({
       kind: "pursuit",
+      ...(criticalTriggered ? { critical: true } : {}),
       ...(result.pursuitDamage.stages
         ? hit(pursuitMultiplier, criticalDamageBonusPercent, {
             pursuitPercent: result.pursuitDamage.effectivePursuitPercentage,
@@ -111,16 +114,38 @@ function damagePacketsForHit(
   const wind = result.protagonistNormalAttackSupport.wind;
   const pursuit = result.abilityPursuitDamage;
   const afEcho = result.characterArtifact?.actions?.echo;
-  if (result.fangEcho || result.healingEcho || afEcho || pursuit || wind || result.anilaEcho || result.narmayaEcho) {
+  if (result.apsarasEcho || result.tetraEcho || result.manaEcho || result.taisaiEcho || result.garroteEcho || result.sherwoodEcho || result.purgingEcho || result.ballroomEcho || result.nordenEcho || result.pneumaEcho || result.woolEcho || result.fangEcho || result.healingEcho || afEcho || pursuit || wind || result.anilaEcho || result.narmayaEcho || result.banditEcho || result.demonicEcho || result.crestEcho || result.circleEcho) {
     // Resolve buffs newest first, then the two supports. Each consumes its own roll.
     const echoes: { note: string; percent: number; stages?: Payload; baseDamage?: number }[] = [];
     if (result.narmayaEcho) echoes.push({ note: "槿花泡影・弱点属性追撃100%", percent: 100 });
     if (result.anilaEcho) echoes.push({ note: "羊姿玉質・弱点属性追撃30%", percent: 30 });
     if (result.anilaEchoFirst) echoes.reverse();
+    if (result.banditEcho) echoes.push({ note: "主人公・弱点属性追撃30%", percent: 30 });
+    if (result.crestEcho) echoes.push({ note: "魔紋解放・弱点属性追撃20%", percent: 20 });
+    if (result.demonicEcho) echoes.push({ note: "デモンズシャフト・弱点属性追撃20%", percent: 20 });
+    if (result.circleEcho) echoes.push({ note: "風の魔法陣・弱点属性追撃20%", percent: 20 });
+    if (result.superiorEcho) {
+      for (const echo of echoes) {
+        echo.baseDamage = result.superiorEcho.baseDamage;
+        echo.stages = { ...result.bodyDamageAttenuation, beforePursuitRounding: "ceil",
+          postAttenuationPercent: result.superiorEcho.postAttenuationPercent };
+      }
+    }
     if (pursuit) echoes.splice(result.abilityEchoIndex ?? 0, 0, {
       note: `自属性追撃${pursuit.effectivePursuitPercentage}%（アビ通常枠）`,
       percent: pursuit.effectivePursuitPercentage, stages: pursuit.stages, baseDamage: pursuit.baseDamage,
     });
+    if (result.woolEcho) echoes.push({ note: "ウールヴヘジン・追撃30%", percent: 30 });
+    if (result.ballroomEcho) echoes.push({ note: "ボールルーム・自属性追撃10%", percent: 10 });
+    if (result.nordenEcho) echoes.push({ note: "ノルデンスイング・追撃30%", percent: 30 });
+    if (result.pneumaEcho) echoes.push({ note: "プネウマ・自属性追撃10%", percent: 10 });
+    if (result.purgingEcho) echoes.push({ note: "破邪の波動・自属性追撃30%", percent: 30 });
+    if (result.apsarasEcho) echoes.push({ note: "行雲流水・自属性追撃10%", percent: 10 });
+    if (result.sherwoodEcho) echoes.push({ note: `シャーウッドの弓・追撃${result.sherwoodEcho}%`, percent: result.sherwoodEcho });
+    if (result.taisaiEcho) echoes.push({ note: "冥助の破弓・水属性追撃30%", percent: 30 });
+    if (result.garroteEcho) echoes.push({ note: "執行者の極み・魔獄・追撃" + result.garroteEcho + "%", percent: result.garroteEcho });
+    if (result.tetraEcho) echoes.push({ note: "四元の極み・英勇・追撃10%", percent: 10 });
+    if (result.manaEcho) echoes.push({note:"マナベリ・追撃10%",percent:10});
     if (result.fangEcho) echoes.push({ note: "幻麗の犀牙・追撃50%", percent: 50 });
     if (result.healingEcho) echoes.push({ note: "AF・回復アビ自属性追撃" + result.healingEcho + "%", percent: result.healingEcho });
     if (afEcho) echoes.push({ note: "AF・自属性追撃" + afEcho + "%", percent: afEcho });
@@ -129,6 +154,7 @@ function damagePacketsForHit(
     for (const echo of echoes) {
       packets.push({
         kind: "pursuit",
+        ...(criticalTriggered ? { critical: true } : {}),
         ...hit(randomMultiplier(request, mode), criticalDamageBonusPercent, {
           pursuitPercent: echo.percent, finalRounding: "floor", rawBaseDamage: echo.baseDamage,
           attenuation: echo.stages ?? { ...result.bodyDamageAttenuation, beforePursuitRounding: "ceil" },
@@ -152,6 +178,7 @@ function damagePacketsForHit(
           attenuation: pursuit.stages,
         },
       ),
+      ...(criticalTriggered ? { critical: true } : {}),
       note: `破壊属性追撃 ${numberFormat.format(pursuit.effectivePursuitPercentage)}%・独立乱数 ${multiplier.toFixed(3)}`,
     });
   }
@@ -163,7 +190,7 @@ function applyWeaponSwing(result: Payload, swing: Payload) {
   const stages = (value: Payload) => ({ ...value, randomTargetHitCount: swing.split });
   const body = stages(result.bodyDamageAttenuation);
   return {
-    ...result, bodyDamageAttenuation: body,
+    ...result, bodyDamageAttenuation: body, thirdHitPercent: swing.thirdHitPercent,
     pursuitDamage: swing.pursuitPercent > 0 ? {
       effectivePursuitPercentage: swing.pursuitPercent, stages: { ...body, beforePursuitRounding: "ceil" },
       damageDistribution: result.bodyDamageDistribution,
@@ -183,10 +210,15 @@ function damagePackets(
   lbCriticalPercent = 0,
   addedHit = false,
   swings?: Payload[],
+  misses?: boolean[],
 ) {
   const packets = [];
   for (let hit = 1; hit <= attackCount; hit += 1) {
     const hitNote = attackCount === 1 ? note : `${note} ${hit}/${attackCount}hit`;
+    if (misses?.[hit - 1]) {
+      packets.push({ kind: "damage", damage: 0, note: hitNote + "・暗闇でミス" });
+      continue;
+    }
     const swing = swings?.[hit - 1];
     const split = swing?.split ?? result.bodyDamageAttenuation.randomTargetHitCount ?? 1;
     const current = swing ? applyWeaponSwing(result, swing) : result;
@@ -233,26 +265,37 @@ export async function simulateTurn(
   const duration: ActionSeconds | undefined = settings.actionSeconds;
   // Anila's six elements share one cast, and Grimnir's CA has no damage packet.
   const manual = action && action.kind !== "summon";
-  if (duration && manual) packets.push({ kind: "animation", seconds: duration.ability });
+  const castId = action?.kind === "weapon-ability"
+    ? weaponAbilityActions[action.abilityId]?.actionId ?? action.abilityId
+    : action?.kind === "wind-ability" ? action.abilityId : undefined;
+  const basicPhalanx = castId === "class4-spartan:fixed:1" && (setup.request.deckConfig?.protagonist?.masterLevel ?? 0) < 30;
+  const manualSeconds = duration && castSeconds(duration, basicPhalanx ? undefined : castId);
+  if (duration && manual) packets.push({ kind: "animation", seconds: manualSeconds });
   let countedManualCast = false;
+  // Roll the amplified candidate at the point of application. The battle state
+  // consumes its hit budget later, after the triggering attack has resolved.
+  let takenPercent = snapshot.actionState?.artifactTaken?.percent;
   let protagonistResult = generated.protagonistCalculation;
   for (const event of generated.events) {
+    if (event.kind === "effect" && event.effect === "prowess-taken")
+      takenPercent = Math.max(takenPercent ?? 0, event.value);
     if (duration) {
       const castStart = event.kind === "manual-ability" && !event.hitOffset;
       if (event.kind === "normal") packets.push({ kind: "animation",
         seconds: event.attackCount === 3 ? duration.ta : event.attackCount === 2 ? duration.da : duration.sa });
       else if (event.kind === "charge-attack") packets.push({ kind: "animation", seconds: duration.charge });
-      else if (event.kind === "automatic-ability" || (event.kind === "fighter-ability" && !manual)
-        || (castStart && countedManualCast))
-        packets.push({ kind: "animation", seconds: duration.ability });
+      else if (event.kind === "automatic-ability" || (event.kind === "fighter-ability" && !manual))
+        packets.push({ kind: "animation", seconds: duration.automaticAbility ?? duration.ability });
+      else if (castStart && countedManualCast)
+        packets.push({ kind: "animation", seconds: manualSeconds });
       if (castStart) countedManualCast = true;
     }
-    const drainAction = generated.drainSlots?.includes(event.actorPosition) ? event.sequence : undefined;
+    const drainAction = (generated.drainSlots?.includes(event.actorPosition) || generated.activeDrainSlots?.includes(event.actorPosition)) ? event.sequence : undefined;
     if (event.kind === "normal") {
       if (event.actorPosition === 0) protagonistResult = event.calculation;
       packets.push(
         ...damagePackets(
-          { ...event.calculation, fangEcho: event.fangEcho, healingEcho: event.healingEcho, artifactTaken: snapshot.actionState?.artifactTaken },
+          { ...event.calculation, manaEcho: event.manaEcho, taisaiEcho: event.taisaiEcho, apsarasEcho: event.apsarasEcho, tetraEcho: event.tetraEcho, sherwoodEcho: event.sherwoodEcho, garroteEcho: event.garroteEcho, nordenEcho: event.nordenEcho, ballroomEcho: event.ballroomEcho, pneumaEcho: event.pneumaEcho, purgingEcho: event.purgingEcho, woolEcho: event.woolEcho, fangEcho: event.fangEcho, healingEcho: event.healingEcho, artifactTaken: { percent: takenPercent } },
           setup.request,
           selectedMode,
           event.attackCount,
@@ -260,14 +303,17 @@ export async function simulateTurn(
           event.criticalBuff,
           event.lbCriticalPercent,
           event.addedHit,
-          event.swings,
+          event.swings, event.misses,
         ).map((packet) => ({ ...packet, actorPosition: event.actorPosition, drainAction })),
       );
     } else if (["automatic-ability", "manual-ability", "charge-attack", "fighter-ability"].includes(event.kind)) {
-      const hits = automaticAbilityPackets(event, selectedMode, Math.random, snapshot.actionState?.artifactTaken?.percent);
+      const hits = automaticAbilityPackets(event, selectedMode, Math.random, takenPercent);
       if (event.kind === "charge-attack" && event.damage && hits[0]) Object.assign(hits[0], { chargeParent: true });
       packets.push(...(event.kind === "charge-attack" && drainAction !== undefined
         ? hits.map(hit => ({ ...hit, drainAction })) : hits));
+      if (event.kind === "automatic-ability" && event.abilityId === "202071") {
+        for (const name of event.notes) packets.push({ kind: "effect", actorPosition: 0, name, effect: "weapon-buff", value: 0 });
+      }
     } else packets.push(event);
   }
   if (generated.chainBurst) packets.push({ kind: "chain-burst", actorPosition: generated.chainBurst.first,
@@ -294,7 +340,7 @@ export async function simulateTurn(
     const result = await response.json();
     if (!response.ok) throw new Error(result.error ?? "ターン末の武器スキルを計算できませんでした");
     for (const event of result.events) {
-      if (duration) endPackets.push({ kind: "animation", seconds: duration.ability });
+      if (duration) endPackets.push({ kind: "animation", seconds: duration.automaticAbility ?? duration.ability });
       if (event.damage) {
         next.warnings = [...new Set([...(next.warnings ?? []), ...event.damage.issues])];
         endPackets.push(...automaticAbilityPackets(event, selectedMode, Math.random, next.actionState?.artifactTaken?.percent));
@@ -305,7 +351,7 @@ export async function simulateTurn(
       if (event.dispel) endPackets.push({ kind: "effect", actorPosition: 0, effect: "dispel", name: event.name + "・強化効果を1つ無効化" });
       if (next.actionState) {
         Object.assign(next.actionState, countWeaponAbilityHits(next.actionState.protagonistHitCount,
-          next.actionState.mythicalLancerLevel, event.hitCount, setup.request.deckConfig.protagonist.jobId === "190501"));
+          next.actionState.mythicalLancerLevel, event.hitCount, setup.request.deckConfig.protagonist.jobId === "190501" && setup.request.deckConfig.protagonist.jobLevel >= 20));
         if (event.resetRetribution) endPackets.push({ kind: "effect", actorPosition: 0,
           effect: "retribution-amplify", immune: request.debuffSettings?.immune,
           name: request.debuffSettings?.immune ? "天譴10消費・弱体無効" : "天譴10消費・敵の被ダメージ20%UP（翌1T）" });

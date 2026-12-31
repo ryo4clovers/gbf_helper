@@ -35,6 +35,9 @@ import {
 } from "../common/incomingDamageCalculator.js";
 import type { DamageCalculationInput } from "../../types/index.js";
 import { resolveWeaponAttackSequence, weaponSwings } from "./weaponAttackSequence.js";
+import { applyWeaponMastery } from "../../protagonist/weaponMastery.js";
+import { emblemMainSkill } from "../../protagonist/weaponAbilityActions.js";
+import { hasTrample } from "../../protagonist/protagonistNormalAttackSupport.js";
 import { calculateNormalAttackSkillFrames, multiattackSupplements } from "./normalAttackSkillFrames.js";
 import { prepareNormalAttackActor, resolveNormalAttackSupport, selectedCharacter, resolveCharacterArtifact } from "../../character/characterNormalAttack.js";
 import { artifactCriticalRates } from "../../character/characterArtifact.js";
@@ -52,6 +55,7 @@ import {
 } from "../../protagonist/protagonistHpCalculator.js";
 import {
   calculateHpDependentAttack,
+  dragoonStamina,
   type HpDependentAttackResult,
 } from "./hpDependentAttackCalculator.js";
 import {
@@ -164,6 +168,11 @@ export interface NormalAttackDamageResult {
   characterMasteryCriticalRates?: number[];
   characterArtifactCriticalRates?: number[];
   anilaEcho?: boolean;
+  banditEcho?: boolean;
+  crestEcho?: boolean;
+  demonicEcho?: boolean;
+  circleEcho?: boolean;
+  superiorEcho?: { elementCode: string; baseDamage: number; postAttenuationPercent: number };
   narmayaEcho?: boolean;
   anilaEchoFirst?: boolean;
   abilityEchoIndex?: number;
@@ -217,7 +226,9 @@ export function calculateNormalAttackDamage(
   options: NormalAttackDamageOptions = {},
 ): NormalAttackDamageResult {
   const character = selectedCharacter(input);
+  const dragoon = dragoonStamina(input);
   input = prepareNormalAttackActor(input);
+  if (!character) input = { ...input, battleEffects: applyWeaponMastery(input.deck, input.battleEffects, input.battle.turn) };
   const characterArtifact = resolveCharacterArtifact(input);
   const target = input.battle.enemies.find((enemy) => enemy.slot === input.targetEnemySlot);
   const characterMastery = resolveCharacterMastery(character, input.protagonistCurrentHpPercent ?? 100, target?.maxHp);
@@ -225,6 +236,7 @@ export function calculateNormalAttackDamage(
   const hpDependentAttack = calculateHpDependentAttack(
     input.deck,
     input.protagonistCurrentHpPercent ?? 100,
+    dragoon,
   );
   const baseDamageModel = options.baseDamageModel ?? "article-2026-07";
   if (character && !usesArticleBaseDamageModel(baseDamageModel)) throw new Error("Character normal attacks require the article-2026-07 model");
@@ -241,18 +253,24 @@ export function calculateNormalAttackDamage(
   const sequence = resolveWeaponAttackSequence(input.deck, input.battleEffects);
   const support = resolveNormalAttackSupport(input);
   const protagonistNormalAttackSupport = { ...support, randomTargetHitCount: Math.max(support.randomTargetHitCount, sequence.splits[0]) };
+  // Trample applies to each normal hit and echo, never to the following Beast Fang.
+  const trample = !character && hasTrample(input.deck) && input.battleEffects?.normalAttackCount === 3;
+  const trampleAmount = trample ? Math.min(100_000, Math.floor((target?.maxHp ?? 0) / 100)) : 0;
   const battleDamageEffects = resolveBattleDamageEffects(input.battleEffects, protagonistNormalAttackSupport.supplementalDamage,
-    protagonistNormalAttackSupport.normalAttackSupplementalDamage);
+    Math.max(protagonistNormalAttackSupport.normalAttackSupplementalDamage, trampleAmount));
   const summonDamageEffects = resolveSummonDamageEffects(input.deck, target?.elementCode, target?.maxHp, input.protagonistCurrentHpPercent ?? 100);
   const sharedRandomOptions = {
     multiplierMin: options.multiplierMin,
     multiplierMax: options.multiplierMax,
     multiplierStep: options.multiplierStep,
   };
-  const rates = calculateProtagonistMultiattackRates(input.deck, input.battle.turn, input.protagonistCurrentHpPercent, input.battleEffects);
+  const rates = calculateProtagonistMultiattackRates(input.deck, input.battle.turn, input.protagonistCurrentHpPercent, input.battleEffects, input.mythicalLancerLevel);
   const weaponOverskills = calculateWeaponOverskills(input.deck, input.battle.turn, input.protagonistCurrentHpPercent, input.battleEffects);
+  const standard = PROVISIONAL_STANDARD_DAMAGE_ATTENUATION_PROFILES.normalAttack;
+  const normal = input.battleEffects?.sumoBout ? { ...standard, name: "取組（候補）",
+    lines: standard.lines.map(line => ({ ...line, threshold: line.threshold * 1.5 })) } : standard;
   const bodyAttenuationProfile = applyDamageCapPenetration(input.deck.weaponAssassinPercent
-    ? PROVISIONAL_STANDARD_DAMAGE_ATTENUATION_PROFILES.assassin : PROVISIONAL_STANDARD_DAMAGE_ATTENUATION_PROFILES.normalAttack,
+    ? PROVISIONAL_STANDARD_DAMAGE_ATTENUATION_PROFILES.assassin : normal,
     weaponOverskills.damageCapPenetrationPercent);
   const accountDamageCapUpPercent = baseDamage.deferredCapModifiers.reduce(
     (sum, modifier) => sum + modifier.amountPercent,
@@ -278,10 +296,14 @@ export function calculateNormalAttackDamage(
     0,
   );
   const specialFrameDamageCapPercent = Math.min(20, specialFrameDamageCapRawPercent);
+  const mainHand = input.deck.weapons.find(w => w.position === "main");
+  const beltCap = !character && mainHand?.emblem === "英勇" &&
+    emblemMainSkill(input.deck.protagonist.job?.masterId, mainHand.masterId) === "belt" ? 10 : 0;
   const bodyDamageCapUpPercent =
-    accountDamageCapUpPercent + normalFrameDamageCapPercent + specialFrameDamageCapPercent
+    accountDamageCapUpPercent + normalFrameDamageCapPercent + specialFrameDamageCapPercent + beltCap
     + otherWeaponSkills.arcarumDamageCap.effectivePercent
-    + normalAttackSkillFrames.damageCap.effectivePercent + protagonistNormalAttackSupport.damageCapPercent + summonDamageEffects.capPercent;
+    + normalAttackSkillFrames.damageCap.effectivePercent + protagonistNormalAttackSupport.damageCapPercent + summonDamageEffects.capPercent
+    + (character ? 0 : (input.deck.protagonist.job?.combatGrowth?.cap ?? 0) + (input.deck.protagonist.job?.masterId === "240301" ? 10 : 0));
   const preAttenuationNominalDamage = baseDamage.articleTrace?.prePostCapDamage
     ?? baseDamage.unroundedDamageBeforeRandomAndCap;
   const advantageous = elementalSuperiorityPercent(input.deck.protagonist.elementCode, target?.elementCode) > 0;
@@ -291,10 +313,19 @@ export function calculateNormalAttackDamage(
   const byHit = multiattackSupplements(input.deck, otherWeaponSkills, target?.maxHp);
   const postAttenuationPercent = (baseDamage.articleTrace?.postCapDamagePercent ?? 0)
     + characterArtifact.fullHpAmplificationPercent + Math.max(characterArtifact.entryAmplification, characterArtifact.ability.amplificationPercent, characterArtifact.actions.amp)
-    + protagonistNormalAttackSupport.normalAttackAmplificationPercent
+    + protagonistNormalAttackSupport.normalAttackAmplificationPercent + (input.battleEffects?.jobNormalAmpPercent ?? 0) + (input.battleEffects?.jobAllAmpPercent ?? 0)
     + normalAttackSkillFrames.damageAmplification.effectivePercent
     + normalAttackSkillFrames.specialDamageAmplification.effectivePercent
     + summonDamageEffects.amplificationPercent + targetAmplification;
+  // Keep the attacker's grid, but recalculate the elemental stage for mixed-element echoes.
+  const echo = input.battleEffects;
+  const superiorElement = useArticleModel && !advantageous &&
+    (echo?.anilaEcho || echo?.banditEcho || echo?.demonicEcho || echo?.crestEcho || echo?.circleEcho || echo?.narmayaEcho)
+    ? ["1","2","3","4","5","6"].find(code => elementalSuperiorityPercent(code, target?.elementCode) > 0) : undefined;
+  const superiorBase = superiorElement && calculateArticleBaseDamage(input, attackPower, hpDependentAttack, "character", {
+    formationPreview: options.formationPreview, modeAttackPercent: characterModeAttack(character, input.battleEffects),
+    hitElementCode: superiorElement,
+  });
   const standardSupplemental = Math.max(characterMastery.supplementalDamage, characterArtifact.chargeSpentSupplemental, characterArtifact.actions.supplemental);
   const supplementalDamagePerHit = otherWeaponSkills.supplementalDamage.effectiveAmount
     + normalAttackSkillFrames.supplementalDamage.effectiveAmount
@@ -501,7 +532,8 @@ export function calculateNormalAttackDamage(
     ? undefined
     : calculateArmorBreakDamage({
         commonPreAbilityDamage: baseDamage.articleTrace.prePostCapDamage,
-        abilityDamageUpPercent: input.abilityDamage.abilityDamageUpPercent + otherWeaponSkills.abilityDamage.effectivePercent,
+        abilityDamageUpPercent: input.abilityDamage.abilityDamageUpPercent + otherWeaponSkills.abilityDamage.effectivePercent
+          + (input.battleEffects?.abilityBuffPercent ?? 0),
         limitBonusPercent: input.abilityDamage.limitBonusPercent,
         damageCapUpPercent:
           generalDamageCapPercent
@@ -560,6 +592,15 @@ export function calculateNormalAttackDamage(
     ...(canWeaponSkillCritical && character?.limitBonuses?.criticalLevels?.some(level => level > 0)
       ? { characterCriticalLevels: character.limitBonuses.criticalLevels } : {}),
     ...(input.battleEffects?.anilaEcho ? { anilaEcho: true } : {}),
+    ...(input.battleEffects?.banditEcho ? { banditEcho: true } : {}),
+    ...(echo?.crestEcho ? { crestEcho: true } : {}),
+    ...(echo?.demonicEcho ? { demonicEcho: true } : {}),
+    ...(echo?.circleEcho ? { circleEcho: true } : {}),
+    ...(superiorElement && superiorBase ? { superiorEcho: {
+      elementCode: superiorElement,
+      baseDamage: superiorBase.articleTrace?.prePostCapDamage ?? superiorBase.unroundedDamageBeforeRandomAndCap,
+      postAttenuationPercent: postAttenuationPercent + normalAttackSkillFrames.elementalSuperiority.effectivePercent,
+    } } : {}),
     ...(input.battleEffects?.narmayaEcho ? { narmayaEcho: true } : {}),
     ...(input.battleEffects?.anilaEchoFirst ? { anilaEchoFirst: true } : {}),
     ...(input.battleEffects?.abilityEchoIndex ? { abilityEchoIndex: input.battleEffects.abilityEchoIndex } : {}),
@@ -586,7 +627,7 @@ export function calculateNormalAttackDamage(
     abilityDamage,
     incomingDamage: input.incomingDamage && predictActorIncoming(input.deck, input.battle.turn ?? 1,
       input.protagonistCurrentHpPercent ?? 100, { ...input.incomingDamage,
-        defensePercent: input.incomingDamage.defensePercent + (support.wind?.defense ?? 0) - (input.battleEffects?.bloodOath ? 30 : 0)
+        defensePercent: input.incomingDamage.defensePercent + support.mythicalLancerLevel * 10 + (support.wind?.defense ?? 0) - (input.battleEffects?.bloodOath ? 30 : 0)
           + (input.battleEffects?.defenseBuffPercent ?? 0) - (input.battleEffects?.defensePenaltyPercent ?? 0) }, target?.elementCode,
       { minimum: options.multiplierMin, maximum: options.multiplierMax }, weaponDefenseDownPercent),
     totalDamageDistribution: {
@@ -614,7 +655,7 @@ export function calculateNormalAttackDamage(
       ...(criticalBodyDamage === undefined && protagonistLimitBonusCritical === undefined
         ? []
         : (["critical-damage-attenuation-unresolved"] as const)),
-      ...((target?.maxHp !== undefined || !(otherWeaponSkills.supplementalDamage.effectiveAmount ||
+      ...((target?.maxHp !== undefined || !(trample || otherWeaponSkills.supplementalDamage.effectiveAmount ||
         byHit || criticalHit?.supplementalDamage || otherWeaponSkills.abilitySupplementalDamage.effectiveAmount || otherWeaponSkills.chargeSupplementalDamage.effectiveAmount ||
         normalAttackSkillFrames.supplementalDamage.effectiveAmount)) && !summonDamageEffects.enemyHpCapUnresolved && !characterMastery.enemyHpCapUnresolved
         ? []

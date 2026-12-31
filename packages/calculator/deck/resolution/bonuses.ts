@@ -4,6 +4,8 @@ import type {
   DeckJobCriticalRateBonus,
   DeckJobMultiattackRateBonus,
 } from "../../types/index.js";
+import { combatGrowth } from "../../protagonist/jobGrowthConfig.js";
+import { otherLimitBonusTotal } from "../../protagonist/protagonistLimitBonusCatalog.js";
 import {
   PROTAGONIST_CRITICAL_LIMIT_BONUS_DEFINITIONS,
   PROTAGONIST_ELEMENT_ATTACK_LIMIT_BONUS_DEFINITIONS,
@@ -55,15 +57,17 @@ function damageCapLimitBonusModifiers(protagonist: CalculatorDeckProtagonistConf
   );
 }
 
-function masterDamageModifiers(protagonist: CalculatorDeckProtagonistConfig): DamageModifier[] {
+function masterDamageModifiers(protagonist: CalculatorDeckProtagonistConfig, selectedCap: number | undefined): DamageModifier[] {
+  // An explicit selection (including none) replaces both imported cap totals.
+  // calculateJobCompletionBonuses has already evaluated the Class V condition.
   return [
     {
-      amount: protagonist.masterBonusDamageCapPercent,
+      amount: selectedCap ?? protagonist.masterBonusDamageCapPercent,
       stage: "damage-cap" as const,
-      id: "passive_damage_limit_up_plus",
+      id: selectedCap === undefined ? "passive_damage_limit_up_plus" : "job-completion-damage-cap",
     },
     {
-      amount: protagonist.nonClassVDamageCapPercent,
+      amount: selectedCap === undefined ? protagonist.nonClassVDamageCapPercent : undefined,
       stage: "damage-cap" as const,
       id: "my_job_class_if:passive_damage_limit_up_plus",
       condition: "non-class-v" as const,
@@ -131,7 +135,7 @@ function criticalLimitBonuses(protagonist: CalculatorDeckProtagonistConfig): Dec
   });
 }
 
-export function resolveJobBonuses({ config, selectedJob }: DeckContext) {
+export function resolveJobBonuses({ config, selectedJob, completion }: DeckContext) {
   const jobVerificationStatus: "検証済み" | "下書き" =
     selectedJob?.verificationStatus === "検証済み" ? "検証済み" : "下書き";
   const multiattackRateBonuses: DeckJobMultiattackRateBonus[] =
@@ -162,12 +166,18 @@ export function resolveJobBonuses({ config, selectedJob }: DeckContext) {
           ...multiattackLimitBonuses(config.protagonist),
         ];
   return {
+    combatGrowth: combatGrowth(selectedJob,config.protagonist),
     multiattackRateBonuses,
+    jobCompletionDebuffSuccessPercent: completion.totals.debuffSuccess,
+    jobCompletionDebuffResistancePercent: completion.totals.debuffResistance,
+    debuffSuccessLimitBonus: otherLimitBonusTotal(config.protagonist.otherLimitBonusLevels, "8", "92"),
+    debuffResistanceLimitBonus: otherLimitBonusTotal(config.protagonist.otherLimitBonusLevels, "7", "104"),
     criticalRateBonuses: criticalLimitBonuses(config.protagonist),
     damageModifiers: [
       ...elementAttackLimitBonusModifiers(config.protagonist),
       ...damageCapLimitBonusModifiers(config.protagonist),
-      ...masterDamageModifiers(config.protagonist),
+      ...masterDamageModifiers(config.protagonist,
+        config.protagonist.completedJobIds === undefined ? undefined : completion.totals.damageCap ?? 0),
     ],
   };
 }

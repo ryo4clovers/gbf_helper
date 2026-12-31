@@ -40,16 +40,11 @@ const labels: Record<string,string> = {
   mainWeaponAttack: "メイン武器攻撃力",
 };
 const connectedKeys = new Set([
-  "attack",
-  "hp",
-  "defense",
-  "da",
-  "ta",
-  "normalAttackDamage",
-  "abilityDamage",
-  "abilityDamageCap",
-  "mainWeaponAttack",
+  "attack", "hp", "defense", "da", "ta", "mainWeaponAttack", "normalAttackDamage",
+  "damageCap", "abilityDamage", "abilityDamageCap", "healing", "healingCap",
+  "debuffSuccess", "debuffResistance", "overdriveDamageReduction",
 ]);
+const battleKeys = new Set(["dodge", "overdriveSuppression", "normalAttackChargeGain"]);
 export function changeEnvironment(patch: Payload) {
   publish(patch);
   currentFormation().actions?.calculate();
@@ -101,8 +96,8 @@ export function JobCompletion() {
         {Object.entries(completion?.totals ?? {}).map(([key, amount]) => (
           <span
             key={key}
-            className={connectedKeys.has(key) ? "connected" : "pending"}
-            title={connectedKeys.has(key) ? "計算へ反映" : "集計のみ（計算未接続）"}
+            className={connectedKeys.has(key) || battleKeys.has(key) ? "connected" : "pending"}
+            title={battleKeys.has(key) ? "戦闘シミュレートで反映" : connectedKeys.has(key) ? "計算へ反映" : "集計のみ（計算未接続）"}
           >
             {labels[key] ?? key} +{numberFormat.format(amount)}
             {key === "normalAttackChargeGain" ? "" : "%"}

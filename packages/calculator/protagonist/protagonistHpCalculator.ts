@@ -1,3 +1,4 @@
+import { emblemMainSkill } from "./weaponAbilityActions.js";
 import { matchesWeaponSkillActor } from "../weapon/weaponSkillTarget.js";
 import type {
   DeckSnapshot,
@@ -32,11 +33,18 @@ function roundPercentage(value: number): number {
 
 /** Applies resolved weapon HP skills, then de-duplicated passive summon HP auras. */
 export function calculateProtagonistHp(deck: DeckSnapshot, ringOfDeathHpEnabled = false): ProtagonistHpResult | undefined {
+  const main = deck.weapons?.find(w => w.position === "main");
+  const xiphos = main?.emblem === "英勇" && emblemMainSkill(deck.protagonist.job?.masterId, main.masterId) === "xiphos";
   return calculateCombatHp({
     actor: deck.protagonist,
     baseHp: deck.protagonist.hp, elementCode: deck.protagonist.elementCode,
     effects: deck.effectiveWeaponSkillEffects,
-    otherHpPercent: ringOfDeathHpEnabled && deck.protagonist.elementCode === "6" ? 30 : 0,
+    otherHpPercent: (ringOfDeathHpEnabled && deck.protagonist.elementCode === "6" ? 30 : 0)
+      + (xiphos ? 20 : 0)
+      + (deck.protagonist.job?.masterId === "100201" ? 5 : 0)
+      + (deck.protagonist.job?.masterId === "100301" ? 10 : 0)
+      + (deck.protagonist.job?.masterId === "100501" && (deck.protagonist.job.level ?? 0) >= 20 ? 20 : 0)
+      - (deck.protagonist.job?.masterId === "420301" && deck.weapons.some(w => w.position === "main" && w.weaponKindCode === "6") ? 15 : 0),
     auras: deck.effectiveCharacterHpAuras, flatAuras: deck.effectiveCharacterHpFlatAuras,
   });
 }

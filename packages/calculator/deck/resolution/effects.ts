@@ -22,7 +22,7 @@ export function applyEffects(
     supportSummon,
     resolveCharacterSkillBoosts(deck.characters),
     deck.battleAt,
-    ally ? characterWeaponActor(ally) : deck.protagonist,
+    ally ? characterWeaponActor(ally, deck) : deck.protagonist,
     context?.activeWeaponSkillTypeCount,
     deck.characters.filter(c => getQuirk(c) === "lantern").map(c => ({ ...c, elementCode: characterWeaponActor(c).elementCode })),
   );

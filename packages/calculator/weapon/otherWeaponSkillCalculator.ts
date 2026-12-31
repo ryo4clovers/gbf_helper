@@ -6,6 +6,11 @@ import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../types/index.js
 
 export interface OtherWeaponSkillRateSummary {
   contributions: EffectiveWeaponSkillEffect[];
+  /** Debuff rates before and after including the protagonist's non-weapon bonus. */
+  weaponPercent?: number;
+  jobCompletionPercent?: number;
+  currentJobPercent?: number;
+  limitBonusPercent?: number;
   uncappedPercent: number;
   effectivePercent: number;
   capPercent?: number;
@@ -156,6 +161,18 @@ function summarizeWithGroupCap(
   return { ...total, effectivePercent: roundPercentage(total.uncappedPercent - excess) };
 }
 
+function addJobRates(rate: OtherWeaponSkillRateSummary, completion = 0, current = 0, lb = 0): OtherWeaponSkillRateSummary {
+  const percent = completion + current + lb;
+  if (!percent) return rate;
+  return {
+    ...rate, weaponPercent: rate.effectivePercent, jobCompletionPercent: completion,
+    ...(current ? { currentJobPercent: current } : {}),
+    ...(lb ? { limitBonusPercent: lb } : {}),
+    uncappedPercent: roundPercentage(rate.uncappedPercent + percent),
+    effectivePercent: roundPercentage(rate.effectivePercent + percent),
+  };
+}
+
 function summarizeDebuffResistance(contributions: EffectiveWeaponSkillEffect[]): OtherWeaponSkillRateSummary {
   // Refuge and Grace share the weapon cap. Keep MC-only passives and awakening
   // separate until their interaction with that cap is confirmed.
@@ -190,7 +207,13 @@ export function calculateOtherWeaponSkills(deck: DeckSnapshot, enemyMaxHp?: numb
   const healingCap = summarizeRate(matchingEffects(deck, "healing-cap-up"), 100);
   const abilityAccuracy = matchingEffects(deck, "ability-accuracy-up");
   const accuracy = matchingEffects(deck, "debuff-success-up");
-  const debuffResistance = summarizeDebuffResistance(matchingEffects(deck, "debuff-resistance-up"));
+  const job = deck.protagonist.job;
+  // https://gbf.wiki/Chaos_Ruler#Support_Skills — Demolish is separate from level bonuses.
+  const demolish = job?.masterId === "150301";
+  const success = (job?.combatGrowth?.accuracy ?? 0) + (demolish ? 5 : 0);
+  const resistance = (job?.combatGrowth?.resistance ?? 0) + (demolish ? 7 : 0);
+  const debuffResistance = addJobRates(summarizeDebuffResistance(matchingEffects(deck, "debuff-resistance-up")),
+    job?.jobCompletionDebuffResistancePercent, resistance, job?.debuffResistanceLimitBonus);
   const counterChance = matchingEffects(deck, "dodge-counter-rate-up");
   const counterDamage = matchingEffects(deck, "dodge-counter-damage-up");
   return {
@@ -221,7 +244,8 @@ export function calculateOtherWeaponSkills(deck: DeckSnapshot, enemyMaxHp?: numb
     healingCap,
     debuffResistance,
     ...(abilityAccuracy.length ? { abilityAccuracy: summarizeRate(abilityAccuracy) } : {}),
-    ...(accuracy.length ? { debuffSuccess: summarizeRate(accuracy) } : {}),
+    ...(accuracy.length || success || job?.jobCompletionDebuffSuccessPercent || job?.debuffSuccessLimitBonus
+      ? { debuffSuccess: addJobRates(summarizeRate(accuracy), job?.jobCompletionDebuffSuccessPercent, success, job?.debuffSuccessLimitBonus) } : {}),
     ...(counterChance.length || counterDamage.length ? {
       dodgeCounter: { chance: summarizeRate(counterChance, 20), damageUp: summarizeRate(counterDamage) },
     } : {}),

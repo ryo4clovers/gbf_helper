@@ -5,7 +5,7 @@ import { isCharacterBonuses, type CharacterBonuses } from "../environment/charac
 import { parseDeckResponse } from "../parsers/deckParser.js";
 import type { CalculatorDeckConfig } from "../types/index.js";
 import { createSelectableJobCatalog } from "../catalog/jobCatalogView.js";
-import { validateAbilitySelection } from "../protagonist/protagonistAbilities.js";
+import { validateAbilitySelection, normalizeAbilityId, selectableAbilityId } from "../protagonist/protagonistAbilities.js";
 
 const characterLbStars = z.number().int().min(0).max(3);
 const idSchema = z
@@ -70,7 +70,7 @@ const crewSupportSettingsSchema = z
 
 const protagonistSchema = z
   .object({
-    abilityIds: z.array(z.string().regex(/^\d+$/).max(16).nullable()).max(3).optional(),
+    abilityIds: z.array(z.string().transform(normalizeAbilityId).pipe(z.string().regex(selectableAbilityId)).nullable()).max(3).optional(),
     attackLimitBonusLevel: nonNegativeIntegerSchema.refine((value) => value <= 3).optional(),
     hpLimitBonusLevel: nonNegativeIntegerSchema.refine((value) => value <= 3).optional(),
     hp2LimitBonusLevel: nonNegativeIntegerSchema.refine((value) => value <= 3).optional(),
@@ -122,6 +122,7 @@ const protagonistSchema = z
     jobLevel: nonNegativeIntegerSchema.optional(),
     masterLevel: nonNegativeIntegerSchema.optional(),
     perfectionProofLevel: nonNegativeIntegerSchema.optional(),
+    shieldCount: nonNegativeIntegerSchema.optional(),
     baseDoubleAttackRate: ratePercentSchema.optional(),
     baseTripleAttackRate: ratePercentSchema.optional(),
     jobCompletionDoubleAttackRate: ratePercentSchema.optional(),
@@ -150,6 +151,8 @@ const weaponSchema = z
     slot: positiveSlotSchema,
     position: z.enum(["main", "grid"]),
     weaponId: idSchema,
+    axAttackPercent: z.number().finite().min(0).max(3.5).optional(),
+    axAbilityCapPercent: z.number().finite().min(0).max(2).optional(),
     skill1Id: idSchema.optional(),
     emblem: z.enum(["英勇","天聖","魔獄"]).optional(),
     anklet: z.enum(["神撃","神技","神奥"]).optional(),
@@ -332,6 +335,9 @@ const calculatorDeckConfigSchema = z
       context.addIssue({ code: z.ZodIssueCode.custom, message: "only one main weapon is allowed", path: ["weapons"] });
     }
     config.weapons.forEach((weapon, index) => {
+      if (weapon.isJobFallback && (weapon.axAttackPercent || weapon.axAbilityCapPercent)) {
+        context.addIssue({ code: z.ZodIssueCode.custom, message: "代替武器にはEXスキルを設定できません", path: ["weapons", index] });
+      }
       if (weapon.isJobFallback === true && (weapon.position !== "main" || weapon.slot !== 1)) {
         context.addIssue({
           code: z.ZodIssueCode.custom,
@@ -382,6 +388,7 @@ export function convertDeckResponseToCalculatorDeckConfig(input: unknown): Calcu
       jobLevel: snapshot.protagonist.job?.level,
       masterLevel: snapshot.protagonist.job?.masterLevel,
       perfectionProofLevel: snapshot.protagonist.job?.perfectionProofLevel,
+      shieldCount: snapshot.protagonist.job?.shieldCount,
       baseDoubleAttackRate: snapshot.protagonist.job?.baseDoubleAttackRate,
       baseTripleAttackRate: snapshot.protagonist.job?.baseTripleAttackRate,
       jobCompletionDoubleAttackRate: snapshot.protagonist.job?.jobCompletionDoubleAttackRate,
@@ -399,6 +406,8 @@ export function convertDeckResponseToCalculatorDeckConfig(input: unknown): Calcu
       slot: weapon.slot,
       position: weapon.position,
       weaponId: weapon.masterId,
+      axAttackPercent: weapon.axAttackPercent,
+      axAbilityCapPercent: weapon.axAbilityCapPercent,
       skill1Id: weapon.skills.find(skill => skill.sourceKey === "skill1")?.id,
       skill2Id: weapon.skills.find(skill => skill.sourceKey === "skill2")?.id,
       skill3Id: weapon.skills.find(skill => skill.sourceKey === "skill3")?.id,

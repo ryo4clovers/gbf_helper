@@ -1,3 +1,5 @@
+import { emblemWeapon, isWasserspeier } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
+import { secretGearWeapon } from "@gbf/calculator/protagonist/abilityCommands.js";
 import { useFields } from "./screen";
 import { slotDrag } from "./slotDrag";
 import type { Payload } from "@gbf/ui/payload";
@@ -132,6 +134,7 @@ function EquipmentSlot({ state, slot, position }: {state:Payload;slot:number;pos
               {[
                 item.skillLevel != null && "SLv" + item.skillLevel,
                 !position && weaponAwakeningSummary(item, master?.awakening),
+                !position && (item.axAttackPercent || item.axAbilityCapPercent) && "EX",
                 item.transcendenceStage && stageLabel(item.transcendenceStage),
                 support ? !item.transcendenceStage && uncapLabel(item.uncapLevel) : "+" + (item.plusMark ?? 0),
               ]
@@ -283,12 +286,14 @@ function SkillObservation({ item, update }: Pick<EquipmentProps, "item" | "updat
   const fields = useFields();
   const hpPercent = Number(fields("protagonist-hp-percent").value);
   const main = item.position === "main";
-  const emblem = item.weaponId === "1040018100";
+  const garrote = secretGearWeapon(item.weaponId) === "garrote";
+  const hero = emblemWeapon(item.weaponId);
+  const emblem = hero || garrote || isWasserspeier(item.weaponId);
   if (emblem || ["1040621200", "1040714700"].includes(item.weaponId)) {
     const key = emblem ? "emblem" : "anklet";
     const choices = emblem ? ["英勇","天聖","魔獄"] : ["神撃","神技","神奥"];
     const imported = emblem ? item.skill2Id : item.skill3Id;
-    const unknown = imported && imported !== (emblem ? "1275" : "2654");
+    const unknown = imported && (hero || garrote || imported !== (emblem ? "1275" : "2654"));
     return <div>
       <label>{emblem ? "エンブレム" : "アンクレット"}
         <select id={"weapon-" + key} value={item[key] ?? ""} onChange={e => update({ [key]: e.target.value || undefined })}>
@@ -297,7 +302,25 @@ function SkillObservation({ item, update }: Pick<EquipmentProps, "item" | "updat
         </select>
       </label>
       <p className="settings-help">{unknown && "取込ID " + imported + " は保持し、手動選択を優先します。"}
-        {emblem ? "クリュサオルのメイン装備時のみ。天聖はディプティクの装備が必要です。"
+        {garrote ? "トーメンターのメイン装備時のみ。英勇は無被弾時に執行Lv上昇、天聖は秘器使用時に累積攻防DOWN、魔獄は執行Lvに応じて追撃。"
+          : hero === "originalSin" ? "カオスルーダーのメイン装備時のみ。英勇は敵の弱体数でDA率UP、天聖はブラッドソードを全体化・強化、魔獄はアップリフトにゲージ30%UPを追加。"
+          : hero === "helmwige" ? "アプサラスのメイン装備時のみ。槍・斧の両効果を発動。天聖は水鳥の歌詠に奥義ダメージUP、魔獄は狂信演舞に追撃を追加。英勇の連撃率は未計算。"
+          : hero === "pilgrimage" ? "セージのメイン装備時のみ。ヒールオールIIIを強化。英勇は弱体耐性、天聖はホワイトウォール、魔獄はホーリースパイク中の被ダメージ軽減。"
+          : hero === "broom" ? "黒猫道士のメイン装備時のみ。ターン末MP＋1。英勇はゲージ上昇量＋20%、天聖は味方から受けた強化・回復アビでMP＋1、魔獄はブラックチャーム中に全体再生。"
+          : hero === "tetra" ? "魔法戦士のメイン装備時のみ。ターン末に魔法陣を1個追加。英勇は属性攻撃UP時に追撃、天聖は魔法陣数で連撃率UP、魔獄は再使用間隔を1T短縮。"
+          : hero === "demonic" ? "ウォーロックのメイン装備時のみ。ブラストIIIで弱点属性追撃。英勇はアビ上限、天聖はバウンスに防御DOWN、魔獄はチェイサーを延長。"
+          : hero === "barrage" ? "ベルセルクのメイン装備時のみ。英勇は奥義上限、天聖はパワーレイズ全体化、魔獄はレイジIVのゲージ消費を免除。"
+          : hero === "storyteller" ? "義賊・キングのメイン装備時のみ。英勇はOD削りとブレイク攻撃UP、天聖はトレハンIV全体化、魔獄は通常攻撃後に稀にトレハン。"
+          : hero === "belt" ? "レスラーのメイン装備時のみ。ナイフハンドにかばう。英勇は通常上限、天聖はマイクにゲージ上昇量UP、魔獄はファイティングスピリットに被ダメージ無効。"
+          : hero === "xiphos" ? "スパルタ・パラディンのメイン装備時に確率でかばう、ガッツ1回。英勇はHP＋20%、天聖はガーディアンにかばう、魔獄はセンチュリオンIIの指定先にバリア（暫定）。"
+          : hero === "chanteuse" ? "エリュシオンのコンクルージョンに再生・弱体無効を追加。英勇は弱体耐性＋15%、天聖はアビスのゲージ低下を免除、魔獄は睡眠時に追撃（暫定）。"
+          : hero === "maverick" ? "ハウンドドッグのチャフリリースにかばうとゲージ上昇を追加。英勇はアビ上限、天聖はスタディエイム時の追撃、魔獄はトワイライトゾーン中の連撃率UP。"
+          : hero === "kaneshige" ? "剣豪のゲージ上昇量＋50%。奥義で全体ゲージ＋10%。英勇はCB性能、天聖は100%以上で追撃、魔獄は奥義で全体のゲージ上昇量UP。"
+          : hero === "johnDoe" ? "奥義でゲージ＋30%・リロード。ソルジャーの英勇はガッツ1回、天聖は被ダメージなしで4回攻撃、魔獄は奥義直前の残弾に応じた追撃。"
+          : hero === "rudolfina" ? "奥義で全体舞踏Lv＋1・TA率UP。英勇はボールルーム中ゲージ上昇量UP、天聖は舞踏Lvで追撃、魔獄は回避したターン末に4回攻撃。"
+          : hero === "helmholtz" ? "開幕に全体の魂の解放＋1。英勇は魂の数でクリティカルと上限UP、天聖はモッシュ中の被弾ゲージ増加、魔獄はジェット中に追撃。"
+          : hero === "syringe" ? "ポーション使用先に攻防UP・弱体耐性・活性。英勇はメディク上限、天聖は開幕弱体無効、魔獄は回復アビで攻撃UP・防御DOWN。"
+          : emblem ? "クリュサオルのメイン装備時のみ。天聖はディプティクの装備が必要です。"
           : "加護280%以上で、Lv150から主人公、Lv200から同属性全員。奥義の追加効果は未反映。"}
       </p>
     </div>;
@@ -372,6 +395,8 @@ export function EquipmentDialog() {
   const { item, master, name, label, support } = equipment(state, slot, position);
   const update = (patch: Payload) => editEquipment(state.dialog, patch);
   const Fields = position ? SummonLevelFields : WeaponFields;
+  const showAx = !position && !item.isJobFallback &&
+    (master?.seriesId === "8" || item.axAttackPercent != null || item.axAbilityCapPercent != null);
   return (
     <EditorDialog
       id="equipment-strengthening"
@@ -408,6 +433,15 @@ export function EquipmentDialog() {
           {!position && <Awakening weapon={item} options={master?.awakening} update={update} />}
         </div>
         {position && master && <SummonEffects {...{ item, master, support }} />}
+        {showAx && <div>
+          <p className="settings-help">EXスキルはこの武器に付いている値だけを入力してください。攻撃力は久遠枠に加算し、アビ上限は暫定で武器枠に含めます。</p>
+          <div className="weapon-slot-controls equipment-parameter-controls">
+            <NumberField label="EX 攻撃力（%）" nullable step="any" max={3.5}
+              value={item.axAttackPercent} onValue={axAttackPercent => update({ axAttackPercent })} />
+            <NumberField label="EX アビダメ上限（%）" nullable step="any" max={2}
+              value={item.axAbilityCapPercent} onValue={axAbilityCapPercent => update({ axAbilityCapPercent })} />
+          </div>
+        </div>}
         {!position && <SkillObservation item={item} update={update} />}
       </div>
     </EditorDialog>

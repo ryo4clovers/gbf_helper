@@ -456,7 +456,18 @@ export function resolveEffectiveWeaponSkillEffects(
   const active = types ? selected.filter(e => e.activationCondition?.kind !== "minimum-active-skill-types"
     || types.count >= e.activationCondition.count) : selected;
   const awakening = resolveWeaponAwakenings(weapons);
-  return { ...(types ? { activeWeaponSkillTypes: types } : {}), effects: [...active, ...awakening.effects], issues: [...issues, ...awakening.issues] };
+  // AX cap shares the weapon ability cap provisionally. Never boost it by aura or count it as a skill type.
+  const effectsWithExtras = [...active, ...awakening.effects];
+  for (const weapon of weapons) {
+    if (!weapon.axAbilityCapPercent) continue;
+    effectsWithExtras.push({
+      sourceWeaponSlot: weapon.slot, sourceWeaponId: weapon.masterId,
+      sourceSkillId: "1598", sourceSkillName: "EXスキル・アビリティダメージ上限",
+      kind: "ability-damage-cap-up", baseAmountPercent: weapon.axAbilityCapPercent,
+      effectiveAmountPercent: weapon.axAbilityCapPercent, verificationStatus: "下書き", appliedModifiers: [],
+    });
+  }
+  return { ...(types ? { activeWeaponSkillTypes: types } : {}), effects: effectsWithExtras, issues: [...issues, ...awakening.issues] };
 }
 
 // Apply once after combining aura and skill enhancement, including threshold checks.

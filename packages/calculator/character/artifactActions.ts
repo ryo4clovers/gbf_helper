@@ -13,7 +13,7 @@ export const actionProgressSchema = z.object({
   single: z.array(z.enum(singleEffects)).max(5).optional(), stacks: stacks.optional(),
 }).strict();
 export type ActionProgress = z.infer<typeof actionProgressSchema>;
-export const partyActionProgressSchema = z.record(z.string().regex(/^[1-3]$/), actionProgressSchema);
+export const partyActionProgressSchema = z.record(z.string().regex(/^[1-5]$/), actionProgressSchema);
 type Owner = { actionProgress?: Record<string, ActionProgress> };
 
 export function actionProgressFor(state: Owner, slot: number) {

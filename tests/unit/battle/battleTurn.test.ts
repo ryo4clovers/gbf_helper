@@ -2,6 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { calculateBattleTurn } from "../../../packages/battle/battleTurn.ts";
+import { applyGeneratedTurn, createInitialBattleState, restoreBattleSession, serializeBattleSession } from "../../../packages/battle/battleState.ts";
+import { calculateTurnEndWeaponAbilities } from "../../../packages/battle/weaponAutomaticAbilities.ts";
+import { quirks } from "../../../packages/calculator/character/quirkArtifact.ts";
 
 function request() {
   const example = JSON.parse(readFileSync(new URL("../../../data/examples/battle-actions-request.v1.json", import.meta.url), "utf8"));
@@ -22,6 +25,118 @@ test("composition turn calculates every actor and automatic ability in actual ac
   const protagonist = second.events.find((event) => event.kind === "normal")!;
   assert.equal(protagonist.kind === "normal" && protagonist.calculationPatch.battleEffects?.enemyDefenseDownPercent, 10);
   assert.ok(second.warnings.some((warning) => warning.includes("実測未一致")));
+});
+
+test("enemy effects expire on the same second and turn boundaries in damage and the battle display", () => {
+  const input = request();
+  const setup = { request: input.calculation, enemyMaxHp: 1_000_000_000 };
+  let battle = createInitialBattleState(setup);
+  const step = (action?: { kind: "ilsa-ability"; characterSlot: number; ability: number }) => {
+    const turn = calculateBattleTurn({ ...input, state: battle.actionState, action });
+    battle = applyGeneratedTurn(battle, turn, turn.events.filter(e => e.kind === "effect"));
+    return turn.events.find(e => e.kind === "normal")?.calculation.battleDamageEffects;
+  };
+  const debuff = (name: string) => battle.enemy.debuffs.find(d => d.name.startsWith(name));
+  step({ kind: "ilsa-ability", characterSlot: 3, ability: 2 });
+  const ilsaRemaining = debuff("攻防25%DOWN")?.remaining;
+  step();
+  const firstDeathSentence = debuff("刑死")?.remaining;
+  const firstChocolate = debuff("菓製猛虎")?.remaining;
+  while (battle.turn < 5) step();
+  const lastDeathSentence = debuff("刑死")?.remaining;
+  assert.equal(step()!.totalDefenseDownPercent, 60);
+  assert.equal(debuff("刑死"), undefined);
+  assert.equal(debuff("攻防25%DOWN"), undefined);
+  input.secondsPerTurn = 135;
+  assert.equal(step()!.totalDefenseDownPercent, 30);
+  assert.equal(debuff("菓製猛虎"), undefined);
+  assert.equal(step()!.totalDefenseDownPercent, 0);
+  assert.deepEqual([ilsaRemaining, firstDeathSentence, firstChocolate, lastDeathSentence], ["5T", "4T", "165秒", "1T"]);
+});
+
+test("restoring a legacy session rebuilds enemy debuffs and reads the former weapon timers", () => {
+  const input = request();
+  const setup = { request: input.calculation, enemyMaxHp: 1_000_000_000 };
+  const initial = createInitialBattleState(setup);
+  const turn = calculateBattleTurn(input);
+  const battle = applyGeneratedTurn(initial, turn, []);
+  battle.enemy.debuffs = [{ name: "刑死" }];
+  battle.actionState!.deathSentenceExpiresOnTurn = 2;
+  battle.actionState!.weaponCasts = { readyOnTurn: {}, accuracyUntil: 5, resistanceUntil: 180 };
+  const saved = serializeBattleSession(setup, battle, [], { secondsPerTurn: 15, characters: {} }, "downside");
+  const restored = restoreBattleSession(saved, setup, initial).state;
+  assert.deepEqual(restored.enemy.debuffs, [
+    { name: "菓製猛虎 1", remaining: "165秒" },
+    { name: "命中率50%DOWN", remaining: "3T" },
+    { name: "弱体耐性20%DOWN", remaining: "165秒" },
+  ]);
+  assert.deepEqual(calculateBattleTurn({ ...input, state: restored.actionState }).endState.weaponDebuffs, [
+    { kind: "accuracy", count: 1, expiresOnTurn: 5 },
+    { kind: "resistance", count: 1, expiresAt: 180 },
+  ]);
+});
+
+test("turn-end weapon damage uses chocolate and death sentence applied after the protagonist attacks", () => {
+  const input = request();
+  input.calculation.deckConfig.weapons[0] = { slot: 1, position: "main", weaponId: "1040213600", level: 150, uncapLevel: 4, skillLevel: 15 };
+  input.calculation.deckConfig.protagonist.jobId = "110001";
+  input.calculation.deckConfig.protagonist.elementCode = "4";
+  const calculation = { ...input.calculation, battleEffects: { enemySupplementalDamage: 500 } };
+  const state = { turn: 1, protagonistHitCount: 0, mythicalLancerLevel: 0, otherSelfReady: false,
+    chocolateStacks: 0, chocolateExpiresAt: 0, deathSentenceExpiresOnTurn: 0, windField: "5031" };
+  const output = calculateBattleTurn({ ...input, calculation, state });
+  const opening = output.events.find(e => e.kind === "normal" && e.actorPosition === 0);
+  assert.equal(opening?.calculation.battleDamageEffects.totalDefenseDownPercent, 0);
+  const end = output.weaponTurnEnd!;
+  assert.equal(end.battleEffects?.enemyDefenseDownPercent, 10);
+  assert.equal(end.battleEffects?.enemyDefenseDownBeyondCapPercent, 10);
+  assert.equal(end.battleEffects?.enemySupplementalDamage, 33500);
+  assert.equal(end.battleEffects?.supportSkillSupplementalDamage, 30000);
+  const initialEffects = opening?.calculationPatch.battleEffects;
+  const [before] = calculateTurnEndWeaponAbilities({ ...calculation, ...end, battleEffects: initialEffects }).events;
+  const [after] = calculateTurnEndWeaponAbilities({ ...calculation, ...end }).events;
+  assert.ok(after.damage!.predictions[0].damage > before.damage!.predictions[0].damage);
+});
+
+test("Brave Soul uses post-hit HP for turn-end weapons and Power Raise gets a separate roll", () => {
+  const input = request();
+  input.calculation.deckConfig.weapons[0] = { slot: 1, position: "main", weaponId: "1040213600", level: 150, uncapLevel: 4, skillLevel: 15 };
+  input.calculation.deckConfig.protagonist.jobId = "110001";
+  input.calculation.deckConfig.protagonist.elementCode = "4";
+  input.calculation.enemy.elementCode = "3";
+  // Inject the active frames independently of the weapon's job restrictions.
+  const state = { turn: 1, protagonistHitCount: 0, mythicalLancerLevel: 0, otherSelfReady: false,
+    chocolateStacks: 0, chocolateExpiresAt: 0, deathSentenceExpiresOnTurn: 0, statBuffs: [
+      { frame: "braveSoul", slot: 0, amount: 0, status: "1240", expiresOnTurn: 4 },
+      { frame: "powerRaise", slot: 0, amount: 50, status: "1279", expiresOnTurn: 4 },
+    ] };
+  let calls = 0;
+  const turn = calculateBattleTurn({ ...input, mode: "normal", state, protagonistMaxHp: 25123 }, () => calls++ ? .1 : .9);
+  const end = turn.weaponTurnEnd!;
+  assert.equal(end.braveSoulMaxHp, 25123);
+  const normal = turn.events.find(e => e.kind === "normal" && !e.actorPosition);
+  assert.equal(normal?.calculation.protagonistNormalAttackSupport.criticalDamageBonusPercent, 0);
+  const current = { ...input.calculation, ...end, protagonistCurrentHpPercent: 80 };
+  const actual = calculateTurnEndWeaponAbilities(current).events[0].damage!;
+  assert.equal(actual.criticalDamageBonusPercent, 50);
+  const expected = calculateTurnEndWeaponAbilities({ ...current, braveSoulMaxHp: undefined,
+    battleEffects: { ...end.battleEffects, normalBuffPercent: 130 } }).events[0].damage!;
+  assert.deepEqual(actual.predictions, expected.predictions);
+});
+
+test("crest damage after the party matches the result with the same debuffs already applied", () => {
+  const input = request();
+  const artifact = quirks.find(q => q.key === "crest")!;
+  input.calculation.deckConfig.characters[2].artifact = { skills: artifact.effects.map((name, i) =>
+    ({ name, slot: i + 1, skillId: "0", effectValue: artifact.name })) };
+  const first = calculateBattleTurn({ ...input, quirks: { 3: { crestStart: 1 } } });
+  const skipped = { 1: { stoneTurn: 1 }, 2: { stoneTurn: 1 }, 3: { crestStart: 1 } };
+  const without = calculateBattleTurn({ ...input, quirks: skipped });
+  const state = { ...first.endState, turn: 1, elapsedSeconds: 0 };
+  const preapplied = calculateBattleTurn({ ...input, quirks: skipped, state });
+  assert.equal(first.crestPackets?.length, 6);
+  assert.ok(preapplied.crestPackets![0].damage > without.crestPackets![0].damage);
+  assert.deepEqual(first.crestPackets, preapplied.crestPackets);
 });
 
 test("removing a character removes both its attacks and its debuff from subsequent actors", () => {

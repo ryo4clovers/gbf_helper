@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { BattleState } from "./battleState.js";
 import { crestByElement, oathStatus } from "./weaponBuffs.js";
 import { loseHp, setCharge } from "./turnSpending.js";
+import { dispellableStat } from "./statBuffs.js";
 
 type Member = BattleState["party"][number];
 const turn = z.number().int().min(1).max(101).optional();
@@ -14,7 +15,7 @@ export const quirkStateSchema = z.object({
   guts: z.boolean().optional(), barrierUsed: z.boolean().optional(), noRevive: z.boolean().optional(),
 }).strict();
 type QuirkState = z.infer<typeof quirkStateSchema>;
-export const quirkPartySchema = z.record(z.string().regex(/^[0-3]$/), quirkStateSchema);
+export const quirkPartySchema = z.record(z.string().regex(/^[0-5]$/), quirkStateSchema);
 export const crestIds = Object.values(crestByElement);
 
 // Provisional magnitudes and roll distribution. See calculator-current-spec.md.
@@ -85,7 +86,7 @@ export function applyMallet(state: BattleState, member: Member, outcome: number)
         const buffs = action.allyBuffs[slot];
         for (const id of Object.keys(buffs)) if (!crestIds.includes(id) && id !== oathStatus) delete buffs[id];
       }
-      if (action.statBuffs) action.statBuffs = action.statBuffs.filter((b: { frame: string }) => b.frame === "defensePenalty");
+      if (action.statBuffs) action.statBuffs = action.statBuffs.filter((b: { frame: string }) => !dispellableStat(b));
       delete action.healingEchoes;
       for (const ally of state.party) {
         delete ally.shield;

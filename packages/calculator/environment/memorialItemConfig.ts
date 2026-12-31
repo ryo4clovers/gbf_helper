@@ -40,6 +40,14 @@ function crestBonuses(level: number) {
   };
 }
 
+// Extreme+ was excluded on 2023-05-18. The 2027-01-01 Sage healing trial
+// also matched the crest-free cap on Swarm, but not Training Turret α.
+export function excludesExtinctionCrest(enemy: { id?: string; name?: string }) {
+  const name = enemy.name?.normalize("NFKC").trim();
+  return enemy.id === "extreme-training-dummy" || enemy.id === "swarm-training-dummy" ||
+    name === "エクストリーム・木人+" || name === "スウォーム・木人";
+}
+
 // A missing record is not evidence that the crest was obtained.
 export function activeExtinctionCrest(settings: MemorialSettings | undefined, element?: string) {
   if (!settings?.items || settings.includeExtinctionCrestInLocalResults === false) return;

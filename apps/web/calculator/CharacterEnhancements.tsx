@@ -2,7 +2,7 @@ import * as React from "react";
 import { Diamond, Droplet, Sparkles } from "lucide-react";
 import { CharacterSection } from "./CharacterSection";
 import type { CalculatorDeckCharacterConfig, CharacterMasteryBonus as Bonus } from "@gbf/calculator/types/index.js";
-import { awakeningCombat, characterAwakeningBonuses } from "@gbf/calculator/character/characterDisplayedStats.js";
+import { awakeningCombat, characterAwakeningBonuses } from "@gbf/calculator/character/characterEnhancements.js";
 
 type Choice = { name: string; values: number[]; unit: Bonus["unit"]; aliases?: string[] };
 const range = (start: number, end: number, step = 1) =>

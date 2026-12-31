@@ -1,6 +1,7 @@
 import { calculations } from "../../../apps/server/routes/calculations.js";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { resolveObjectURL } from "node:buffer";
 import { JSDOM } from "jsdom";
 import { BATTLE_SETUP_STORAGE_KEY } from "../../../packages/battle/battleState.js";
 import { windExample } from "../../../apps/web/battle/windExample.js";
@@ -398,6 +399,17 @@ test("AF charge spending grants only the wearer's next-turn buff and undo restor
   await wait(() => find("#enemy-max-hp-setting").disabled);
   click("#attack-ougi-on");
   await wait(() => find("#turn-number").textContent === "2" && find(effects));
+  const chip = (slot, status) => find('.party-member:nth-child(' + slot + ') .member-effects img[src="/images/bufficon/status_' + status + '.png"]');
+  assert.match(chip(3, "1314").parentElement.textContent, /バリア 4,000/);
+  assert.match(chip(4, "6107").parentElement.textContent, /胡蝶刃・屠龍・2回行動/);
+  for (const [slot, id, icon] of [[3, "1314", "shield"], [4, "6107", "repeat-2"]]) {
+    const image = chip(slot, id);
+    image.dispatchEvent(new window.Event("error"));
+    assert.ok(image.src.endsWith("_low.png"));
+    image.dispatchEvent(new window.Event("error"));
+    assert.equal(image.hidden, true);
+    assert.ok(image.parentElement.querySelector(".lucide-" + icon));
+  }
   click(effects);
   await wait(() => find(effects).textContent.includes("奥義ゲージ100%消費・1T"));
   assert.match(find(effects).textContent, /AF・与ダメージ\+25,000/);
@@ -591,6 +603,698 @@ test("A normal Wind battle samples Anila without manual fields or example rates"
   assert.equal(find("#battle-error").textContent, "");
 });
 
+let jobBattleInstance = 0;
+async function mountJobBattle(t, jobId, abilityIds = [], configure = () => {}) {
+  const calls = [];
+  const ui = mount(t, (url, body) => {
+    if (url === "/api/catalog/jobs") return createSelectableJobCatalog();
+    if (url === "/api/simulate-turn") calls.push(body);
+    return calculations.get(url)(body);
+  });
+  const { setup } = windExample("?example=rhomphaia-off");
+  delete setup.example;
+  delete setup.request.modifiers;
+  setup.request.deckConfig.weapons = [];
+  setup.request.deckConfig.protagonist = { jobId, jobLevel: 20, abilityIds, elementCode: "4", attackOverride: 10000, hpOverride: 10000 };
+  configure(setup);
+  sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY, JSON.stringify(setup));
+  await import("../../../dist/calculator-ui/battle.js?command-" + jobId + "-" + abilityIds.join("-") + "-" + ++jobBattleInstance);
+  await ui.wait(() => ui.find(".party-member .ability-button"));
+  return { ...ui, calls };
+}
+
+test("Wrestler UI: five Heel effects, seal and False Finish are visible before any attack and after undo",async t=>{
+  const {find,click,wait,calls}=await mountJobBattle(t,"160301",["202511"],setup=>{
+    setup.request.deckConfig.protagonist.masterLevel=30;
+    setup.request.deckConfig.protagonist.perfectionProofLevel=6;
+  });
+  const check=()=>{
+    const member=find(".party-member:first-child");
+    assert.equal(member.querySelectorAll('img[src$="status_7592.png"]').length,5);
+    assert.match(member.textContent,/受けの美学/);
+    assert.match(member.textContent,/アビリティ封印/);
+    assert.ok(member.querySelector(".ability-button").disabled);
+  };
+  check();
+  click("#attack-ougi-off");
+  await wait(()=>calls.length && !find("#undo-action").disabled);
+  check();
+  click("#undo-action");
+  await wait(()=>find("#undo-action").disabled);
+  check();
+});
+
+test("Alchemist UI: cure shows both percentages, restores the observed HP and supports undo", async t => {
+  const {find,click,wait}=await mountJobBattle(t,"200201",[],setup=>{
+    Object.assign(setup,{protagonistMaxHp:5782,protagonistInitialHp:1732,
+      characterMaxHp:{1:4450,2:4009,3:3795},characterInitialHp:{2:1014}});
+  });
+  const cure='[data-item="cure"]';
+  assert.match(find(cure).textContent,/主人公60%・他の味方50%/);
+  for(const [slot,before,after] of [[0,"1,732","5,201"],[2,"1,014","3,018"]]) {
+    const hp=".party-member:nth-child("+(slot+1)+") .party-values";
+    await wait(()=>!find(cure).disabled && find(hp).textContent.includes(before));
+    click(cure);
+    click('dialog[open] [data-target-slot="'+slot+'"]');
+    await wait(()=>find(hp).textContent.includes(after));
+    click("#undo-action");
+    await wait(()=>find(hp).textContent.includes(before));
+  }
+});
+
+test("Tactics UI selects two different members, reorders displayed party, and undoes the exchange", async t => {
+  const { find, click, wait, calls } = await mountJobBattle(t, "170301", ["6205"]);
+  const tactics = () => [...find(".party-member").querySelectorAll(".ability-button")].find(b => b.textContent.includes("タクティクス"));
+  const members = () => [...document.querySelectorAll("#party-list .party-member")].map(m => m.textContent);
+  await wait(() => tactics() && !tactics().disabled);
+  tactics().click();
+  click("dialog[open] div button:nth-child(2)");
+  await wait(() => find("dialog[open] div button:nth-child(2)").disabled);
+  assert.equal(calls.length,0);
+  click("dialog[open] div button:nth-child(3)");
+  await wait(() => calls.length === 1 && !find("#undo-action").disabled);
+  assert.deepEqual(calls[0].action.exchange,[1,2]);
+  assert.match(members()[1],/グリームニル/);
+  click("#undo-action");
+  await wait(() => members()[1].includes("アニラ"));
+});
+
+test("Rupie UI spends a selected virtual amount and undo rolls it back", async t => {
+  const { find, click, wait, calls } = await mountJobBattle(t, "140301", ["7500"]);
+  const flip = () => [...find(".party-member").querySelectorAll(".ability-button")].find(b => b.textContent.includes("ルピフリップ"));
+  await wait(() => flip() && !flip().disabled);
+  flip().click();
+  click("dialog[open] div button:nth-child(2)");
+  await wait(() => calls.length === 1 && !find("#undo-action").disabled);
+  assert.equal(calls[0].action.command,"3000");
+  assert.match(document.body.textContent,/仮想3000ルピ/);
+  click("#undo-action");
+  await wait(() => !document.body.textContent.includes("仮想3000ルピ"));
+});
+
+test("Fated Chain UI shows current charge, gates manual activation and restores the prior gauge", async t => {
+  const { find, click, input, wait, calls } = await mountJobBattle(t, "460301", ["202131"], setup => {
+    Object.assign(setup.request.deckConfig.protagonist,{masterLevel:30,perfectionProofLevel:6});
+  });
+  const hail = () => [...find(".party-member").querySelectorAll(".ability-button")].find(b => b.textContent.includes("白雹"));
+  await wait(() => hail() && !hail().disabled && find("#fated-chain"));
+  assert.equal(find("#fated-chain").disabled,true);
+  hail().click();
+  await wait(() => calls.length===1 && !find("#undo-action").disabled);
+  assert.match(find("#fated-chain").textContent,/30%/);
+  click("#undo-action");
+  await wait(() => !hail().disabled);
+  assert.doesNotMatch(find("#fated-chain").textContent,/30%/);
+  input("#reaction-omenGoal","hits");
+  input("#reaction-omenType","stance");
+  input("#reaction-omenRequirement","3");
+  const head=()=>find(".party-member .ability-button");
+  await wait(()=>!head().disabled);
+  head().click();
+  await wait(()=>calls.length===2 && !find("#undo-action").disabled);
+  assert.equal(calls[1].reactionSettings.omenGoal,"hits");
+  assert.equal(calls[1].reactionSettings.omenType,"stance");
+  assert.match(find(".party-member .member-effects").textContent,/予兆解除まで 1hit/);
+  click("#undo-action");
+  await wait(()=>!head().disabled);
+  assert.doesNotMatch(find(".party-member .member-effects")?.textContent ?? "",/予兆解除まで/);
+});
+
+test("Regiment Wall follows the omen setting and undo restores its availability", async t => {
+  const { find, input, wait, calls, click } = await mountJobBattle(t, "470301", ["203471"]);
+  const wall = () => [...find(".party-member").querySelectorAll(".ability-button")].find(b => b.textContent.includes("レジメント"));
+  await wait(() => wall() && find("#reaction-omenRequirement"));
+  assert.equal(wall().disabled, true);
+  input("#reaction-omenRequirement", "16");
+  await wait(() => !wall().disabled);
+  wall().click();
+  await wait(() => calls.length === 1 && wall().disabled && !find("#undo-action").disabled);
+  assert.equal(calls[0].reactionSettings.omenRequirement, 16);
+  assert.equal(calls[0].action.abilityId, "203471");
+  click("#undo-action");
+  await wait(() => !wall().disabled);
+  input("#reaction-omenRequirement", "");
+  await wait(() => wall().disabled);
+});
+
+test("Secret Gear UI keeps the tool picker when target selection is canceled and sends one target", async t => {
+  const {find,click,calls,wait}=await mountJobBattle(t,"260301",[],setup=>{
+    setup.request.deckConfig.weapons=[{slot:1,position:"main",weaponId:"1040111900",level:200,uncapLevel:5,skillLevel:1}];
+  });
+  click(".party-member .ability-button");
+  assert.match(find("dialog[open] .gear-medicine").textContent,/残り11回/);
+  assert.match(find("dialog[open]").textContent,/0\/8種類/);
+  click("dialog[open] .gear-medicine");
+  click("dialog[open] dialog[open] > button");
+  assert.equal(calls.length,0);
+  click("dialog[open] .gear-medicine");
+  click('dialog[open] dialog[open] [data-target-slot="2"]');
+  await wait(()=>calls.length===1 && find(".party-member .ability-button").disabled);
+  assert.equal(calls[0].action.command,"medicine");
+  assert.equal(calls[0].action.characterSlot,2);
+  assert.equal(find("dialog[open]"),null);
+  click("#undo-action");
+  await wait(()=>!find(".party-member .ability-button").disabled);
+  click(".party-member .ability-button");
+  assert.match(find("dialog[open]").textContent,/0\/8種類/);
+  const tools = [...find("dialog[open] > div").children].filter(el=>el.matches("button"));
+  assert.equal(tools.length,46);
+  tools.find(b=>b.textContent.includes("イルジオーネ・スパーダ")).click();
+  await wait(()=>calls.length===2 && !find("#fated-chain").disabled);
+  assert.equal(calls[1].action.command,"spada");
+  click("#fated-chain");
+  await wait(()=>calls.length===3 && find("#fated-chain").disabled);
+  assert.equal(calls[2].action.kind,"fated-chain");
+});
+
+test("Onmyoji can spend seven seals on opening, see the remainder and undo", async t => {
+  const { find, wait, click, calls } = await mountJobBattle(t, "150401", ["203443"]);
+  const first = ".party-member .ability-button";
+  const seal = () => [...document.querySelectorAll(".party-member .ability-button")].find(b => b.textContent.includes("呪々相乗"));
+  assert.equal(seal().disabled, false);
+  seal().click();
+  await wait(() => find(first).textContent.includes("霊符3/5枚"));
+  assert.equal(calls[0].action.abilityId,"203443");
+  assert.equal(find(first).disabled,true);
+  click("#undo-action");
+  await wait(() => !find(first).disabled);
+  assert.equal(seal().disabled,false);
+});
+
+test("Ninjutsu selection can be canceled, ordered pairs reach the calculation and undo removes cooldown", async t => {
+  const { find, click, wait, calls } = await mountJobBattle(t, "210201");
+  const first = ".party-member .ability-button";
+  assert.match(find(first).textContent, /忍術/);
+  click(first);
+  click("dialog[open] > button");
+  assert.equal(calls.length, 0);
+  click(first);
+  const dark = [...find("dialog[open]").querySelectorAll("div button")].find(b => b.textContent.includes("呪縛"));
+  assert.match(dark.textContent, /←→/);
+  dark.click();
+  await wait(() => find(first).textContent.includes("あと6T"));
+  assert.equal(calls[0].action.command, "←→");
+  assert.match(document.body.textContent, /呪縛/);
+  click("#undo-action");
+  await wait(() => !find(first).disabled);
+  assert.equal(find("dialog[open]"), null);
+});
+
+test("Lancer UI shows opening Lv5, consumes both effects on Infinite and restores them on undo",async t=>{
+  const {find,click,wait,calls}=await mountJobBattle(t,"190501",["204081"],setup=>{
+    setup.initialLancerLevel=5;
+    setup.request.deckConfig.protagonist.jobLevel=50;
+    setup.request.deckConfig.weapons=Array.from({length:5},(_,i)=>({
+      weaponId:"1040315100",level:250,uncapLevel:5,skillLevel:1,slot:i+1,position:i?"grid":"main",
+    }));
+  });
+  const statuses=()=>find(".party-member .member-effects").textContent;
+  const infinite=()=>[...find(".party-member").querySelectorAll(".ability-button")].find(b=>b.textContent.includes("インフィニット"));
+  await wait(()=>infinite()&&!infinite().disabled);
+  assert.match(statuses(),/神伝の槍手Lv5/);
+  assert.match(statuses(),/次の対象アビリティ/);
+  infinite().click();
+  await wait(()=>calls.length===1&&!find("#undo-action").disabled);
+  assert.doesNotMatch(statuses(),/次の対象アビリティ/);
+  assert.match(statuses(),/無限の蒼槍/);
+  assert.match(statuses(),/無限の蒼斧/);
+  click("#undo-action");
+  await wait(()=>!infinite().disabled);
+  assert.match(statuses(),/次の対象アビリティ/);
+  assert.doesNotMatch(statuses(),/無限の蒼/);
+});
+
+test("Ranger UI shows three observed limit skills, standby, Sentinel hits and undo", async t => {
+  const {find,wait,calls,click}=await mountJobBattle(t,"170501",["204601","204611","204621"],setup=>{
+    setup.request.deckConfig.protagonist.jobLevel=50;
+  });
+  const buttons=()=>[...find(".party-member").querySelectorAll(".ability-button")];
+  await wait(()=>buttons()[3]?.textContent.includes("フォーカス"));
+  assert.ok(buttons()[3].disabled);
+  assert.match(buttons()[3].textContent,/30T/);
+  buttons()[0].click();
+  await wait(()=>calls.length===1 && !find("#undo-action").disabled);
+  assert.match(find("body").textContent,/蒼箭傷/);
+  assert.match(find("body").textContent,/センチネル/);
+  buttons()[2].click();
+  await wait(()=>calls.length===2 && buttons()[2].disabled && !find("#undo-action").disabled);
+  assert.match(buttons()[3].textContent,/30T/);
+  buttons()[1].click();
+  await wait(()=>calls.length===3 && buttons()[1].disabled && !find("#undo-action").disabled);
+  assert.match(buttons()[3].textContent,/30T/);
+  const anila = find(".party-member:nth-of-type(2) .ability-button");
+  anila.click();
+  await wait(()=>calls.length===4 && !find("#undo-action").disabled);
+  assert.equal(calls[1].action.abilityId,"204611");
+  assert.match(buttons()[3].textContent,/29T/);
+  click("#undo-action");
+  await wait(()=>!find(".party-member:nth-of-type(2) .ability-button").disabled);
+  assert.match(buttons()[3].textContent,/30T/);
+});
+
+test("Manatura UI selects one familiar, locks after the first cast and unlocks on undo", async t => {
+  const { find, click, input, wait, calls } = await mountJobBattle(t, "130401");
+  const select = "#reaction-manatura";
+  assert.equal(find(select).options.length, 19);
+  input(select, "ouroboros");
+  await wait(() => find(select).value === "ouroboros");
+  click(".party-member .ability-button");
+  await wait(() => find(select).disabled && calls.length === 1 && !find("#undo-action").disabled);
+  assert.equal(calls[0].reactionSettings.manatura, "ouroboros");
+  click("#undo-action");
+  await wait(() => !find(select).disabled);
+  assert.equal(find(select).value, "ouroboros");
+});
+
+test("V2 Guard UI saves selected members, keeps them through a cast and resets on attack", async t => {
+  const { find, click, input, wait, calls } = await mountJobBattle(t,"470301");
+  input("#reaction-guard-0","yes");
+  input("#reaction-guard-2","yes");
+  click("#save-battle");
+  await wait(()=>!find("#restore-battle").disabled);
+  input("#reaction-guard-0","");
+  click("#restore-battle");
+  await wait(()=>find("#reaction-guard-0").value==="yes");
+  click(".party-member .ability-button");
+  await wait(()=>calls.length===1&&!find("#attack-ougi-off").disabled);
+  assert.equal(find("#reaction-guard-2").value,"yes");
+  assert.equal(find("#reaction-guard-0").disabled,true);
+  assert.equal(find("#reaction-guard-0").value,"");
+  click("#attack-ougi-off");
+  await wait(()=>document.body.textContent.includes("ガード・攻撃行動なし"));
+  assert.deepEqual(calls.at(-1).reactionSettings.guardSlots,[2]);
+  assert.equal(find("#reaction-guard-0").value,"");
+  assert.equal(find("#reaction-guard-2").value,"");
+});
+
+test("Bounty UI: King settings persist and affect the first Parfait attempt",async t=>{
+  const {find,click,input,wait,calls}=await mountJobBattle(t,"140401",["202741"],setup=>{
+    setup.request.deckConfig.protagonist.elementCode="1";
+    setup.request.deckConfig.weapons=["1040120300","1040500200"].map((weaponId,i)=>({
+      weaponId,slot:i+1,position:i?"grid":"main",level:1,skillLevel:1,uncapLevel:0
+    }));
+  });
+  const values = {bountyResistance:50,kingBountyBonus:16,parfaitBonus:30,parfaitBase:50,aperitifBase:100,diademBase:150};
+  assert.equal(find("#reaction-gambleBase"),null);
+  for (const [key,value] of Object.entries(values)) input("#reaction-"+key,String(value));
+  click("#save-battle");
+  await wait(()=>!find("#restore-battle").disabled);
+  for (const key of Object.keys(values)) input("#reaction-"+key,"0");
+  click("#restore-battle");
+  await wait(()=>find("#reaction-parfaitBonus").value==="30");
+  find(".party-member").querySelectorAll(".ability-button")[1].click();
+  await wait(()=>document.body.textContent.includes("60%"));
+  await wait(()=>calls.length && !find("#undo-action").disabled);
+  for (const [key,value] of Object.entries(values)) assert.equal(calls.at(-1).reactionSettings[key],value);
+  assert.match(document.body.textContent,/トレハン2回.*60%(成功|失敗)/);
+});
+
+
+test("Bounty UI: dedicated resistance affects all three rolls and survives restore",async t=>{
+  const {find,click,input,wait,calls}=await mountJobBattle(t,"140201");
+  input("#reaction-bountyResistance","100");
+  click("#save-battle");
+  await wait(()=>!find("#restore-battle").disabled);
+  input("#reaction-bountyResistance","0");
+  click("#restore-battle");
+  await wait(()=>find("#reaction-bountyResistance").value==="100");
+  find(".party-member").querySelectorAll(".ability-button")[1].click();
+  await wait(()=>document.body.textContent.includes("0%失敗、0%失敗、0%失敗"));
+  assert.equal(calls.at(-1).reactionSettings.bountyResistance,100);
+});
+
+test("Revive UI restores a defeated substitute target from a save, revives in back and undoes it",async t=>{
+  const {find,click,input,wait,calls}=await mountJobBattle(t,"120301",["3030"],setup=>{
+    setup.request.deckConfig.characters.push({characterId:"3040456000", nameHint:"イルザ", slot:4, position:"back",
+      level:80, hpOverride:5000, attackOverride:12000});
+    setup.characterMaxHp[4]=5000;
+    setup.characterInitialHp={1:100};
+  });
+  const revive=()=>[...find(".party-member").querySelectorAll(".ability-button")].find(b=>b.textContent.includes("リヴァイヴ"));
+  await wait(()=>revive()?.disabled);
+  input("#reaction-passive","yes");
+  input("#af-test-turnDamage","200");
+  click("#attack-ougi-off");
+  await wait(()=>revive()&&!revive().disabled);
+  click("#save-battle");
+  await wait(()=>!find("#restore-battle").disabled);
+  click("#undo-action");
+  await wait(()=>revive().disabled);
+  click("#restore-battle");
+  await wait(()=>!revive().disabled);
+  revive().click();
+  const target='dialog[open] [data-target-slot="1"]';
+  assert.match(find(target).textContent,/アニラ/);
+  assert.equal(document.querySelectorAll("dialog[open] [data-target-slot]").length,1);
+  click(target);
+  await wait(()=>find(".timeline-surface").textContent.includes("リヴァイヴ・復活"));
+  assert.equal(calls.at(-1).revivableReserve,1);
+  assert.match(find("#party-list").textContent,/イルザ/);
+  assert.match(document.body.textContent,/アニラ（サブ）/);
+  click("#undo-action");
+  await wait(()=>!revive().disabled);
+  revive().click();
+  assert.match(find(target).textContent,/アニラ/);
+});
+
+test("High Voltage UI: Concludere shows elemental attack and the two timed effects separately",async t=>{
+  const {find,click,wait}=await mountJobBattle(t,"180301",[],setup=>{
+    setup.request.deckConfig.protagonist.masterLevel=30;
+  });
+  const effects = () => find(".party-member .member-effects");
+  click(".party-member .ability-button");
+  await wait(()=>effects()?.textContent.includes("ハイボルテージ"));
+  for (const id of [1001,1019,1070])
+    assert.ok(effects().querySelector('img[src="/images/bufficon/status_'+id+'.png"]'),String(id));
+  assert.match(effects().textContent,/ハイボルテージ・攻撃UP.*あと3T/);
+  assert.match(effects().textContent,/ハイボルテージ・防御UP.*あと3T/);
+  click("#undo-action");
+  await wait(()=>!effects()?.textContent.includes("ハイボルテージ"));
+});
+
+
+test("Mail Break UI restores trigger chance and shows the cumulative defense debuff",async t=>{
+  const {find,click,input,wait,calls}=await mountJobBattle(t,"300301",[],setup=>{
+    setup.request.deckConfig.protagonist.elementCode="1";
+    setup.request.deckConfig.weapons=["1040016100","1040908800"].map((weaponId,i)=>({
+      weaponId,slot:i+1,position:i?"grid":"main",level:1,skillLevel:1,uncapLevel:0
+    }));
+  });
+  click("[data-simulation-mode=upside]");
+  input("#reaction-mailBreak","100");
+  click("#save-battle");
+  await wait(()=>!find("#restore-battle").disabled);
+  input("#reaction-mailBreak","0");
+  click("#restore-battle");
+  await wait(()=>find("#reaction-mailBreak").value==="100");
+  click("#attack-ougi-off");
+  await wait(()=>document.body.textContent.includes("メイルブレイク・防御"));
+  assert.equal(calls.at(-1).reactionSettings.mailBreakChance,100);
+});
+
+test("Dancer UI: both stack rates survive restore and show the matching buffs on a dodge",async t=>{
+  const {find,click,input,wait,calls}=await mountJobBattle(t,"280201",[],setup=>{
+    Object.assign(setup.request.enemy,{name:"ユーズド・木人",attack:1000});
+  });
+  input("#reaction-target","0");
+  input("#reaction-dancerDA","9");
+  input("#reaction-dancerDodge","7");
+  click("#save-battle");
+  await wait(()=>!find("#restore-battle").disabled);
+  input("#reaction-dancerDA","0");
+  input("#reaction-dancerDodge","0");
+  click("#restore-battle");
+  await wait(()=>find("#reaction-dancerDA").value==="9"&&find("#reaction-dancerDodge").value==="7");
+  find(".party-member .ability-button").click();
+  await wait(()=>calls.length>0 && !find("#attack-ougi-off").disabled);
+  click("#attack-ougi-off");
+  await wait(()=>document.body.textContent.includes("静謐の舞")&&document.body.textContent.includes("情熱の舞・回避成功"));
+  assert.equal(calls.at(-1).reactionSettings.dancerDA,9);
+  assert.equal(calls.at(-1).reactionSettings.dancerDodge,7);
+});
+
+test("Rare job UI: Berserker passes its rate and displays counter damage",async t=>{
+  const {find,click,input,wait,calls}=await mountJobBattle(t,"100301",[],setup=>{
+    Object.assign(setup.request.enemy,{name:"ユーズド・木人",attack:1000});
+  });
+  input("#reaction-target","0");
+  input("#reaction-dodge-0","0");
+  input("#reaction-jobReaction","100");
+  click("#attack-ougi-off");
+  await wait(()=>document.body.textContent.includes("逆襲・回避カウンター"));
+  assert.equal(calls[0].reactionSettings.jobReactionChance,100);
+  assert.ok(!find("#reaction-greatShield"));
+});
+
+
+test("Shield Commander UI: shield count comes from formation and rate is sent for Guard",async t=>{
+  const {find,click,input,wait,calls}=await mountJobBattle(t,"470301",[],setup=>{
+    Object.assign(setup.request.deckConfig.protagonist,{masterLevel:20,shieldCount:16});
+    Object.assign(setup.request.enemy,{name:"ユーズド・木人",attack:1000});
+  });
+  assert.match(find("#reaction-resistancePerShield").parentElement.textContent,/所持盾16個/);
+  input("#reaction-resistancePerShield","2.5");
+  input("#debuff-incomingChance","100");
+  input("#reaction-guard-0","yes");
+  input("#reaction-target","0");
+  click("#attack-ougi-off");
+  await wait(()=>calls.length>0);
+  assert.equal(calls[0].reactionSettings.resistancePerShield,2.5);
+  assert.deepEqual(calls[0].reactionSettings.guardSlots,[0]);
+  assert.ok(!find("#debuff-sabotage"));
+});
+
+test("Training debuffs UI: select ability seal, disable skills, restore status and change the next hit",async t=>{
+  const {find,click,input,wait,calls}=await mountJobBattle(t,"100301",[],setup=>{
+    Object.assign(setup.request.enemy,{name:"ユーズド・木人",attack:1000});
+  });
+  const skill=()=>find(".party-member:first-child .ability-button");
+  const field="#debuff-incomingKind";
+  assert.equal(find(field).value,"");
+  assert.equal(skill().disabled,false);
+  input("#reaction-target","0");
+  input("#reaction-dodge-0","0");
+  input(field,"abilitySeal");
+  input("#debuff-incomingChance","100");
+  click("#attack-ougi-off");
+  await wait(()=>calls.length===1&&skill().disabled&&!find("#undo-action").disabled);
+  assert.equal(calls[0].debuffSettings.incomingKind,"abilitySeal");
+  assert.match(find(".party-member:first-child").textContent,/アビリティ封印/);
+  click("#save-battle");
+  await wait(()=>!find("#restore-battle").disabled);
+  click("#undo-action");
+  await wait(()=>!skill().disabled);
+  input(field,"blind");
+  click("#restore-battle");
+  await wait(()=>find(field).value==="abilitySeal"&&skill().disabled);
+  input(field,"blind");
+  click("#attack-ougi-off");
+  await wait(()=>calls.length===2&&!skill().disabled);
+  assert.equal(calls[1].trainingDebuffs[0].status,"1111");
+  assert.match(find(".party-member:first-child").textContent,/暗闇/);
+});
+
+test("Training UI: buff duration cut is available without artifacts and retained on restore",async t=>{
+  const {find,click,input,wait,calls}=await mountJobBattle(t,"120301",["202391"],setup=>{
+    Object.assign(setup.request.deckConfig.protagonist,{masterLevel:30,perfectionProofLevel:6});
+  });
+  const field="#af-test-dispel";
+  assert.equal(find(field).value,"");
+  input(field,"2");
+  click("#attack-ougi-off");
+  await wait(()=>calls.length===1&&!find("#attack-ougi-off").disabled);
+  assert.equal(calls[0].artifactConditions.dispel,2);
+  click("#save-battle");
+  await wait(()=>!find("#restore-battle").disabled);
+  input(field,"1");
+  click("#restore-battle");
+  await wait(()=>find(field).value==="2");
+});
+
+test("Boogeyman UI: passive hiding is visible even before gaining Infamy",async t=>{
+  const {find}=await mountJobBattle(t,"170401");
+  assert.match(find(".party-member:first-child").textContent,/潜伏・味方がいる間は単体攻撃の対象外/);
+  assert.doesNotMatch(find(".party-member:nth-child(2)").textContent,/潜伏/);
+});
+
+test("Lumberjack UI: Woodcutter chance is optional, accepts zero, and restores on reload",async t=>{
+  const {find,click,input,wait,calls}=await mountJobBattle(t,"410301");
+  const field="#reaction-songChance";
+  assert.equal(find(field).value,"");
+  input(field,"0");
+  click(".party-member:first-child .ability-button");
+  await wait(()=>calls.length===1&&!find("#undo-action").disabled);
+  assert.equal(calls[0].reactionSettings.songChance,0);
+  input(field,"25");
+  click("#attack-ougi-off");
+  await wait(()=>calls.length===2&&!find("#attack-ougi-off").disabled);
+  assert.equal(calls[1].reactionSettings.songChance,25);
+  click("#save-battle");
+  await wait(()=>!find("#restore-battle").disabled);
+  input(field,"100");
+  click("#restore-battle");
+  await wait(()=>find(field).value==="25");
+});
+
+test("Sabotage UI: Dark Fencer can specify the job bonus separately from additional accuracy",async t=>{
+  const {click,input,wait,calls}=await mountJobBattle(t,"150201");
+  input("#debuff-sabotage","5");
+  input("#debuff-bonus","3");
+  click("#attack-ougi-off");
+  await wait(()=>calls.length>0);
+  assert.equal(calls[0].debuffSettings.sabotage,5);
+  assert.equal(calls[0].debuffSettings.bonus,3);
+});
+
+
+test("Great Shield UI: a Knight can opt in and see its cut on an enemy hit",async t=>{
+  const {find,click,input,wait,calls}=await mountJobBattle(t,"110001",[],setup=>{
+    Object.assign(setup.request.enemy,{name:"ユーズド・木人",attack:1000});
+  });
+  input("#reaction-target","0");
+  input("#reaction-dodge-0","0");
+  input("#reaction-greatShield","100");
+  click("#attack-ougi-off");
+  await wait(()=>document.body.textContent.includes("大盾50%カット"));
+  assert.equal(calls[0].reactionSettings.greatShieldChance,100);
+  assert.ok(!find("#reaction-undauntable"));
+});
+
+test("Enemy multiattack UI sends the base rates, shows three hits and restores saved settings", async t => {
+  const { find, click, input, wait, calls } = await mountJobBattle(t,"150301",["1520"],setup=>{
+    Object.assign(setup.request.enemy,{name:"ユーズド・木人",attack:1000});
+  });
+  input("#reaction-enemyDA","12");
+  input("#reaction-enemyTA","100");
+  click("#attack-ougi-off");
+  await wait(()=>document.body.textContent.includes("通常攻撃3回（DA12%・TA100%）"));
+  assert.equal(calls[0].reactionSettings.enemyTA,100);
+  click("#save-battle");
+  await wait(()=>!find("#restore-battle").disabled);
+  input("#reaction-enemyTA","0");
+  click("#restore-battle");
+  await wait(()=>find("#reaction-enemyTA").value==="100");
+  assert.equal(find("#reaction-enemyDA").value,"12");
+});
+
+test("Mechanic chooses tank chips and Energy Maneuver, locks after activation, undo unlocks parts", async t => {
+  const { find, click, input, wait, calls } = await mountJobBattle(t, "290201");
+  const first = ".party-member .ability-button";
+  input("#reaction-mechanic", "energy");
+  input("#reaction-chip0", "tank");
+  input("#reaction-chip1", "tank");
+  await wait(() => find("#reaction-chip1").value === "tank");
+  assert.equal(find('#reaction-chip2 option[value="tank"]').disabled,true);
+  click(first);
+  await wait(() => find(first).textContent.includes("あと8T"));
+  assert.equal(calls[0].reactionSettings.energyManeuver, true);
+  assert.equal(calls[0].reactionSettings.tankChips, 2);
+  assert.equal(find("#reaction-mechanic").disabled, true);
+  const arts = () => [...find(".party-member").querySelectorAll(".ability-button")][1];
+  arts().click();
+  await wait(() => calls.length === 2 && !find("#undo-action").disabled);
+  await wait(() => document.body.textContent.includes("120%"));
+  click("#undo-action");
+  await wait(() => !arts().disabled);
+  click("#undo-action");
+  await wait(() => !find("#reaction-chip0").disabled);
+  input("#reaction-mechanicUnit","quick");
+  await wait(() => !!find('#reaction-mechanic option[value="weak"]'));
+  input("#reaction-mechanic","weak");
+  input("#reaction-chip2","agility");
+  await wait(() => arts().textContent.includes("ウィーク"));
+  input("#reaction-mechanicUnit","shield");
+  await wait(() => arts().textContent.includes("オーラ"));
+  assert.equal(find("#reaction-chip2").value,"none");
+  assert.equal(find("#reaction-chip0").value,"tank");
+});
+
+test("Sumo full auto UI: switches into independent bout slots without casting salt, restores on undo",async t=>{
+  const {find,click,wait,input,calls}=await mountJobBattle(t,"160401",["203541"],setup=>{
+    setup.request.deckConfig.protagonist.jobLevel=50;
+    setup.request.deckConfig.weapons=[{weaponId:"1040612700",level:100,uncapLevel:3,slot:1,position:"main",skillLevel:1}];
+  });
+  click(".auto-options summary");
+  const fourth='[data-auto-key="job/bout-4"]';
+  assert.ok(find('[data-auto-key="job/bout-2"]').disabled);
+  click(fourth);
+  input("#auto-turns","7");
+  click("#auto-charge");
+  await wait(()=>!find(fourth).checked&&!find("#auto-charge").checked);
+  click("#run-full-auto");
+  await wait(()=>find("#turn-number").textContent==="8"&&find("#run-full-auto"));
+  const actions=calls.map(b=>b.action?.abilityId??"attack");
+  assert.ok(actions.includes("203541"));
+  assert.deepEqual(actions.slice(actions.indexOf("203541")),["203541","bout-3","bout-1","attack","attack"]);
+  click("#undo-action");
+  await wait(()=>find("#turn-number").textContent==="1");
+  assert.equal(find(fourth).checked,false);
+  click(fourth);
+});
+
+test("full auto honors per-slot settings, category order, linked skills and undo for the entire run", async t => {
+  const calls = [];
+  const { find, click, input, wait } = mount(t, (url, body) => {
+    if (url === "/api/catalog/jobs") return createSelectableJobCatalog();
+    if (url === "/api/simulate-turn") calls.push(body);
+    return calculations.get(url)(body);
+  });
+  const { setup } = windExample("?example=rhomphaia-off");
+  delete setup.example;
+  setup.request.deckConfig.protagonist.abilityIds = ["15", "1600"];
+  sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY, JSON.stringify(setup));
+  await import("../../../dist/calculator-ui/battle.js?full-auto");
+  await wait(() => find("#run-full-auto") && !find("#run-full-auto").disabled);
+  click(".auto-options summary");
+  assert.equal(find('[data-auto-key="3040288000/3"]').disabled, true);
+  const first = '[data-auto-key="3040335000/1"]';
+  click(first);
+  input("#auto-turns", "2");
+  click("#auto-charge");
+  await wait(() => !find(first).checked && !find("#auto-charge").checked);
+  click("#run-full-auto");
+  await wait(() => find("#turn-number").textContent === "3" && find("#run-full-auto"));
+  assert.deepEqual(calls.map(b => b.action?.abilityId ?? "attack"), [
+    "class4-spartan:fixed:1", "15", "222331", "225961", "225971", "1600", "222311", "220161", "attack",
+    "220161", "attack",
+  ]);
+  assert.ok(calls.every(b => !b.protagonistCharge.enabled));
+  click("#undo-action");
+  await wait(() => find("#turn-number").textContent === "1" && find("#undo-action").disabled);
+  assert.equal(find(first).checked, false);
+  assert.equal(find('[data-wind-ability="225941"]').disabled, false);
+});
+
+test("full auto stops on lethal skill damage before the attack and can undo it", async t => {
+  const calls = [];
+  const { find, input, click, wait } = mount(t, (url, body) => {
+    if (url === "/api/catalog/jobs") return createSelectableJobCatalog();
+    if (url === "/api/simulate-turn") calls.push(body.action?.abilityId);
+    return calculations.get(url)(body);
+  });
+  const { setup } = windExample("?example=rhomphaia-off");
+  delete setup.example;
+  setup.enemyMaxHp = setup.request.enemy.maxHp = 1;
+  sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY, JSON.stringify(setup));
+  await import("../../../dist/calculator-ui/battle.js?lethal-auto");
+  await wait(() => find("#run-full-auto") && !find("#run-full-auto").disabled);
+  input("#auto-turns", "0");
+  await wait(() => find("#run-full-auto").disabled);
+  input("#auto-turns", "3");
+  await wait(() => !find("#run-full-auto").disabled);
+  click("#run-full-auto");
+  await wait(() => find(".auto-controls").textContent.includes("敵を撃破"));
+  assert.deepEqual(calls, ["class4-spartan:fixed:1", "222331", "225941", "225971", "222311"]);
+  click("#undo-action");
+  await wait(() => !find("#run-full-auto").disabled);
+});
+
+test("stopping full auto waits for the current cast and never issues a second action", async t => {
+  let resume;
+  const pending = new Promise(resolve => { resume = resolve; });
+  const calls = [];
+  const { find, click, wait } = mount(t, async (url, body) => {
+    if (url === "/api/catalog/jobs") return createSelectableJobCatalog();
+    if (url === "/api/simulate-turn") {
+      calls.push(body.action);
+      await pending;
+    }
+    return calculations.get(url)(body);
+  });
+  window.history.replaceState(null, "", "/battle.html?example=rhomphaia-on");
+  await import("../../../dist/calculator-ui/battle.js?stop-full-auto");
+  await wait(() => find("#run-full-auto") && !find("#run-full-auto").disabled);
+  click("#run-full-auto");
+  await wait(() => find("#stop-full-auto") && calls.length);
+  assert.equal(find("#example-step").disabled, true);
+  click("#stop-full-auto");
+  resume();
+  await wait(() => find("#run-full-auto") && !find("#undo-action").disabled);
+  assert.equal(calls.length, 1);
+  assert.equal(find("#turn-number").textContent, "1");
+  assert.match(find(".auto-controls").textContent, /フルオートを停止/);
+});
+
 test("Wind damage abilities can be cast and undone from the party panel", async t => {
   const { find, click, wait } = mount(t, (url, body) =>
     url === "/api/catalog/jobs" ? {jobs:[]} : calculations.get(url)(body));
@@ -642,6 +1346,313 @@ test("Wind damage abilities can be cast and undone from the party panel", async 
   click("#reset-battle");
   await wait(() => !find(flash).disabled);
   checkOpening();
+});
+
+test("Warrior's four observed buttons share manual and full-auto cooldowns and restore saved charge", async t => {
+  const casts = [];
+  const { find, click, wait } = mount(t, (url, body) => {
+    if (url === "/api/catalog/jobs") return createSelectableJobCatalog();
+    if (body.action) casts.push(body.action.abilityId);
+    return calculations.get(url)(body);
+  });
+  sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY, JSON.stringify({
+    schemaVersion: 1, enemyMaxHp: 1e9, initialHpResolved: true, protagonistMaxHp: 10000,
+    request: { schemaVersion: 1, deckConfig: {
+      schemaVersion: 1, format: "gbf-helper-calculator-deck",
+      protagonist: { jobId: "100101", jobLevel: 20, abilityIds: ["15"], elementCode: "4",
+        attackOverride: 10000, hpOverride: 1000 },
+      weapons: [], characters: [], summons: [],
+    }, enemy: { name: "オールド・木人", elementCode: "3", defense: 10, maxHp: 1e9 } },
+  }));
+  await import("../../../dist/calculator-ui/battle.js?warrior-abilities");
+  await wait(() => find(".ability-button") && !find(".ability-button").disabled);
+  const buttons = () => [...document.querySelectorAll(".ability-button")];
+  assert.deepEqual(buttons().map(b => b.textContent), ["ウェポンバースト", "レイジII", "アーマーブレイク", "レイジIII"]);
+  assert.match(find(".auto-panel").textContent, /メイン武器の奥義は未対応/);
+  assert.equal(document.querySelectorAll(".auto-members [role=switch]:enabled").length, 4);
+  click(".ability-button");
+  await wait(() => find(".charge-row").textContent.includes("100%") && find(".ability-button").disabled);
+  assert.match(find(".ability-button").textContent, /あと5T/);
+  click("#save-battle");
+  await wait(() => !find("#restore-battle").disabled);
+  click("#undo-action");
+  await wait(() => !find(".ability-button").disabled);
+  assert.doesNotMatch(find(".charge-row").textContent, /100%/);
+  click("#restore-battle");
+  await wait(() => find(".charge-row").textContent.includes("100%"));
+  click("#auto-charge");
+  await wait(() => !find(".auto-panel").textContent.includes("メイン武器の奥義は未対応"));
+  click("#run-full-auto");
+  await wait(() => find("#turn-number").textContent === "2" && find("#run-full-auto"));
+  assert.deepEqual(casts, ["class2-warrior:fixed:1", "class2-warrior:fixed:2", "15", "class2-warrior:fixed:3"]);
+  assert.ok(buttons().every(b => b.disabled && b.textContent.includes("あと4T")));
+  assert.match(document.body.textContent, /攻撃UP（片面）30% あと2T/);
+});
+
+test("Sage can cast Heal All III+ and Medic manually, and only Drive Burst III is configurable for auto", async t => {
+  const { find, click, wait } = mount(t, (url, body) =>
+    url === "/api/catalog/jobs" ? createSelectableJobCatalog() : calculations.get(url)(body));
+  sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY, JSON.stringify({
+    schemaVersion: 1, enemyMaxHp: 1e9, initialHpResolved: true, protagonistMaxHp: 11251, protagonistInitialHp: 4439,
+    request: { schemaVersion: 1, deckConfig: {
+      schemaVersion: 1, format: "gbf-helper-calculator-deck",
+      protagonist: { jobId: "120301", jobLevel: 20, masterLevel: 30, perfectionProofLevel: 6, elementCode: "1",
+        abilityIds: ["2043", "3120"], completedJobIds: ["120001", "120101", "120201", "120301", "180301", "200201", "120401"],
+        memorialItems: { includeExtinctionCrestInLocalResults: true, items: { "9009": { enabled: true, level: 18 } } },
+        attackOverride: 10000, hpOverride: 1000 },
+      weapons: [], characters: [], summons: [],
+    }, enemy: { name: "ユーズド・木人", elementCode: "1", defense: 10, maxHp: 1e9 } },
+  }));
+  await import("../../../dist/calculator-ui/battle.js?sage-healing");
+  const ability = name => [...document.querySelectorAll(".ability-button")].find(b => b.textContent.includes(name));
+  await wait(() => ability("ヒールオールIII＋") && !ability("ヒールオールIII＋").disabled);
+  assert.equal(document.querySelectorAll(".auto-members [role=switch]:enabled").length, 1);
+  assert.equal(ability("ドライブバーストIII").disabled, false);
+  click(".ability-button");
+  await wait(() => ability("ヒールオールIII＋").textContent.includes("あと5T"));
+  assert.match(find(".party-member").textContent, /10,678/);
+  click("#undo-action");
+  await wait(() => !ability("ヒールオールIII＋").disabled);
+  ability("メディク").click();
+  await wait(() => ability("メディク").textContent.includes("あと7T"));
+  assert.match(find(".party-member").textContent, /6,509/);
+});
+
+test("Berserker auto uses Burst III+ and consumes its buff on a supported weapon charge", async t => {
+  const { find, click, wait } = mount(t, (url, body) =>
+    url === "/api/catalog/jobs" ? createSelectableJobCatalog() : calculations.get(url)(body));
+  sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY, JSON.stringify({
+    schemaVersion: 1, enemyMaxHp: 1e9, initialHpResolved: true, protagonistMaxHp: 10000,
+    request: { schemaVersion: 1, deckConfig: {
+      schemaVersion: 1, format: "gbf-helper-calculator-deck",
+      protagonist: { jobId: "100301", jobLevel: 20, masterLevel: 30, elementCode: "1", attackOverride: 10000, hpOverride: 1000 },
+      weapons: [{ weaponId: "1040016100", slot: 1, position: "main", level: 150, uncapLevel: 4, skillLevel: 15,
+        attackOverride: 2000, hpOverride: 200 }], characters: [], summons: [],
+    }, enemy: { name: "オールド・木人", elementCode: "3", defense: 10, maxHp: 1e9 } },
+  }));
+  await import("../../../dist/calculator-ui/battle.js?berserker");
+  await wait(() => find(".ability-button")?.textContent === "ウェポンバーストIII＋");
+  assert.doesNotMatch(find(".auto-panel").textContent, /メイン武器の奥義は未対応/);
+  click("#run-full-auto");
+  await wait(() => find("#turn-number").textContent === "2" && find("#run-full-auto"));
+  assert.match(document.body.textContent, /ウシュムガル奥義/);
+  assert.doesNotMatch(find(".party-member").textContent, /奥義ダメージ20%UP/);
+});
+
+test("Quick Strike displays its provisional rate increase and both icons until turn four", async t => {
+  const { find, click, wait } = mount(t, (url, body) =>
+    url === "/api/catalog/jobs" ? createSelectableJobCatalog() : calculations.get(url)(body));
+  sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY, JSON.stringify({
+    schemaVersion: 1, enemyMaxHp: 1e9, initialHpResolved: true, protagonistMaxHp: 10000,
+    request: { schemaVersion: 1, deckConfig: {
+      schemaVersion: 1, format: "gbf-helper-calculator-deck",
+      protagonist: { jobId: "150101", jobLevel: 20, elementCode: "4", attackOverride: 10000, hpOverride: 1000 },
+      weapons: [], characters: [], summons: [],
+    }, enemy: { name: "オールド・木人", elementCode: "4", defense: 10, maxHp: 1e9 } },
+  }));
+  await import("../../../dist/calculator-ui/battle.js?quick-strike");
+  const quick = () => [...document.querySelectorAll(".ability-button")].find(b => b.textContent.includes("クイック"));
+  const rates = () => ["double", "triple"].map(k => parseFloat(find("#" + k + "-attack-rate").textContent));
+  const icons = () => ["1004", "1044"].map(id => !!find('.member-effects img[src="/images/bufficon/status_' + id + '.png"]'));
+  await wait(() => quick() && rates().every(Number.isFinite));
+  const initial = rates();
+  quick().click();
+  await wait(() => quick().textContent.includes("あと7T"));
+  assert.deepEqual(icons(), [true, true]);
+  const boosted = [initial[0] + 10, initial[1] + 5];
+  assert.deepEqual(rates(), boosted);
+  assert.match(find("#multiattack-scope").textContent, /クイック込み.*暫定/);
+  for (const turn of [2, 3, 4]) {
+    click("#attack-ougi-off");
+    await wait(() => find("#turn-number").textContent === String(turn));
+    assert.deepEqual(icons(), [turn < 4, turn < 4]);
+    assert.deepEqual(rates(), turn < 4 ? boosted : initial);
+  }
+});
+
+test("Rampage II and Quick show independent icons and cap displayed DA at 100%", async t => {
+  const { find, click, wait } = mount(t, (url, body) =>
+    url === "/api/catalog/jobs" ? createSelectableJobCatalog() : calculations.get(url)(body));
+  sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY, JSON.stringify({
+    schemaVersion: 1, enemyMaxHp: 1e9, initialHpResolved: true, protagonistMaxHp: 10000,
+    request: { schemaVersion: 1, deckConfig: {
+      schemaVersion: 1, format: "gbf-helper-calculator-deck",
+      protagonist: { jobId: "100301", jobLevel: 20, abilityIds: ["51", "220"], elementCode: "4", attackOverride: 10000, hpOverride: 1000 },
+      weapons: [], characters: [], summons: [],
+    }, enemy: { name: "オールド・木人", elementCode: "4", defense: 10, maxHp: 1e9 } },
+  }));
+  await import("../../../dist/calculator-ui/battle.js?rampage-ii");
+  const ability = name => [...document.querySelectorAll(".ability-button")].find(b => b.textContent.includes(name));
+  const icons = () => ["1004","1044","1077"].map(id =>
+    document.querySelectorAll('.member-effects img[src="/images/bufficon/status_' + id + '.png"]').length);
+  await wait(() => ability("ランページII") && Number.isFinite(parseFloat(find("#double-attack-rate").textContent)));
+  ability("ランページII").click();
+  await wait(() => ability("ランページII").textContent.includes("あと6T"));
+  assert.deepEqual(icons(), [1,1,1]);
+  assert.equal(find("#double-attack-rate").textContent, "100%");
+  assert.doesNotMatch(find("#multiattack-scope").textContent, /クイック/);
+  click("#attack-ougi-off");
+  await wait(() => find("#turn-number").textContent === "2");
+  ability("クイック").click();
+  await wait(() => ability("クイック").textContent.includes("あと7T"));
+  assert.deepEqual(icons(), [2,2,1]);
+  assert.match(find("#multiattack-scope").textContent, /クイック・ランページII込み.*TA＋55/);
+  for (const turn of [3,4,5]) {
+    click("#attack-ougi-off");
+    await wait(() => find("#turn-number").textContent === String(turn));
+    assert.deepEqual(icons(), turn === 3 ? [2,2,1] : turn === 4 ? [1,1,0] : [0,0,0]);
+  }
+});
+
+test("Battle Scar, Self Reflection and Vinland display independent statuses and actual charge", async t => {
+  const { find, click, wait } = mount(t, (url, body) =>
+    url === "/api/catalog/jobs" ? createSelectableJobCatalog() : calculations.get(url)(body));
+  sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY, JSON.stringify({
+    schemaVersion: 1, enemyMaxHp: 1e9, initialHpResolved: true, protagonistMaxHp: 17600,
+    request: { schemaVersion: 1, deckConfig: {
+      schemaVersion: 1, format: "gbf-helper-calculator-deck",
+      protagonist: { jobId: "100301", jobLevel: 20, abilityIds: ["7010","4500","201631"], elementCode: "1",
+        attackOverride: 10000, hpOverride: 17600 },
+      weapons: [], characters: [], summons: [],
+    }, enemy: { name: "オールド・木人", elementCode: "4", defense: 10, maxHp: 1e9 } },
+  }));
+  await import("../../../dist/calculator-ui/battle.js?vinland");
+  const ability = name => [...document.querySelectorAll(".ability-button")].find(b => b.textContent.includes(name));
+  const icons = () => ["1413_5","1083","1279","1001","1019"].map(id =>
+    document.querySelectorAll('.member-effects img[src="/images/bufficon/status_' + id + '.png"]').length);
+  for (const [name, ct, expected] of [
+    ["ヴィンランド",10,[1,0,0,0,0]], ["パイルリベレーション",6,[1,1,0,1,1]], ["瞑想",1,[1,0,1,2,1]],
+  ]) {
+    await wait(() => ability(name) && !ability(name).disabled);
+    ability(name).click();
+    await wait(() => ability(name).textContent.includes("あと" + ct + "T"));
+    assert.deepEqual(icons(), expected);
+  }
+  assert.equal(find(".charge-row strong").textContent, "70%");
+  click("#attack-ougi-off");
+  await wait(() => find("#turn-number").textContent === "2");
+  assert.deepEqual(icons(), [1,0,0,1,1]);
+  assert.equal(find(".charge-row strong").textContent, "100%");
+  assert.equal(find(".party-values").textContent, "HP 17,600 / 17,600");
+});
+
+test("Splitting Spirit previews odd HP cost, shows gauge and cooldown, and undoes both", async t => {
+  const { find, click, wait } = mount(t, (url, body) =>
+    url === "/api/catalog/jobs" ? createSelectableJobCatalog() : calculations.get(url)(body));
+  sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY, JSON.stringify({
+    schemaVersion: 1, enemyMaxHp: 1e9, initialHpResolved: true, protagonistMaxHp: 11641,
+    request: { schemaVersion: 1, deckConfig: {
+      schemaVersion: 1, format: "gbf-helper-calculator-deck",
+      protagonist: { jobId: "120301", jobLevel: 20, abilityIds: ["7233"], elementCode: "4",
+        attackOverride: 10000, hpOverride: 11641,
+        crewSupport: { copperGongEnabled: true, airshipEnabled: false, rainbowFurnaceEnabled: false, potionMakerEnabled: false } },
+      weapons: [], characters: [], summons: [],
+    }, enemy: { name: "オールド・木人", elementCode: "4", defense: 10, maxHp: 1e9 } },
+  }));
+  await import("../../../dist/calculator-ui/battle.js?splitting-spirit");
+  const ability = () => [...document.querySelectorAll(".ability-button")].find(b => b.textContent.includes("他心陣"));
+  await wait(() => ability() && !ability().disabled);
+  assert.match(ability().title, /5820消費.*30%→99%/);
+  ability().click();
+  await wait(() => ability().textContent.includes("あと8T"));
+  assert.equal(find(".party-values").textContent, "HP 5,821 / 11,641");
+  assert.equal(find(".charge-row strong").textContent, "99%");
+  assert.equal(find("#turn-number").textContent, "1");
+  click("#undo-action");
+  await wait(() => !ability().disabled);
+  assert.equal(find(".party-values").textContent, "HP 11,641 / 11,641");
+  assert.equal(find(".charge-row strong").textContent, "30%");
+});
+
+test("Brave Soul and Power Raise show separate self buffs for three turns", async t => {
+  const { find, click, wait } = mount(t, (url, body) =>
+    url === "/api/catalog/jobs" ? createSelectableJobCatalog() : calculations.get(url)(body));
+  sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY, JSON.stringify({
+    schemaVersion: 1, enemyMaxHp: 1e9, initialHpResolved: true, protagonistMaxHp: 25123,
+    request: { schemaVersion: 1, deckConfig: {
+      schemaVersion: 1, format: "gbf-helper-calculator-deck",
+      protagonist: { jobId: "100301", jobLevel: 20, abilityIds: ["6184","462"], elementCode: "1", attackOverride: 10000, hpOverride: 1000 },
+      weapons: [], characters: [], summons: [],
+    }, enemy: { name: "オールド・木人", elementCode: "4", defense: 10, maxHp: 1e9 } },
+  }));
+  await import("../../../dist/calculator-ui/battle.js?brave-power");
+  const ability = name => [...document.querySelectorAll(".ability-button")].find(b => b.textContent.includes(name));
+  const icons = () => ["1240","1279"].map(id => document.querySelectorAll('.member-effects img[src="/images/bufficon/status_' + id + '.png"]').length);
+  for (const name of ["ブレイブソウル","パワーレイズ"]) {
+    await wait(() => ability(name) && !ability(name).disabled);
+    ability(name).click();
+    await wait(() => ability(name).textContent.includes("あと7T"));
+  }
+  assert.deepEqual(icons(), [1,1]);
+  for (const turn of [2,3,4]) {
+    click("#attack-ougi-off");
+    await wait(() => find("#turn-number").textContent === String(turn));
+    assert.deepEqual(icons(), turn === 4 ? [0,0] : [1,1]);
+  }
+});
+
+test("The Sun and Elemental Focus II show separate durations and two automatic Fangs", async t => {
+  const { find, click, wait } = mount(t, (url, body) =>
+    url === "/api/catalog/jobs" ? createSelectableJobCatalog() : calculations.get(url)(body));
+  sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY, JSON.stringify({
+    schemaVersion: 1, enemyMaxHp: 1e9, initialHpResolved: true, protagonistMaxHp: 10000,
+    request: { schemaVersion: 1, deckConfig: {
+      schemaVersion: 1, format: "gbf-helper-calculator-deck",
+      protagonist: { jobId: "100301", jobLevel: 20, masterLevel: 30, perfectionProofLevel: 6,
+        abilityIds: ["202071", "200721", "201"], elementCode: "1", attackOverride: 10000, hpOverride: 1000 },
+      weapons: [], characters: [],
+      summons: [{ position: "grid", slot: 2, nameHint: "ザ・サン", summonId: "2040321000", level: 200, uncapLevel: 5 }],
+    }, enemy: { name: "オールド・木人", elementCode: "4", defense: 10, maxHp: 1e9 } },
+  }));
+  await import("../../../dist/calculator-ui/battle.js?sun-fang");
+  const ability = name => [...document.querySelectorAll(".ability-button")].find(b => b.textContent.includes(name));
+  const icon = id => find('.member-effects img[src="/images/bufficon/status_' + id + '.png"]');
+  await wait(() => ability("エレメンタルフォースII") && !ability("エレメンタルフォースII").disabled);
+  ability("エレメンタルフォースII").click();
+  await wait(() => icon("1066"));
+  ability("ウェポンバーストIII＋").click();
+  await wait(() => !ability("ウールヴヘジン").disabled);
+  ability("ウールヴヘジン").click();
+  await wait(() => ability("ビーストファング").textContent.includes("ウールヴ中"));
+  click("#summon-actions button");
+  await wait(() => icon("6107"));
+  assert.match(find("#summon-actions button").textContent, /あと9T/);
+  click("#attack-ougi-off");
+  await wait(() => find("#turn-number").textContent === "2");
+  assert.equal(icon("6107"), null);
+  assert.ok(icon("1066"));
+  assert.equal([...document.querySelectorAll(".log-entry")].filter(e => e.textContent.includes("ビーストファング（ウールヴヘジン）")).length, 2);
+});
+
+test("Dark Fencer tracks Gravity and Delay on screen with a custom CT and no special weapon", async t => {
+  const { find, click, wait, input } = mount(t, (url, body) =>
+    url === "/api/catalog/jobs" ? createSelectableJobCatalog() : calculations.get(url)(body));
+  sessionStorage.setItem(BATTLE_SETUP_STORAGE_KEY, JSON.stringify({
+    schemaVersion: 1, enemyMaxHp: 1e9, initialHpResolved: true, protagonistMaxHp: 10000,
+    request: { schemaVersion: 1, deckConfig: {
+      schemaVersion: 1, format: "gbf-helper-calculator-deck",
+      protagonist: { jobId: "150201", jobLevel: 20, abilityIds: ["2041"], elementCode: "4", attackOverride: 10000, hpOverride: 1000 },
+      weapons: [], characters: [], summons: [],
+    }, enemy: { name: "オールド・木人", elementCode: "3", defense: 10, maxHp: 1e9 } },
+  }));
+  await import("../../../dist/calculator-ui/battle.js?dark-fencer");
+  const ability = name => [...document.querySelectorAll(".ability-button")].find(b => b.textContent.includes(name));
+  await wait(() => find("#weapon-enemyCtMax") && ability("グラビティ"));
+  assert.equal(ability("ドライブバーストII").disabled, false);
+  ability("ドライブバーストII").click();
+  await wait(() => ability("ドライブバーストII").textContent.includes("あと5T"));
+  input("#weapon-enemyCtMax", "2");
+  click("#attack-ougi-off");
+  await wait(() => find("#enemy-ct-value").textContent === "CT 1/2");
+  ability("グラビティ").click();
+  await wait(() => find("#enemy-ct-value").textContent === "CT 1/3");
+  assert.match(ability("グラビティ").textContent, /あと8T/);
+  assert.match(find("#enemy-debuffs").textContent, /グラビティ/);
+  ability("ディレイII").click();
+  await wait(() => find("#enemy-ct-value").textContent === "CT 0/3");
+  assert.match(ability("ディレイII").textContent, /あと4T/);
+  click("#undo-action");
+  await wait(() => find("#enemy-ct-value").textContent === "CT 1/3");
 });
 
 test("Spartan can combine Rage, Chi, Phalanx and support Athena, undo the call and attack", async t => {
@@ -745,6 +1756,10 @@ test("Wind buffs select a target, share link cooldowns and undo without advancin
   assert.match(slots[5].textContent, /サポートゼピュロス/);
   input("#time-mode", "actions");
   await wait(() => find("#seconds-ability"));
+  assert.equal(find("#seconds-profile").value, "individual");
+  assert.equal(find("#seconds-ability").value, "2.3");
+  assert.equal(find("#seconds-specialExtra").value, "2.56");
+  input("#seconds-profile", "uniform");
   input("#seconds-ability", "1.5");
   assert.equal(find("#reaction-undauntable").value, "");
   input("#reaction-undauntable", "25");
@@ -758,6 +1773,7 @@ test("Wind buffs select a target, share link cooldowns and undo without advancin
   click("#restore-battle");
   await wait(() => find("#reaction-undauntable").value === "25" && find("#reaction-dodge-0").value === "0");
   assert.equal(find("#seconds-ability").value, "1.5");
+  assert.equal(find("#seconds-profile").value, "uniform");
   assert.match(find(button(220191)).textContent, /颶風Lv10必要/);
   click(button(222341));
   assert.equal(find("dialog[open] h2").textContent, "羊姿玉質の対象を選択");
@@ -804,6 +1820,9 @@ test("Wind buffs select a target, share link cooldowns and undo without advancin
   assert.equal(find('.member-effects img[src="/images/bufficon/status_7122.png"]'), null);
   assert.equal(find("#elapsed-time").textContent, "経過 1.5秒");
   assert.ok(find(button(222341)).disabled);
+  input("#seconds-profile", "individual");
+  click(button(225941));
+  await wait(() => find("#elapsed-time").textContent === "経過 3.04秒");
 });
 
 for (const [mode, hits] of [["on",[72,65,72,12,90,87,87,65]],["off",[72,65,65,65,65]]]) {
@@ -1113,6 +2132,9 @@ test("measurement requests have their own navigation and link to a skill", async
   input(".skill-search input", "仲間LB");
   await wait(() => find(".request-list")?.textContent.includes("回避・反射"));
   assert.equal(find(".request-target"), null);
+  input(".skill-search input", "基礎ステータス");
+  await wait(() => find(".request-list")?.textContent.includes("十天衆・十賢者の超越段階別"));
+  assert.match(find(".request-list").textContent, /途中Lv/);
   input(".skill-search input", "奥義ダメージ特殊上限");
   await wait(() => find(".request-list")?.textContent.includes("シエテ・オクトー"));
   input(".skill-search input", "ミトロン");
@@ -1224,6 +2246,21 @@ test("popup guides calculator actions and opens the requested panel in the curre
   assert.deepEqual(panels, [{ "connectorPanel:7": "recorder" }, { "connectorPanel:7": "af" }]);
   assert.deepEqual(windows, [7, 7]);
 });
+async function checkFilteredExport(find, click, ids) {
+  const downloads = [];
+  window.HTMLAnchorElement.prototype.click = function () {
+    downloads.push({ name: this.download, blob: resolveObjectURL(this.href) });
+  };
+  assert.equal(find("#export, #exportOptions"), null);
+  assert.equal(find("#exportFiltered").textContent, "出力");
+  click("#exportFiltered");
+  assert.equal(downloads.length, 1);
+  assert.match(downloads[0].name, /^gbf-network-recorder-filtered-export-\d+\.json$/);
+  const result = JSON.parse(await downloads[0].blob.text());
+  assert.deepEqual(result.apiCalls.map(row => row.id), ids);
+  assert.deepEqual(result.assets, []);
+}
+
 function recorderDb() {
   function request(result) {
     const req = { result };
@@ -1325,10 +2362,7 @@ test("side panel restores the recorder, switches per window and keeps recording 
   click(dataTab);
   await wait(() => find(".row"));
   assert.equal(find(filterTab).textContent, "絞り込み（1）");
-  click('[aria-controls="exportOptions"]');
-  await wait(() => find("#export") && find("#exportFiltered"));
-  click('[aria-controls="exportOptions"]');
-  await wait(() => !find("#export"));
+  await checkFilteredExport(find, click, [1]);
   let prompt;
   window.confirm = (message) => { prompt = message; return false; };
   click("#clear");
@@ -1433,14 +2467,12 @@ test("viewer uses OR search and expands only selected records", async (t) => {
   assert.equal(find("#chooseInbox, #inboxStatus"), null);
   assert.ok(find(".viewer-filters #urlFilter"));
   assert.ok(find(".viewer-data .row"));
-  click('[aria-controls="exportOptions"]');
-  await wait(() => find("#export") && find("#exportFiltered"));
-  click('[aria-controls="exportOptions"]');
   assert.equal(find('input[value="start.json"]').checked, true);
   input("#urlFilter", "other");
   await wait(() => find("#summary").textContent.includes("2 / 2"));
   click("#clearPresets");
   await wait(() => find("#summary").textContent.includes("1 / 2"));
+  await checkFilteredExport(find, click, [2]);
   click(".row");
   await wait(() => find(".detail pre"));
   assert.equal(find(".detail pre").textContent, "[]");

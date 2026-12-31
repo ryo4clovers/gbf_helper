@@ -7,7 +7,7 @@ import { actionArtifactRules, abilityArtifactBonuses, abilityArtifactRules, arti
 import { awakeningCombat, perpetuityBonuses } from "./characterEnhancements.js";
 import { receivesDivineStampBook } from "./characterIdentity.js";
 import { GRIMNIR, NARMAYA, windActors, windSupport } from "./windSupport.js";
-import { CHARACTER_STAT_PROFILES, characterWeaponTraits } from "./characterDisplayedStats.js";
+import { CHARACTER_COMBAT_PROFILES, characterWeaponTraits } from "./characterCombatProfiles.js";
 import { resolveProtagonistNormalAttackSupport } from "../protagonist/protagonistNormalAttackSupport.js";
 import type { CharacterLimitBonuses, DamageCalculationInput, DeckCharacter, DeckSnapshot } from "../types/index.js";
 import { masteryPercent, normalStaminaLimitBonusPercent, resolveCharacterMastery } from "./characterMastery.js";
@@ -40,7 +40,7 @@ export function resolveCharacterArtifact(input: DamageCalculationInput) {
 }
 
 export function hasCharacterNormalAttackModel(characterId: string): boolean {
-  return Object.hasOwn(CHARACTER_STAT_PROFILES, characterId);
+  return Object.hasOwn(CHARACTER_COMBAT_PROFILES, characterId);
 }
 
 /** Flat LB totals are used only when deriving stats; manual displayed totals already include them. */
@@ -116,12 +116,12 @@ export function selectedCharacter(input: DamageCalculationInput) {
 }
 
 /** Keep formation slots even when the preceding ally is knocked out. */
-export function characterWeaponActor(character: DeckCharacter): DeckSnapshot["protagonist"] {
+export function characterWeaponActor(character: DeckCharacter, deck?: DeckSnapshot): DeckSnapshot["protagonist"] {
   return {
     attack: character.attack, hp: character.hp,
     // Older snapshots may omit the element. Only registered models supply a fallback.
     elementCode: character.elementCode ?? (hasCharacterNormalAttackModel(character.masterId) ? modelElement(character.masterId) : undefined),
-    allyTraits: { ...characterWeaponTraits(character.masterId), ...(getQuirk(character) === "lantern" ? { lantern: true } : {}), characterSlot: character.slot },
+    allyTraits: { ...characterWeaponTraits(character.masterId, deck), ...(getQuirk(character) === "lantern" ? { lantern: true } : {}), characterSlot: character.slot },
   };
 }
 
@@ -133,7 +133,7 @@ export function prepareNormalAttackActor(input: DamageCalculationInput): DamageC
     + masteryPercent(character, "earring", "属性攻撃力", "属性攻撃", "火水土風光闇"[Number(character.elementCode ?? modelElement(character.masterId)) - 1] + "属性攻撃力");
   return { ...input, protagonistCurrentHpPercent: input.attacker?.currentHpPercent ?? 100,
     incomingDamage: undefined, abilityDamage: undefined,
-    deck: { ...input.deck, protagonist: characterWeaponActor(character),
+    deck: { ...input.deck, protagonist: characterWeaponActor(character, input.deck),
       effectiveWeaponSkillEffects: input.deck.effectiveWeaponSkillEffects?.filter(effect => !effect.protagonistOnly) },
     accountBonuses: { schemaVersion: 1, issues: input.accountBonuses?.issues ?? [], modifiers: [
       ...(input.accountBonuses?.modifiers ?? []),
@@ -153,7 +153,7 @@ export function resolveNormalAttackSupport(input: DamageCalculationInput) {
     const support = resolveProtagonistNormalAttackSupport(input.deck, input.mythicalLancerLevel, input.fighterSpiritLevel);
     return { ...support, ...(wind && { wind }), perpetuityAttackPercent: support.perpetuityAttackPercent + (wind?.attack ?? 0), damageCapPercent: support.damageCapPercent + buffCap,
       criticalDamageBonusPercent: support.criticalDamageBonusPercent + buffCritical,
-      criticalTriggerRatePercent: buffCritical > 0 ? 100 : support.criticalTriggerRatePercent, normalAttackSupplementalDamage: 0, normalAttackAmplificationPercent: 0, sources: [support.source] };
+      criticalTriggerRatePercent: buffCritical > 0 ? 100 : support.criticalTriggerRatePercent, normalAttackAmplificationPercent: 0, sources: [support.source] };
   }
   const lb = characterExtraLb(character.limitBonuses);
   const artifact = resolveCharacterArtifact(input);
@@ -171,7 +171,7 @@ export function resolveNormalAttackSupport(input: DamageCalculationInput) {
       + artifact.damageCapPercent,
     normalAttackAmplificationPercent: (character.masterId === NARMAYA ? 20 : 0) + awakening.normalAmp + lb.normalAmp,
     criticalDamageBonusPercent: buffCritical, criticalTriggerRatePercent: buffCritical > 0 ? 100 : 0,
-    verificationStatus: "下書き" as const, source: CHARACTER_STAT_PROFILES[character.masterId].source, sources: [CHARACTER_STAT_PROFILES[character.masterId].source,
+    verificationStatus: "下書き" as const, source: CHARACTER_COMBAT_PROFILES[character.masterId].source, sources: [CHARACTER_COMBAT_PROFILES[character.masterId].source,
       ...(receivesDivineStampBook(character.masterId) && input.divineStampBookEnabled ? ["https://gbf.wiki/Wonders#Other"] : []),
       "https://gbf.wiki/Character_Extended_Mastery_Perks#Awakening", "https://gbf.wiki/Character_Extended_Mastery_Perks#Perpetuity_Ring"] };
 }

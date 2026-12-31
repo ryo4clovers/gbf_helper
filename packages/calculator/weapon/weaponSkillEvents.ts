@@ -24,7 +24,7 @@ export const weaponSkillStateSchema = z.object({
   oathmarked: z.boolean().optional(), attackCount: count.min(1).max(3).optional(),
   charge: percent.optional(), maxHp: count.positive().optional(), currentHp: count.optional(),
   healingType: z.boolean().optional(),
-  martialLevel: count.max(10).optional(), authority: z.boolean().optional(),
+  martialLevel: count.max(10).optional(), fervor: z.literal(true).optional(), authority: z.boolean().optional(),
   overdriveCapacity: count.positive().max(1e12).optional(),
   jitteMultiplierPercent: count.min(1).max(10000).optional(),
   fanMultiplierPercent: count.min(1).max(10000).optional(),
@@ -50,6 +50,17 @@ export function resolveWeaponEvents(deck: DeckSnapshot, req: Parsed, element: st
   const cast = phase === "ability";
   const effects = deck.effectiveWeaponSkillEffects ?? [];
   const modifiers = req.modifiers;
+  // 武芸 is a job passive. The main-hand skill changes only the number of hits.
+  const martial = main && deck.protagonist.job?.masterId === "430301" ? state.martialLevel ?? 0 : 0;
+  if (martial) {
+    req.battleEffects ??= {};
+    req.battleEffects.normalBuffPercent = (req.battleEffects.normalBuffPercent ?? 0) + martial * 10;
+    if ((deck.protagonist.job?.masterLevel ?? 0) >= 20)
+      req.battleEffects.defenseBuffPercent = (req.battleEffects.defenseBuffPercent ?? 0) + martial * 3;
+    modifiers.damageCapPercent = (modifiers.damageCapPercent ?? 0) + martial;
+    modifiers.abilityDamagePercent = (modifiers.abilityDamagePercent ?? 0) + martial * 10;
+    modifiers.abilityDamageCapPercent = (modifiers.abilityDamageCapPercent ?? 0) + martial * 2;
+  }
   // A preview may specify a previous proc. A turn-end event grants next turn's buff.
   const source = state.sharpSource ?? (main && turn === 1 && !end ? "1930" : undefined);
   if (source && element === "4" && effects.some(e => e.kind === "weapon-event" && e.sourceSkillId === source)) {
@@ -183,14 +194,7 @@ export function resolveWeaponEvents(deck: DeckSnapshot, req: Parsed, element: st
         if (cast && ability === "ascetic-stance") add({ counters: 5, counterMultiplier: 1.5, turns: 3 });
         break;
       case "1558": {
-        const level = state.martialLevel ?? 0;
-        if (level && deck.protagonist.job?.masterId === "430301") {
-          attack(level * 10);
-          modifiers.damageCapPercent = (modifiers.damageCapPercent ?? 0) + level;
-          modifiers.abilityDamagePercent = (modifiers.abilityDamagePercent ?? 0) + 10 * level;
-          modifiers.abilityDamageCapPercent = (modifiers.abilityDamageCapPercent ?? 0) + 2 * level;
-        }
-        if (cast && ability === "mantra") damage(6, 2, 180000, "random");
+        if (cast && ability === "mantra") damage(state.fervor ? 10 : 6, 2, 180000, "random");
         break;
       }
       case "1663": if (end && hp >= 80) damage(4, 1, 135000); break;

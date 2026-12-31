@@ -64,7 +64,8 @@ test("minimum/sample guarantee DA, retaining TA rolls; Spirit split reaches the 
   const result=calculateNormalAttackFromRequest(calculation);
   assert.equal(result.result.bodyDamageAttenuation.randomTargetHitCount,2);
   assert.equal(result.result.multiattackRates!.doubleAttackRatePercent,100);
-  assert.ok(result.warnings?.some(w=>w.includes("未対応")));
+  assert.ok(result.warnings?.some(w=>w.includes("闘心") && w.includes("要検証")));
+  assert.equal(result.result.bodyDamageAttenuation.supplementalDamagePerHit,30000);
   calculation.fighterSpiritLevel=3;
   assert.equal(calculateNormalAttackFromRequest(calculation).result.bodyDamageAttenuation.randomTargetHitCount,1);
   calculation.deckConfig.protagonist.jobId="110001";calculation.deckConfig.protagonist.jobLevel=20;
@@ -128,6 +129,9 @@ test("39 incoming turns reproduce HP gating and 13 counter actions/+5; observed 
   for(const row of fixture.incomingNoAbilities.turns){
     const r=resolveFighterOriginIncoming({level:row.levelAfterParty,hpBefore:row.hpBefore,hpAfter:row.hpAfter,
       maxHp:row.maxHp,chargeBefore:row.gaugeAfterParty,incomingChargeGain:row.observedIncomingGaugeDelta});
+    const estimated = resolveFighterOriginIncoming({level:row.levelAfterParty,hpBefore:row.hpBefore,hpAfter:row.hpAfter,
+      maxHp:row.maxHp,chargeBefore:row.gaugeAfterParty});
+    assert.equal(estimated.chargeAfterIncoming, row.gaugeAfterParty + row.observedIncomingGaugeDelta, "incoming turn " + row.turn);
     assert.equal(r.counterActions,row.counterActions,`turn ${row.turn}`);
     assert.equal(r.chargeAfterCounter,row.incomingGaugeUpdates.at(-1)??row.gaugeAfterParty);
     assert.equal(r.turnEndThresholdReached,false);
@@ -136,12 +140,35 @@ test("39 incoming turns reproduce HP gating and 13 counter actions/+5; observed 
   }
   assert.equal(count,13);
   const unknown=resolveFighterOriginIncoming({level:5,hpBefore:10000,hpAfter:9400,maxHp:10000,chargeBefore:24});
-  assert.equal(unknown.chargeAfterIncoming,24);assert.equal(unknown.chargeAfterCounter,29);
+  assert.equal(unknown.chargeAfterIncoming,30);assert.equal(unknown.chargeAfterCounter,35);
   assert.ok(unknown.warnings.some(w=>w.includes("被弾ゲージ")));
   const shield=resolveFighterOriginIncoming({level:5,hpBefore:10000,hpAfter:10000,maxHp:10000,chargeBefore:24,incomingChargeGain:4});
   assert.equal(shield.counterActions,0);assert.equal(shield.chargeAfterCounter,24);
   const threshold=resolveFighterOriginIncoming({level:5,hpBefore:10000,hpAfter:9000,maxHp:10000,chargeBefore:0});
-  assert.equal(threshold.turnEndThresholdReached,true);assert.ok(threshold.warnings.some(w=>w.includes("未適用")));
+  assert.equal(threshold.turnEndThresholdReached,true);assert.ok(threshold.warnings.some(w=>w.includes("ターン終了")));
+});
+
+test("Toughness: Lv20 HP bonus, real losses after shields, once per turn and five stacks", () => {
+  const config = deck();
+  config.characters = [];
+  const calculation = {schemaVersion:1,deckConfig:config,enemy:{elementCode:"5",defense:10}};
+  const settings = {secondsPerTurn:15,characters:{}};
+  for (const [level, bonus] of [[19,0],[20,20],[50,20]]) {
+    config.protagonist.jobLevel = level;
+    const hp = calculateNormalAttackFromRequest(calculation).battleHp.protagonist!;
+    assert.equal(hp.otherHpPercent ?? 0,bonus);
+  }
+  const setup = {enemyMaxHp:1e9,protagonistMaxHp:19472,request:calculation};
+  let state = createInitialBattleState(setup);
+  state.enemy.attacks = true;
+  for (const [damage,barrier,count] of [[1702,0,0],[3988,0,1],[2366,0,2],[1948,1,2],[1948,0,3],[2000,0,4],[2000,0,5],[2000,0,5]]) {
+    const hero = state.party[0];
+    hero.hp = hero.maxHp;
+    hero.shield = {amount:barrier,expiresOnTurn:state.turn+1};
+    const turn = calculateBattleTurn(buildBattleTurnRequest(setup,state,"downside",settings));
+    state = applyGeneratedTurn(state, turn, turn.events.filter(e=>e.kind==="effect"),{enemyAttack:{damage}});
+    assert.equal(state.actionState.fighterOrigin.toughness ?? 0,count);
+  }
 });
 
 test("Gugalanna suppresses counter gain in API and Web while preserving observed incoming gain", () => {
@@ -170,10 +197,10 @@ test("Gugalanna suppresses counter gain in API and Web while preserving observed
   const after = applyGeneratedTurn(web, turn, turn.events.filter(e => e.kind === "effect"),
     { enemyAttack: { damage: 100, incomingChargeGain: 4 } });
   assert.equal(after.party[0].charge, 24);
-  assert.ok(after.events.some((e: any) => e.note?.includes("闘心Lv5カウンター1行動・ゲージ+0")));
+  assert.ok(after.events.some((e: any) => e.note?.includes("闘心Lv5カウンター1行動") && e.note.includes("ゲージ+0") && e.amount > 0));
 });
 
-test("API and Web share partial barrier-aware incoming reactions and never manufacture counter damage", () => {
+test("API and Web share barrier-aware incoming reactions and deal one unsplit counter", () => {
   const config=deck();config.characters=[];
   const actionState={turn:24,protagonistHitCount:0,mythicalLancerLevel:0,otherSelfReady:false,chocolateStacks:0,chocolateExpiresAt:0,deathSentenceExpiresOnTurn:0,
     fighterOrigin:{level:5,consumedGaugeRemainder:0}};
@@ -182,22 +209,23 @@ test("API and Web share partial barrier-aware incoming reactions and never manuf
   const api=calculateBattleTurn({...base,protagonistIncoming:{hpBefore:9952,hpAfter:9297,maxHp:19472,incomingChargeGain:4,barrier:{before:105,absorbed:105,after:0}}});
   assert.equal(api.incomingReaction!.chargeAfterCounter,33);
   assert.equal(api.incomingReaction!.counterActions,1);
-  assert.equal(api.incomingReaction!.counterDamageSupported,false);
+  assert.equal(api.incomingReaction!.counterDamageSupported,true);
   const generated=calculateBattleTurn(base);
   const setup:any={enemyMaxHp:1e9,protagonistMaxHp:19472,request:base.calculation};
   const web=createInitialBattleState(setup);web.actionState=actionState;web.party[0].hp=9952;
   web.party[0].shield={amount:105,expiresOnTurn:30};web.enemy.attacks=true;web.turn=24;
   const after=applyGeneratedTurn(web,generated,generated.events.filter(e=>e.kind==="effect"),{enemyAttack:{damage:760,incomingChargeGain:4}});
   assert.equal(after.party[0].hp,9297);assert.equal(after.party[0].charge,33);
-  assert.equal(after.enemy.hp,web.enemy.hp);
+  assert.ok(after.enemy.hp < web.enemy.hp);
   assert.equal(after.events.filter(e=>e.note?.includes("カウンター1行動")).length,1);
-  assert.ok(after.warnings.some(w=>w.includes("カウンターダメージ")));
+  assert.ok(api.warnings.some(w=>w.includes("カウンターダメージ")));
   const apiGaugeEvents=api.events.filter(e=>e.kind==="effect" && e.effect==="charge-ready" && e.actorPosition===0);
   assert.equal(apiGaugeEvents.at(-1)!.value,33);
   for (const enemyOptions of [{}, {enemyAttack:{damage:760,incomingChargeGain:4}}]) {
     const applied=applyGeneratedTurn(web,api,api.events.filter(e=>e.kind==="effect"),enemyOptions);
     assert.equal(applied.party[0].charge,33);
     assert.equal(applied.party[0].hp,9297);
+    assert.equal(applied.enemy.hp,after.enemy.hp);
     assert.equal(applied.party[0].shield.amount,0);
     assert.equal(applied.events.filter(e=>e.note?.includes("カウンター1行動")).length,1);
     const nextRequest=buildBattleTurnRequest(setup,applied,"downside",{secondsPerTurn:15,characters:{}});
@@ -207,7 +235,7 @@ test("API and Web share partial barrier-aware incoming reactions and never manuf
     assert.equal(nextGauge!.value,57);
     const secondHit=applyGeneratedTurn(applied,nextTurn,nextTurn.events.filter(e=>e.kind==="effect"),{enemyAttack:{damage:100}});
     assert.equal(secondHit.party[0].hp,9197);
-    assert.equal(secondHit.party[0].charge,62);
+    assert.equal(secondHit.party[0].charge,64);
     assert.equal(secondHit.party[0].shield.amount,0);
   }
   const partialAbsorption=calculateBattleTurn({...base,protagonistIncoming:{hpBefore:9952,hpAfter:9952,maxHp:19472,incomingChargeGain:4,barrier:{before:105,absorbed:40,after:65}}});

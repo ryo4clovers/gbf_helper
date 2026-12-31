@@ -1,9 +1,12 @@
+import { manatura, type ManaturaKey } from "@gbf/calculator/protagonist/manatura.js";
+import { commandOptions, gearLimit, gearSlotAvailable, type AbilityCommand } from "@gbf/calculator/protagonist/abilityCommands.js";
 import { rescueNames } from "@gbf/battle/artifactTriggers.js";
 import { actionBonuses } from "@gbf/calculator/character/artifactActions.js";
 import { abilityArtifactBonuses, chargeSpentSupplemental } from "@gbf/calculator/character/characterArtifact.js";
 import { resolveCharacterModelId } from "@gbf/calculator/character/characterIdentity.js";
 import { ANILA, GRIMNIR, NARMAYA } from "@gbf/calculator/character/windSupport.js";
-import { windAbilities, windAbilityIssue, type WindAbilityId } from "@gbf/calculator/character/windAbilities.js";
+import { windAbilities, type WindAbilityId } from "@gbf/calculator/character/windAbilities.js";
+import { battleAbility } from "./abilities.js";
 import { HeartPulse, Crosshair, Crown, Sparkles, Swords, UserRound } from "lucide-react";
 import { icons as abilityIcons } from "../../../data/catalog/character-ability-icons.v1.json";
 import { useId, useRef, useState, type ButtonHTMLAttributes } from "react";
@@ -11,18 +14,16 @@ import type { Payload } from "@gbf/ui/payload";
 import {
   setup,
   setupStatIssues,
-  formationFighterLoadout,
+  abilityContext,
   protagonistAbilities,
-  fighterEnabled,
   isIlsa,
   attack,
 } from "./session.js";
 import { crestByElement, crestStatus, crestStatuses, hasOath, oathStatus, openingCrestElement, rhomphaiaStatuses } from "@gbf/battle/weaponBuffs.js";
 import { initialAssassin } from "@gbf/battle/weaponAssassin.js";
-import { equippedWeaponAction } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
-import { statStatuses } from "@gbf/battle/statBuffs.js";
+import { emblemMainSkill } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
+import { statStatuses, woodcutterEffects, wrestlerOpening } from "@gbf/battle/statBuffs.js";
 import { StatusEffects, type StatusEffectInfo } from "./StatusEffect";
-import { abilityIssue } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 import { numberFormat } from "./simulation.js";
 export const elementMeta: Record<string,{name:string;color:string}> = {
   1: { name: "火", color: "#d84b3e" },
@@ -85,15 +86,16 @@ type PartyTargetProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick">
   actionName: string;
   description: string;
   healing?: boolean;
+  revive?: boolean;
   onTarget: (slot: number) => void;
 };
 
-export function PartyTargetButton({ party, actionName, description, healing, onTarget, children, disabled, ...button }: PartyTargetProps) {
+export function PartyTargetButton({ party, actionName, description, healing, revive, onTarget, children, disabled, ...button }: PartyTargetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
-  const living = party.filter(ally => ally.hp > 0);
+  const eligible = party.filter(ally => revive ? ally.hp === 0 && ally.slot && !ally.quirk?.noRevive : ally.hp > 0);
   return <>
-    <button {...button} type="button" disabled={disabled || !living.length} aria-haspopup="dialog"
+    <button {...button} type="button" disabled={disabled || !eligible.length} aria-haspopup="dialog"
       onClick={() => dialog.current?.showModal()}>
       {children}
     </button>
@@ -101,7 +103,7 @@ export function PartyTargetButton({ party, actionName, description, healing, onT
       <h2 id={heading}>{actionName}の対象を選択</h2>
       <p>{description}</p>
       <div>
-        {living.map(ally => (
+        {eligible.map(ally => (
           <button key={ally.slot} type="button" data-target-slot={ally.slot}
             disabled={disabled || (healing && ally.hp >= ally.maxHp)}
             onClick={() => {
@@ -123,101 +125,102 @@ export function PartyTargetButton({ party, actionName, description, healing, onT
   </>;
 }
 
+function CommandButton({ action, label, title, imageUrl, commands, member, casts, party }: {
+  action?: Payload; label: string; title: string; imageUrl?: string; commands: AbilityCommand[]; member: Payload; casts?: Payload; party: Payload[];
+}) {
+  const mainId = setup.request.deckConfig.weapons.find((w: Payload) => w.position === "main")?.weaponId;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useId();
+  return <>
+    <button type="button" className="ability-button" title={title} disabled={!action} aria-haspopup="dialog"
+      onClick={() => dialog.current?.showModal()}>
+      {imageUrl && <img src={imageUrl} alt="" onError={e => { e.currentTarget.hidden = true; }} />}<span>{label}</span>
+    </button>
+    <dialog className="ability-target" ref={dialog} aria-labelledby={heading}>
+      <h2 id={heading}>{label}</h2>
+      <p>{commands[0].maximum ? `秘器は初めて使うたびに登録します（${Object.keys(casts?.gearSpent ?? {}).length}/8種類）。残数はこの戦闘内で共有されます。` : "使用する技を選択します。"}</p>
+      <div>{commands.map(c => {
+        const left = c.maximum && gearLimit(c.maximum, mainId) - (casts?.gearSpent?.[c.key] ?? 0);
+        const full = c.maximum && !gearSlotAvailable(casts?.gearSpent, c.key);
+        const missing = (action?.abilityId === "7500" && Number(c.key) + (casts?.rupies ?? 0) > 100000) || c.circles?.some(i => (casts?.circles?.[i] ?? 0) < 2);
+        if (c.key === "medicine") return <PartyTargetButton key={c.key} party={party} actionName={c.name}
+          description="生存中の味方1人のHPを30%回復します（最大2,000）。" disabled={!action || !!full || !left}
+          className="gear-medicine" title={c.name} onTarget={characterSlot => {
+            dialog.current?.close();
+            attack(false, { ...action, command:c.key, characterSlot });
+          }}>{full ? "登録上限" : "残り" + left + "回"}<br />{c.name}</PartyTargetButton>;
+        return <button key={c.key} type="button" disabled={!action || missing || !!full || left === 0 || member.charge < (c.cost ?? 0)}
+          onClick={() => { dialog.current?.close(); attack(false, { ...action, command: c.key }); }}>
+          {full ? "登録上限" : c.maximum ? "残り" + left + "回" : c.key}<br />{c.name}{c.circles ? "（各2消費）" : ""}{c.cost ? "（" + c.cost + "%消費）" : ""}
+        </button>;
+      })}</div>
+      <button type="button" onClick={() => dialog.current?.close()}>キャンセル</button>
+    </dialog>
+  </>;
+}
+
+function SwapButton({ state, label, action, title }: { state: Payload; label: string; action?: Payload; title: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useId();
+  const [first, select] = useState<number>();
+  const members = [...state.party,...state.reserves].filter(m => m.hp > 0);
+  return <>
+    <button type="button" className="ability-button" disabled={!action} title={title} aria-haspopup="dialog"
+      onClick={() => { select(undefined); dialog.current?.showModal(); }}>{label}</button>
+    <dialog ref={dialog} className="ability-target" aria-labelledby={heading}>
+      <h2 id={heading}>タクティクスコマンド</h2>
+      <p>{first === undefined ? "1人目を選択" : members.find(m => m.slot === first)?.name + "と交代する相手を選択"}</p>
+      <div>{members.map(m => <button key={m.slot} type="button" disabled={!action || m.slot === first || m.hasStats === false}
+        onClick={() => {
+          if (first === undefined) { select(m.slot); return; }
+          dialog.current?.close();
+          attack(false, { ...action, exchange: [first,m.slot] });
+        }}>
+        <MemberArt member={m} />{m.name}<small>{m.hasStats === false ? "HP・ATK未設定" : state.reserves.includes(m) ? "サブ" : "前衛"}</small>
+      </button>)}</div>
+      <button type="button" onClick={() => dialog.current?.close()}>キャンセル</button>
+    </dialog>
+  </>;
+}
+
 function Ability({ member, state, actionPending, index }: {member:Payload;state:Payload;actionPending:boolean;index:number}) {
-  const number = index + 1;
-  const fighter = state.actionState?.fighterOrigin,
-    fa = fighter?.abilities;
-  const sealed = member.af?.quirk === "fang" || member.quirk?.stoneTurn === state.turn;
-  const blocked = sealed || setupStatIssues.length > 0 || actionPending || member.hp <= 0 || state.enemy.hp <= 0;
-  let label = "ABILITY " + number,
-    condition: string | undefined,
-    title = "手動アビリティは未対応です。対応済みの自動アビリティは攻撃後に実行します",
-    action: Payload | undefined;
-  const model = member.slot ? resolveCharacterModelId(member.id) : undefined;
+  const resolved = battleAbility(state, member, index, abilityContext);
+  const { label, title, condition, windId } = resolved;
+  const action = actionPending || setupStatIssues.length ? undefined : resolved.action;
+  if (state.actionState?.weaponCasts?.bout) return <button type="button" className="ability-button"
+    disabled={!action} title={title} onClick={() => attack(false, action)}><AbilityLabel name={label} condition={condition} /></button>;
+  const id = member.slot === 0 && protagonistAbilities[index].id;
+  if (id === "6205") return <SwapButton {...{state,label,action,title}} />;
+  const commands = id && commandOptions[id];
+  if (commands) return <CommandButton party={state.party} imageUrl={protagonistAbilities[index].imageUrl} {...{ action, label, title, member, commands }} casts={state.actionState?.weaponCasts} />;
   const IlsaIcon = isIlsa(member) ? [Sparkles, Crosshair, Swords][index] : undefined;
-  const windId = (Object.keys(windAbilities) as WindAbilityId[]).find(id =>
-    windAbilities[id].owner === model && windAbilities[id].number === number);
-  if (windId) {
-    const profile = windAbilities[windId];
-    const group = "group" in profile ? profile.group : model === ANILA ? "anila" : "grimnir";
-    const ready = state.actionState?.windReady?.[group] ?? 1;
-    const level = setup.request.deckConfig.characters.find((c: Payload) => c.slot === (member.backSlot ?? member.slot))?.level ?? 0;
-    const issue = level < 80 ? "Lv80以上" : windAbilityIssue(windId, state.turn, ready, state.actionState?.gale?.level ?? 0);
-    label = profile.name;
-    condition = sealed ? "封印中" : issue;
-    title = profile.name + "　" + profile.description;
-    if (windId === "espoir") title += "。攻撃時は「攻撃先と被攻撃時の効果」で行動未対応の前衛を「被攻撃のみ検証」に設定してください";
-    if (!blocked && !issue) action = { kind: "wind-ability", characterSlot: member.slot, abilityId: windId };
-    if (windId === "222341") return (
-      <PartyTargetButton party={state.party} actionName={profile.name} description={profile.description}
-        className="ability-button" title={title}
-        data-wind-ability={windId} disabled={!action}
-        onTarget={targetSlot => attack(false, { ...action, targetSlot })}>
-        <AbilityIcon id={windId} /><AbilityLabel name={label} condition={condition} />
-      </PartyTargetButton>
-    );
-    if (windId === "222331" && state.actionState?.allyBuffs?.[member.slot]?.["6945"]) label += "（全体）";
-  } else if (isIlsa(member)) {
-    const remaining = Math.max(0, (state.actionState?.ilsa?.readyOnTurn[number - 1] ?? 1) - state.turn);
-    const names = ["ウォー・エターナル", "ウェイジズ・オブ・シン", "ディヴァ・サタニカ"];
-    title = names[number - 1];
-    label = title;
-    if (remaining) condition = `あと${remaining}T`;
-
-    if (!blocked && !remaining)
-      action = { kind: "ilsa-ability", characterSlot: member.slot, ability: number };
-  } else if (member.slot === 0) {
-    const a = protagonistAbilities[index],
-      id = a.engineId;
-    const deck = setup.request.deckConfig;
-    const weaponAction = a.id && equippedWeaponAction(a.id, deck.protagonist, deck.weapons.find((w: Payload) => w.position === "main"));
-    if (weaponAction) {
-      const diptych = a.id === "200551";
-      const ready = diptych && deck.weapons.find((w: Payload) => w.position === "main")?.emblem !== "天聖" ? 3 : 1;
-      const remaining = Math.max(0, (state.actionState?.weaponCasts?.readyOnTurn[a.id] ?? ready) - state.turn);
-      const cost = diptych ? 20 : weaponAction.chargeCost ?? 0;
-      const reason = abilityIssue(a, deck.protagonist) || (member.charge < cost ? "ゲージ" + cost + "%必要" : "") || (state.turn < (fa?.woolExpiresOnTurn ?? 0) ? "ウールヴ中" :
-        remaining ? "あと" + remaining + "T" : "");
-      const basicPhalanx = a.id === "class4-spartan:fixed:1" && (deck.protagonist.masterLevel ?? 0) < 30;
-      label = (basicPhalanx ? "ファランクスIII" : a.name) + (reason ? "（" + reason + "）" : "");
-      title = reason || weaponAction.description || (weaponAction.mainWeapon === "1040115700" ? "雷神の威光と基本使用間隔のみ計算" : "武器連動・再使用間隔を計算。アビリティ本体の効果は一部対応");
-      if (!blocked && !reason) action = { kind: "weapon-ability", abilityId: a.id };
-      if (a.id === "203651") return <OathAbility {...{ state, action, label }} />;
-    } else if (fighterEnabled && id) {
-      const loadout = formationFighterLoadout;
-      const readyIndex = id === "weapon-burst" ? 0 : id === "beast-fang" ? 1 : 2;
-      const remaining = Math.max(0, (fa?.readyOnTurn[readyIndex] ?? 1) - state.turn);
-      const reason = setupStatIssues.length
-        ? "編成設定を確認"
-        : actionPending
-          ? "処理中"
-          : member.hp <= 0
-            ? "戦闘不能"
-            : state.enemy.hp === 0
-              ? "敵撃破済み"
-              : state.turn < (fa?.woolExpiresOnTurn ?? 0)
-                ? "ウールヴ中は手動使用不可"
-                : id !== "weapon-burst" && !loadout.includes(id)
-                  ? "未装備"
-                  : id !== "unlimited-boost" && remaining > 0
-                    ? `再使用まで${remaining}T`
-                    : id === "ulfhedinn" && member.charge !== 100
-                      ? "奥義ゲージ100%が必要"
-                      : id === "unlimited-boost" && fa?.unlimitedUsed
-                        ? "使用済み"
-                        : id === "unlimited-boost" && fighter?.level !== 5
-                          ? "闘心Lv5が必要"
-                          : "";
-      title = `${reason ? `${reason}。` : ""}状態と発動のみ対応・数値効果未計算`;
-      label = reason ? `${a.name}（${reason}）` : a.name;
-
-      if (!reason) action = { kind: "fighter-ability", ability: id };
-    } else {
-      const issue = abilityIssue(a, setup.request.deckConfig.protagonist);
-      label = a.name + (issue ? `（${issue}）` : !a.engineId && a.name !== "未装備" ? "（未実装）" : "");
-      title = issue || a.battleStatus;
-    }
+  if (member.slot === 0 && protagonistAbilities[index].id === "203651")
+    return <OathAbility {...{ state, action, label }} />;
+  if (member.slot === 0 && ["202411", "977", "613", "201751", "200161", "200141"].includes(protagonistAbilities[index].id))
+    return <PartyTargetButton party={state.party} actionName={protagonistAbilities[index].name} description={title}
+      className="ability-button" title={title} disabled={!action}
+      onTarget={characterSlot => attack(false, { ...action, characterSlot })}>
+      {protagonistAbilities[index].imageUrl && <img src={protagonistAbilities[index].imageUrl} alt="" onError={e => { e.currentTarget.hidden = true; }} />}<AbilityLabel name={label} condition={condition} />
+    </PartyTargetButton>;
+  const vanish = member.slot === 0 && ["200461","202701","202691","200621","7242","ex1-assassin:fixed:2"].includes(protagonistAbilities[index].id);
+  if (vanish || (member.slot === 0 && ["3030","class3-bishop:fixed:3"].includes(protagonistAbilities[index].id))) {
+    return <PartyTargetButton party={vanish ? state.party.filter((m:Payload) => m.slot !== 0) : [...state.party, ...(state.rotation?.fallen ?? [])]} revive={!vanish}
+      actionName={vanish ? protagonistAbilities[index].name : "リヴァイヴ"}
+      description={vanish ? title : "戦闘不能の味方を1人復活します。交代済みの味方はサブに戻ります。"}
+      className="ability-button" title={title} disabled={!action}
+      onTarget={characterSlot => attack(false, { ...action, characterSlot })}>
+      {protagonistAbilities[index].imageUrl && <img src={protagonistAbilities[index].imageUrl} alt="" onError={e => { e.currentTarget.hidden = true; }} />}
+      <AbilityLabel name={label} condition={condition} />
+    </PartyTargetButton>;
   }
+  if (windId === "222341") return (
+    <PartyTargetButton party={state.party} actionName={windAbilities[windId].name} description={windAbilities[windId].description}
+      className="ability-button" title={title}
+      data-wind-ability={windId} disabled={!action}
+      onTarget={targetSlot => attack(false, { ...action, targetSlot })}>
+      <AbilityIcon id={windId} /><AbilityLabel name={label} condition={condition} />
+    </PartyTargetButton>
+  );
   return (
     <button
       type="button"
@@ -245,6 +248,7 @@ function openingEffects(party: Payload[]) {
   const wind = party.filter(m => m.elementCode === "4").map(m => m.slot);
   return {
     crest,
+    xiphos: emblemMainSkill(deckConfig.protagonist.jobId, main?.weaponId) === "xiphos",
     assassin: main?.weaponId === "1040217400"
       ? initialAssassin(main.level ?? 1, wind, weaponSkillState?.stacks?.["1930"]) : undefined,
   };
@@ -256,14 +260,32 @@ function memberBuffs(state: Payload, member: Payload) {
   if (opening?.crest && member.elementCode === opening.crest)
     buffs.push(crestStatus(crestByElement[opening.crest], 1));
   const add = (label: string, status?: string) => buffs.push({ label, status });
-  buffs.push(...statStatuses(state.actionState ?? {}, member.slot, state.turn));
+  const ballroom = (state.actionState?.weaponCasts?.ballroomUntil ?? 0) - state.turn;
+  if (ballroom > 0) add("ボールルーム・敵味方DA50%／TA30%UP・味方追撃10% あと" + ballroom + "T");
+  const aura = state.actionState?.weaponCasts?.panacea ?? setup.panacea;
+  if (aura === "aiding" && state.party[0].hp) add("扶翼の波動・DA20%／TA10%UP・ターン開始時に確率で弱体回復");
+  if (!member.slot && aura === "purging") add("破邪の波動・確定TA・自属性追撃30%");
+  if (!member.slot && aura === "healing") {
+    add("治癒の波動・回復上限20%UP・弱体無効");
+    if (state.actionState?.weaponCasts?.autoRevive !== false) add("治癒の波動・自動復活1回");
+  }
+  const mc = setup.request.deckConfig.protagonist;
+  if (!member.slot && mc.jobId === "120301" && mc.masterLevel >= 20 && (opening || state.actionState?.weaponCasts?.autoRevive))
+    add("ヘヴンリィコール・自動復活1回（HP全回復）");
+  if (!member.slot && mc.jobId === "170401" && state.party.some((other: Payload) => other.slot && other.hp > 0))
+    add("潜伏・味方がいる間は単体攻撃の対象外");
+  if (!member.slot && opening?.xiphos) add("精兵の賦性・ガッツ1回", "1073");
+  const openingStats = !state.actionState && !member.slot && mc.jobId === "160301"
+    ? { statBuffs: wrestlerOpening(!!mc.abilityIds?.includes("202511")) } : {};
+  buffs.push(...statStatuses(state.actionState ?? openingStats, member.slot, state.turn, member.elementCode));
+  if (state.actionState?.allyBuffs?.[member.slot]?.["6107"]?.expiresOnTurn > state.turn) add("ザ・サン・2回行動（1T）", "6107");
   if (hasOath(state.actionState ?? {}, member.slot)) add("血の誓印", oathStatus);
   const sharp = state.actionState?.assassin ?? opening?.assassin;
   if (member.slot === 0 && sharp?.level > 0) add("稲妻Lv" + sharp.level, "7687_" + sharp.level);
   if (sharp?.once.includes(member.slot)) add("攻撃大幅UP 100%（1回）");
   if (sharp?.fullTurn.includes(member.slot)) add("攻撃大幅UP 30%（1T）", "1053");
   if (state.actionState?.narmayaDoubleTurn === state.turn && resolveCharacterModelId(member.id) === NARMAYA)
-    add("胡蝶刃・屠龍・2回行動");
+    add("胡蝶刃・屠龍・2回行動", "6107");
   const gale = state.actionState?.gale;
   // Observed 67961 … 67969, 679610. At zero the icon disappears.
   if (gale?.slot === member.slot && gale.level > 0) add("颶風Lv" + gale.level, "6796" + gale.level);
@@ -273,33 +295,128 @@ function memberBuffs(state: Payload, member: Payload) {
   const remaining = (end: number) => " あと" + (end - state.turn) + "T";
   if (sharp?.counterUntil[member.slot] > state.turn) add("稲妻の連撃・反撃1回" + remaining(sharp.counterUntil[member.slot]));
   if (member.slot === 0 && sharp?.rest) add("次の攻撃行動なし");
-  if (member.slot === 0 && sharp?.doubleStrike) add("稲妻の連撃・2回行動");
+  if (member.slot === 0 && sharp?.doubleStrike) add("稲妻の連撃・2回行動", "6107");
   if (member.veil) add("弱体無効 残り1回", "1003");
   for (const effect of member.debuffs ?? [])
     add((effect.name ?? "弱体効果") + (effect.expiresOnTurn ? remaining(effect.expiresOnTurn) : ""), effect.status ?? effect.status_id);
   const weaponState = state.actionState?.weaponCharge;
-  buffs.push(...rhomphaiaStatuses(state.actionState ?? {}, member.slot, state.turn));
+  buffs.push(...rhomphaiaStatuses(state.actionState ?? {}, member.slot, state.turn,
+    member.maxHp > 0 ? member.hp / member.maxHp * 100 : undefined));
   const casts = state.actionState?.weaponCasts;
+  if (!member.slot && setup.request.deckConfig.protagonist?.jobId === "110401") {
+    const count = Math.min(20, setup.request.deckConfig.protagonist.shieldCount ?? 0);
+    add("盾の守護・属性被ダメージ最大10,000・攻撃／TA＋" + count * 5 + "%・DA＋" + Math.min(100, count * 10) + "%");
+    if (casts?.paladin !== false) add("聖騎士の誇り・不死身1回");
+  }
+  if (!member.slot && setup.request.deckConfig.protagonist?.jobId === "190501" && setup.request.deckConfig.protagonist.jobLevel >= 20) {
+    const level = state.actionState?.mythicalLancerLevel ?? setup.initialLancerLevel ?? 0;
+    add("神伝の槍手Lv" + level + "・DA／TA＋" + level * 20 + "%・防御＋" + level * 10 + "%", "6523_" + level);
+    if (level === 5 && !casts?.mythicalArmsSpent) add("ミソロジックアームズ・次の対象アビリティで槍と斧の両効果");
+  }
+  if (casts?.bout) add(member.slot ? "取組中・参加不可" : "優勢Lv" + casts.bout.level + "・次のLvまで" + (20000000 - casts.bout.damage).toLocaleString("ja-JP") + "ダメージ");
   if (casts?.prayer && state.turn < casts.prayer.expires && (member.slot === 0 || member.elementCode === "5"))
     add("光属性攻撃+" + casts.prayer.count * 10 + "% あと" + (casts.prayer.expires - state.turn) + "T");
+  if (member.slot === 0 && setup.request.deckConfig.protagonist?.jobId === "440301" && (casts?.arrows ?? 3) > 0)
+    add("走狐の嚆矢 残り" + (casts?.arrows ?? 3) + "本", "6963_" + (casts?.arrows ?? 3));
   if (member.slot === 0 && casts) {
-    if (casts.counter && state.turn < casts.counter.expires) add("反撃 残り" + casts.counter.count + "回" + remaining(casts.counter.expires));
+    if (casts.song && state.turn < casts.song.expires) {
+      for (const effect of woodcutterEffects) {
+        const progress = effect === "アビリティ" ? casts.song.count + "/3回" : "";
+        add("木こりのうた・" + effect + progress + "（消去不可）" + remaining(casts.song.expires));
+      }
+    }
+    if (casts.valor?.turn === state.turn) add("シールド・オブ・ヴァラー・全体かばう（1T）");
+    if (casts.defenderTurn === state.turn) add(casts.defianceTurn === state.turn ? "不動の勇武・3回行動（1T）" : "不動の勇武・2回行動（1T）", "6107");
+    if (casts.shieldHurl) add("シールドハール・累積" + casts.shieldHurl);
+    if (casts.combatShield) add("次のシールド・オブ・ヴァラー強化");
+    if (casts.crownLevel !== undefined) add("流麗の宝冠・惑踊Lv" + casts.crownLevel);
+    if (casts.bloodRage) add("狂戦の血");
+    if (casts.bloodSharp) add("狂戦の血・攻撃大幅UP（1回）");
+    if (casts.xiphos) add("ディス・クシフォス");
+    if (casts.xiphosTurn === state.turn) add("確定TA・攻撃大幅UP・再攻撃", "6107");
+    if (casts.bowLevel) add("義弓Lv" + casts.bowLevel);
+    if (casts.arrowType) add("秘伝の矢・" + casts.arrowType);
+    if (casts.swellTurn) add("スウェルマジック・発動" + (state.turn - casts.swellTurn) + "回");
+    if (casts.flashTurn === state.turn) add("奥義煥発・奥義再発動（1T）");
+    if (casts.blitzTurn === state.turn) add("ブリッツバースト・攻撃大幅UP（1回）");
+    if (casts.conversion) add("チャージ・コンバージョン");
+    if (casts.dawnStacks) add("ドーンブレイク・敵対心UP×" + casts.dawnStacks);
+    if (casts.weaponCharge) add("ウェポンチャージ " + casts.weaponCharge + "/5");
+    if (casts.bombTurn > state.turn) add("焙烙玉・あと" + (casts.bombTurn - state.turn) + "T");
+    if (casts.abilityLock > state.turn) add("アビリティ使用不可・あと" + (casts.abilityLock - state.turn) + "T");
+    if (casts.guidance) add("天導の標・攻撃大幅UP20%（1回）");
+    if (casts.yashiori) add("八塩折Lv" + casts.yashiori + "・攻撃＋" + casts.yashiori * 10 + "%");
+    if (casts.interruptedTurn === state.turn) add("予兆中断済み");
+    else if (casts.omen) add("予兆解除まで " + Math.max(0, casts.omen.required - casts.omen.progress).toLocaleString("ja-JP")
+      + (casts.omen.goal === "hits" ? "hit" : "ダメージ"));
+    for (const [name, end] of [["カオス", casts.chaosUntil],["トワイライトゾーン",casts.twilightUntil]]) {
+      const left = Math.ceil(end - (state.actionState?.elapsedSeconds ?? 0));
+      if (left > 0) add(name + "・あと" + left + "秒");
+    }
+    if (casts.rupies) add("ルピフリップ " + casts.rupies.toLocaleString("ja-JP") + " / 100,000");
+
+    if (casts.arpa) add("アルパ " + casts.arpa);
+    if (casts.mana?.key && casts.mana.key !== "none") {
+      const m = casts.mana;
+      const detail = m.key === "octavia" ? "・蓄電" + m.storage + "・予備電源" + m.backup
+        : m.key === "qilin" ? "・Δ" + m.delta : m.restored ? "・全回復使用済み" : "";
+      add((manatura[m.key as ManaturaKey]?.name ?? "マナベリ") + (m.stacks ? "・累積" + m.stacks : "") + detail);
+    }
+    if (casts.notes) {
+      const { passion, triples, hope, harmony } = casts.notes;
+      add(`情熱の奏 ${passion}（TA ${triples}/3）・希望の奏 ${hope}・調和の奏 ${harmony}`);
+    }
+    if (casts.fatalGauge) add("FCゲージ " + casts.fatalGauge + "%");
+    if (casts.brutalCells) add("ブルータルセル " + casts.brutalCells + "/9");
+    if (casts.infamy !== undefined) add("闇の名声Lv" + casts.infamy);
+    if (casts.talismans !== undefined) add("霊符 " + casts.talismans + "枚");
+    if (casts.realm) add("霊域Lv" + casts.realm);
+    if (casts.recastCharge) add("奥義再発動1回");
+    if (casts.banquetEnd) add("バンクウェット" + remaining(casts.banquetEnd));
+    if (casts.bladeEnergy !== undefined) add("剣気 " + casts.bladeEnergy + "/" + (casts.bladeEnergyCap ?? 15));
+    if (casts.ammo) add("残弾 " + casts.ammo.left + "/6" + (casts.ammo.beltUntil > state.turn ? "・自動装填" : ""));
+    if (casts.overtrance > state.turn) add("オーバートランス" + remaining(casts.overtrance));
+
+
+    if (casts.robe > state.turn) add("湧水の羽衣" + remaining(casts.robe));
+    if (casts.execution !== undefined) add("執行Lv" + casts.execution);
+    casts.circles?.forEach((n: number, i: number) => { if (n) add("火水土風光闇"[i] + "の魔法陣×" + n); });
+    if (casts.companion) add("EN " + casts.companion.energy + "/" + (10 + casts.companion.tankChips) + (casts.companion.energy ? "・稼働中" : "・停止"));
+    if (casts.mystic) add("MP " + casts.mystic.mp + (casts.mystic.active ? "・陣展開中" : ""));
+    if (casts.therapy) add("セラプティク・スタンス 残り" + casts.therapy + "回");
+    if (casts.cells) add("マシンセル 残り" + casts.cells + "個");
+    if (casts.counter && state.turn < casts.counter.expires) {
+      const tank = casts.counter.rank === "wrestler" || casts.counter.rank === "belt";
+      add((tank ? "被ダメージ反撃" : "反撃") + " 残り" + casts.counter.count + "回" +
+        remaining(casts.counter.expires), casts.counter.rank && !tank ? "1541" : undefined);
+    }
     if (casts.martialLevel) add("武芸Lv" + casts.martialLevel);
     if (casts.protection) add("被ダメージ無効 残り" + casts.protection + "回", "10282");
     if (casts.dodge) add("回避1回", "1405_21");
-    if (state.turn < (casts.diptychUntil ?? 0)) add("ディプティク・再攻撃と追撃20%" + remaining(casts.diptychUntil));
-    if (casts.bladeSwap) add("コンパニオン奥義1回（ダメージ+30%・上限+15%）");
+    if (state.turn < (casts.diptychUntil ?? 0)) add("ディプティク・再攻撃と追撃20%" + remaining(casts.diptychUntil), "6107");
+    if (casts.bladeSwap) add("次の奥義をコンパニオンウェポンに変更");
+    if (state.turn < casts.woolUntil) add(`ウールヴヘジン・攻防50%UP・確定TA・30%追撃・弱体耐性大幅UP（暫定で無効扱い）・アビリティ使用不可 あと${casts.woolUntil - state.turn}T`);
+    if (casts.burstCharge) {
+      add("奥義ダメージ20%UP（1回・暫定）", "6082");
+      add("奥義ダメージ上限10%UP（1回・暫定）", "1476");
+    }
     if (state.turn < casts.authorityUntil) add("雷神の威光 あと" + (casts.authorityUntil - state.turn) + "T");
   }
   if (member.slot === 0 && state.actionState?.fighterOrigin)
     add("闘心Lv " + state.actionState.fighterOrigin.level);
   const fighter = state.actionState?.fighterOrigin;
+  if (member.slot === 0 && fighter?.toughness) add(`アンリヴァルド・タフネス ${fighter.toughness}/5・攻防${fighter.toughness * 10}%UP・上限${fighter.toughness * 2}%UP`);
+  if (member.slot === 0 && fighter?.conversionPursuit) add("チャージ・コンバージョン・次の通常攻撃に80%追撃");
   const fa = fighter?.abilities;
   if (member.slot === 0 && fa) {
+    if (state.turn < fa.weaponBurstExpiresOnTurn) {
+      const lv = fa.weaponBurstLevel ?? fighter.level;
+      add(`ウェポンバーストIV＋・攻撃＋${50 + lv*10}%・上限＋${10+lv*10}%・貫撃${10+lv*5}% あと${fa.weaponBurstExpiresOnTurn-state.turn}T`);
+    }
     if (state.turn < fa.woolExpiresOnTurn)
-      add(`ウールヴ・攻撃50%UP（久遠枠）・防御50%UP・TA確定 あと${fa.woolExpiresOnTurn - state.turn}T`);
+      add(`ウールヴ・攻防50%UP・TA確定・追撃30%・弱体無効 あと${fa.woolExpiresOnTurn - state.turn}T`);
     if (fa.unlimitedPrepared) add("アンリミ準備：次の行動は無窮の蒼剣");
-    if (fa.endless) add("無窮強化・2行動（数値未計算）");
+    if (fa.endless) add("無窮の蒼剣・2回行動・TA確定・与ダメージ20%UP・弱体／強化消去無効");
   }
   if (member.slot === 0 && weaponState) {
     if (weaponState.darkAttackStacks) add("闇攻撃+" + weaponState.darkAttackStacks * 10 + "%");
@@ -370,8 +487,8 @@ function memberBuffs(state: Payload, member: Payload) {
     add("AF・ダメージ上限+" + member.af.delayedCap + "%" + (state.turn === 4 ? "（1T）" : "（あと" + (4 - state.turn) + "Tで発動）"));
   }
   if (member.shield?.amount > 0 && state.turn < member.shield.expiresOnTurn)
-    add("バリア " + numberFormat.format(member.shield.amount) +
-      (member.shield.expiresOnTurn === Number.MAX_SAFE_INTEGER ? "" : remaining(member.shield.expiresOnTurn)));
+    add((member.shield.leaf ? "落葉焚き・バリア " : "バリア ") + numberFormat.format(member.shield.amount) +
+      (member.shield.expiresOnTurn === Number.MAX_SAFE_INTEGER ? "" : remaining(member.shield.expiresOnTurn)), "1314");
 
   const ilsa = state.actionState?.ilsa;
   if (isIlsa(member)) {
@@ -415,14 +532,14 @@ export function PartyMember({ member, state, actionPending }: {member:Payload;st
         <span className="charge-row">
           <span>奥義</span>
           <span className="charge-bar">
-            <span style={{ width: member.charge + "%" }} />
+            <span style={{ width: member.charge * 100 / (member.chargeLimit ?? 100) + "%" }} />
           </span>
           <strong>{member.charge}%</strong>
         </span>
       </div>
       <div className="ability-row">
         {Array.from(
-          { length: member.slot === 0 ? protagonistAbilities.length :
+          { length: member.slot === 0 ? (state.actionState?.weaponCasts?.bout ? 4 : protagonistAbilities.length) :
             isIlsa(member) || [ANILA, GRIMNIR, NARMAYA].includes(resolveCharacterModelId(member.id)) ? 3 : 4 },
           (_, index) => (
             <Ability key={index} {...{ state, member, index, actionPending }} />

@@ -55,6 +55,7 @@ export function LevelStats({ item, id }: { item: CalculatorCatalogItem; id: stri
         </tr>)}</tbody>
       </table>
       {stats.source && <p className="evidence">計算モデルの登録値（未検証）　{stats.source}</p>}
+      {stats.points.map(p => p.source && <p key={p.level} className="evidence">Lv{p.level}の出典　{p.source}</p>)}
     </> : <p className="evidence">レベル別のATK・HPは未登録です。</p>}
     {item.aura && <>
       <h3>{item.aura.name || "加護"}</h3>

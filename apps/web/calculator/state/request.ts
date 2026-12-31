@@ -14,6 +14,7 @@ import {
 } from "@gbf/calculator/protagonist/summonStatContribution.js";
 import {
   calculateMemorialItemModifiers,
+  excludesExtinctionCrest,
   defaultMemorialItemSettings,
 } from "@gbf/calculator/environment/memorialItemConfig.js";
 import {
@@ -136,6 +137,10 @@ export function buildRequest() {
   deckConfig.protagonist.jobCompletionTripleAttackRate = completion.totals.ta ?? 0;
   deckConfig.protagonist.jobCompletionOverdriveSuppression = completion.totals.overdriveSuppression ?? 0;
   writeDeckConfig(deckConfig);
+  const enemyName = screenState().fields["enemy-name"].trim() || undefined;
+  if (deckConfig.protagonist.memorialItems && excludesExtinctionCrest({ name: enemyName })) {
+    deckConfig.protagonist.memorialItems = { ...deckConfig.protagonist.memorialItems, includeExtinctionCrestInLocalResults: false };
+  }
   const memorialModifiers = calculateMemorialItemModifiers(
     deckConfig.protagonist.memorialItems,
     deckConfig.protagonist.elementCode ?? "",
@@ -165,7 +170,7 @@ export function buildRequest() {
     supportSummon: currentFormation().support ?? undefined,
     enemy: {
       ...(screenState().fields.enemyInOverdrive === "none" ? { hasModeGauge: false } : {}),
-      name: screenState().fields["enemy-name"].trim() || undefined,
+      name: enemyName,
       elementCode: screenState().fields["enemy-element"],
       defense: numberValue("enemy-defense"),
       ...(trial?.maxHp != null ? { maxHp: trial.maxHp } : {}),

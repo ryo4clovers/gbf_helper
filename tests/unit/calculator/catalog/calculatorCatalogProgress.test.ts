@@ -45,7 +45,7 @@ test("summarizes calculator catalog targets and exposes browser-safe entry lists
   assert.deepEqual(ilsa.levelStats?.points, [{ level: 80, attack: 11200, hp: 1266 }]);
   const shift = characters.find(c => c.id === "water-ssr-yngwie-shift")!;
   assert.match(shift.imageUrl!, /_st2\.jpg$/);
-  assert.equal(shift.levelStats, undefined);
+  assert.deepEqual(shift.levelStats?.points, [{ level: 100, hp: 1440, attack: 11800 }]);
   assert.equal(progress.jobReferences["260201"].articleId, "23896");
   assert.equal(progress.skillReference.articleId, "255060");
   assert.equal(JSON.stringify(progress).includes("captures"), false);

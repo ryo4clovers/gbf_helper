@@ -4,10 +4,9 @@ import { z } from "zod";
 import { loadIncrementalWeaponCatalog } from "../weapon/weaponCatalog.js";
 import { loadIncrementalSummonCatalog } from "../summon/summonCatalog.js";
 import { weaponCoverage, weaponEffectTypes, type CatalogEffectCoverage, summonCoverage, characterCoverage, emptyFacets, seriesLabels, type CatalogCoverage, type CatalogFacets } from "./catalogCoverage.js";
-import { createSelectableCharacterCatalog, readCharacterCatalogRecords } from "../character/characterCatalogView.js";
+import { characterStatCatalog, createSelectableCharacterCatalog, readCharacterCatalogRecords } from "../character/characterCatalogView.js";
+import { bonusCharacterId } from "../environment/characterBonuses.js";
 import { dataListLinks, type PageReference } from "./dataListLinks.js";
-import { CHARACTER_STAT_PROFILES } from "../character/characterDisplayedStats.js";
-import { resolveCharacterModelId } from "../character/characterIdentity.js";
 
 const targetsSchema = z.object({
   schemaVersion: z.literal(1),
@@ -37,7 +36,7 @@ export interface CalculatorCatalogItem {
   maximumUncap?: number;
   maximumSkillLevel?: number;
   aura?: { name: string; description: string };
-  levelStats?: { maximumLevel?: number; points: Array<{ level: number; attack: number; hp: number; uncapLevel?: number }>; source?: string };
+  levelStats?: { maximumLevel?: number; points: Array<{ level: number; attack: number; hp: number; uncapLevel?: number; source?: string }>; source?: string };
   jobType?: string;
   obtain?: string;
   facets: CatalogFacets;
@@ -153,13 +152,13 @@ export function createCalculatorCatalogProgressView(): CalculatorCatalogProgress
     detail: summon.supportSelectable ? "サポート選択可" : "サポート選択不可",
   }));
   const characterRecords = readCharacterCatalogRecords();
+  const statProfiles = characterStatCatalog();
   const characterRecordsById = new Map(characterRecords.map(record => [record.data.id, record]));
   const characters = createSelectableCharacterCatalog(undefined, characterRecords).characters.map((character): CalculatorCatalogItem => {
     const record = characterRecordsById.get(character.characterId);
     const data = record?.data;
     const articleId = String(data?.source ?? "").match(/https:\/\/xn--bck3aza1a2if6kra4ee0hf\.gamewith\.jp\/article\/show\/(\d+)/)?.[1];
-    const modelId = resolveCharacterModelId(character.characterId);
-    const profile = character.styleId !== 2 && CHARACTER_STAT_PROFILES[modelId];
+    const profile = character.masterId && statProfiles[bonusCharacterId({ masterId: character.masterId, styleId: character.styleId })];
     return {
       ...characterCoverage(character.characterId, character.masterId, character.styleId, record),
       id: character.characterId,
@@ -168,7 +167,7 @@ export function createCalculatorCatalogProgressView(): CalculatorCatalogProgress
       reference: { wikiPage: character.wikiPage, articleId: articleId ?? links.characters[character.characterId]?.articleId },
       jobType: typeof data?.job_type === "string" ? data.job_type : undefined,
       obtain: typeof data?.obtain === "string" ? data.obtain : undefined,
-      levelStats: profile ? { points: [{ level: 80, attack: profile.attack, hp: profile.hp }], source: profile.source } : undefined,
+      levelStats: profile ? { points: profile.points, source: profile.source } : undefined,
       name: character.name,
       nameEn: character.nameEn,
       elementCode: character.elementCode,

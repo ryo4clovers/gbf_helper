@@ -77,7 +77,6 @@ main { display: grid; gap: 12px; }
 .viewer-data .section-row { justify-content: start; gap: 12px; }
 .viewer-data .record-tools { margin-left: auto; }
 .viewer-data .record-tools button { padding-inline: 12px; }
-.viewer-data #exportOptions .toolbar { display: flex; justify-content: end; flex-wrap: wrap; }
 .viewer-data table { table-layout: fixed; width: 100%; border-spacing: 0; font-variant-numeric: tabular-nums; }
 .viewer-data th, .viewer-data .row td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--outline-soft); }
 .viewer-data th { position: sticky; top: 0; background: var(--surface-container); font-size: 13px; }

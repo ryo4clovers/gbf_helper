@@ -3,68 +3,25 @@ import { calculateProfileDamage, type SkillDamageProfile } from "../damage/abili
 import { PROVISIONAL_STANDARD_DAMAGE_ATTENUATION_PROFILES as TABLES } from "../damage/common/damageAttenuationCalculator.js";
 import { resolveDamageCalculationRequest, type NormalAttackCalculationRequest } from "../damage/normal/normalAttackCalculationRequest.js";
 import type { DeckSnapshot } from "../types/deck.js";
+import { resolveWeaponChargeAttack } from "./weaponChargeProfiles.js";
+import { companionWeapon } from "../protagonist/weaponMastery.js";
+import { isFreikugel, isWasserspeier } from "../protagonist/weaponAbilityActions.js";
 
-export function companionWeapon(deck: DeckSnapshot) {
-  return deck.weapons.find(w => w.slot === 2 && w.position === "grid" && w.elementCode === deck.protagonist.elementCode &&
-    (w.weaponKindCode === "1" || w.weaponKindCode === "10"));
-}
+export { companionWeapon, resolveWeaponChargeAttack };
 
-export function activeChargeWeapon(deck: DeckSnapshot, swap: boolean) {
+export function activeChargeWeapon(deck: DeckSnapshot, swap: boolean, bout = false) {
+  if (bout) {
+    const base = TABLES.chargeAttackMassive;
+    return { id: "sumo", name: "取組・奥義", multiplier: 12, source: "https://gbf.wiki/Sumo",
+      attenuation: { ...base, name: "取組・極大（仮）", lines: base.lines.map((line, i) =>
+        ({ ...line, threshold: [2600000,2900000,3100000,4000000][i] })) } };
+  }
   if (!swap) return resolveWeaponChargeAttack(deck.weapons.find(w => w.position === "main"));
-  if (deck.protagonist.job?.masterId !== "300301" || !deck.effectiveWeaponSkillEffects?.some(e => e.sourceSkillId === "1276"))
-    throw new Error("双剣の賦性の発動条件を満たしていません");
+  if (!["300201","300301"].includes(deck.protagonist.job?.masterId ?? ""))
+    throw new Error("アナザーブレードの発動条件を満たしていません");
   const profile = resolveWeaponChargeAttack(companionWeapon(deck));
   if (!profile) throw new Error("第2枠のコンパニオンウェポンの奥義倍率が未登録です");
   return profile;
-}
-
-export function resolveWeaponChargeAttack(main?: { masterId: string; level?: number; uncapLevel?: number }) {
-  if (main && (main.level ?? 0) >= 150 && ["1040018100", "1040016100"].includes(main.masterId)) {
-    const wasser = main.masterId === "1040018100";
-    const five = (main.uncapLevel ?? ((main.level ?? 0) > 150 ? 5 : 4)) >= 5;
-    return { id: main.masterId, name: wasser ? "ヴァッサーシュパイアー奥義" : "ウシュムガル奥義",
-      multiplier: five ? 5.5 : 5, attenuation: TABLES.chargeAttackMassive,
-      source: wasser ? "https://kamigame.jp/グラブル/ゲーム知識/奥義倍率.html" : "https://gbf.wiki/Ushumgal" };
-  }
-  // Legacy imported decks omit uncapLevel; Lv150 itself requires the only supported 4★ stage.
-  if (main?.masterId === "1040014300" && (main.uncapLevel === undefined || main.uncapLevel === 4) && main.level === 150) {
-    return { id: "fallen-sword" as const, name: "フォールン・スラッシュ＋＋", multiplier: 5,
-      attenuation: TABLES.chargeAttackMassive, source: "https://gbf.wiki/Fallen_Sword" };
-  }
-  if (main && (main.uncapLevel === undefined || main.uncapLevel === 4) && (main.level ?? 0) >= 120) {
-    if (main.masterId === "1040908800") {
-      return { id: main.masterId, name: "タンザナイトブレイド奥義", multiplier: 5,
-        attenuation: TABLES.chargeAttackMassive, source: "https://gbf.wiki/Tanzanite_Blade" };
-    }
-    if (main.masterId === "1040416800" || main.masterId === "1040020400") {
-      const fire = main.masterId === "1040416800";
-      return { id: main.masterId, name: fire ? "涼夜の花＋＋" : "大捕物＋＋", multiplier: 5,
-        crestElement: fire ? "1" : "5", attenuation: TABLES.chargeAttackMassive,
-        source: "https://xn--bck3aza1a2if6kra4ee0hf.gamewith.jp/article/show/" + (fire ? "191459" : "219450") };
-    }
-  }
-  if (main?.masterId === "1040423200" && (main.level ?? 0) >= 100) {
-    const uncapped = (main.uncapLevel ?? ((main.level ?? 0) > 100 ? 4 : 3)) >= 4;
-    return { id: "1040423200" as const, name: "ディアボリキ・ティモリア", multiplier: uncapped ? 5 : 4.5,
-      attenuation: TABLES.chargeAttackMassive, source: "https://gbf.wiki/Exo_Hamartia" };
-  }
-  if (main && (main.masterId === "1040418200" || main.masterId === "1040217400")) {
-    const staff = main.masterId === "1040418200";
-    const stage = main.uncapLevel ?? ((main.level ?? 1) > 150 ? 5 : (main.level ?? 1) > 100 ? 4 : (main.level ?? 1) > 80 ? 3 : 0);
-    return { id: main.masterId, name: staff ? "イェソド" : stage >= 5 ? "奔霆の槍刃" : "雷雲の槍刃",
-      rhomphaiaStage: staff ? undefined : stage,
-      multiplier: staff ? (stage >= 5 ? 12.5 : stage === 4 ? 12 : stage === 3 ? 10 : 9.5) : stage >= 4 ? 10.5 : 10,
-      attenuation: { id: "wind-unworldly-candidate", name: "極大奥義・標準表1.5倍の候補",
-        lines: TABLES.chargeAttackMassive.lines.map(line => ({ ...line, threshold: line.threshold * 1.5 })) },
-      source: staff ? "https://gbf.wiki/Theater_of_Temperance" : "https://gbf.wiki/Rhomphaia" };
-  }
-  if (main?.masterId === "1040315100" && main.level === 250) {
-    return { id: "ereshkigal" as const, name: "エクル・クルヌギア＋", multiplier: 10.5,
-      attenuation: { id: "ereshkigal-charge-candidate", name: "極大奥義・標準表1.5倍の候補",
-        lines: TABLES.chargeAttackMassive.lines.map((line) => ({ ...line, threshold: line.threshold * 1.5 })) },
-      source: "https://gbf.wiki/Ereshkigal" };
-  }
-  return undefined;
 }
 
 export const weaponChargeStateSchema = z.object({
@@ -73,19 +30,43 @@ export const weaponChargeStateSchema = z.object({
   tripleAttackExpiresOnTurn: z.number().int().min(0).max(103).default(0),
 }).strict();
 
-export function calculateWeaponChargeDamage(calculation: NormalAttackCalculationRequest, criticalDamageBonusPercent = 0, bladeSwap = false) {
+// The replacement consumes neither charge bar nor a weapon charge effect.
+export function boundlessBlade(calculation: NormalAttackCalculationRequest) {
+  const base = TABLES.chargeAttackMassive;
+  const profile: SkillDamageProfile = {
+    name: "無窮の蒼剣", multiplier: 12, element: "character", characterId: undefined, fixedChargeDamage: 4000,
+    source: "https://gbf.wiki/Fighter_Origin", multiplierStatus: "極大12倍・基礎上限約340万と仮定",
+    attenuation: { ...base, name:"無窮の蒼剣（仮）", lines:base.lines.map((line,i) =>
+      ({ ...line, threshold:[3000000,3400000,3800000,4600000][i] })) },
+  };
+  return calculateProfileDamage(calculation, "boundless-blade", profile, 0, "charge", 1);
+}
+
+export function calculateWeaponChargeDamage(calculation: NormalAttackCalculationRequest, criticalDamageBonusPercent = 0, bladeSwap = false, burstCharge = false, auxiliary = false, bout = false) {
   const { resolution } = resolveDamageCalculationRequest(calculation);
-  const weapon = activeChargeWeapon(resolution.deck, bladeSwap);
+  const weapon = activeChargeWeapon(resolution.deck, bladeSwap || auxiliary, bout);
   if (!weapon) throw new Error("メイン武器の奥義は未対応です");
+  const enhanced = resolution.deck.protagonist.job?.masterId === "300301" && resolution.deck.effectiveWeaponSkillEffects?.some(e => e.sourceSkillId === "1276");
+  const gladiator = resolution.deck.protagonist.job?.masterId === "300201";
   const profile: SkillDamageProfile = { ...weapon, element: "character", characterId: undefined,
-    fixedChargeDamage: weapon.id === "ereshkigal" ? 2000 : 4000, bladeSwap,
+    bladePower: enhanced ? 30 : 20, bladeCap: enhanced ? 15 : gladiator ? 0 : 10,
+    fixedChargeDamage: weapon.id === "ereshkigal" ? 2000 : isWasserspeier(weapon.id) && weapon.multiplier === 5.5 ? 2500 : 4000, bladeSwap, burstCharge,
     multiplierStatus: weapon.id === "1040908800" ? "4凸特大からの推定" : "二次情報・要検証" };
-  const sword = weapon.id === "1040018100" || weapon.id === "1040016100";
+  const sword = weapon.id === "1040016100";
   const result = calculateProfileDamage(calculation, weapon.id, profile, criticalDamageBonusPercent, "charge", 1);
   return { ...result, modelVersion: "weapon-charge-candidate-v1", weaponId: weapon.id,
     attenuationEvidence: { status: "候補" as const, source: weapon.source },
-    issues: [...(bladeSwap ? ["双剣の賦性はML30でも奥義ゲージ30・奥義ダメージ30%・上限15%を各1回と仮定"] : []),
-      weapon.id === "1040908800" ? "タンザナイトブレイドは4凸特大から5倍・固定4000と仮定。SLv・HP率が一致する実測差分のみ加算。奥義後の連撃・回避強化は未反映"
+    issues: [...(bladeSwap ? [enhanced ? "双剣の賦性はML30でも奥義ゲージ30・奥義ダメージ30%・上限15%を各1回と仮定" : "アナザーブレードの奥義性能は公開資料を基にした暫定値です"] : []),
+      bout ? "取組時の極大奥義は倍率12、上限約290万を仮定"
+      : weapon.effect ? weapon.name + "は解放段階別の倍率・固定4000を仮定。奥義効果の強度と共存関係は暫定"
+      : weapon.chargeAttackDown ? "ティアマト・マグナ武器は解放段階別の奥義倍率・固定4000を仮定。戦闘では奥義枠の攻撃DOWN（180秒、基礎成功率100%）を判定"
+      : isFreikugel(weapon.id) ? "命奪う弾丸は4凸12倍・5凸12.5倍、極大減衰は標準表の1.4倍・固定4000と仮定。強襲は奥義ターン込み4T"
+      : weapon.id === "1040705200" ? "インドラリムは固定4000、3凸以下の奥義倍率は仮定。奥義で自分のアビダメ40%UP、4凸は50%UPとアビ上限15%UP（4T）"
+      : weapon.id === "1040422200" ? "狂飆と至高の祈りは5.5倍・固定4000と仮定。6倍説あり。バリア2000はトライアルで確認、回復量と弱体回復の順序は暫定"
+      : weapon.forged ? weapon.name + "は公開資料の倍率" + weapon.multiplier + "倍、固定4000・標準奥義減衰を仮定。奥義名の接尾辞と追加効果は暫定"
+      : weapon.classWeapon ? weapon.name + "は特大3凸以下4.5倍・4凸5倍・5凸5.5倍、固定4000と仮定。奥義追加効果は一部暫定"
+      : weapon.id === "1040908800" ? "タンザナイトブレイドは4凸特大から5倍・固定4000と仮定。SLv・HP率が一致する実測差分のみ加算。奥義後の連撃・回避強化は未反映"
+      : isWasserspeier(weapon.id) ? "ヴァッサーシュパイアー奥義は4凸5倍・固定4000、5凸5.5倍・固定2500と仮定。攻撃/DA/TAは10/20/10%ずつ5回まで累積"
       : sword ? "火剣奥義は4凸5倍・5凸5.5倍、固定4000の候補。奥義の累積強化・追加ダメージ・弱体は未加算" : weapon.id === "1040423200"
       ? "エクス・ハマルティアの倍率・固定4000とCT吸収成功は暫定。CT不明時は吸収せず、奥義後の追撃は未加算"
       : weapon.id === "1040217400"

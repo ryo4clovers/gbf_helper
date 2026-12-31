@@ -31,8 +31,13 @@ test("Ranger completion is explicit, additive, protagonist-only and separate fro
   const jobs = createSelectableJobCatalog().jobs, ranger = jobs.find(j => j.jobId === "170501")!;
   assert.equal(ranger.maximumJobLevel, 50);
   assert.deepEqual(ranger.weaponKinds.map(w => w.code), ["8", "6"]);
-  assert.equal(ranger.abilities!.candidates.length, 0);
-  assert.match(ranger.abilities!.coverage, /未実装/);
+  const limits = ranger.abilities!.candidates.filter(a => a.category === "limit");
+  assert.equal(limits.length, 13);
+  assert.deepEqual(["204601","204611","204621"].map(id => limits.find(a => a.id === id)?.minimumJobLevel), [10,30,50]);
+  assert.ok(limits.some(a => a.id === "203101") && !limits.some(a => a.id === "203631"));
+  assert.equal(ranger.abilities!.candidates.length, 73);
+  assert.equal(ranger.abilities!.observedOn, "2026-12-31");
+  assert.match(ranger.abilities!.coverage, /既存候補一覧/);
   assert.equal(defaultCompletedJobIds(jobs).includes("170501"), false);
   assert.deepEqual(calculateJobCompletionBonuses([], jobs, ranger).totals, {});
   const completion = calculateJobCompletionBonuses(["170501", "170501"], jobs, ranger).totals;

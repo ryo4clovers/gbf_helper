@@ -116,7 +116,7 @@ test("matches weapon slots and confirmed skill effects across elements", () => {
     ["1040315900", [["skill1", "1788"], ["skill2", "1794"], ["skill3", "1780"]]],
     ["1040410100", [["skill1", "770"], ["skill2", "771"]]],
     ["1040418900", [["skill1", "1228"], ["skill2", "7"]]],
-    ["1040612700", [["skill1", "1422"], ["skill2", "632"]]],
+    ["1040612700", [["skill1", "provisional:inferno-celere"], ["skill2", "632"]]],
     ["1040805100", [["skill1", "494"], ["skill2", "25"]]],
     ["1040906700", [["skill1", "208"], ["skill2", "601"]]],
   ]);
@@ -167,7 +167,7 @@ test("matches weapon slots and confirmed skill effects across elements", () => {
     ["1040518100", [["skill1", "1507"], ["skill2", "2466"], ["skill3", "2558"]]],
     ["1040606000", [["skill1", "336"], ["skill2", "81"]]],
     ["1040703800", [["skill1", "370"], ["skill2", "1009"], ["skill3", "846"]]],
-    ["1040708700", [["skill1", "1417"], ["skill2", "2"]]],
+    ["1040708700", [["skill1", "26"], ["skill2", "2"]]],
     ["1040918400", [["skill1", "2915"], ["skill2", "2481"], ["skill3", "2175"]]],
   ]);
   for (const [weaponId, expected] of sharedWaterWeaponSkillSlots) {
@@ -223,7 +223,8 @@ test("matches weapon slots and confirmed skill effects across elements", () => {
     ["1040008900", [["skill1", "493"], ["skill2", "28"]]],
     ["1040022000", [["skill1", "1413"], ["skill2", "16"], ["skill3", "1659"]]],
     ["1040024200", [["skill1", "1954"], ["skill2", "377"]]],
-    ["1040105400", [["skill1", "629"], ["skill2", "774"]]],
+    ["1040105400", [["skill1", "211"], ["skill2", "774"]]],
+    ["1040108200", [["skill1", "211"], ["skill2", "377"]]],
     ["1040109000", [["skill1", "338"], ["skill2", "513"]]],
     ["1040117200", [["skill1", "2028"], ["skill2", "870"], ["skill3", "2034"]]],
     ["1040207600", [["skill1", "211"], ["skill2", "83"]]],

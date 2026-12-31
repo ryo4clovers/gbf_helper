@@ -2,6 +2,8 @@ import type { DeckStats } from "./common.js";
 import type { DamageModifier } from "./damage.js";
 
 export interface DeckJob {
+  shieldCount?: number;
+  combatGrowth?: ReturnType<typeof import("../protagonist/jobGrowthConfig.js").combatGrowth>;
   masterId: string;
   name?: string;
   classCode?: string;
@@ -12,6 +14,10 @@ export interface DeckJob {
   jobCompletionDoubleAttackRate?: number;
   jobCompletionTripleAttackRate?: number;
   jobCompletionOverdriveSuppression?: number;
+  jobCompletionDebuffSuccessPercent?: number;
+  jobCompletionDebuffResistancePercent?: number;
+  debuffSuccessLimitBonus?: number;
+  debuffResistanceLimitBonus?: number;
   /** Account-wide completed-job attack bonus, despite being nested under the equipped job response. */
   masterBonusAttackPercent?: number;
   /** Account-wide completed-job HP bonus, despite being nested under the equipped job response. */
@@ -57,6 +63,7 @@ export interface Protagonist extends DeckStats {
 }
 
 export interface CalculatorDeckProtagonistConfig {
+  shieldCount?: number;
   /** Ordered free slots; fixed job abilities are derived from the job catalog. */
   abilityIds?: (string | null)[];
   attackLimitBonusLevel?: number;

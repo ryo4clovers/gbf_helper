@@ -8,7 +8,7 @@ export const abilityProgressSchema = z.object({
   longCooldownTurn: z.number().int().positive().optional(),
 }).strict().refine(p => p.linkUses <= p.uses, "リンク使用回数がアビリティ使用回数を超えています");
 
-export const partyAbilityProgressSchema = z.record(z.string().regex(/^[1-3]$/), abilityProgressSchema);
+export const partyAbilityProgressSchema = z.record(z.string().regex(/^[1-5]$/), abilityProgressSchema);
 export type AbilityProgress = z.infer<typeof abilityProgressSchema>;
 type Owner = { abilityProgress?: Record<string, AbilityProgress> };
 

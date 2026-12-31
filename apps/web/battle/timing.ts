@@ -1,4 +1,12 @@
-import { actionKeys, addSeconds, turnSeconds, validActionSeconds, validDuration, validDurations } from "@gbf/battle/battleTime.js";
+import { actionKeys, addSeconds, defaultActionSeconds, turnSeconds, validActionSeconds, validDuration, validDurations, type ActionSeconds } from "@gbf/battle/battleTime.js";
+
+export function actionTimingFields(timing: ActionSeconds = defaultActionSeconds) {
+  const seconds = { automaticAbility: timing.ability, specialExtra: 0, ...timing };
+  return {
+    "seconds-profile": timing.useCastMedians ? "individual" : "uniform",
+    ...Object.fromEntries(actionKeys.map(key => ["seconds-" + key, seconds[key]])),
+  };
+}
 
 // Median between attacks in the wind party trials. The opening delay is excluded.
 export function defaultTurnSeconds(name: string) {
@@ -29,7 +37,8 @@ export function readTiming(fields: Record<string, string | number>) {
     }));
     if (!validActionSeconds(actionSeconds)) return;
     return { secondsPerTurn: validDuration(secondsPerTurn) ? secondsPerTurn : 15,
-      turnDurations: validDurations(turnDurations) ? turnDurations : [], actionSeconds };
+      turnDurations: validDurations(turnDurations) ? turnDurations : [],
+      actionSeconds: { ...actionSeconds, useCastMedians: fields["seconds-profile"] === "individual" } };
   }
   if (!validDuration(secondsPerTurn) || !validDurations(turnDurations)) return;
   return { secondsPerTurn, turnDurations };

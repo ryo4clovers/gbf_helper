@@ -1,6 +1,6 @@
 export interface MeasurementRequest {
   ids: string[];
-  category?: "仲間LB" | "AF";
+  category?: "基礎ステータス" | "アビリティ" | "仲間LB" | "AF";
   place: "編成" | "戦闘" | "武器詳細";
   priority: "優先" | "追加検証";
   title: string;
@@ -21,6 +21,18 @@ function allyLb(place: MeasurementRequest["place"], title: string, setup: string
 
 // Keep the question separate from calculation coverage. Remove resolved requests, never infer demand from draft status.
 export const measurementRequests: MeasurementRequest[] = [
+  { category: "基礎ステータス", ids: [], place: "編成", priority: "優先", title: "SSRの途中Lvと最終上限解放前後のHP・攻撃力",
+    setup: "同じキャラで強化内容を変えず、Lvアップ前後の詳細画面を記録。Lv1・40・79・80・81・90・99・100のうち手元にあるものだけで構いません。",
+    record: "キャラ名・属性・版・スタイル、解放段階、Lv、HPと攻撃力、各ボーナスの内訳。装備込みの編成値とは区別してください。",
+    known: "Lv80と100の間の成長式と端数処理は未確認です。" },
+  { category: "基礎ステータス", ids: [], place: "編成", priority: "優先", title: "十天衆・十賢者の超越段階別HP・攻撃力",
+    setup: "十天衆のLv110・120・130・140、十賢者のLv110・120を優先。可能なら解放の直前と直後、次のLvに上がった時点を比較します。",
+    record: "キャラ名、超越段階、Lv、キャラ詳細のHP・攻撃力とボーナス分。Lvが同じで解放段階だけ異なる記録も対象です。",
+    known: "十天衆のLv80と150を直線で結んでもLv100を再現できません。途中の値は推定していません。" },
+  { category: "アビリティ", ids: [], place: "戦闘", priority: "追加検証", title: "水着アニラの夏雲奇峰＋と残HPの関係",
+    setup: "同じ編成・敵・弱体状態で、HP70%前後・50%前後・25%以下の味方がいる時に使用。可能なら同じHP帯で未使用時も記録します。",
+    record: "使用直前と攻撃時の各人の現在HP・最大HP、強化・弱体の状態、通常攻撃の本体と追撃、編成と大事なものの設定。",
+    known: "観測したHP74.09～100%では20%の補正で再現できました。低HP時の効果量と変化の境界は未確認です。" },
   { category: "AF", ids: [], place: "戦闘", priority: "追加検証", title: "幻麗の犀牙・奥義後と特殊技後の強化",
     setup: "ユーズド・木人で奥義OFF、通常攻撃からゲージ100%に到達。特殊技を複数回受け、再度奥義を発動。",
     record: "各行動前後のHP・ゲージ、奥義と翌ターンの連撃・追撃、特殊技前後の弱体数と回復量、累積数ごとの奥義ダメージと上限。",

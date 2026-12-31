@@ -4,6 +4,17 @@ export interface JobAbility { imageUrl?: string; id: string; name: string; categ
 
 export interface JobAbilityConfig { fixed: { imageUrl?: string; id: string; name: string; minimumJobLevel: number; battleStatus: string }[]; freeSlots: number; caps: { ex: number; limit: number; base: number }; candidates: JobAbility[]; coverage: string; verificationStatus: string; evidence: string; observedOn: string; limitCapIncreaseLevel?: number; }
 
+// Normalize the three provisional keys used before the 2026-12-31 observation.
+export function normalizeAbilityId(id: string) {
+  switch (id) {
+    case "ranger-10": return "204601";
+    case "ranger-30": return "204611";
+    case "ranger-50": return "204621";
+    default: return id;
+  }
+}
+export const selectableAbilityId = /^\d{1,16}$/;
+
 // Shared by formation, battle UI and the API. IDs refer to the existing action catalog.
 export const FIGHTER_ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({ "202071": "beast-fang", "200721": "ulfhedinn", "203961": "unlimited-boost" });
 
@@ -21,7 +32,7 @@ export function abilityCaps(protagonist: { jobLevel?: number }, config: JobAbili
 
 export function validateAbilitySelection(protagonist: { abilityIds?: (string | null)[]; jobLevel?: number; perfectionProofLevel?: number }, config?: JobAbilityConfig): (string | null)[] {
   const selected = protagonist.abilityIds ?? [];
-  if (!Array.isArray(selected) || selected.some(id => id !== null && (typeof id !== "string" || !/^\d+$/.test(id))))
+  if (!Array.isArray(selected) || selected.some(id => id !== null && (typeof id !== "string" || !selectableAbilityId.test(id))))
     throw new Error("主人公アビリティはaction IDまたはnullの配列で指定してください");
   if (!config) {
     if (selected.some(Boolean)) throw new Error("未登録ジョブのアビリティ候補は未確認です");

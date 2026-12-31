@@ -1,15 +1,54 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addModeDamage, finishModePhase, initialModeBar, modePercent } from "../../../packages/battle/enemyMode.ts";
+import { addModeDamage, breakStatuses, extendBreak, finishModePhase, initialModeBar, modeBarSchema, modePercent } from "../../../packages/battle/enemyMode.ts";
 import { applyGeneratedTurn, createInitialBattleState, restoreBattleSession, serializeBattleSession } from "../../../packages/battle/battleState.ts";
 import { buildBattleTurnRequest } from "../../../apps/web/battle/battleTurnClient.ts";
 import { calculateBattleTurn } from "../../../packages/battle/battleTurn.ts";
+
+test("Break extension: Keep stacks with standard duration and damage boosts only once in either order", () => {
+  for (const order of [["sedative","break-keep"],["break-keep","sedative"]]) {
+    const bar = initialModeBar({name:"ユーズド・木人"});
+    extendBreak(bar, 60, order[0]);
+    assert.deepEqual(breakStatuses(bar), []);
+    bar.mode = 2;
+    finishModePhase(bar,0);
+    for (const key of order) extendBreak(bar,60,key);
+    assert.equal(bar.remainingSeconds,180);
+    assert.equal(breakStatuses(bar).length,4);
+    assert.deepEqual(modeBarSchema.parse(bar),bar);
+    finishModePhase(bar,70.5);
+    for (const key of order) extendBreak(bar,60,key);
+    assert.equal(bar.remainingSeconds,109.5);
+    finishModePhase(bar,109.5);
+    assert.deepEqual(bar,initialModeBar({name:"ユーズド・木人"}));
+    assert.equal(modeBarSchema.safeParse({...bar,breakKeep:true}).success,false);
+    bar.mode=2;
+    finishModePhase(bar,0);
+    extendBreak(bar,30,"extend-break");
+    extendBreak(bar,60,"sedative");
+    assert.equal(bar.remainingSeconds,90);
+    assert.deepEqual(breakStatuses(bar).map(s=>s.status),["1055","1056"]);
+  }
+});
 import { windExample, exampleRates } from "../../../apps/web/battle/windExample.ts";
-import { defaultTurnSeconds, predictedRelease, readTiming, trialDurations } from "../../../apps/web/battle/timing.ts";
+import { actionTimingFields, defaultTurnSeconds, predictedRelease, readTiming, trialDurations } from "../../../apps/web/battle/timing.ts";
+import { castSeconds, validActionSeconds } from "../../../packages/battle/battleTime.ts";
 import { chargeFromDamage } from "../../../packages/battle/lignoidAttack.ts";
 import { calculateNormalAttackFromRequest } from "../../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
 
 const setup = windExample("?example=rhomphaia-off").setup;
+test("legacy action settings keep the shared duration and do not add special time", () => {
+  const legacy = { ability: 1.5, sa: 1, da: 1.5, ta: 2, charge: 4, enemy: 1 };
+  assert.ok(validActionSeconds(legacy));
+  const fields = { "time-mode": "actions", ...actionTimingFields(legacy) };
+  const timing = readTiming(fields).actionSeconds;
+  assert.equal(castSeconds(timing, "220181"), 1.5);
+  assert.equal(timing.automaticAbility, 1.5);
+  assert.equal(timing.specialExtra, 0);
+  assert.equal(validActionSeconds({ ...legacy, useCastMedians: "true" }), false);
+  assert.equal(readTiming({ ...fields, "seconds-specialExtra": -1 }), undefined);
+  assert.equal(readTiming({ ...fields, "seconds-automaticAbility": 61 }), undefined);
+});
 const settings = { secondsPerTurn: 8, characters: {} };
 const effects = (state, options = {}) =>
   buildBattleTurnRequest(setup, state, "downside", { ...settings, ...options }).calculation.battleEffects;

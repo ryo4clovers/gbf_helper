@@ -10,7 +10,7 @@ export function createWeaponSkillDirectory() {
   const { weapons, skills } = loadIncrementalWeaponCatalog();
   const bySkill = new Map<string, { id: string; name: string; element: string; weaponKindCode: string; selectable: boolean }[]>();
   for (const weapon of weapons.values()) {
-    const ids = new Set(weapon.skillSlots.map(s => s.skillId));
+    const ids = new Set(weapon.skillSlots.flatMap(s => s.upgrade ? [s.skillId, s.upgrade.skillId] : [s.skillId]));
     const lightOpus = ["1040017000", "1040017100"].includes(weapon.weaponId);
     if (lightOpus) ids.add("2228");
     for (const id of ids) {
@@ -30,5 +30,5 @@ export function createWeaponSkillDirectory() {
         name, scope, verificationStatus, connection, amounts, flow })),
       observations: skill.effects.filter(e => e.verificationStatus === "検証済み" && e.confirmedAt)
         .map(e => ({ level: e.skillLevel, date: e.confirmedAt, note: e.source })) };
-  }).sort((a, b) => Number(a.id) - Number(b.id));
+  }).sort((a, b) => (Number(a.id) || Infinity) - (Number(b.id) || Infinity) || a.id.localeCompare(b.id));
 }

@@ -61,7 +61,7 @@ test("each charge LB change saves and immediately recalculates the new level, in
     assert.equal(config.protagonist.otherLimitBonusLevels, undefined);
     assert.equal(latestCharge.perHit.mean, base.perHit.mean);
   }
-  for (const id of ["37", "74", "85", "105"]) assert.equal(definitions.find(entry => entry.id === id).connected, false);
+  for (const id of ["37", "74", "85", "105"]) assert.equal(definitions.find(entry => entry.id === id).connected, true);
 });
 
 test("Web sends only non-LB corrections in additional mode; API equals the former composed total", () => {

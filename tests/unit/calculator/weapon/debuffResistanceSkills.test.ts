@@ -100,6 +100,17 @@ test("661 stacks copies and only matching normal auras, 457 stays separate", () 
   assert.equal(ally.debuffResistance.effectivePercent, 0);
 });
 
+test("job completion resistance is added once outside the elemental weapon cap", () => {
+  const input = config(eon, eon, eon, eon);
+  input.protagonist.completedJobIds = ["160401", "160401"]; // スマヒヒト
+  const result = resolve(input, zeus);
+  assert.equal(result.debuffResistance.weaponPercent, 30);
+  assert.equal(result.debuffResistance.jobCompletionPercent, 3);
+  assert.equal(result.debuffResistance.uncappedPercent, 35.4);
+  assert.equal(result.debuffResistance.effectivePercent, 33);
+  assert.equal(result.incomingDebuffSuccessRateAt100Percent, 67);
+});
+
 test("elemental resistance caps at 30% after aura boosts, preserving raw values and MC passives", () => {
   for (const [count, raw] of [[3, 24.3], [4, 32.4]]) {
     const result = resolve(config(...Array<string>(count).fill(eon)), zeus);

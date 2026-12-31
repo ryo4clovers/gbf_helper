@@ -66,8 +66,8 @@ export const bonusGroups = [
 ];
 
 const jobOnly: Record<string, Bonus> = {
-  "230201": { id: "25", label: "剣気上限", connected: false, values: [0, 1, 2, 3], unit: "" },
-  "230301": { id: "82", label: "剣気上限", connected: false, values: [0, 1, 2, 3], unit: "" },
+  "230201": { id: "25", label: "剣気上限", connected: true, connectionScope: "剣気の全回復時の上限（下書き）", values: [0, 1, 2, 3], unit: "" },
+  "230301": { id: "82", label: "剣気上限", connected: true, connectionScope: "剣気の全回復時の上限（下書き）", values: [0, 1, 2, 3], unit: "" },
   "240201": { id: "26", label: "バレット生成技術", connected: false, values: [0, 1, 2, 3], unit: "" },
   "240301": { id: "86", label: "バレット生成技術 II", connected: false, values: [0, 1, 2, 3], unit: "" },
 };

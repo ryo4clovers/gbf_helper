@@ -128,7 +128,7 @@ test("Used Lignoid: Taking Chances II and Anila defense expire together and retu
   assert.equal(hit(3, 1040, "break"), 574); // T10, below full HP
 });
 
-test("Aura and Chi add defense for the MC, only Aura protects allies; unset Chi grants no invented value", () => {
+test("Aura and Chi add defense for the MC, only Aura protects allies; Chi defaults to 50 and accepts zero", () => {
   const b = trial(["20", "3050"]);
   const base = trial().step()[0].incomingDamage.defensePercent;
   b.step(job("20"));
@@ -138,7 +138,10 @@ test("Aura and Chi add defense for the MC, only Aura protects allies; unset Chi 
   const unknown = trial(["3050"]);
   unknown.step(job("3050"));
   assert.equal(countActiveBuffs(unknown.state.actionState, { slot: 0 }, 1), 1);
-  assert.equal(unknown.step()[0].incomingDamage.defensePercent, base);
+  assert.equal(unknown.step()[0].incomingDamage.defensePercent, base + 50);
+  const off = trial(["3050"]);
+  off.step(job("3050"), { reactionSettings: { chiDefense: 0 } });
+  assert.equal(off.step()[0].incomingDamage.defensePercent, base);
 });
 
 test("Ally incoming hit uses party defense but ignores protagonist defense", () => {
@@ -243,6 +246,26 @@ test("Used Lignoid 2026-12-28: two 1020 entries plus Anila, then independent 180
   check(40);
   check(20);
   check(0);
+});
+
+test("Fang and Armor Break share a defense frame in the list and damage, with Mist independent", () => {
+  const battle = trial(["1600", "1000", "202071"], 30, { jobId: "100501", jobLevel: 50 });
+  battle.step(job("1600"));
+  battle.state.actionState.fighterOrigin.abilities.fangDebuffExpiresAt = 15;
+  battle.step(job("1000"));
+  battle.state.actionState.weaponDebuffs.find(d => d.kind === "armorDefense").expiresAt = 30;
+  const check = expected => assert.deepEqual(battle.step().map(m => m.battleDamageEffects.standardDefenseDownPercent),
+    Array(4).fill(expected));
+  assert.deepEqual(battle.state.enemy.debuffs.map(d => d.name), [
+    "攻撃（両面）25%DOWN", "防御（両面）25%DOWN", "ビーストファング 攻防25%DOWN（片面）",
+  ]);
+  assert.equal(battle.state.enemy.debuffs.at(-1).remaining, "15秒");
+  check(50);
+  assert.deepEqual(battle.state.enemy.debuffs.map(d => d.name), [
+    "攻撃（両面）25%DOWN", "防御（両面）25%DOWN", "防御（片面）20%DOWN",
+  ]);
+  check(45);
+  assert.equal(battle.state.enemy.debuffs.some(d => d.name === "防御（片面）20%DOWN"), false);
 });
 
 test("Phalanx III+ blocks separately for one enemy phase, before shield and charge gain", () => {

@@ -1,5 +1,19 @@
 import type { CalculatorDeckProtagonistConfig } from "../types/index.js";
 
+export function jobOverdriveReduction(jobId?: string) {
+  if (jobId === "180001" || jobId === "180101")
+    return { percent: 15, warning: "ハーピスト・ミンストレルのカンタービレは、スーパースターと同じOD被ダメージ15%軽減を仮定しています。" };
+  return { percent: jobId === "180201" || jobId === "180301" ? 15 : 0 };
+}
+
+export function rareJobReaction(jobId?: string) {
+  switch (jobId) {
+    case "100301": return { name: "逆襲", counter: true };
+    case "210201": return { name: "隠密", counter: false };
+    case "260201": return { name: "イヴェイドステップ", counter: false };
+  }
+}
+
 /** Existing inputs are total overrides; additive inputs exclude the deck LB. */
 export function resolveProtagonistIncomingDamageBonuses(
   protagonist: CalculatorDeckProtagonistConfig,

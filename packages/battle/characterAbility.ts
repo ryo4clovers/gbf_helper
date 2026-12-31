@@ -8,8 +8,24 @@ import type { BattleActionState } from "./battleActionGenerator.js";
 type Category = "damage" | "buff" | "debuff" | "healing" | "field";
 export const ilsaCategories = ["buff", "damage", "buff"] as const;
 const percent = z.number().int().min(4).max(20).multipleOf(4);
-export const takenSchema = z.object({ percent, remaining: z.number().int().min(1).max(2) }).strict();
-export const healingEchoesSchema = z.record(z.string().regex(/^[1-3]$/), percent);
+export const takenSchema = z.union([
+  z.object({ source: z.literal("希望の奏"), percent: z.literal(20), remaining: z.literal(0),
+    expiresOnTurn: z.number().int().positive() }).strict(),
+  z.object({ source: z.literal("フェイタルチェイン"), percent: z.literal(20), remaining: z.number().int().min(1).max(30),
+    expiresOnTurn: z.number().int().positive() }).strict(),
+  z.object({ percent, remaining: z.number().int().min(1).max(2) }).strict(),
+  z.object({ source: z.literal("valor"), percent: z.literal(30), remaining: z.number().int().min(1).max(20) }).strict(),
+  z.object({ source: z.enum(["ダーク・ラプチャー","呪々相乗","五行封印","無双張手","練気圧倒","昇華されし戦技"]), percent: z.literal(30),
+    remaining: z.number().int().min(1).max(18), expiresOnTurn: z.number().int().positive() }).strict()
+    .refine(e => e.source === "五行封印" || e.remaining <= 6),
+  z.object({ source: z.literal("酷刑"), percent: z.literal(10), remaining: z.number().int().min(1).max(20),
+    expiresOnTurn: z.number().int().positive() }).strict(),
+]);
+export function takenSource(effect?: { source?: string; percent: number }) {
+  return effect?.source === "valor" ? "シールド・オブ・ヴァラー" : effect?.source ?? "AF";
+}
+
+export const healingEchoesSchema = z.record(z.string().regex(/^[1-5]$/), percent);
 
 // Called once after a validated manual cast, never once per hit or successful status.
 export function recordCharacterCast(state: BattleActionState, actor: DeckCharacter, category: Category,
@@ -19,6 +35,7 @@ export function recordCharacterCast(state: BattleActionState, actor: DeckCharact
   if (category === "debuff") {
     const percent = artifactValue(actor, "debuff_ability_enemy_damage_taken_up");
     if (percent && options.immune) note = "AF・被ダメージUP無効";
+    else if (percent && (state.artifactTaken?.percent ?? 0) > percent) note = takenSource(state.artifactTaken) + "の被ダメージUPを維持";
     else if (percent) {
       state.artifactTaken = { percent, remaining: 2 };
       note = "AF・敵の被ダメージ+" + percent + "%（2回）";
@@ -40,6 +57,6 @@ const affected = new Set(["damage", "pursuit", "manual-ability", "automatic-abil
 export function consumeTaken(owner: { artifactTaken?: z.infer<typeof takenSchema> }, kind: string, damage: number) {
   const effect = owner.artifactTaken;
   if (!effect || !affected.has(kind) || !(damage > 0)) return 0;
-  if (--effect.remaining === 0) delete owner.artifactTaken;
+  if (effect.remaining && --effect.remaining === 0) delete owner.artifactTaken;
   return effect.percent;
 }

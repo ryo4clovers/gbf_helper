@@ -1,4 +1,4 @@
-import { BadgeInfo, ChevronDown } from "lucide-react";
+import { BadgeInfo, ChevronDown, Repeat2, Shield } from "lucide-react";
 import { useState } from "react";
 
 export type StatusEffectInfo = { status?: string | number; label: string };
@@ -6,6 +6,7 @@ export type StatusEffectInfo = { status?: string | number; label: string };
 /** Use the exact observed status, including variants. Different effects can share an icon. */
 function StatusEffect({ status, label, expanded }: StatusEffectInfo & { expanded: boolean }) {
   const id = String(status ?? "");
+  const Fallback = id === "1314" ? Shield : id === "6107" ? Repeat2 : BadgeInfo;
   const icon = /^\d+(?:_\d+)*$/.test(id) ? "/images/bufficon/status_" + id : undefined;
   return (
     <span className="effect-chip" title={expanded ? undefined : label}>
@@ -14,7 +15,7 @@ function StatusEffect({ status, label, expanded }: StatusEffectInfo & { expanded
         if (image.src.endsWith("_low.png")) image.hidden = true;
         else image.src = icon + "_low.png";
       }} />}
-      <BadgeInfo className="effect-fallback" size={22} aria-hidden />
+      <Fallback className="effect-fallback" size={22} aria-hidden />
       <span className="effect-description" hidden={!expanded}>{label}</span>
     </span>
   );

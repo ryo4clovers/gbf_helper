@@ -1,5 +1,7 @@
-import { skillHit } from "@gbf/calculator/damage/ability/skillHit.js";
+export { automaticAbilityPackets } from "@gbf/battle/abilityPackets.js";
 import { turnSeconds } from "@gbf/battle/battleTime.js";
+import { breakStatuses } from "@gbf/battle/enemyMode.js";
+import { countActiveBuffs } from "@gbf/battle/weaponBuffs.js";
 import { resolveCharacterModelId } from "@gbf/calculator/character/characterIdentity.js";
 import { windActors } from "@gbf/calculator/character/windSupport.js";
 import type { BattleState } from "@gbf/battle/battleState.js";
@@ -26,12 +28,23 @@ export function buildBattleTurnRequest(
   const defeatedPositions = state.party
     .filter((member: Payload) => member.hp <= 0)
     .map((member: Payload) => member.slot);
+  const trainingDebuffs = state.party.flatMap(m => (m.debuffs ?? []).flatMap((d: Payload, i: number) =>
+    d.training && d.status ? [{ slot: m.slot, status: d.status,
+      latest: !m.debuffs.slice(i + 1).some((later: Payload) => later.removable !== false) }] : []));
   const cleanseTargets = state.party.filter(m => m.slot && m.hp > 0 && m.debuffs?.some((d: Payload) => d.removable !== false))
     .map(m => ({ slot: m.slot, last: m.debuffs.length === 1 }));
   const hpPercent = (member: Payload) => (member.hp / member.maxHp) * 100;
   const { attacker, battleEffects: initialEffects, mythicalLancerLevel, fighterSpiritLevel, ...calculation } = setup.request;
+  const revivable = state.rotation?.fallen?.find(m => m.slot === action?.characterSlot && !m.quirk?.noRevive);
   // Entrants use the vacated combat slot. The original deck is still used for undo and reset.
-  if (state.party.some(m => m.backSlot)) {
+  if (state.rotation) {
+    const deck = calculation.deckConfig;
+    const front = state.rotation.front;
+    const characters = deck.characters.filter((c: Payload) =>
+      front.includes(c.slot) || c.slot === revivable?.slot || state.reserves?.some(m => m.slot === c.slot))
+      .map((c: Payload) => ({ ...c, position: front.includes(c.slot) ? "front" : "back" }));
+    calculation.deckConfig = { ...deck, characters };
+  } else if (state.party.some(m => m.backSlot)) {
     const deck = calculation.deckConfig;
     const characters = state.party.slice(1).map(m => ({
       ...deck.characters.find((c: Payload) => c.slot === (m.backSlot ?? m.slot)), slot: m.slot, position: "front",
@@ -43,7 +56,12 @@ export function buildBattleTurnRequest(
   const disabled = state.enemy.hasModeGauge === false || calculation.enemy.hasModeGauge === false;
   const manual = settings.enemyInOverdrive !== undefined || settings.enemyInBreak !== undefined;
   const enemyMode = state.enemy.modeBar?.mode;
+  const hero = calculation.deckConfig.protagonist;
+  const elegante = hero.jobId === "180301" && hero.masterLevel >= 20 && state.party[0].hp > 0;
   const battleEffects = { ...initialEffects,
+    ...(elegante || hero.jobId === "160401" || hero.abilityIds?.includes("203001") || ["222","class3-valkyrie:fixed:2"].includes(action?.abilityId) ? {
+      buffCount: Math.max(initialEffects?.buffCount ?? 0, countActiveBuffs(state.actionState ?? {}, state.party[0], state.turn)),
+    } : {}),
     ...(state.enemy.bounty ? { enemyBountyLevel: Math.min(10, (initialEffects?.enemyBountyLevel ?? 0) + state.enemy.bounty) } : {}),
     enemyInOverdrive: !disabled && (manual ? !!settings.enemyInOverdrive : enemyMode ? enemyMode === 2 : initialEffects?.enemyInOverdrive),
     enemyInBreak: !disabled && (manual ? !!settings.enemyInBreak : enemyMode ? enemyMode === 3 : initialEffects?.enemyInBreak),
@@ -71,13 +89,20 @@ export function buildBattleTurnRequest(
       protagonistCurrentHpPercent: state.party[0].hp > 0 ? hpPercent(state.party[0]) : 100,
     },
     state: state.actionState,
+    ...(!state.actionState && state.potionGauge ? { openingPotionGauge: state.potionGauge } : {}),
+    ...(state.rotation ? { frontOrder: state.rotation.front } : {}),
+    ...(revivable ? { revivableReserve: revivable.slot } : {}),
     ...(settings.artifactConditions ? { artifactConditions: settings.artifactConditions } : {}),
     ...(state.party.some(m => m.quirk) ? { quirks: Object.fromEntries(state.party.filter(m => m.quirk).map(m => [m.slot, m.quirk])) } : {}),
     ...(!action && cleanseTargets.length ? { cleanseTargets } : {}),
+    ...(trainingDebuffs.length ? { trainingDebuffs } : {}),
     ...(state.party.some(m => m.debuffs?.length) ? { debuffedSlots: state.party.filter(m => m.debuffs?.length).map(m => m.slot) } : {}),
+    ...(enemyMode === 3 && battleEffects.enemyInBreak ? { breakStatusCount: breakStatuses(state.enemy.modeBar).length } : {}),
+    ...(action?.abilityId === "2081" ? { enemyBuffCount: state.enemy.buffs.length } : {}),
     action,
     ilsaChargeEnabled,
     protagonistCharge: { enabled: ilsaChargeEnabled, gauge: state.party[0].charge },
+    protagonistMaxHp: state.party[0].maxHp,
     ...(settings.fighterLoadout ? { fighterLoadout: settings.fighterLoadout } : {}),
     ...(defeatedPositions.length || state.actionState?.defeatedPositions ? { defeatedPositions } : {}),
     mode,
@@ -90,63 +115,10 @@ export function buildBattleTurnRequest(
         characterSlot: member.slot,
         ...settings.characters[member.slot],
         currentHpPercent: hpPercent(member),
+        ...(elegante ? { buffCount: Math.max(settings.characters[member.slot]?.buffCount ?? 0, countActiveBuffs(state.actionState ?? {}, member, state.turn)) } : {}),
         ...(member.entryUntil > state.turn ? { artifactEntry: true } : {}),
         ...(member.chargeSpentLastTurn ? { chargeSpentLastTurn: member.chargeSpentLastTurn } : {}),
-        ...(Object.hasOwn(windActors, resolveCharacterModelId(member.id)) || ["3040456000", "dark-ssr-ilsa-yukata"].includes(member.id) ? { chargeGauge: member.charge } : {}),
+        ...(action?.abilityId === "202991" || Object.hasOwn(windActors, resolveCharacterModelId(member.id)) || ["3040456000", "dark-ssr-ilsa-yukata"].includes(member.id) ? { chargeGauge: member.charge } : {}),
       })),
   };
-}
-
-/** Select independent random damage for each automatic-ability hit. */
-export function automaticAbilityPackets(event: Payload, mode: string, random = Math.random, takenPercent = 0) {
-  if (event.calculationStatus === "未計算" && (event.kind === "fighter-ability" || event.fighterReplacement)) {
-    const triggers: Record<string, string> = { manual: "手動", ulfhedinn: "ウールヴ由来", endless: "無窮由来" };
-    const reason = triggers[event.trigger];
-    const limitation =
-      event.ability === "beast-fang" && event.preAttenuationDamage?.kind === "pre-attenuation-reference"
-        ? "条件付き効果対応・減衰後ダメージ未計算"
-        : "ダメージ/数値効果未計算";
-    return [
-      {
-        kind: "unresolved",
-        actorPosition: event.actorPosition,
-        note: `${event.name}${reason ? `（${reason}）` : ""}・${limitation}${event.triggerOrderVerified === false ? "・共存発動の先後は未確認" : ""}`,
-      },
-    ];
-  }
-  if (event.kind === "charge-attack" && event.windCharge === "grimnir") return [];
-  if (!event.damage) throw new Error(`${event.name}のダメージが未計算です`);
-  return Array.from({ length: event.hitCount }, (_, index) => {
-    const critical =
-      event.criticalDamage &&
-      event.criticalBuff &&
-      (mode === "upside" || (mode === "normal" && random() < event.criticalBuff.ratePercent / 100));
-    const roll = critical ? event.criticalDamage : event.damage;
-    const predictions = roll.predictions;
-    const selected =
-      mode === "downside"
-        ? 0
-        : mode === "upside"
-          ? predictions.length - 1
-          : Math.floor(random() * predictions.length);
-    const trace = roll.trace;
-    const artifactDamage = takenPercent && trace?.attenuation && trace.commonPreAbilityDamage !== undefined
-      ? skillHit(trace, predictions[selected].randomMultiplier, roll.criticalDamageBonusPercent, takenPercent) : undefined;
-    const body = {
-      ...(artifactDamage !== undefined ? { artifactDamage } : {}),
-      kind: event.kind ?? "automatic-ability",
-      actorPosition: event.actorPosition,
-      damage: predictions[selected].damage,
-      ...(event.totalHits ? { castName: event.name } : {}),
-      note: `${event.name} ${event.totalHits ? "火水土風光闇"[Number(event.elementCode) - 1] : ""}${index + 1 + (event.hitOffset ?? 0)}/${event.totalHits ?? event.hitCount}hit`
-        + (event.lbCriticalPercent ? (event.damage.trace?.artifactCriticalRates ? "・キャラ強化クリティカル+" : "・クリティカルLB+") + event.lbCriticalPercent + "%" : "")
-        + (critical ? (event.ability === "beast-fang" ? "・武器技巧クリティカル" : "・武器奥義クリティカル") : "")
-        + "・下書きのダメージ候補",
-    };
-    const echo = predictions[selected].abilityEchoDamage;
-    if (echo !== undefined) return [body, { ...body, kind: "pursuit", damage: echo, artifactDamage: undefined, note: event.name + "・光属性冴手10%（暫定）" }];
-    const pursuit = predictions[selected].destructionChargePursuitDamage;
-    if (event.kind !== "charge-attack" || pursuit === undefined) return [body];
-    return [body, { ...body, damage: pursuit, artifactDamage: undefined, note: `${event.name}・破壊属性奥義追撃（暫定）` }];
-  }).flat();
 }

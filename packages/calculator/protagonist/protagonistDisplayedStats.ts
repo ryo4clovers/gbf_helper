@@ -26,6 +26,7 @@ export interface ProtagonistDisplayedStatsInput {
   completionHpPercent: number;
   mainWeaponCompletionAttack: number;
   jobWeaponKindCodes: string[];
+  originPride?: boolean;
   weapons: ProtagonistDisplayedStatEquipment[];
   summons: Array<{ attack: number; hp: number }>;
 }
@@ -249,10 +250,12 @@ function statTotal(entries: { attack: number; hp: number }[], key: "attack" | "h
   return entries.reduce((total, entry) => total + entry[key], 0);
 }
 
-function proficiencyContribution(weapons: ProtagonistDisplayedStatEquipment[], jobWeaponKindCodes: string[], key: "attack" | "hp") {
-  return weapons.reduce((total, weapon) => {
-    const matchCount = jobWeaponKindCodes.filter((code) => code === weapon.weaponKindCode).length;
-    return total + Math.round(weapon[key] * 0.2 * matchCount);
+function proficiencyContribution(input: ProtagonistDisplayedStatsInput, key: "attack" | "hp") {
+  return input.weapons.reduce((total, weapon) => {
+    const matchCount = input.jobWeaponKindCodes.filter((code) => code === weapon.weaponKindCode).length;
+    // Pride applies once per matching weapon, independently of ATK-only limit bonuses.
+    const pride = input.originPride && matchCount ? 50 : 0;
+    return total + Math.round(weapon[key] * (20 * matchCount + pride) / 100);
   }, 0);
 }
 
@@ -292,8 +295,8 @@ export function calculateProtagonistDisplayedStats(input: ProtagonistDisplayedSt
   const weaponHp = statTotal(input.weapons, "hp");
   const summonAttack = statTotal(input.summons, "attack");
   const summonHp = statTotal(input.summons, "hp");
-  const proficiencyAttack = proficiencyContribution(input.weapons, input.jobWeaponKindCodes, "attack");
-  const proficiencyHp = proficiencyContribution(input.weapons, input.jobWeaponKindCodes, "hp");
+  const proficiencyAttack = proficiencyContribution(input, "attack");
+  const proficiencyHp = proficiencyContribution(input, "hp");
   const proficiencyLimitBonusAttack = proficiencyLimitBonusAttackContribution(input);
   const attackSubtotal = rank.attack
     + limitBonusAttack

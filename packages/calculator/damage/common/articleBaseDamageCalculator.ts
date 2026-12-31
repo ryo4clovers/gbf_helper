@@ -1,8 +1,10 @@
 import { characterElementAttack } from "../../character/characterLimitBonuses.js";
+import { summerStrengthPercent, uniqueAttackPercent } from "./battleDamageEffects.js";
 import {
   appliesToTarget,
   attackAuraFrames,
   normalAttackBuffModifiers,
+  axAttackPercent,
   elementalSuperiorityPercent,
   type AppliedDamageStage,
   type ArticleBaseDamageTrace,
@@ -200,6 +202,14 @@ export function calculateArticleBaseDamage(
     { stage: "elemental-attack", amountPercent: input.battleEffects?.elementAttackPercent ?? 0,
       sourceType: "user-input", sourceId: "battle-element-attack", sourceName: "戦闘中の属性攻撃UP", verificationStatus: "下書き" },
   ];
+  // Only a matching in-battle ATK buff triggers Enchant Spell. Auras and grid bonuses do not.
+  if (!destruction && !input.attacker && hitElement === protagonistElementCode &&
+      input.deck.protagonist.job?.masterId === "210301" && (input.battleEffects?.elementAttackPercent ?? 0) > 0) {
+    elementalContributions.push({
+      stage: "elemental-attack", amountPercent: 50, sourceType: "formula",
+      sourceId: "enchant-spell", sourceName: "エンチャントスペル", verificationStatus: "下書き",
+    });
+  }
   const member = destruction ? undefined : selectedCharacter(input);
   const lbPercent = member ? characterElementAttack(member, hitElement, protagonistElementCode) : 0;
   if (lbPercent) elementalContributions.push({
@@ -229,20 +239,24 @@ export function calculateArticleBaseDamage(
   const support = resolveNormalAttackSupport(input);
   const preview = options.formationPreview && !input.attacker;
   const jobSupportAttackPercent = support.perpetuityAttackPercent + (input.deck.weaponPerpetuityPercent ?? 0)
+    + axAttackPercent(input.deck)
     + (input.battleEffects?.perpetuityBuffPercent ?? 0)
     - (preview ? support.wind?.attack ?? 0 : 0);
   const jobSupportAttackRaw = characterAttackRaw * (1 + jobSupportAttackPercent / 100);
-  const uniqueBuff = input.battleEffects?.uniqueBuffPercent ?? 0;
+  const uniqueBuff = uniqueAttackPercent(input.battleEffects);
   const stackedBuff = input.battleEffects?.stackedBuffPercent ?? 0;
-  const uniqueRaw = jobSupportAttackRaw * (1 + uniqueBuff / 100);
+  const drum = !input.attacker && input.deck.protagonist.job?.masterId === "270201";
+  const drumRaw = drum ? jobSupportAttackRaw * 0.4 : jobSupportAttackRaw;
+  const uniqueRaw = drumRaw * (1 + uniqueBuff / 100);
   const stackedRaw = uniqueRaw * (1 + stackedBuff / 100);
   const staminaRaw = stackedRaw * (hpDependentAttack?.normalStaminaMultiplier ?? 1);
   const magnaStaminaRaw = staminaRaw * (hpDependentAttack?.magnaStaminaMultiplier ?? 1);
   const enmityRaw = magnaStaminaRaw * (hpDependentAttack?.normalEnmityMultiplier ?? 1);
   const magnaEnmityRaw = enmityRaw * (hpDependentAttack?.magnaEnmityMultiplier ?? 1);
   const { stamina, enmity: characterEnmity } = characterHpBonuses(input);
-  const characterStamina = stamina
-    + (input.battleEffects?.summerStrength ? 10 + (input.protagonistCurrentHpPercent ?? 100) / 10 : 0);
+  // Summer Anila's two frames add, each using the recipient's current HP.
+  const frames = Number(!!input.battleEffects?.summerStrength) + Number(!!input.battleEffects?.summerPartyStrength);
+  const characterStamina = stamina + frames * summerStrengthPercent(input.protagonistCurrentHpPercent ?? 100);
   const characterStaminaRaw = magnaEnmityRaw * (1 + characterStamina / 100);
   const characterEnmityRaw = characterStaminaRaw * (1 + characterEnmity / 100);
   // OD LB and Rhomphaia's attack boost did not stack. The LB alone does not unlock assassin caps.
@@ -334,9 +348,10 @@ export function calculateArticleBaseDamage(
       input.attacker ? "character-perpetuity-attack" : "job-support-attack",
       characterAttackRaw, jobSupportAttackPercent, jobSupportAttackRaw, jobSupportAttackRaw, "none", [],
     )]),
-    ...(uniqueBuff ? [stage("unique-attack-buff", jobSupportAttackRaw, uniqueBuff, uniqueRaw, uniqueRaw, "none", [])] : []),
+    ...(drum ? [stage("drum-master-attack", jobSupportAttackRaw, -60, drumRaw, drumRaw, "none", [])] : []),
+    ...(uniqueBuff ? [stage("unique-attack-buff", drumRaw, uniqueBuff, uniqueRaw, uniqueRaw, "none", [])] : []),
     ...(stackedBuff ? [stage("stacked-attack-buff", uniqueRaw, stackedBuff, stackedRaw, stackedRaw, "none", [])] : []),
-    ...(hpDependentAttack === undefined || hpDependentAttack.staminaContributions.length === 0
+    ...(hpDependentAttack === undefined || (!hpDependentAttack.dragoonStaminaPercent && hpDependentAttack.staminaContributions.length === 0)
       ? []
       : [stage(
           "normal-stamina",

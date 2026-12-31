@@ -1,3 +1,4 @@
+import { normalizeAbilityId, selectableAbilityId } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 import { legacySummonStage } from "@gbf/calculator/summon/supportSummonLevels.js";
 import { isCharacterBonuses } from "@gbf/calculator/environment/characterBonuses.js";
 import type { CalculatorDeckConfig } from "@gbf/calculator/types/index.js";
@@ -41,7 +42,7 @@ const protagonistKeys = [
   ...PROTAGONIST_PROFICIENCY_ATTACK_LIMIT_BONUS_DEFINITIONS.map(({ fieldKey }) => fieldKey),
   ...PROTAGONIST_MULTIATTACK_LIMIT_BONUS_DEFINITIONS.map(({ fieldKey }) => fieldKey),
   ...PROTAGONIST_ELEMENT_ATTACK_LIMIT_BONUS_DEFINITIONS.map(({ fieldKey }) => fieldKey),
-  "elementCode", "jobId", "jobNameHint", "jobLevel", "masterLevel", "perfectionProofLevel",
+  "elementCode", "jobId", "jobNameHint", "jobLevel", "masterLevel", "perfectionProofLevel", "shieldCount",
 ];
 
 function sanitizeOtherLimitBonusLevels(value: unknown) {
@@ -61,6 +62,7 @@ function sanitizeOtherLimitBonusLevels(value: unknown) {
 }
 const weaponKeys = [
   "slot", "position", "weaponId", "isJobFallback", "nameHint", "level", "skillLevel", "uncapLevel", "plusMark", "awakening",
+  "axAttackPercent", "axAbilityCapPercent",
 ];
 const summonKeys = ["slot", "position", "summonId", "nameHint", "level", "uncapLevel", "transcendenceStage", "plusMark"];
 const characterKeys = ["slot", "position", "characterId", "nameHint", "level", "uncapLevel", "plusMark",
@@ -183,8 +185,9 @@ function assertFormation(formation: unknown) {
   }
   const otherLimitBonusLevels = sanitizeOtherLimitBonusLevels(deck.protagonist.otherLimitBonusLevels);
   const normalizedProtagonist = { ...deck.protagonist };
-  const abilityIds = normalizedProtagonist.abilityIds ?? [];
-  if (!Array.isArray(abilityIds) || abilityIds.length > 3 || abilityIds.some(id => id !== null && (typeof id !== "string" || !/^\d{1,16}$/.test(id)))
+  const rawIds = normalizedProtagonist.abilityIds ?? [];
+  const abilityIds = Array.isArray(rawIds) ? rawIds.map(id => typeof id === "string" ? normalizeAbilityId(id) : id) : rawIds;
+  if (!Array.isArray(abilityIds) || abilityIds.length > 3 || abilityIds.some(id => id !== null && (typeof id !== "string" || !selectableAbilityId.test(id)))
     || new Set(abilityIds.filter(Boolean)).size !== abilityIds.filter(Boolean).length) {
     throw new Error("主人公アビリティの保存形式が正しくありません");
   }

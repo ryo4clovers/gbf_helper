@@ -93,14 +93,11 @@ function RecordRow({ record }: {record:Payload}) {
     </>
   );
 }
-function exportList(apiCalls: Payload[], filtered: boolean) {
+function exportList(apiCalls: Payload[]) {
   const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), apiCalls, assets: [] })], {
     type: "application/json",
   });
-  downloadBlob(
-    blob,
-    "gbf-network-recorder-" + (filtered ? "filtered-" : "") + "export-" + Date.now() + ".json",
-  );
+  downloadBlob(blob, "gbf-network-recorder-filtered-export-" + Date.now() + ".json");
 }
 type RecordListProps = {
   panel?: boolean;
@@ -110,7 +107,6 @@ type RecordListProps = {
 };
 
 export function RecordList({ panel = false, recordCount, onClear, onFiltersChange }: RecordListProps) {
-  const [showExport, setShowExport] = useState(false);
   const [limit, setLimit] = useState(50);
   const [query, setQuery] = useState(""),
     [selected, setSelected] = useState<string[]>(presetValues),
@@ -270,33 +266,17 @@ export function RecordList({ panel = false, recordCount, onClear, onFiltersChang
       )}
     </>
   );
-  const exportButtons = (
-    <>
-      <Button variant="outline" id="export" onClick={() => exportList(records, false)}>
-        全件をJSONでエクスポート
-      </Button>
-      <Button variant="outline" id="exportFiltered" onClick={() => exportList(list, true)}>
-        絞り込み結果をエクスポート
-      </Button>
-    </>
-  );
   const tools = (
     <div className="record-tools">
       <Button variant="outline" id="reload" onClick={() => loadAll()}>
         <RefreshCw aria-hidden />更新
       </Button>
-      <Button variant="outline" aria-expanded={showExport} aria-controls="exportOptions"
-        onClick={() => setShowExport(!showExport)}>
+      <Button variant="outline" id="exportFiltered" title="絞り込み結果をエクスポート" onClick={() => exportList(list)}>
         <Download aria-hidden />出力
       </Button>
       <Button variant="outline" className="danger-action" id="clear" onClick={clear} title="JSON履歴をすべて削除">
         <Trash2 aria-hidden />消去
       </Button>
-    </div>
-  );
-  const exportOptions = (
-    <div id="exportOptions" hidden={!showExport}>
-      {showExport && <div className="toolbar">{exportButtons}</div>}
     </div>
   );
   const filterControls = <>{search}{presetActions}{presets}</>;
@@ -315,7 +295,6 @@ export function RecordList({ panel = false, recordCount, onClear, onFiltersChang
       {panel ? (
         <>
           {tools}
-          {exportOptions}
           <Tabs defaultValue="data">
             <TabsList variant="line" aria-label="記録データの表示">
               <TabsTrigger value="data"><Database aria-hidden />データ</TabsTrigger>
@@ -343,7 +322,6 @@ export function RecordList({ panel = false, recordCount, onClear, onFiltersChang
               {summary}
               {tools}
             </div>
-            {exportOptions}
             <div className="record-scroll">{rows}</div>
           </section>
         </>

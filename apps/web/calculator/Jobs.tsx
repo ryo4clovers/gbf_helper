@@ -151,6 +151,10 @@ export function JobDialog() {
                 />
               ))}
             </div>
+            {(job?.jobId === "110401" || job?.jobId === "470301") && <NumberField
+              label={job.jobId === "110401" ? "所持盾数（20個で効果上限）" : "所持盾数（シールドコマンダー用）"}
+              aria-label="所持盾数" min={0} max={99} value={config.protagonist.shieldCount ?? 0}
+              onValue={(value) => change("shieldCount", value)} />}
             <span className="job-growth-summary">{summaryText || "現在の段階に計算対象ボーナスはありません"}</span>
           </section>
           <div className="limit-bonus-heading">

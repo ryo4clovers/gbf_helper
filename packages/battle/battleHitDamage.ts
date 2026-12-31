@@ -21,7 +21,7 @@ export function bodyDamageForMultiplier(
       result.baseDamage.articleTrace?.prePostCapDamage ??
       result.baseDamage.unroundedDamageBeforeRandomAndCap) *
     multiplier *
-    (1 + criticalDamageBonusPercent / 100);
+    (1 + (result.thirdHitPercent ?? 0) / 100) * (1 + criticalDamageBonusPercent / 100);
   let inputStart = 0;
   let attenuatedDamage = 0;
   for (let index = 0; inputStart < inputDamage; index += 1) {

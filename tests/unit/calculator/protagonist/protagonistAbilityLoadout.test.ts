@@ -4,6 +4,7 @@ import { createSelectableJobCatalog } from "../../../../packages/calculator/cata
 import { parseCalculatorDeckConfig } from "../../../../packages/calculator/deck/calculatorDeckConfig.ts";
 import { calculateBattleTurn } from "../../../../packages/battle/battleTurn.ts";
 import { generateBattleActions } from "../../../../packages/battle/battleActionGenerator.ts";
+import { equippedWeaponAction } from "../../../../packages/calculator/protagonist/weaponAbilityActions.js";
 import { fighterAbilitiesSchema } from "../../../../packages/calculator/protagonist/fighterOriginState.ts";
 import { reconcileAbilitySelection, validateAbilitySelection, fighterLoadoutFromDeck } from "../../../../packages/calculator/protagonist/protagonistAbilities.js";
 import { createCalculatorFormation, serializeCalculatorFormation, parseCalculatorFormation, mergeCalculatorFormation,
@@ -87,13 +88,54 @@ test("all 81 jobs expose class-correct fixed/free slots and only catalog candida
     assert.equal(new Set(c.candidates.map(a => a.id)).size, c.candidates.length, j.name);
     for (const a of c.candidates) {
       validateAbilitySelection({ jobLevel: 50, perfectionProofLevel: 6, abilityIds: [a.id] }, c);
-      if (["1000", "1600", "4122"].includes(a.id)) assert.match(a.battleStatus, /DOWN.*180秒/);
+      const source = { jobId: j.jobId, jobLevel: 50, abilityIds: [a.id] };
+      const fighterAction = j === fighter && ["202071","200721","203961"].includes(a.id);
+      assert.ok(fighterAction ? fighterLoadoutFromDeck(source)?.length : equippedWeaponAction(a.id,source), j.name + " " + a.name);
+      assert.doesNotMatch(a.battleStatus, /未実装|対応メイン武器/, j.name + " " + a.name);
+      if (["1000", "1096", "1600", "4122"].includes(a.id)) assert.match(a.battleStatus, /DOWN.*180秒/);
+      else if (a.id === "203621") assert.match(a.battleStatus, /両面攻防25%DOWN.*特殊技/);
+      else if (a.id === "201861") assert.match(a.battleStatus, /CT＋3.*20%追撃/);
+      else if (a.id === "1500") assert.match(a.battleStatus, /最大CT.*180秒/);
+      else if (a.id === "200" || a.id === "201") assert.match(a.battleStatus, /アビリティダメージUP.*3T/);
+      else if (a.id === "220") assert.match(a.battleStatus, /DA率・TA率UP.*3T.*暫定/);
+      else if (a.id === "462") assert.match(a.battleStatus, /発動率50%.*暫定.*倍率＋50%.*3T/);
+      else if (a.id === "6184") assert.match(a.battleStatus, /残HP率.*通常攻刃.*150%.*3T/);
+      else if (a.id === "7233") assert.match(a.battleStatus, /現在HPの最大50%.*奥義ゲージ.*100%/);
+      else if (a.id === "7010") assert.match(a.battleStatus, /ゲージ30%消費.*攻撃60%.*クリティカル.*弱体/);
+      else if (a.id === "4500") assert.match(a.battleStatus, /1〜4倍.*攻撃.*防御.*最大HP/);
+      else if (a.id === "201631") assert.match(a.battleStatus, /ゲージ100%UP.*ターン終了時.*2T/);
+      else if (a.id === "160") assert.match(a.battleStatus, /固有倍率.*80%UP.*300%.*防御/);
+      else if (a.id === "1300") assert.match(a.battleStatus, /ダメージ.*毒.*180秒/);
+      else if (a.id === "1410") assert.match(a.battleStatus, /暗闇.*180秒/);
+      else if (a.id === "200501") assert.match(a.battleStatus, /弱点属性.*5回.*10回/);
+      else if (a.id === "120") assert.match(a.battleStatus, /被ダメージ無効.*攻撃20%/);
+      else if (a.id === "302") assert.match(a.battleStatus, /かばう.*全体攻撃/);
+      else if (a.id === "3030") assert.match(a.battleStatus, /復活（基礎25%・回復力補正）/);
+      else if (a.id === "1701" || a.id === "1702") assert.match(a.battleStatus, /魅了.*180秒/);
+      else if (a.id === "266") assert.match(a.battleStatus, /DA率UP.*3T/);
+      else if (a.id === "1900") assert.match(a.battleStatus, /弱体耐性DOWN.*弱体耐性UP/);
+      else if (a.id === "152") assert.match(a.battleStatus, /再生.*5T/);
+      else if (["6000","6001","6002"].includes(a.id)) assert.match(a.battleStatus, /トレハン.*回/);
+      else if (a.id === "5010") assert.match(a.battleStatus, /OD中.*20%/);
+      else if (["221","222","223"].includes(a.id)) assert.match(a.battleStatus, /1T.*槍.*斧/);
+      else if (a.id === "4512") assert.match(a.battleStatus, /ダメージ.*累積.*6T/);
+      else if (["40","50","190","270"].includes(a.id)) assert.match(a.battleStatus, /UP.*T/);
+      else if (["2070","2080","4100","4120","4121"].includes(a.id)) assert.match(a.battleStatus, /自属性.*ダメージ/);
+      else if (["4000", "4010", "4020"].includes(a.id)) assert.match(a.battleStatus, /[光火水]属性.*ダメージ/);
+      else if (a.id === "51") assert.match(a.battleStatus, /DA率100・TA率50.*防御30%DOWN.*3T/);
       else if (["10","11","15","20","41","243","610","3050","9292"].includes(a.id))
         assert.match(a.battleStatus, /(攻撃|防御).*UP/);
-      else assert.ok(a.battleStatus.includes("未実装") || (j === fighter && ["202071", "200721", "203961"].includes(a.id)));
+      else if (["130", "752", "2040", "2041", "2043", "3021", "3040", "3048", "3120", "3130", "3219", "200491"].includes(a.id))
+        assert.match(a.battleStatus, /回復|無効|バリア|ゲージ|ダメージ/);
+      else if (j.jobId === "100301" && a.id === "202071") assert.match(a.battleStatus, /上限50%UP.*自動発動/);
+      else if (j !== fighter && a.id === "200721") assert.match(a.battleStatus, /確定TA.*アビリティ使用不可/);
+      else if (a.id === "200551") assert.match(a.battleStatus, /再攻撃・20%追撃/);
+      else if (a.id === "203651") assert.match(a.battleStatus, /血の誓印.*奥義後追加/);
+      else if (a.id === "203631") assert.match(a.battleStatus, /ディスペルガード.*全体化/);
     }
   }
-  assert.equal(jobs.filter(j => j.abilities!.coverage.includes("導出")).length, 3);
+  assert.deepEqual(jobs.filter(j => j.abilities!.coverage.includes("導出")).map(j => j.jobId).sort(),
+    ["100001", "130001", "190001"]);
 });
 
 test("API deck validation rejects duplicates, wrong job, fixed identifiers, category caps and malformed IDs", () => {
@@ -111,7 +153,7 @@ test("API deck validation rejects duplicates, wrong job, fixed identifiers, cate
 test("Origin own unlocks and EM cap increases honor Fighter/Lancer Lv30 and Wizard Lv40", () => {
   assert.throws(() => validateAbilitySelection({ jobLevel: 49, abilityIds: ["203961"] }, fighter.abilities), /Lv50/);
   assert.throws(() => validateAbilitySelection({ jobLevel: 29, abilityIds: ["203951"] }, fighter.abilities), /Lv30/);
-  for (const [id, boundary] of [["100501", 30], ["190501", 30], ["130501", 40]] as const) {
+  for (const [id, boundary] of [["170501", 30], ["100501", 30], ["190501", 30], ["130501", 40]] as const) {
     const config = job(id).abilities!;
     const inherited = config.candidates.filter(a => a.category === "limit" && !a.minimumJobLevel).slice(0, 3).map(a => a.id);
     assert.equal(inherited.length, 3);

@@ -1,6 +1,7 @@
 import type { Payload } from "@gbf/ui/payload";
 
 import { numberFormat } from "./simulation.js";
+import { sumoRateBase } from "@gbf/battle/statBuffs.js";
 
 export function Log({ events }: { events: Payload[] }) {
   return events.length ? (
@@ -22,7 +23,12 @@ export function Log({ events }: { events: Payload[] }) {
     <div className="log-empty">行動すると、ダメージと回復がここへ時系列で記録されます。</div>
   );
 }
-export function Rates({ rates, error }: { rates: Payload; error?: string }) {
+export function Rates({ rates, error, bonus }: { rates: Payload; error?: string; bonus: { da: number; ta: number; source: string; single?: boolean; sumo?: boolean; forcedTA?: boolean } }) {
+  const base: Payload = rates && bonus.sumo ? sumoRateBase({
+    uncappedDoubleAttackRatePercent: rates.uncappedDoubleAttackRatePercent ?? rates.doubleAttackRatePercent,
+    uncappedTripleAttackRatePercent: rates.uncappedTripleAttackRatePercent ?? rates.tripleAttackRatePercent,
+    guaranteedMinimumAttackCount: rates.guaranteedMinimumAttackCount ?? 1,
+  }, !!bonus.forcedTA) : rates;
   const scope = rates?.issues.includes("job-base-rate-unresolved")
     ? "ジョブ基礎率が未登録のため一部未反映"
     : "ジョブ基礎・コンプリート・育成・武器から自動計算" +
@@ -39,12 +45,13 @@ export function Rates({ rates, error }: { rates: Payload; error?: string }) {
         <div key={key}>
           <span>主人公{key === "double" ? "DA" : "TA"}率</span>
           <strong id={key + "-attack-rate"}>
-            {rates ? numberFormat.format(rates[key + "AttackRatePercent"]) + "%" : error ? "—" : "計算中"}
+            {bonus.single ? "0%" : rates ? numberFormat.format(Math.max(0, Math.min(100, base[key + "AttackRatePercent"] + (key === "double" ? bonus.da : bonus.ta)))) + "%" : error ? "—" : "計算中"}
           </strong>
         </div>
       ))}
       <small id="multiattack-scope" title={title}>
-        {rates ? scope : error || scope}
+        {bonus.single ? bonus.source : rates ? scope : error || scope}
+        {rates && (bonus.da || bonus.ta) ? `・${bonus.source}込み（暫定 DA＋${bonus.da} / TA＋${bonus.ta}）` : ""}
       </small>
     </div>
   );

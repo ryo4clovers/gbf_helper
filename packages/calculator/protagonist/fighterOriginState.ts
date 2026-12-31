@@ -1,13 +1,14 @@
 import { z } from "zod";
 
 export const FIGHTER_ORIGIN_ID = "100501";
-export const FIGHTER_ORIGIN_UNRESOLVED = "オリファイ：確定連撃・奥義消費後の闘心Lv・Lv4以上の通常分割を接続。実HP減少1hitのLv5カウンター行動と+5ゲージは部分対応。闘心の攻防/クリティカル/与ダメ数値、装備/最大HPパッシブ、被弾ゲージ一般式、カウンターダメージ/タフネスは未対応。Lv50の対応アビは状態・発動とファングの減衰前参照/条件付き効果を接続、その他数値とファング減衰後ダメージは未計算、チャージ変換/ドーンは未実装。分割ダメージは既存の候補処理を使用し、倍率/丸めとダメージの実測一致は未確認。";
+export const FIGHTER_ORIGIN_UNRESOLVED = "オリファイ：闘心の攻防・確定クリティカル・与ダメージ、通常分割、奥義後のLv更新を試算。被弾ゲージは実HP減少率から推定、闘心Lv5で反撃1倍。HP10%消費時の攻防・上限の累積数値、反撃の内訳は要検証。";
 export const fighterLoadoutSchema = z.array(z.enum(["beast-fang", "ulfhedinn", "unlimited-boost"])).max(3)
   .refine(v => new Set(v).size === v.length, "アビリティの装備が重複しています");
 export const fighterAbilitiesSchema = z.object({
   loadout: fighterLoadoutSchema,
   readyOnTurn: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative(), z.number().int().nonnegative()]).default([1, 1, 1]),
   weaponBurstExpiresOnTurn: z.number().int().nonnegative().default(0),
+  weaponBurstLevel: z.number().int().min(0).max(5).optional(),
   woolExpiresOnTurn: z.number().int().nonnegative().default(0),
   fangCapObserved: z.boolean().default(false),
   fangDebuffObserved: z.boolean().default(false),
@@ -20,6 +21,8 @@ export const fighterAbilitiesSchema = z.object({
 export const fighterOriginStateSchema = z.object({
   level: z.number().int().min(0).max(5).default(0),
   consumedGaugeRemainder: z.number().finite().min(0).lt(100).default(0),
+  toughness: z.number().int().min(0).max(5).optional(),
+  conversionPursuit: z.literal(true).optional(),
   abilities: fighterAbilitiesSchema.optional(),
 }).strict();
 export type FighterOriginState = z.infer<typeof fighterOriginStateSchema>;

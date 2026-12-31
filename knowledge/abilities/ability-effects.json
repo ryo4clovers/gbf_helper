@@ -2,8 +2,9 @@
  "_meta": {
   "description": "各アビリティの倍率・効果量・効果時間を外部ソース(主にgbf.wiki)から紐付けたもの。action_id で free-slot-candidates.json と結合する。",
   "primary_source": "gbf.wiki『Class Skills』(r.jina.ai プロキシ経由で取得、2026-09-07)。全文は data/sources/abilities/gbfwiki-class-skills-2026-09-07.md",
-  "status": "ジョブアビリティ299/309件を反映(EX50/リミット159/極致の証80/ベース10)。残10件は非ダメージ系の旧EX。",
-  "coverage": "EX 60件中50件 / リミット・極致 239件すべて / ベース 10件すべて。",
+  "status": "ジョブアビリティ312/312件を収録(EX60/リミット162/極致の証80/ベース10)。名称と効果の対応表。戦闘効果・数値の完全な実測検証は未了。",
+  "coverage": "EX 60件 / リミット・極致 242件 / ベース 10件。2026-12-31追加分の旧EX10件は各notesを参照。",
+  "ranger_origin": "204601・204611・204621の照合は2026-12-31の実機ジョブ詳細・自由枠と https://gbf.wiki/Ranger_Origin 。倍率・上限・消費EMPは公開資料の候補値。照合確度は名称に対するもの。",
   "fields": {
    "name_jp": "free-slot-candidates.json の名称",
    "name_en": "gbf.wiki の英語名(照合キー)",
@@ -19,6 +20,106 @@
   "confidence_note": "high 259 / medium 39 / low 1"
  },
  "abilities": {
+  "20": {
+   "name_jp": "オーラ",
+   "name_en": "Grace",
+   "unlock": "プリースト Lv10",
+   "effect": "参戦者の防御15%UP（片面）",
+   "duration": "3T",
+   "cooldown": "5T",
+   "match_confidence": "high",
+   "notes": "https://gbf.wiki/Priest （2026-12-31参照）。"
+  },
+  "152": {
+   "name_jp": "ミンストレルソング",
+   "name_en": "Bard Song",
+   "unlock": "ミンストレル Lv15",
+   "effect": "味方全体に再生。楽器メインで最大HPの5%（上限300）、その他3%（上限150）",
+   "duration": "5T",
+   "cooldown": "8T",
+   "match_confidence": "high",
+   "notes": "https://gbf.wiki/Minstrel （2026-12-31参照）。"
+  },
+  "270": {
+   "name_jp": "羅喉阿修羅陣",
+   "name_en": "Pandemonium",
+   "unlock": "オーガ Lv15",
+   "effect": "自身の奥義ゲージ上昇量70%UP",
+   "duration": "3T",
+   "cooldown": "8T",
+   "match_confidence": "high",
+   "notes": "https://gbf.wiki/Ogre （2026-12-31参照）。オーガ・レスラーはサポート込み100%・再使用6Tを採用。"
+  },
+  "302": {
+   "name_jp": "かばう",
+   "name_en": "Substitute",
+   "unlock": "ホーリーセイバー Lv15",
+   "effect": "全体攻撃を除き味方をかばう",
+   "duration": "1T",
+   "cooldown": "6T",
+   "match_confidence": "high",
+   "notes": "https://gbf.wiki/Holy_Saber （2026-12-31参照）。"
+  },
+  "3120": {
+   "name_jp": "メディク",
+   "name_en": "Just the Cure",
+   "unlock": "アルケミスト Lv5",
+   "effect": "味方全体のHPを回復（基礎上限1500）",
+   "duration": null,
+   "cooldown": "7T",
+   "match_confidence": "high",
+   "notes": "https://gbf.wiki/Alchemist （2026-12-31参照）。最大HP25%とする公開資料と実測に差。2026-12-30のプリースト2例から最大HP5%＋1000を暫定採用。"
+  },
+  "3130": {
+   "name_jp": "士気向上",
+   "name_en": "A Little Pick-Me-Up",
+   "unlock": "アルケミスト Lv15",
+   "effect": "参戦者の奥義ゲージ5%UP",
+   "duration": null,
+   "cooldown": "10T",
+   "match_confidence": "high",
+   "notes": "https://gbf.wiki/Alchemist （2026-12-31参照）。鼓舞の心得込みで10%と仮定。"
+  },
+  "4100": {
+   "name_jp": "闘気",
+   "name_en": "Fighting Spirit",
+   "unlock": "オーガ Lv5",
+   "effect": "敵に自属性2～3倍ダメージ、自分の奥義ゲージ20%UP",
+   "duration": null,
+   "cooldown": "5T",
+   "match_confidence": "high",
+   "notes": "https://gbf.wiki/Ogre （2026-12-31参照）。"
+  },
+  "6000": {
+   "name_jp": "トレジャーハント",
+   "name_en": "Bounty Hunter",
+   "unlock": "シーフ Lv10",
+   "effect": "敵のトレハンLv上昇を1回判定",
+   "duration": null,
+   "cooldown": "3T",
+   "match_confidence": "high",
+   "notes": "https://gbf.wiki/Bounty （2026-12-31参照）。Lvごとの成功率は未確認。"
+  },
+  "6001": {
+   "name_jp": "トレジャーハントII",
+   "name_en": "Bounty Hunter II",
+   "unlock": "レイダー Lv5",
+   "effect": "敵のトレハンLv上昇を2回判定",
+   "duration": null,
+   "cooldown": "3T",
+   "match_confidence": "high",
+   "notes": "https://gbf.wiki/Bounty （2026-12-31参照）。Lvごとの成功率は未確認。"
+  },
+  "6002": {
+   "name_jp": "トレジャーハントIII",
+   "name_en": "Bounty Hunter III",
+   "unlock": "ホークアイ Lv5",
+   "effect": "敵のトレハンLv上昇を3回判定",
+   "duration": null,
+   "cooldown": "3T",
+   "match_confidence": "high",
+   "notes": "https://gbf.wiki/Bounty （2026-12-31参照）。Lvごとの成功率は未確認。"
+  },
   "10": {
    "name_jp": "レイジ",
    "name_en": "Rage",
@@ -81,7 +182,8 @@
    "effect": "自分に100%DA UP/50%TA UP/自身30%防御DOWN",
    "duration": "3T",
    "cooldown": "6T",
-   "match_confidence": "high"
+   "match_confidence": "high",
+   "notes": "2026-12-31 ベルセルクで3T・再使用6T、クイックとの共存を確認。表示TA20%の対照試験でTA11/15対4/15。TA＋50ポイントを暫定採用。防御DOWNの期限は両順とも捨身の型IIを優先。詳細は計算機仕様書を参照。"
   },
   "90": {
    "name_jp": "リフレクション",
@@ -119,7 +221,7 @@
    "duration": "1T",
    "cooldown": "3T",
    "match_confidence": "medium",
-   "notes": "実機名フォーカス"
+   "notes": "2026-12-31 火ベルセルクで実測。1034は未消費なら持続し、1・2・4回累積で固有倍率を1.8・2.6・4倍してから編成の加算を適用。1077のみ1T。ハーミットは1・2・3回で2.1・3.2・4倍、CT2。防御量は暫定。計算機仕様書参照。"
   },
   "190": {
    "name_jp": "デッドリーエイム",
@@ -153,11 +255,11 @@
    "name_jp": "クイック",
    "name_en": "Quick Strike",
    "unlock": "アルカナソード Lv15",
-   "effect": "味方全体に5%DA UP/5%TA UP",
+   "effect": "味方全体に10%DA UP/5%TA UP",
    "duration": "3T",
    "cooldown": "7T",
    "match_confidence": "medium",
-   "notes": "実機名クイック"
+   "notes": "2026-12-31 前衛4人に3T。天道輝のハイテンションMC＋とDAを両順で更新し、一点集中併用版には更新不可。英Wikiの5%と日中Wikiの10%で相違があるため、通常版の公開値と同じ10%と推定。TAは5%を暫定採用。"
   },
   "221": {
    "name_jp": "デュアルインパルス",
@@ -237,6 +339,7 @@
    "name_en": "Power Raise",
    "unlock": "リミット(EMP8)",
    "effect": "自分に50%/50%クリティカル確率UP",
+   "notes": "2026-12-31 火ベルセルク対風オールド・木人。1279が3T、発動13/27行動（対照0/20）。発動時は倍率＋50%に一致。発動率50%は暫定。詳細は計算機仕様書を参照。",
    "duration": "3T",
    "cooldown": "7T",
    "match_confidence": "high"
@@ -317,11 +420,11 @@
    "name_jp": "エーテルフラップ",
    "name_en": "Aether Bane",
    "unlock": "リミット(EMP10)",
-   "effect": "敵にエーテルフラップ(Aether Bane)Lv1",
+   "effect": "敵にエーテルフラップLv1。ブラスト→フラップの順で交互にLv上昇",
    "duration": "180s",
    "cooldown": "5T",
    "match_confidence": "medium",
-   "notes": "gbf.wiki英名\"Aether Bane\"想定"
+   "notes": "2026-12-31 土オールド・木人でLv1〜4と交互発動を確認。Lv2へのブラスト再使用では上昇しない。Lv5以降は未確認"
   },
   "977": {
    "name_jp": "アップリフト",
@@ -430,7 +533,7 @@
    "duration": "180s",
    "cooldown": "5T",
    "match_confidence": "medium",
-   "notes": "gbf.wikiではハーミット(ClassIII)由来。EX解放Lvは実機L5"
+   "notes": "ハーミットLv5。2026-12-31 風オールド・木人6発のうち30,314は上記二次情報の2.5倍を超える。計算では2〜3倍を暫定使用。毒1008はターン終了時4,000を観測。高火力では475,247、506,331、559,250が30/40/50/60万の減衰候補に整合。詳細は計算機仕様書参照。"
   },
   "1410": {
    "name_jp": "ブラインド",
@@ -546,8 +649,8 @@
       "hitCount": 1,
       "attenuation": { "status": "unresolved" },
       "verificationStatus": "下書き",
-      "source": "in-game-effect-text",
-      "notes": "効果文の3倍は確認済みだが、OD中の実ダメージは未取得。"
+      "source": "in-game-observations-2026-12-30",
+      "notes": "OD中の3倍と整合。戦闘では通常時と共通の4区間候補を使用。モード固有の境界は未確定。"
      },
      {
       "id": "normal-mode",
@@ -574,8 +677,8 @@
       "hitCount": 1,
       "attenuation": { "status": "unresolved" },
       "verificationStatus": "下書き",
-      "source": "normal-mode-observation-extrapolation",
-      "notes": "ブレイク中は未検証。normal-mode variantの固有倍率を暫定使用。"
+      "source": "in-game-observations-2026-12-30",
+      "notes": "ブレイク中の実測は通常時と同じ1.5倍・4区間候補と整合。モード固有の境界は未確定。"
      }
     ]
    }
@@ -813,7 +916,8 @@
    "name_en": "Battle Scar",
    "unlock": "ドラグーン Lv15",
    "effect": "奥義ゲージに応じて自属性ダメージ / 自分にATK Up・DEF Up・オーバーヒート",
-   "duration": "3T",
+   "duration": "攻防3T、オーバーヒート1T（最大HP基準で切り上げ）",
+   "notes": "2026-12-31 火ベルセルク対風木人。ゲージ消費なし。低ゲージから1/2/2.5/3/4倍の後、攻撃5/10/15/20/30%UP、防御30/20/15/10/5%UP推定、ターン終了時に最大HPの1/3/5/7/10%減少。風ハーミットで最終区間の554,336・557,082が通過率1%に整合。ゲージ境界・減衰は推定。計算機仕様書参照。",
    "cooldown": "6T",
    "match_confidence": "medium"
   },
@@ -895,6 +999,7 @@
    "name_en": "Brave Soul",
    "unlock": "リミット(EMP10)",
    "effect": "自分にストレングス効果(最大HPに応じてATK上昇)",
+   "notes": "2026-12-31 火ベルセルクで1240が3T。通常攻刃加算ポイントは min(最大HP, 20000) × (0.0025 + 0.005 × 現在HP / 最大HP) と推定。HP減少後も再計算し、満タン時の上限は150%。詳細は計算機仕様書を参照。示した式は観測範囲の推定値。",
    "duration": "3T",
    "cooldown": "7T",
    "match_confidence": "high"
@@ -931,6 +1036,7 @@
    "name_en": "Self Reflection",
    "unlock": "侍 Lv5",
    "effect": "自分に60% ATK Up / クリティカル確率Up / 弱体全回復 ◆奥義ゲージ30%消費",
+   "notes": "2026-12-31 風セージと火ベルセルクで攻撃＋60ポイント。火対風の通常攻撃71行動中39回が1.5倍。発動率50%は暫定。同ターンのアビリティとは別判定。1083を解除し1077は維持。計算機仕様書参照。",
    "duration": "1T",
    "cooldown": "1T",
    "match_confidence": "medium"
@@ -1038,7 +1144,7 @@
    "duration": "-",
    "cooldown": "8T",
    "match_confidence": "medium",
-   "notes": "gbf.wikiではMystic(賢者)Lv15"
+   "notes": "2026-12-31 セージのEX枠で風オールド・木人に実測。消費HPは現在HPの半分（切り捨て）とゲージ100%に必要なHP（不足%×250÷3を切り上げ）の小さい方。ゲージ上昇は消費HP×3÷250を切り捨て。満ゲージでは使用不可。HP不足5例と前回の満タン到達例は計算機仕様書を参照。賢者Lv15の固定枠は同式を適用。"
   },
   "7242": {
    "name_jp": "バニッシュ",
@@ -1517,7 +1623,8 @@
    "effect": "ウールヴヘジン効果 ◆奥義ゲージ100%消費",
    "duration": "4T",
    "cooldown": "5T",
-   "match_confidence": "high"
+   "match_confidence": "high",
+   "notes": "2026-12-31 ベルセルクで攻撃50ポイントを久遠枠に加算するモデルと整合。水着アニラの攻撃補正あり、ティア拳のEX攻撃2%の有無で実効倍率は1.62/1.12と1.60/1.10。"
   },
   "200741": {
    "name_jp": "楼門五三桐",
@@ -1732,6 +1839,7 @@
    "name_en": "Vinland",
    "unlock": "リミット(EMP30)",
    "effect": "自分の奥義ゲージ+100%/ヴィンランド効果(ターン終了時に奥義ゲージ+100%)",
+   "notes": "2026-12-31 ベルセルクで使用時30→100%、瞑想併用の1T終了後100%、2T奥義後100%、3T奥義後0%。英雄武器なし。",
    "duration": "2T",
    "cooldown": "10T",
    "match_confidence": "high"
@@ -2839,6 +2947,33 @@
    "unlock": "リミット(EMP500)",
    "effect": "味方全体のダメージアビリティのCT終了/無尽の蒼杖効果 ◆自属性刻印10でのみ使用可/再使用不可",
    "duration": "1T",
+   "cooldown": null,
+   "match_confidence": "high"
+  },
+  "204601": {
+   "name_jp": "ルースレス・キルストリーク",
+   "name_en": "Ruthless Killstreak",
+   "unlock": "リミット(EMP100)",
+   "effect": "弱体数に応じ2〜10倍、上限約120.5万。強化消去またはスロウ成功ターン末に再使用可能",
+   "duration": null,
+   "cooldown": "8T",
+   "match_confidence": "high"
+  },
+  "204611": {
+   "name_jp": "シンギュラー・ショット",
+   "name_en": "Singular Shot",
+   "unlock": "リミット(EMP300)",
+   "effect": "ランダム対象に1倍5回、上限約18.5万/敵全体にスロウとランダム弱体2種",
+   "duration": "3T",
+   "cooldown": "5T",
+   "match_confidence": "high"
+  },
+  "204621": {
+   "name_jp": "オーバーリミット・フォーカス",
+   "name_en": "Limitless Focus",
+   "unlock": "リミット(EMP500)",
+   "effect": "初回30T待機、味方アビダメ20回ごとに1T短縮/他の自分のアビを再使用可能にし、以降ターン末に自身の弱体アビ再使用可能",
+   "duration": "永続",
    "cooldown": null,
    "match_confidence": "high"
   }

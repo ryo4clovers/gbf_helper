@@ -4,13 +4,15 @@ import { artifactSummary } from "@gbf/calculator/character/characterArtifact.js"
 import type { DeckCharacter } from "@gbf/calculator/types/index.js";
 import { activeDebuffs, debuffName, debuffRoll, putDebuff, reserveDebuffs, type BattleMode, type EnemyDebuff } from "./battleDebuffs.js";
 import type { BattleState } from "./battleState.js";
+import { dispelAllyBuff, shortenAllyBuffs } from "./weaponBuffs.js";
+import { dispellableStat } from "./statBuffs.js";
 
 const percent = z.number().min(0).max(100);
 export const artifactConditionsSchema = z.object({
   malletOutcome: z.number().int().min(0).max(9).optional(),
   crestPlain: z.number().int().nonnegative().max(99999999).optional(),
   turnDamage: z.number().int().nonnegative().max(99999999).optional(),
-  dispel: z.literal(1).optional(),
+  dispel: z.union([z.literal(1), z.literal(2)]).optional(), // 1 = remove one, 2 = duration cut
   baseExp: z.number().int().nonnegative().max(99999999).optional(),
   baseDrop: percent.optional(),
   earringRate: percent.optional(),
@@ -78,17 +80,37 @@ export function onKnockout(state: BattleState, mode: BattleMode, random: () => n
   return notes;
 }
 
-// A simulated dispel targets one removable effect per living ally.
-export function incomingDispel(state: BattleState, member: Member, mode: BattleMode, random: () => number) {
+// Removal and duration cuts share resistance and one-use guards.
+export function incomingDispel(state: BattleState, member: Member, mode: BattleMode, random: () => number, cut = false) {
+  const effect = cut ? "強化短縮" : "強化消去";
+  if (!member.slot && state.actionState?.fighterOrigin?.abilities?.endless) return "無窮の蒼剣・" + effect + "を無効化";
+  if (state.actionState?.statBuffs?.some((b: { slot: number; frame: string; expiresOnTurn: number }) =>
+    (b.frame === "backing" || b.frame === "backingLead" || b.frame === "lapinBack" || b.frame === "resist" || b.frame === "highImmunity" || b.frame === "regiment" || b.frame === "cathedral") && b.slot === member.slot && b.expiresOnTurn > state.turn)) return effect + "を無効化";
   const buffs = state.actionState?.allyBuffs?.[member.slot];
   const id = Object.keys(buffs ?? {}).reverse().find(k => buffs[k].expiresOnTurn > state.turn);
   const rescue = pool.find(k => k !== "veil" && rescueActive(member, k, state.turn));
   const stats = state.actionState?.statBuffs;
+  const guard = stats?.findIndex((b: { slot: number; frame: string }) => b.slot === member.slot && b.frame === "dispelGuard") ?? -1;
+  if (guard >= 0) {
+    stats.splice(guard, 1);
+    return "ディスペルガードを消費";
+  }
   const stat = stats?.findLastIndex((b: { slot: number; frame: string; expiresOnTurn: number }) =>
-    b.slot === member.slot && b.frame !== "defensePenalty" && b.expiresOnTurn > state.turn) ?? -1;
+    b.slot === member.slot && dispellableStat(b) && b.expiresOnTurn > state.turn) ?? -1;
   if (!id && stat < 0 && !rescue && !member.veil && !member.shield?.amount && !(member.entryUntil > state.turn)) return;
-  if (debuffRoll(mode, member.af?.dispelResistance ?? 0, random)) return "AF・強化消去を無効化";
-  if (id) delete buffs[id];
+  if (debuffRoll(mode, member.af?.dispelResistance ?? 0, random)) return "AF・" + effect + "を無効化";
+  if (cut) {
+    let changed = !!state.actionState && shortenAllyBuffs(state.actionState, member.slot, state.turn);
+    const timed = (until?: number) => until !== undefined && until > state.turn + 1 && until < Number.MAX_SAFE_INTEGER;
+    if (timed(member.shield?.expiresOnTurn)) { member.shield.expiresOnTurn--; changed = true; }
+    if (timed(member.entryUntil)) { member.entryUntil--; changed = true; }
+    for (const key of Object.keys(member.rescue ?? {})) {
+      if (timed(member.rescue[key])) { member.rescue[key]--; changed = true; }
+    }
+    if (changed) return "検証用・消去可能な強化効果を1ターン短縮";
+    return;
+  }
+  if (id) dispelAllyBuff(buffs, id, state.turn);
   else if (stat >= 0) stats.splice(stat, 1);
   else if (rescue) delete member.rescue[rescue];
   else if (member.veil) delete member.veil;

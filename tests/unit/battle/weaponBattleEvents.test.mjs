@@ -20,9 +20,11 @@ import { createWeaponSkillDirectory } from "../../../packages/calculator/catalog
 import { debuffChance, debuffRoll, activeDebuffs, cleanseLatest, debuffAmount, putDebuff, removableEnemyDebuff } from "../../../packages/battle/battleDebuffs.ts";
 import { resolveCalculatorDeckConfig } from "../../../packages/calculator/deck/calculatorDeckResolver.ts";
 import { calculateOtherWeaponSkills } from "../../../packages/calculator/weapon/otherWeaponSkillCalculator.ts";
+import { createSelectableJobCatalog } from "../../../packages/calculator/catalog/jobCatalogView.ts";
+import { planDebuffs } from "../../../packages/battle/weaponDebuffs.ts";
 
 import { selectEnemyTarget } from "../../../packages/battle/incomingAttack.ts";
-import { grantRhomphaia, rhomphaiaEffects, rhomphaiaStatuses, countActiveBuffs } from "../../../packages/battle/weaponBuffs.ts";
+import { grantEcho, grantRhomphaia, rhomphaiaEffects, rhomphaiaStatuses, countActiveBuffs } from "../../../packages/battle/weaponBuffs.ts";
 import { prepareAssassin, finishAssassin, sharpSource } from "../../../packages/battle/weaponAssassin.ts";
 
 const directory = createWeaponSkillDirectory();
@@ -66,6 +68,120 @@ function localSimulation(ctx) {
     return calls.map(c => c.result);
   };
 }
+test("Crest Discharge and Chaser stack, with only the superior echo changing element and expiring on T4",async ctx=>{
+  const run=localSimulation(ctx);
+  const t=battle();
+  Object.assign(t.deck.protagonist,{jobId:"130501",jobLevel:50,elementCode:"4",abilityIds:["467","202941"]});
+  t.setup.request.enemy.elementCode="1";
+  t.state=createInitialBattleState(t.setup);
+  t.state.enemy.attacks=false;
+  const cast=abilityId=>run(t,undefined,"downside",{kind:"weapon-ability",abilityId});
+  await cast("origin1-wizard-origin:fixed:1");
+  Object.values(t.state.actionState.allyBuffs[0])[0].count=5;
+  await cast("467");
+  await cast("202941");
+  const first=(await run(t))[0].events.find(e=>e.kind==="normal");
+  assert.equal(first.pursuitHitCount,6);
+  assert.equal(first.calculation.superiorEcho?.elementCode,"2");
+  const hits=note=>t.state.events.filter(e=>e.amount && e.note?.includes(note));
+  assert.equal(hits("魔紋解放・弱点属性追撃").length,3);
+  assert.equal(hits("自属性追撃20%").length,3);
+  assert.ok(Math.abs(hits("魔紋解放・弱点属性追撃")[0].amount)>Math.abs(hits("自属性追撃20%")[0].amount));
+  grantEcho(t.state.actionState.allyBuffs[0],"222341",2,1);
+  const second=(await run(t))[0].events.find(e=>e.kind==="normal");
+  assert.equal(second.calculation.anilaEcho,true);
+  assert.equal(second.calculation.crestEcho,undefined);
+  assert.equal(second.pursuitHitCount,2*second.bodyHitCount);
+  const third=(await run(t))[0].events.find(e=>e.kind==="normal");
+  assert.equal(third.calculation.crestEcho,true);
+  assert.equal(third.calculation.anilaEcho,undefined);
+  const last=(await run(t))[0].events.find(e=>e.kind==="normal");
+  assert.equal(last.pursuitHitCount,0);
+  assert.equal(last.calculation.superiorEcho,undefined);
+});
+
+test("Ballroom stacks independently with an existing skill echo, then expires before T7",async ctx=>{
+  const run=localSimulation(ctx);
+  const t=battle();
+  Object.assign(t.deck.protagonist,{jobId:"280301",elementCode:"4",abilityIds:["201051"]});
+  t.state=createInitialBattleState(t.setup);
+  t.state.enemy.attacks=false;
+  await run(t,undefined,"downside",{kind:"weapon-ability",abilityId:"201051"});
+  const state=t.state.actionState;
+  state.statBuffs=(state.statBuffs??[]).filter(b=>b.frame!=="partyEcho");
+  (state.statBuffs??=[]).push({frame:"partyEcho",slot:0,status:"1383",amount:20,expiresOnTurn:8});
+  for(let turn=1;turn<=7;turn++){
+    const normal=(await run(t))[0].events.find(e=>e.kind==="normal");
+    assert.equal(normal.pursuitHitCount,normal.bodyHitCount*(turn<=6?2:1));
+    assert.equal(normal.calculation.abilityPursuitDamage.effectivePursuitPercentage,20);
+    const hits=t.state.events.filter(e=>e.turn===turn&&e.amount&&e.note?.includes("ボールルーム"));
+    assert.equal(hits.length,turn<=6?normal.bodyHitCount:0);
+  }
+});
+
+test("Chaos Ruler: Demolish stacks with class and master growth only on MC, including incoming resistance",()=>{
+  const t=battle();
+  const input=t.setup.request;
+  Object.assign(input.enemy,{name:"ユーズド・木人",attack:2000});
+  for(const [jobId,level,ml,success,resistance] of [
+    ["150301",1,0,13,7],["150301",20,0,29,13],["150301",20,30,53,28],
+    ["110401",14,0,0,0],["110401",15,0,0,30],
+  ]){
+    Object.assign(t.deck.protagonist,{jobId,jobLevel:level,masterLevel:ml});
+    const deck=resolveCalculatorDeckConfig(t.deck).deck;
+    const plan=roll=>planDebuffs(deck,{turn:1},input,{enemyResistance:50,incomingChance:100},0,"normal",()=>roll,new Map(),new Set());
+    const boundary=(80+success)/200;
+    assert.equal(plan(boundary-.001).jobLands(80),true,jobId+" Lv"+level);
+    assert.equal(plan(boundary).jobLands(80),false);
+    assert.equal(plan(.4).landsCharacterAbility(80),false);
+    assert.equal(plan(0).defense.incoming,100-resistance);
+    const incoming=calculateBattleTurn(buildBattleTurnRequest(t.setup,createInitialBattleState(t.setup),"downside",{
+      ...settings,reactionSettings:{target:"0"},debuffSettings:{incomingChance:100},
+    })).incomingAttack;
+    assert.equal(incoming.incomingChance,100-resistance);
+  }
+});
+
+test("Sabotage adds only the entered bonus to the protagonist before resistance, separately from growth",()=>{
+  const t=battle();
+  for(const [jobId,growth,added] of [["150001",10,5],["150101",15,5],["150201",20,5],["150301",29,0],["100301",0,0]]){
+    Object.assign(t.deck.protagonist,{jobId,jobLevel:20,masterLevel:0});
+    const deck=resolveCalculatorDeckConfig(t.deck).deck;
+    const plan=(roll,sabotage)=>planDebuffs(deck,{turn:1},t.setup.request,
+      {enemyResistance:50,bonus:3,sabotage},0,"normal",()=>roll,new Map(),new Set());
+    const threshold=(80+growth+3+added)/200;
+    assert.equal(plan(threshold-.001,5).jobLands(80),true,jobId);
+    assert.equal(plan(threshold,5).jobLands(80),false,jobId);
+    assert.equal(plan(threshold-.001,undefined).jobLands(80),!added,jobId);
+    assert.equal(plan(.4,5).landsCharacterAbility(80),false);
+  }
+});
+
+
+test("MC debuff LB: applies only to the caster and defender, separate from weapon, growth and additional input",()=>{
+  const t=windBuffParty();
+  const input=t.setup.request;
+  Object.assign(input.enemy,{name:"ユーズド・木人",attack:2000});
+  const p=input.deckConfig.protagonist;
+  const incoming=target=>calculateBattleTurn(buildBattleTurnRequest(t.setup,createInitialBattleState(t.setup),"downside",{
+    ...settings,...t.settings,reactionSettings:{target},debuffSettings:{incomingChance:100}
+  })).incomingAttack.incomingChance;
+  const self=incoming("0"), ally=incoming("1");
+  const plan=()=>planDebuffs(resolveCalculatorDeckConfig(input.deckConfig).deck,{turn:1},input,
+    {bonus:2,enemyResistance:50},0,"normal",()=>.45,new Map(),new Set());
+  const base=plan().jobDebuffChance(50);
+  for(const [level,accuracy,resistance] of [[1,3,2],[2,7,6],[3,13,10],[0,0,0]]) {
+    p.otherLimitBonusLevels={"8":level,"92":level,"7":level,"104":level};
+    const rates=calc(input).result.otherWeaponSkills;
+    assert.equal(rates.debuffSuccess?.limitBonusPercent??0,accuracy);
+    assert.equal(rates.debuffResistance.limitBonusPercent??0,resistance);
+    assert.equal(plan().jobDebuffChance(50),base+accuracy/2);
+    assert.equal(plan().landsCharacterAbility(80),false);
+    assert.equal(incoming("0"),self-resistance);
+    assert.equal(incoming("1"),ally);
+  }
+});
+
 const auto = result => result.events.filter(e => e.weaponSkillId);
 
 test("normal procs run once per action, respect HP and TA, and use the actor's real job", async ctx => {
@@ -111,11 +227,19 @@ test("the seventh burn stack triggers recovery immediately. A turn-end observati
   assert.equal(t.state.party[0].hp, 7000);
   await run(t);
   assert.equal(t.state.actionState.weaponLevels.burn, 7);
-  assert.ok(t.state.enemy.debuffs.some(e => e.name === "火傷Lv7"));
+  assert.equal(t.state.enemy.debuffs.filter(e => e.name === "火傷Lv7").length,1);
+  assert.equal(t.state.actionState.weaponDebuffs.find(e=>e.kind==="singed").count,7);
+  assert.equal(t.state.events.filter(e=>e.actor==="火傷" && e.amount===70000).length,1);
   assert.equal(t.state.party[0].hp, 7575);
   await run(t, {burn:10});
   await run(t);
   assert.equal(t.state.actionState.weaponLevels.burn, 10);
+  await run(t,{burn:0});
+  assert.ok(!t.state.actionState.weaponDebuffs.some(e=>e.kind==="singed"));
+  assert.ok(!t.state.enemy.debuffs.some(e=>e.name.startsWith("火傷")));
+  t.settings={debuffSettings:{immune:1}};
+  await run(t);
+  assert.equal(t.state.actionState.weaponLevels.burn,0);
 });
 
 test("turn-end procs check HP and actual damage after enemy attacks including shield absorption", async ctx => {
@@ -307,6 +431,85 @@ function windBuffParty() {
   const state = createInitialBattleState(setup);
   return { setup, state, settings: { characters: { 1: { rates: exampleRates(1) } } } };
 }
+
+test("job completion caps replace imported totals, respect Class V and stay on the protagonist", () => {
+  const { setup: { request } } = windBuffParty();
+  const jobs = createSelectableJobCatalog().jobs;
+  const id = name => jobs.find(j => j.name === name).jobId;
+  const p = request.deckConfig.protagonist;
+  const caps = attacker => {
+    const result = calc({ ...request, attacker }).result;
+    return [result.bodyDamageAttenuation.damageCapUpPercent, result.abilityDamage?.damageCapUpPercent];
+  };
+  const selected = [id("メカニック"), id("ヴァイキング"), id("メカニック")];
+  for (const [job, increase] of [["スパルタ", 4], ["ヴァイキング", 1]]) {
+    p.jobId = id(job);
+    p.completedJobIds = [];
+    const baseline = caps();
+    const ally = caps({ characterSlot: 1 });
+    p.completedJobIds = selected;
+    const expected = baseline.map(value => value + increase);
+    assert.deepEqual(caps(), expected);
+    assert.deepEqual(caps({ characterSlot: 1 }), ally);
+    p.masterBonusDamageCapPercent = 1;
+    p.nonClassVDamageCapPercent = 3;
+    assert.deepEqual(caps(), expected);
+    delete p.completedJobIds;
+    assert.deepEqual(caps(), expected);
+    p.completedJobIds = [];
+    assert.deepEqual(caps(), baseline);
+    delete p.masterBonusDamageCapPercent;
+    delete p.nonClassVDamageCapPercent;
+  }
+});
+
+test("job completion general cap also reaches protagonist charge attacks without changing ally caps", async ctx => {
+  const run = localSimulation(ctx);
+  async function chargeCaps(ids) {
+    const t = windBuffParty();
+    t.setup.request.deckConfig.protagonist.completedJobIds = ids;
+    for (const ally of t.state.party) ally.charge = 100;
+    const [turn] = await run(t, undefined, "downside", undefined, true);
+    return [0, 3].map(slot => turn.events.find(e => e.kind === "charge-attack" && e.actorPosition === slot)
+      .damage.trace.capContributions.generalCap);
+  }
+  const [mc, ally] = await chargeCaps([]);
+  assert.deepEqual(await chargeCaps(["100401"]), [mc + 3, ally]);
+});
+
+test("job completion accuracy and resistance follow the caster and target, including manual accuracy", () => {
+  const t = windBuffParty();
+  const input = t.setup.request;
+  const jobs = createSelectableJobCatalog().jobs;
+  const id = name => jobs.find(j => j.name === name).jobId;
+  const p = input.deckConfig.protagonist;
+  p.completedJobIds = [id("陰陽師"), id("スマヒヒト")];
+  const skills = calc(input).result.otherWeaponSkills;
+  assert.equal(skills.debuffSuccess?.effectivePercent, 3);
+  assert.equal(skills.debuffResistance.jobCompletionPercent, 3);
+  assert.equal(skills.debuffResistance.currentJobPercent, 20); // Spartan ML30
+  assert.equal(skills.debuffResistance.effectivePercent, 23);
+  assert.equal(skills.incomingDebuffSuccessRateAt100Percent, 77);
+  const ally = calc({ ...input, attacker: { characterSlot: 1 } }).result.otherWeaponSkills;
+  assert.equal(ally.debuffSuccess, undefined);
+  assert.equal(ally.incomingDebuffSuccessRateAt100Percent, 100);
+  Object.assign(input.enemy, { name: "ユーズド・木人", attack: 2000 });
+  const incoming = target => calculateBattleTurn(buildBattleTurnRequest(t.setup, createInitialBattleState(t.setup), "downside", {
+    ...settings, ...t.settings, reactionSettings: { target }, debuffSettings: { incomingChance: 80 },
+  })).incomingAttack.incomingChance;
+  assert.equal(incoming("0"), 61.6);
+  assert.equal(incoming("1"), 80);
+  const plan = roll => planDebuffs(resolveCalculatorDeckConfig(input.deckConfig).deck, { turn: 1 },
+    input, { bonus: 2, enemyResistance: 20 }, 0, "normal", () => roll, new Map(), new Set());
+  // (80 + 2 + 3) * 0.8 = 68%. Allies have neither protagonist bonus.
+  assert.match(plan(0.679).applyJobDebuff("mistAttack"), /成功/);
+  assert.match(plan(0.68).applyJobDebuff("mistAttack"), /失敗/);
+  assert.equal(plan(0.64).landsCharacterAbility(80), false);
+  assert.match(plan(0.64).applyCharacterDebuff("tempestAttack", 80), /失敗/);
+  p.jobId = id("ヴァイキング");
+  assert.match(plan(0.66).applyJobDebuff("mistAttack"), /失敗/);
+  assert.equal(calc(input).result.otherWeaponSkills.debuffResistance.effectivePercent, 3);
+});
 
 function windWithLb(...bonuses) {
   const t = windBuffParty();
@@ -532,9 +735,31 @@ test("wind LB: OD suppression applies only to the acting ally, including a manua
   }
 });
 
+test("wind trials: measured response interval per cast, including buffs and multi-hit abilities", async ctx => {
+  const run = localSimulation(ctx);
+  for (const [action, seconds] of [
+    [use("class4-spartan:fixed:1"), 1.98], [use("15"), 1.93], [use("41"), 1.97],
+    [windCast("222311", 1), 2.96], [windCast("222331", 1), 1.83],
+    [windCast("220161", 2), 2.33], [windCast("220181", 2), 4.88],
+    [windCast("225941", 3), 1.54], [windCast("225971", 3), 1.65],
+    [windCast("225961", 3), 2.3],
+  ]) {
+    const t = windBuffParty();
+    t.settings.actionSeconds = defaultActionSeconds;
+    t.setup.request.deckConfig.protagonist.abilityIds = ["15", "41"];
+    if (action.abilityId === "220181") {
+      await run(t);
+      t.state.actionState.gale.level = 7;
+    }
+    const before = t.state.actionState?.elapsedSeconds ?? 0;
+    await run(t, undefined, "downside", action);
+    assert.equal(t.state.actionState.elapsedSeconds, Number((before + seconds).toFixed(2)), action.abilityId);
+  }
+});
+
 test("action clock: one cast for six elements, one animation per actor, repeats and non-damaging charge", async ctx => {
   const run = localSimulation(ctx), t = windBuffParty();
-  t.settings.actionSeconds = { ...defaultActionSeconds, ability: 1.2 };
+  t.settings.actionSeconds = { ...defaultActionSeconds, useCastMedians: false, ability: 1.2 };
   t.state.enemy.modeBar = { ...t.state.enemy.modeBar, mode: 3, points: 0, remainingSeconds: 2.4 };
   await run(t, undefined, "upside", windCast("222311", 1));
   assert.equal(t.state.turn, 1);
@@ -571,7 +796,7 @@ test("action clock: break expires before or after enemy action, a special only c
     t.state.actionState.enemyCt.current = 3;
     Object.assign(t.state.enemy.modeBar, { mode: 3, points: 0, remainingSeconds });
     await run(t);
-    assert.equal(t.state.actionState.elapsedSeconds, 16);
+    assert.equal(t.state.actionState.elapsedSeconds, remainingSeconds === 7 ? 18.56 : 16);
     assert.equal(t.state.enemy.modeBar.mode, 1);
     assert.equal(t.state.actionState.enemyCt.current, remainingSeconds === 7 ? 0 : 3);
   }
@@ -1834,12 +2059,16 @@ test("2209 upgrades only at 210 and 240, and its bonus feeds both independent 25
     assert.equal(calculateOtherWeaponSkills(resolveCalculatorDeckConfig(t.deck).deck).abilityAccuracy?.effectivePercent,amount);
   }
   const action = use("203621");
-  const r = buildBattleTurnRequest(t.setup,t.state,"normal",{...settings,debuffSettings:{baseAccuracy:90,enemyResistance:50}},action);
-  const rolls = [.49,.5];
-  const g = calculateBattleTurn(r,()=>rolls.shift());
-  assert.deepEqual(g.endState.weaponDebuffs,[{kind:"resistance",count:1,expiresAt:180}]);
-  assert.equal(rolls.length,0);
-  assert.equal(calculateBattleTurn({...r,mode:"upside",debuffSettings:{immune:1}}).endState.weaponDebuffs,undefined);
+  // Lv10 adds 8 points before resistance, moving the threshold from 50% to 54%.
+  for (const [jobLevel, threshold] of [[9,.50],[10,.54],[20,.54]]) {
+    t.deck.protagonist.jobLevel = jobLevel;
+    const r = buildBattleTurnRequest(t.setup,t.state,"normal",{...settings,debuffSettings:{baseAccuracy:90,enemyResistance:50}},action);
+    const rolls = [.99,.99,threshold-.001,threshold];
+    const g = calculateBattleTurn(r,()=>rolls.shift());
+    assert.deepEqual(g.endState.weaponDebuffs,[{kind:"resistance",count:1,expiresAt:180}]);
+    assert.equal(rolls.length,0);
+    assert.equal(calculateBattleTurn({...r,mode:"upside",debuffSettings:{immune:1}}).endState.weaponDebuffs,undefined);
+  }
 });
 
 test("3017 shock resists cleanse, expires after 180 seconds and cannot grant stale double action", () => {
@@ -1870,8 +2099,9 @@ test("Hercules repeats the damage action, not the cooldown or costs, and stops a
   const t = withAbilities(battle(1009), "440301", "200491");
   const [g] = await run(t, undefined, "downside", use(id));
   assert.equal(t.state.turn,1);
-  assert.deepEqual(g.events.filter(e=>e.damage).map(e=>e.hitCount), [5,5]);
-  assert.equal(g.endState.protagonistHitCount,10);
+  assert.deepEqual(g.events.filter(e=>e.damage).map(e=>e.hitCount), [5,5,1]);
+  assert.equal(g.endState.weaponCasts.arrows,2);
+  assert.equal(g.endState.protagonistHitCount,11);
   assert.equal(g.endState.weaponCasts.readyOnTurn[id],6);
   const saved = structuredClone(t.state);
   await assert.rejects(run(t, undefined, "downside", use(id)), /再使用待ち/);
@@ -1885,7 +2115,8 @@ test("Hercules repeats the damage action, not the cooldown or costs, and stops a
   assert.equal(single.events.filter(e=>e.damage).length,1);
   const armor = withAbilities(battle(1009), "440301", "1000");
   const [repeated] = await run(armor, undefined, "upside", use("1000"));
-  const hits = repeated.events.filter(e=>e.damage);
+  const hits = repeated.events.filter(e=>e.kind==="manual-ability" && e.damage);
+  assert.equal(repeated.events.filter(e=>e.name==="フォックストロット").length,1);
   assert.equal(hits.length, 2);
   assert.ok(hits[1].damage.trace.commonPreAbilityDamage > hits[0].damage.trace.commonPreAbilityDamage);
   assert.equal(repeated.endState.weaponDebuffs.filter(d => d.kind === "armorDefense").length, 1);
@@ -1919,7 +2150,8 @@ test("Safe Haven dispatches dispel healing once and tracks time and turn duratio
   assert.equal(t.state.party[0].hp,9000);
   assert.equal(t.state.enemy.buffs.length,2);
   assert.equal(t.state.events.filter(e=>e.kind === "manual-ability").length,6);
-  assert.equal(t.state.enemy.debuffs.length,2);
+  assert.deepEqual(t.state.actionState.weaponDebuffs.map(d=>d.kind), ["mistAttack","mistDefense","resistance","accuracy"]);
+  assert.equal(t.state.enemy.debuffs.length,4);
   t.state.enemy.attacks = true;
   await run(t);
   assert.equal(t.state.party[0].hp,9000);
@@ -1928,7 +2160,8 @@ test("Safe Haven dispatches dispel healing once and tracks time and turn duratio
   t.state.turn = t.state.actionState.turn = 3;
   t.state.actionState.elapsedSeconds = 30;
   await run(t);
-  assert.deepEqual(t.state.enemy.debuffs,[{name:"弱体耐性20%DOWN",remaining:"135秒"}]);
+  assert.deepEqual(t.state.enemy.debuffs.map(d=>d.remaining),["135秒","135秒","135秒"]);
+  assert.equal(t.state.enemy.debuffs[2].name,"弱体耐性20%DOWN");
   t.state.turn = t.state.actionState.turn = 12;
   t.state.actionState.elapsedSeconds = 165;
   await run(t);
@@ -2176,7 +2409,7 @@ test("2590 and 3017 individual base chances override the shared setting without 
   for(const rate of [0,100]) {
     const debuffSettings={baseAccuracy:100,havenResistance:rate,havenAccuracy:100-rate};
     const r=buildBattleTurnRequest(t.setup,t.state,"downside",{...settings,debuffSettings},use("203621"));
-    assert.deepEqual(calculateBattleTurn(r).endState.weaponDebuffs.map(d=>d.kind),[rate?"resistance":"accuracy"]);
+    assert.deepEqual(calculateBattleTurn(r).endState.weaponDebuffs.map(d=>d.kind),["mistAttack","mistDefense",rate?"resistance":"accuracy"]);
   }
   const f=battle(3017);
   Object.assign(f.deck.weapons[0],{level:250,uncapLevel:6,skillLevel:25});
@@ -2184,11 +2417,84 @@ test("2590 and 3017 individual base chances override the shared setting without 
   assert.deepEqual(f.state.actionState.weaponDebuffs.map(d=>d.kind),["shock"]);
 });
 
+test("Delay and Ether Blast II keep the separate 3015 follow-up after their own single hit", async ctx => {
+  const run = localSimulation(ctx);
+  for (const [job, key] of [["150001","class1-enhancer"], ["150101","class2-arcana-swordsman"], ["130201","class3-hermit"]]) {
+    const t = withAbilities(battle(3015), job);
+    Object.assign(t.deck.weapons[0], {level:220,uncapLevel:6,skillLevel:25});
+    const [result] = await run(t, undefined, "downside", use(key + ":fixed:1"));
+    assert.deepEqual(result.events.filter(e => e.damage).map(e => [e.kind, e.hitCount]),
+      [["manual-ability",1],["automatic-ability",4]]);
+    assert.equal(t.state.actionState.protagonistHitCount, 5);
+  }
+});
+
+test("The Sun: Berserker T1 has TA, Fang, TA, Fang before the next ally, regardless of the manual cast", async ctx => {
+  const run = localSimulation(ctx);
+  for (const manual of [false,true]) {
+    const t = withAbilities(battle(), "100301", "202071", "200721");
+    Object.assign(t.deck.protagonist, { elementCode:"1", masterLevel:30, perfectionProofLevel:6 });
+    t.deck.summons = [{ position:"grid", slot:2, summonId:"2040321000", level:200, uncapLevel:5 },
+      { position:"main", slot:1, summonId:"2040021000", level:150, uncapLevel:4 }];
+    t.deck.characters = structuredClone(windExample("?example=rhomphaia-off").setup.request.deckConfig.characters);
+    t.state = createInitialBattleState(t.setup);
+    t.state.enemy.attacks = false;
+    const initial = structuredClone(t.state);
+    if (manual) await run(t,undefined,"downside",use("202071"));
+    await run(t,undefined,"downside",use("class4-berserker:fixed:1"));
+    await run(t,undefined,"downside",use("200721"));
+    const sun = { kind:"summon", slot:"deck:grid:2" };
+    await run(t,undefined,"downside",sun);
+    assert.equal(t.state.actionState.allyBuffs[0]["6107"].expiresOnTurn, 2);
+    assert.equal(t.state.actionState.allyBuffs[1]?.["6107"], undefined);
+    await assert.rejects(run(t,undefined,"downside",{kind:"summon",slot:"deck:main:1"}), /召喚待ち/);
+    delete t.state.summons[0].level;
+    delete t.state.summons[0].uncapLevel;
+    t.state = restoreBattleSession(serializeBattleSession(t.setup,t.state,[],settings,"downside"),t.setup,initial).state;
+    assert.equal(t.state.summons[0].uncapLevel, 5);
+    assert.equal(t.state.summons[0].level, 200);
+    const [result] = await run(t);
+    const actions = result.events.filter(e => e.kind === "normal" || e.abilityId === "202071");
+    assert.deepEqual(actions.slice(0,5).map(e => [e.actorPosition,e.attackCount ?? e.abilityId]),
+      [[0,3],[0,"202071"],[0,3],[0,"202071"],[1,1]]);
+    const [first, fang, second, again] = actions;
+    assert.equal(again.damage.trace.capPercent - fang.damage.trace.capPercent, manual ? 0 : 50);
+    if (!manual) {
+      assert.ok(second.calculation.bodyDamageDistribution.preparedNominalDamage > first.calculation.bodyDamageDistribution.preparedNominalDamage);
+      assert.ok(again.damage.trace.commonPreAbilityDamage > fang.damage.trace.commonPreAbilityDamage);
+    }
+    assert.equal(t.state.actionState.weaponCasts.readyOnTurn["202071"],manual ? 8 : undefined);
+    assert.equal(t.state.actionState.athenaReadyOnTurn[sun.slot],10);
+    assert.equal(t.state.events.filter(e => e.kind === "automatic-ability" && e.note.includes("ビーストファング")).length,2);
+    await assert.rejects(run(t,undefined,"downside",sun), /召喚待ち/);
+    const [next] = await run(t);
+    assert.equal(next.events.filter(e => e.abilityId === "202071").length,1);
+  }
+});
+
+test("Berserker Web simulation restores Ulfhedinn, resolves three echoes and one Fang", async ctx => {
+  const run = localSimulation(ctx);
+  const t = withAbilities(battle(), "100301", "202071", "200721");
+  Object.assign(t.deck.protagonist, { elementCode: "4", masterLevel: 30, perfectionProofLevel: 6 });
+  t.state = createInitialBattleState(t.setup);
+  t.state.enemy.attacks = false;
+  const initial = structuredClone(t.state);
+  await run(t, undefined, "downside", use("class4-berserker:fixed:1"));
+  await run(t, undefined, "downside", use("200721"));
+  t.state = restoreBattleSession(serializeBattleSession(t.setup,t.state,[],settings,"downside"),t.setup,initial).state;
+  await run(t);
+  const echoes = t.state.events.filter(e => e.kind === "pursuit" && e.note.includes("ウールヴヘジン"));
+  assert.equal(echoes.length, 3);
+  assert.ok(echoes.every(e => e.amount > 100000));
+  assert.equal(t.state.events.filter(e => e.kind === "automatic-ability" && e.note.includes("ビーストファング") && e.amount > 0).length, 1);
+  assert.equal(t.state.actionState.protagonistHitCount, 7);
+});
+
 test("3015 supports a dagger job first slot, with refresh and equipment checks", async ctx => {
   const run=localSimulation(ctx);
   const t=withAbilities(battle(3015),"260301");
   Object.assign(t.deck.weapons[0],{level:220,uncapLevel:6,skillLevel:25});
-  const cast=use("ex2-tormentor:fixed:1");
+  const cast={ ...use("ex2-tormentor:fixed:1"), command: "smoke" };
   await assert.rejects(run(t,undefined,"downside",use("class4-warlock:fixed:1")));
   const [first]=await run(t,undefined,"downside",cast);
   assert.equal(auto(first)[0].hitCount,4);
@@ -2286,12 +2592,36 @@ test("TA counts actions, never splits or allies, and a second TA sees the first 
     const patch = {fighterLoadout:abilities.loadout};
     const [a,b] = step(t,{mode:"upside",patch});
     if (id === 1080) assert.equal(attack(b)-attack(a),8);
-    else assert.deepEqual([a,b].map(r=>r.bodyDamageAttenuation.supplementalDamagePerHit),[0,10000]);
+    else assert.deepEqual([a,b].map(r=>r.bodyDamageAttenuation.supplementalDamagePerHit),[30000,40000]); // 闘心Lv3＋武器の累積
     assert.equal(t.state.actionState.weaponStacks[id].count,2);
     step(t,{mode:"upside",patch});
     step(t,{mode:"upside",patch});
     assert.equal(t.state.actionState.weaponStacks[id].count,id===1080 ? 5 : 3);
   }
+});
+
+test("Combat Prowess calculates following ally hits at 30% even when replacing a 20% effect", async ctx => {
+  const run = localSimulation(ctx);
+  const t = battle();
+  Object.assign(t.deck.protagonist, {jobId:"160401", elementCode:"6"});
+  t.deck.characters = [{slot:1,position:"front",characterId:"3040456000",level:80,attackOverride:20000,hpOverride:10000}];
+  t.state = createInitialBattleState(t.setup);
+  t.state.enemy.attacks = false;
+  await run(t);
+  const before = structuredClone(t.state);
+  t.setup.request.battleEffects = {buffCount:18};
+  const firstHits = [];
+  for (const percent of [0,20,30]) {
+    t.state = structuredClone(before);
+    if (percent) t.state.actionState.artifactTaken = percent === 20
+      ? {source:"希望の奏",percent,remaining:0,expiresOnTurn:3}
+      : {source:"無双張手",percent,remaining:6,expiresOnTurn:3};
+    await run(t);
+    const hit = t.state.events.findLast(e => e.turn === 2 && e.actor === t.state.party[1].name && e.amount > 0);
+    assert.match(hit.note, /昇華されし戦技被ダメージUP 30%/);
+    firstHits.push(hit.amount);
+  }
+  assert.equal(new Set(firstHits).size, 1);
 });
 
 test("a guaranteed TA by Ilsa never gives the protagonist a stack", () => {
@@ -2423,11 +2753,15 @@ test("2588 counts distinct partners, clears all at turn end and applies the prov
   assert.equal(t.state.party[0].hp, 3500);
 });
 
-test("2588 losing the protagonist removes the partner's mark without triggering a second cost", () => {
+test("2588 losing the protagonist after one Undying removes the partner's mark without triggering a second cost", () => {
   const t = oathSetup();
   step(t,{patch:{action:oathAction(1)}});
   t.state.enemy.attacks=true;
   step(t,{damage:9000,patch:oathOptions});
+  assert.equal(t.state.party[0].hp,1);
+  assert.deepEqual(oathSlots(t),[0,1]);
+  assert.equal(t.state.actionState.weaponCasts.requiemSpent,true);
+  step(t,{damage:1,patch:oathOptions});
   assert.equal(t.state.party[0].hp,0);
   assert.deepEqual(oathSlots(t),[]);
   assert.equal(t.state.party[1].hp,18000);
@@ -2672,6 +3006,19 @@ test("1197 heals only the dodging wind target, including passive front members a
   assert.equal(t.state.party[1].hp,20000);
   assert.ok(t.state.events.some(e=>e.kind==="unresolved" && e.note.includes("反撃ダメージ未加算")));
   assert.equal(t.state.damageCompleteness,"partial");
+});
+
+test("579: a Berserker counter after a triple attack does not inherit Trample", async ctx => {
+  const run = localSimulation(ctx);
+  const t = withAbilities(battle(579), "100301", "200721");
+  t.deck.protagonist.masterLevel = 20;
+  t.state = createInitialBattleState(t.setup);
+  t.state.party[0].charge = 100;
+  await run(t, undefined, "downside", use("200721"));
+  const [attack] = step(t, incoming({ counterChance: 100 }));
+  assert.equal(attack.battleDamageEffects.normalAttackSupplementalDamage, 100000);
+  const counter = t.state.events.find(e => e.kind === "damage" && e.note.includes("カウンター"));
+  assert.equal(counter.amount, 2523);
 });
 
 test("579 counters once on surviving HP loss with an explicit chance, never on full absorption or a dodge", () => {

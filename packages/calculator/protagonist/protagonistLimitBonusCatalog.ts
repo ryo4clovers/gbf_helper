@@ -11,6 +11,10 @@ function definition(id: number, label: string, category: string, requiredRank: n
     unit,
     connected,
     connectionScope: id === 59 ? "戦闘の主人公回避率（下書き）" :
+      category === "healing" ? "主人公の回復アビリティ（下書き）" :
+      category === "debuff" ? "主人公の弱体成功率・耐性（下書き）" :
+      id === 6 ? "主人公のモードゲージ増減（下書き）" :
+      [37, 74, 85, 105].includes(id) ? "戦闘のチェインバースト（下書き）" :
       [21, 35, 41, 91].includes(id) ? "対応済みメイン武器の主人公奥義のみ（下書き）" : undefined,
   });
 }
@@ -30,41 +34,48 @@ const elementalReductionDefinitions = ([
  */
 export const PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS = Object.freeze([
   definition(2, "防御力", "defense-evasion", 1, STANDARD_PERCENT_VALUES, "%", true),
-  definition(4, "回復性能", "healing", 1),
-  definition(7, "弱体耐性", "debuff", 1),
+  definition(4, "回復性能", "healing", 1, STANDARD_PERCENT_VALUES, "%", true),
+  definition(7, "弱体耐性", "debuff", 1, STANDARD_PERCENT_VALUES, "%", true),
   ...elementalReductionDefinitions,
   definition(29, "防御力 II", "defense-evasion", 155, STANDARD_PERCENT_VALUES, "%", true),
   definition(59, "回避率", "defense-evasion", 176, Object.freeze([0, 1, 2, 3]), "%", true),
   definition(81, "防御力 III", "defense-evasion", 225, STANDARD_PERCENT_VALUES, "%", true),
-  definition(90, "回復性能 II", "healing", 280, HIGH_PERCENT_VALUES),
+  definition(90, "回復性能 II", "healing", 280, HIGH_PERCENT_VALUES, "%", true),
   definition(98, "防御力 IV", "defense-evasion", 315, STANDARD_PERCENT_VALUES, "%", true),
-  definition(101, "回復性能 III", "healing", 340, HIGH_PERCENT_VALUES),
-  definition(104, "弱体耐性 II", "debuff", 365),
+  definition(101, "回復性能 III", "healing", 340, HIGH_PERCENT_VALUES, "%", true),
+  definition(104, "弱体耐性 II", "debuff", 365, STANDARD_PERCENT_VALUES, "%", true),
 
   definition(5, "アビリティダメージ", "damage-multiplier", 1, STANDARD_PERCENT_VALUES, "%", true),
-  definition(6, "オーバードライブ抑制", "special", 1),
+  definition(6, "オーバードライブ抑制", "special", 1, STANDARD_PERCENT_VALUES, "%", true),
   definition(21, "奥義ダメージ", "damage-multiplier", 1, STANDARD_PERCENT_VALUES, "%", true),
   definition(32, "アビリティダメージ II", "damage-multiplier", 160, STANDARD_PERCENT_VALUES, "%", true),
   definition(35, "奥義ダメージ II", "damage-multiplier", 170, STANDARD_PERCENT_VALUES, "%", true),
-  definition(37, "チェインバーストダメージUP", "damage-multiplier", 175),
+  definition(37, "チェインバーストダメージUP", "damage-multiplier", 175, STANDARD_PERCENT_VALUES, "%", true),
   definition(41, "奥義ダメージ III", "damage-multiplier", 190, STANDARD_PERCENT_VALUES, "%", true),
-  definition(74, "チェインバーストダメージUP II", "damage-multiplier", 215),
+  definition(74, "チェインバーストダメージUP II", "damage-multiplier", 215, STANDARD_PERCENT_VALUES, "%", true),
   definition(91, "奥義ダメージ IV", "damage-multiplier", 290, Object.freeze([0, 2, 4, 8]), "%", true),
 
-  definition(8, "弱体成功率", "debuff", 1),
-  definition(92, "弱体成功率 II", "debuff", 300, Object.freeze([0, 2, 4, 8])),
+  definition(8, "弱体成功率", "debuff", 1, STANDARD_PERCENT_VALUES, "%", true),
+  definition(92, "弱体成功率 II", "debuff", 300, Object.freeze([0, 2, 4, 8]), "%", true),
 
   definition(36, "ダメージ上限UP", "damage-cap", 170, Object.freeze([0, 3, 6, 10]), "%", true),
   definition(39, "ダメージ上限UP II", "damage-cap", 195, STANDARD_PERCENT_VALUES, "%", true),
   definition(84, "アビリティダメージ上限UP", "damage-cap", 230, Object.freeze([0, 3, 5, 10]), "%", true),
-  definition(85, "チェインバーストダメージ上限UP", "damage-cap", 240),
+  definition(85, "チェインバーストダメージ上限UP", "damage-cap", 240, STANDARD_PERCENT_VALUES, "%", true),
   definition(89, "アビリティダメージ上限UP II", "damage-cap", 275, STANDARD_PERCENT_VALUES, "%", true),
-  definition(105, "チェインバーストダメージ上限UP II", "damage-cap", 375),
+  definition(105, "チェインバーストダメージ上限UP II", "damage-cap", 375, STANDARD_PERCENT_VALUES, "%", true),
   definition(118, "通常攻撃ダメージ上限UP", "damage-cap", 425, Object.freeze([0, 1, 2, 3]), "%", true),
 
   definition(87, "獲得EXP・獲得RANKポイント", "rewards", 255),
   definition(100, "獲得EXP・獲得RANKポイント II", "rewards", 330),
 ]);
+
+const bonusValues = new Map(PROTAGONIST_OTHER_LIMIT_BONUS_DEFINITIONS.map(d => [d.id, d.values]));
+
+export function otherLimitBonusTotal(levels: Record<string, number> | undefined, ...ids: string[]) {
+  if (!levels) return 0;
+  return ids.reduce((sum, id) => sum + (bonusValues.get(id)?.[levels[id] ?? 0] ?? 0), 0);
+}
 
 export const PROTAGONIST_OTHER_LIMIT_BONUS_CATEGORIES = Object.freeze([
   Object.freeze({ key: "defense-evasion", label: "防御・回避", icon: "🛡️" }),

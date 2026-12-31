@@ -318,6 +318,9 @@ export interface ChargeDamageObservation {
 }
 
 interface WeaponOptions {
+  /** Individual EX (AX) bonuses, distinct from the EX weapon ATK frame. */
+  axAttackPercent?: number;
+  axAbilityCapPercent?: number;
   emblem?: "英勇" | "天聖" | "魔獄";
   anklet?: "神撃" | "神技" | "神奥";
   feralObservation?: { skillLevel: number; da?: number; cap?: number; hostility?: number };

@@ -21,7 +21,7 @@ export function registerCalculatorTools(server: McpServer): void {
     "generate_battle_actions",
     {
       title: "編成から行動生成（奥義OFF）",
-      description: "編成と初期条件から通常攻撃・自動発動順・単発計算用状態を生成する下書きモデル。ジョブ・武器・前衛・召喚石の対応済み効果を個別適用。前衛はLv80以上の闇シンダラ、サリエル、浴衣イルザ、水着アニラ、バレグリームニル、リミナルメアで人数・並び順を変更可能。ランサー・オリジンはLv40以上。実効連撃率を指定した再現可能な抽選、または最低/最大連撃シナリオ。automaticAbilityConditionsで自動アビリティの候補ダメージを計算（主人公アビリティは闇ランサー・オリジンに限る）。この一括生成APIは敵HP推移と総ダメージを計算しない。",
+      description: "編成と初期条件から通常攻撃・自動発動順・単発計算用状態を生成する下書きモデル。ジョブ・武器・前衛・召喚石の対応済み効果を個別適用。前衛はLv80以上の闇シンダラ、サリエル、浴衣イルザ、水着アニラ、バレグリームニル、リミナルメアで人数・並び順を変更可能。ランサー・オリジンはLv20でミソロジックアームズを習得し、Lv40で槍と斧の両特性を適用。実効連撃率を指定した再現可能な抽選、または最低/最大連撃シナリオ。automaticAbilityConditionsで自動アビリティの候補ダメージを計算（ミソロジックアームズは自属性、他化自在は闇属性）。この一括生成APIは敵HP推移と総ダメージを計算しない。",
       inputSchema: battleActionGenerationRequestSchema.innerType().shape,
       annotations: READ_ONLY_ANNOTATIONS,
     },

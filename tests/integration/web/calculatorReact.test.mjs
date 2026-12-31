@@ -314,12 +314,33 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
     }
   };
   await click(".job-choice");
+  const paladin = [...document.querySelectorAll("#job-results .catalog-weapon-name")]
+    .findIndex(node => node.textContent === "パラディン");
+  assert.ok(paladin >= 0);
+  await click(`#job-results button:nth-child(${paladin + 1})`);
+  await click(".job-choice", true);
+  const shields = find('#protagonist-strengthening [aria-label="所持盾数"]');
+  assert.equal(shields.value, "0");
+  shields.value = "16";
+  shields.dispatchEvent(new window.FocusEvent("focusout", { bubbles: true }));
+  await wait(() => request.deckConfig.protagonist.shieldCount === 16);
+  await click("dialog[open] .icon-button");
+  await click(".job-choice");
+  const commander = [...document.querySelectorAll("#job-results .catalog-weapon-name")]
+    .findIndex(node => node.textContent === "シールドスウォーン");
+  assert.ok(commander >= 0);
+  await click(`#job-results button:nth-child(${commander + 1})`);
+  await click(".job-choice", true);
+  assert.equal(find('#protagonist-strengthening [aria-label="所持盾数"]').value, "16");
+  await click("dialog[open] .icon-button");
+  await click(".job-choice");
   const assassin = [...document.querySelectorAll("#job-results .catalog-weapon-name")]
     .findIndex(node => node.textContent === "アサシン");
   assert.ok(assassin >= 0);
   await click(`#job-results button:nth-child(${assassin + 1})`);
   await click(".job-choice", true);
   await checkProficiency("dagger", "dagger");
+  assert.equal(find('#protagonist-strengthening [aria-label="所持盾数"]'), null);
   await click("dialog[open] .icon-button");
   await click(".job-choice");
   await click("#reset-job");
@@ -336,6 +357,8 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await checkProficiency("broad-sword", "battle-axe");
   assert.match(find('[data-lb-id="27"] select').options[3].textContent, /5%/);
   assert.match(find('[data-lb-id="83"]').title, /剣 \/ 斧/);
+  for (const group of [2, 3, 5, 9]) assert.ok(find('[data-limit-bonus-group="' + group + '"] .limit-bonus-status.connected'));
+  assert.match(find('[data-lb-id="6"]').title, /モードゲージ/);
   const mixedGroup = '[data-limit-bonus-group="5"]';
   await click(mixedGroup + " .lb-heading button");
   await click(mixedGroup + " .lb-confirm button");
@@ -355,12 +378,23 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await click("#weapon-element-filters button");
   await click("#weapon-picker .clear-filters");
   assert.equal(find('#weapon-element-filters [aria-pressed="true"]'), null);
+  const weaponSearch = find("#weapon-search");
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(weaponSearch, "1040600500");
+  weaponSearch.dispatchEvent(new window.Event("input", { bubbles: true }));
+  await wait(() => find("#weapon-results button")?.textContent.includes("ティアマトガントレ・マグナ"));
   await click("#weapon-results button");
   await click("#weapon-grid button");
   assert.ok(find("#weapon-picker[open]"));
   await click("#close-picker");
   await click("#weapon-grid .slot-settings");
   assert.ok(find("#equipment-strengthening[open]"));
+  for (const [max, value] of [["3.5", "2"], ["2", "1"]]) {
+    const field = find('#equipment-strengthening input[max="' + max + '"]');
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(field, value);
+    field.dispatchEvent(new window.Event("input", { bubbles: true }));
+    field.dispatchEvent(new window.FocusEvent("focusout", { bubbles: true }));
+    await wait(() => field.value === value);
+  }
   const plus = find('#equipment-strengthening input[max="99"]');
   Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(plus, "7");
   plus.dispatchEvent(new window.Event("input", { bubbles: true }));
@@ -422,6 +456,8 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   }
   drag("#weapon-grid article", "#weapon-grid article:nth-child(2)");
   await wait(() => request.deckConfig.weapons.some((w) => w.slot === 3 && w.plusMark === 7));
+  const movedFist = request.deckConfig.weapons.find(w => w.slot === 3);
+  assert.deepEqual([movedFist.axAttackPercent, movedFist.axAbilityCapPercent], [2,1]);
   drag("#front-character-grid article", "#back-character-grid article");
   await wait(() => request.deckConfig.characters.some((c) => c.slot === 4 && c.position === "back"));
   await wait(() => find("#back-character-grid .card-hp"));
@@ -462,8 +498,14 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   assert.equal(find("#back-character-grid .uncap-stars").textContent, "★★★");
   await click("#complete-all-jobs");
   assert.ok(request.deckConfig.protagonist.completedJobIds.length > 0);
+  const summary = find("#job-completion-summary");
+  for (const label of ["ダメージ上限", "弱体成功率", "弱体耐性", "回復力", "OD中被ダメ軽減", "回避率"]) {
+    assert.ok([...summary.querySelectorAll(".connected")].some(node => node.textContent.startsWith(label + " +")), label);
+  }
+  assert.equal(summary.querySelector(".pending"), null);
   await click("#clear-completed-jobs");
   assert.equal(request.deckConfig.protagonist.completedJobIds.length, 0);
+  assert.equal(summary.querySelector("span"), null);
   for (const [id, max] of [["9006", "25"], ["9011", "20"]]) {
     const input = find("#memorial-level-" + id);
     assert.equal(input.max, max);
@@ -691,10 +733,15 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
     assert.match(help, /通常は★18まで.*久遠の指輪で＋10（★28まで）/);
     assert.doesNotMatch(help, /ケージ|制限しません/);
     const headings = document.querySelectorAll("#character-strengthening-fields > .character-column > section > .limit-bonus-heading > h3");
-    assert.deepEqual([...headings].map(node => node.textContent), ["基本情報", "リミットボーナス", "覚醒", "指輪", "耳飾り", "アーティファクト（AF）"]);
+    assert.deepEqual([...headings].map(node => node.textContent), ["基本情報", "リミットボーナス", "フルオート", "覚醒", "指輪", "耳飾り", "アーティファクト（AF）"]);
   };
   assert.match(find(".lb-support-note").textContent, /サポアビ.*再使用間隔/);
   checkBonusHelp();
+  const anilaAuto = '[data-auto-key="3040288000/2"]';
+  assert.equal(find(anilaAuto).checked, true);
+  await click(anilaAuto);
+  assert.equal(find(anilaAuto).checked, false);
+  await click(anilaAuto);
   assert.deepEqual(stars(), [0,0,0,1,0, 3,0,0,0,0, 3,3,3,0,0]);
   assert.equal(find('#character-strengthening [aria-label$="LB攻撃力合計"]'), null);
   const anila = () => request.deckConfig.characters[0];
@@ -1005,6 +1052,8 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   assert.equal(find(uncap).options[10].textContent, "超越⑤（Lv150）");
   changeEnemy(uncap, "10");
   await wait(() => request.deckConfig.characters[1].level === 150);
+  assert.equal(find(statMode).value, "auto");
+  assert.equal(find('[data-character-field="hpOverride"]').readOnly, true);
   assert.match(nodes()[15].options[3].textContent, /10%/);
   assert.match(nodes()[18].options[3].textContent, /5%/);
   assert.match(nodes()[19].options[3].textContent, /150,000/);
@@ -1014,6 +1063,10 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await wait(() => request.deckConfig.characters[1].limitBonuses?.slotLevels[18] === 3);
   changeEnemy(level, "140");
   await wait(() => request.deckConfig.characters[1].level === 140 && request.deckConfig.characters[1].uncapLevel === 10);
+  assert.equal(find(statMode).value, "manual");
+  assert.equal(find(statMode).options[0].disabled, true);
+  assert.equal(find('[data-character-field="hpOverride"]').value, "");
+  assert.match(find(".character-basics").textContent, /Lv80・Lv100・Lv150/);
   await click("dialog[open] .icon-button");
   assert.equal(find('#front-character-grid article:nth-child(2) .uncap-stars').textContent, "超越⑤");
   await click("#actor-tab-2");
@@ -1038,5 +1091,23 @@ test("calculator bundle edits a party, recalculates and preserves independent sl
   await wait(() => anila().displayedStatMode === "manual" && anila().attackOverride === 12500);
   assert.equal(anila().hpOverride, 2270);
   assert.equal(anila().statsBeforeBonuses, undefined);
+  await click("dialog[open] .icon-button");
+  await click("#weapon-grid button");
+  for (const [id,name,job] of [["1040111900","ガロット","トーメンター"],["1040013500","カオスクリエイター","カオスルーダー"],["1040210000","ヘルムヴィーゲ","アプサラス"]]) {
+    const search = find("#weapon-search");
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(search, id);
+    search.dispatchEvent(new window.Event("input", { bubbles: true }));
+    await wait(() => find("#weapon-results button")?.textContent.includes(name));
+    await click("#weapon-results button");
+    await click("#weapon-grid .slot-settings");
+    const emblem = find("#weapon-emblem");
+    assert.deepEqual([...emblem.options].map(o=>o.value), ["","英勇","天聖","魔獄"]);
+    assert.ok(find("#equipment-strengthening").textContent.includes(job + "のメイン装備時のみ"));
+    emblem.value = "天聖";
+    emblem.dispatchEvent(new window.Event("change", {bubbles:true}));
+    await wait(() => request.deckConfig.weapons.some(w=>w.weaponId===id && w.emblem==="天聖"));
+    await click("#equipment-strengthening .icon-button");
+    if (id !== "1040210000") await click("#weapon-grid button");
+  }
   assert.deepEqual(errors, []);
 });

@@ -118,7 +118,7 @@ test("weapon, job and ability tools search the shipped knowledge and keep eviden
   assert.doesNotMatch(skill, /job:class1-fighter/);
   assert.match(await call("get_ability", { id_or_name: "レイジ" }), /複数.*\n[\s\S]+job:class1-fighter:2/);
   assert.match(await call("get_ability", { id_or_name: "10" }), /外部資料（未検証）/);
-  assert.match(await call("get_ability", { id_or_name: "20" }), /外部資料との対応は未収録/);
+  assert.match(await call("get_ability", { id_or_name: "20" }), /外部資料（未検証）[\s\S]+gbf\.wiki\/Priest/);
   assert.match(await call("search_abilities", { query: "茶柱繚乱", owner: "fire-ssr-shion-normal" }), /character:fire-ssr-shion-normal:1/);
   const detail = await call("get_ability", { id_or_name: "character:fire-ssr-shion-normal:1" });
   assert.match(detail, /攻防ダウン/);

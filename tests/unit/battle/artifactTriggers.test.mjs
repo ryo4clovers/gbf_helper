@@ -4,6 +4,9 @@ import { options } from "../../../apps/web/calculator/artifactOptions.ts";
 import { windExample, exampleRates } from "../../../apps/web/battle/windExample.ts";
 import { buildBattleTurnRequest } from "../../../apps/web/battle/battleTurnClient.ts";
 import { calculateBattleTurn } from "../../../packages/battle/battleTurn.ts";
+import { incomingDispel } from "../../../packages/battle/artifactTriggers.ts";
+import { allyBuffsSchema, countActiveBuffs, expireAllyBuffs, grantCriticalAndKeen, grantEcho,
+  grantSummerStrength, rhomphaiaEffects, rhomphaiaStatuses } from "../../../packages/battle/weaponBuffs.ts";
 import { beginGeneratedTurn, finishGeneratedTurn, applyItem, createInitialBattleState, applyGeneratedTurn, serializeBattleSession, restoreBattleSession } from "../../../packages/battle/battleState.ts";
 
 const settings = { secondsPerTurn: 15, characters: { 1: { rates: exampleRates(1) } } };
@@ -40,6 +43,52 @@ test("AF・ターンダメージの軽減は通常被弾やHP消費と別。1人
   assert.equal(next.party[1].veil, undefined);
   assert.equal(next.party[2].veil, true);
   assert.ok(next.events.some(e => e.note.includes("強化消去を無効化")));
+});
+
+test("検証用の強化消去は、ストレングスの後から付与した枠だけを外し、残った期限を保存する", () => {
+  const setup = fixture([], [["chance_to_keep_buff", "+100%"]]);
+  const state = step(setup, createInitialBattleState(setup));
+  const action = state.actionState;
+  grantSummerStrength(action, [1, 2], "single", 1);
+  grantSummerStrength(action, [1, 2], "party", 2);
+  const next = step(setup, state, { dispel: 1 });
+  const saved = serializeBattleSession(setup, next, [], settings, "downside");
+  const restored = restoreBattleSession(saved, setup, createInitialBattleState(setup)).state;
+  const remaining = restored.actionState;
+  assert.equal(countActiveBuffs(action, { slot: 1 }, 2), 2);
+  assert.equal(countActiveBuffs(remaining, { slot: 1 }, 3), 1);
+  assert.deepEqual(rhomphaiaEffects(remaining, 1, 3), { summerStrength: true });
+  assert.match(rhomphaiaStatuses(remaining, 1, 3)[0].label, /自己.*あと1T/);
+  assert.deepEqual(rhomphaiaEffects(remaining, 2, 3), { summerStrength: true, summerPartyStrength: true });
+  expireAllyBuffs(remaining, 4);
+  assert.equal(remaining.allyBuffs[1]["1240"], undefined);
+  assert.deepEqual(rhomphaiaEffects(remaining, 2, 4), { summerPartyStrength: true });
+});
+
+test("検証用の強化消去は同じアイコンの追撃・クリティカルを1枠ずつ消す", () => {
+  const buffs = {};
+  const actionState = { allyBuffs: { 1: buffs } };
+  const member = { slot: 1 };
+  const dispel = () => incomingDispel({ actionState, turn: 3 }, member, "downside", Math.random);
+  grantCriticalAndKeen(buffs, "1040217400", 1, 4);
+  grantCriticalAndKeen(buffs, "225971", 2, 3);
+  dispel(); // 共有の会心
+  assert.equal(buffs["6622"], undefined);
+  dispel();
+  assert.deepEqual(rhomphaiaEffects(actionState, 1, 3), { criticalDamageBonusPercent: 30 });
+  dispel();
+  assert.equal(buffs["1279"], undefined);
+  grantEcho(buffs, "201861", 1, 2); // 消去時点で期限切れ
+  grantEcho(buffs, "222341", 2, 3);
+  grantEcho(buffs, "1040217400", 3, 4);
+  dispel();
+  assert.deepEqual(rhomphaiaEffects(actionState, 1, 3), { anilaEcho: true });
+  assert.equal(buffs["1383"].expiresOnTurn, 5);
+  assert.equal(buffs["1383"].echoes.length, 1);
+  assert.ok(allyBuffsSchema.safeParse(actionState.allyBuffs).success);
+  dispel();
+  assert.equal(countActiveBuffs(actionState, member, 3), 0);
+  assert.equal(buffs["1383"], undefined);
 });
 
 test("AF・ポーションの加算は生存前衛最大値だけ。無効操作・エリクシール・サブは対象外", () => {

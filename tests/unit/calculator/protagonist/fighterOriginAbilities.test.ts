@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { calculateBattleTurn } from "../../../../packages/battle/battleTurn.ts";
+import { applyStats } from "../../../../packages/battle/statBuffs.js";
+import { countActiveBuffs } from "../../../../packages/battle/weaponBuffs.js";
 import { generateBattleActions } from "../../../../packages/battle/battleActionGenerator.ts";
 import { consumeFighterOriginGauge, fighterAbilitiesSchema } from "../../../../packages/calculator/protagonist/fighterOriginState.ts";
 import { castFighterAbility } from "../../../../packages/calculator/protagonist/fighterOriginAbilities.ts";
@@ -59,7 +61,7 @@ test("Automatic Fang gains Ulfhedinn attack before its first cast; DEF Down and 
   const m = manual.events.find(e => e.kind === "fighter-ability")!;
   const a = automatic.events.find(e => e.kind === "fighter-ability")!;
   assert.ok(Math.abs(a.preAttenuationDamage!.trace.commonPreAbilityDamage /
-    m.preAttenuationDamage!.trace.commonPreAbilityDamage - 1.5) < 1e-9);
+    m.preAttenuationDamage!.trace.commonPreAbilityDamage - 1.8/1.3) < 1e-9);
   assert.equal(a.preAttenuationDamage!.trace.capContributions.battleBuffCap, 0);
   const fixed = generateBattleActions({ schemaVersion: 1, deckConfig: input.calculation.deckConfig,
     turns: 1, secondsPerTurn: 15, chargeAttack: false, manualAbilities: false,
@@ -94,6 +96,31 @@ test("two triggers update damage sequentially, refresh instead of stacking, and 
   assert.equal(normals[1].calculationPatch.battleEffects!.damageCapPercent, 50);
   assert.equal(normals[0].calculation.incomingDamage!.enemyAttack, 10000);
   assert.equal(out.protagonistCalculation!.incomingDamage!.enemyAttack, 7500);
+});
+
+test("Automatic Fang replaces Armor Break from the first successful hit, leaving Mist independent", () => {
+  function run(hit: boolean, armor: boolean, mist = false) {
+    const input = activeInput(1, 0);
+    input.calculation.beastFangDebuffHit = hit;
+    input.state.weaponDebuffs = [
+      ...(armor ? [{ kind: "armorDefense", count: 1, expiresAt: 180 }] : []),
+      ...(mist ? [{ kind: "mistDefense", count: 1, expiresAt: 180 }] : []),
+    ];
+    const before = structuredClone(input);
+    const out = calculateBattleTurn(input);
+    assert.deepEqual(input, before);
+    return {
+      normals: out.events.filter(e => e.kind === "normal").map(e => e.calculation.battleDamageEffects.standardDefenseDownPercent),
+      damage: out.events.filter(e => e.kind === "fighter-ability").map(e => e.preAttenuationDamage!.trace.commonPreAbilityDamage),
+    };
+  }
+  const hit = run(true, true);
+  const miss = run(false, true);
+  assert.deepEqual(hit.normals, [20, 25]);
+  assert.deepEqual(miss.normals, [20, 20]);
+  assert.deepEqual(run(true, true, true).normals, [45, 50]);
+  assert.equal(hit.damage[0], miss.damage[0]);
+  assert.deepEqual(hit.damage.slice(1), run(true, false).damage.slice(1));
 });
 
 test("Fang debuff needs an explicit hit; misses preserve earlier expiry; ambiguous frames stay non-additive and warned", () => {
@@ -207,6 +234,24 @@ function activeInput(turn: number, gauge: number, wool = true): any {
   return input;
 }
 
+test("Weapon Burst snapshots pre-cast Spirit for three turns and only affects the protagonist", () => {
+  for (const level of [0, 2, 5]) {
+    const input = activeInput(1, 0, false);
+    input.state.fighterOrigin.level = level;
+    input.state.fighterOrigin.abilities.endless = false;
+    const { endState } = calculateBattleTurn({ ...input, action: { kind: "fighter-ability", ability: "weapon-burst" } });
+    assert.equal(endState.fighterOrigin!.level, Math.min(5, level + 1));
+    endState.fighterOrigin!.level = 5;
+    const buffs = applyStats(endState, 0, 3)!;
+    assert.equal(buffs.normalBuffPercent, 50 + 10 * level);
+    assert.equal(buffs.damageCapPercent, 10 + 10 * level);
+    assert.equal(buffs.jobDefenseIgnorePercent, 10 + 5 * level);
+    assert.equal(applyStats(endState, 1, 3)?.jobDefenseIgnorePercent, undefined);
+    assert.equal(applyStats(endState, 0, 4)?.jobDefenseIgnorePercent, undefined);
+    assert.equal(countActiveBuffs(endState, {slot:0}, 3) - countActiveBuffs(endState, {slot:0}, 4), 3);
+  }
+});
+
 test("T1: direct gain leaves consumption remainder; ability consumption retains it and immediately enables Lv4 split", () => {
   const a = fighterAbilitiesSchema.parse({ loadout });
   const wb = castFighterAbility({ level: 2, consumedGaugeRemainder: 60, abilities: a }, 1, 30, "weapon-burst");
@@ -219,6 +264,7 @@ test("T1: direct gain leaves consumption remainder; ability consumption retains 
   const out = calculateBattleTurn(input);
   const normal = out.events.find(e => e.kind === "normal");
   assert.equal(normal?.kind === "normal" && normal.splitCount, 2);
+  assert.ok(normal?.kind === "normal" && normal.woolEcho && normal.pursuitHitCount >= normal.bodyHitCount);
 });
 
 test("T10: preparation at gauge zero fires with OFF, consumes no gauge, no weapon buffs, grants two actions only next turn", () => {
@@ -231,7 +277,7 @@ test("T10: preparation at gauge zero fires with OFF, consumes no gauge, no weapo
   const out = calculateBattleTurn(input);
   const own = out.events.filter(e => e.actorPosition === 0 && (e.kind === "normal" || e.kind === "charge-attack"));
   assert.equal(own.length, 1); assert.equal(own[0].name, "無窮の蒼剣");
-  assert.equal("damage" in own[0] && own[0].damage, null);
+  assert.ok("damage" in own[0] && own[0].damage && own[0].damage.perHit.maximum > 0);
   assert.equal(out.events.some(e => e.kind === "effect" && ["party-shield", "weapon-buff"].includes(e.effect)), false);
   assert.equal(gaugeAfter(out, -1), 0);
   assert.equal(out.endState.fighterOrigin!.abilities!.unlimitedPrepared, false);
@@ -339,7 +385,7 @@ test("API/client state persists across manual actions, save/restore, next turn, 
   const packets = manual.events.flatMap(e => e.kind === "fighter-ability" ? automaticAbilityPackets(e, "upside") : [e]);
   const after = applyGeneratedTurn(initial, manual, packets);
   assert.equal(after.turn, 1); assert.equal(after.party[0].charge, 100); assert.equal(after.party[0].hp, 1000);
-  assert.equal(after.enemy.hp, initial.enemy.hp); assert.equal(after.events.find((e: any) => e.kind === "unresolved").amount, null);
+  assert.equal(after.enemy.hp, initial.enemy.hp); assert.ok(after.events.some((e: any) => e.kind === "effect" && e.note.includes("ウェポンバースト")));
   const saved = serializeBattleSession(setup, after, [initial], settings, "upside");
   const restored = restoreBattleSession(saved, setup, initial);
   assert.deepEqual(restored.state, after); assert.deepEqual(restored.history.pop(), initial);

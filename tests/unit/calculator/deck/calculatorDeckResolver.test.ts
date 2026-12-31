@@ -161,6 +161,27 @@ test("derives Froga protagonist display stats instead of retaining stale overrid
   assert.equal(result.deck.summons[0]?.attack, 4157);
 });
 
+test("Origin Pride boosts only matching main and grid weapons from level one", () => {
+  for (const [jobId, main, second] of [
+    ["100501", "1040016100", "1040315100"], ["130501", "1040416800", "1040814500"],
+    ["170501", "1040708700", "1040502500"], ["190501", "1040217400", "1040315100"],
+    ["120301", "1040217400", "1040416800"],
+  ]) {
+    const resolve = (ids: string[]) => resolveCalculatorDeckConfig({
+      schemaVersion: 1, format: "gbf-helper-calculator-deck",
+      protagonist: { rank: 425, jobId, jobLevel: 1, masterBonusAttackPercent: 0, masterBonusHpPercent: 0,
+        mainWeaponCompletionAttackContribution: 0 },
+      weapons: ids.map((weaponId, i) => ({ slot: i + 1, position: i ? "grid" : "main", weaponId, attackOverride: 340, hpOverride: 37 })),
+    }).deck.protagonist;
+    const baseline = resolve(["1040612700"]);
+    const equipped = resolve([main, second, "1040612700"]);
+    const origin = jobId !== "120301";
+    assert.equal(equipped.attack - baseline.attack, 2 * 340 + 2 * (origin ? 238 : 68), jobId);
+    assert.equal(equipped.hp - baseline.hp, 2 * 37 + 2 * (origin ? 26 : 7), jobId);
+  }
+});
+
+
 test("warns without removing a main weapon that the selected job cannot equip", () => {
   const result = resolveCalculatorDeckConfig({
     schemaVersion: 1,

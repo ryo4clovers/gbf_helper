@@ -22,7 +22,7 @@ test("loads the initial incremental weapon and skill catalog", () => {
   ]) {
     assert.equal(catalog.weapons.has(id), false, id);
   }
-  assert.equal(catalog.skills.size, 779);
+  assert.equal(catalog.skills.size, 780);
   assert.deepEqual(catalog.weapons.get("1020500200")?.skillSlots, [
     { sourceKey: "skill1", skillId: "1" },
   ]);

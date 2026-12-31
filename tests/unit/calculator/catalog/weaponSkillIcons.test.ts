@@ -7,6 +7,10 @@ test("weapon skill icons distinguish stages and only use the lock icon for expli
   const { icons, unresolved } = JSON.parse(readFileSync(new URL("../../../../data/catalog/weapon-skill-icons.v1.json", import.meta.url), "utf8"));
   const directory = createWeaponSkillDirectory();
   const urls = new Map(directory.map(skill => [skill.id, skill.imageUrl]));
+  assert.equal(urls.get("provisional:inferno-celere"), "/images/skill/skill_moment_1_3.png");
+  for (const id of ["provisional:inferno-celere", "1422"]) {
+    assert.equal(directory.find(skill => skill.id === id)?.weapons.filter(w => w.id === "1040612700").length, 1);
+  }
   assert.equal(urls.get("16"), "/images/skill/skill_atk_4_2.png");
   assert.equal(urls.get("25"), "/images/skill/skill_atk_1_3.png");
   assert.equal(urls.get("208"), "/images/skill/skill_atk_1_3_2.png");

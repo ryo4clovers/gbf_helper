@@ -3,6 +3,9 @@ import { updateScreen } from "../screen";
 import { currentTargetRequest } from "../damageView.js";
 import { BATTLE_SETUP_STORAGE_KEY, battleEnemyMaxHp, battleSetupStatIssues } from "@gbf/battle/battleState.js";
 import { applyCharacterStats } from "../state/equipment.js";
+import { classFiveCompanion } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
+import { panaceaPair } from "@gbf/calculator/protagonist/panacea.js";
+import { catalogCharacter, catalogFallbackWeapon, catalogWeapon } from "../state/catalogs.js";
 import { buildRequest } from "../state/request.js";
 import { persistRequest } from "./persistence.js";
 import { postJson } from "./http.js";
@@ -23,11 +26,33 @@ export async function openBattle() {
       return;
     }
     const request = currentTargetRequest(configuredRequest);
+    const deck = request.deckConfig;
+    const companion = deck.weapons.find((w: Payload) => w.position === "grid" && w.slot === 2);
+    const second = companion && (companion.isJobFallback ? catalogFallbackWeapon : catalogWeapon)(companion.weaponId);
+    const main = deck.weapons.find((w: Payload) => w.position === "main");
+    const mainKind = main && (main.isJobFallback ? catalogFallbackWeapon : catalogWeapon)(main.weaponId)?.weaponKindCode;
+    const panacea = deck.protagonist.jobId === "120401" && second?.elementCode === deck.protagonist.elementCode
+      ? panaceaPair(mainKind, second?.weaponKindCode) : undefined;
+    const hasCompanion = !!panacea || !!second && second.elementCode === deck.protagonist.elementCode &&
+      (["140401","180401"].includes(deck.protagonist.jobId ?? "")
+        ? classFiveCompanion(deck.protagonist.jobId, mainKind, second.weaponKindCode) : ["1", "10"].includes(second.weaponKindCode ?? ""));
+    const autoCharacters = Object.fromEntries(deck.characters.flatMap(({ characterId }: Payload) => {
+      const master = catalogCharacter(characterId);
+      return master?.masterId ? [[characterId, { masterId: master.masterId, styleId: master.styleId }]] : [];
+    }));
     persistRequest(configuredRequest);
     sessionStorage.setItem(
       BATTLE_SETUP_STORAGE_KEY,
       JSON.stringify({
         schemaVersion: 1,
+        autoCharacters,
+        harpMembers: response.harpMembers,
+        doctorChargeModifiers: response.doctorChargeModifiers,
+        hasCompanion,
+        mainWeaponKind: mainKind,
+        panacea,
+        initialLancerLevel: deck.protagonist.jobId === "190501" && (deck.protagonist.jobLevel ?? 1) >= 20 ? Math.min(5, deck.weapons.filter((w: Payload) =>
+          ["3", "4"].includes((w.isJobFallback ? catalogFallbackWeapon : catalogWeapon)(w.weaponId)?.weaponKindCode ?? "")).length) : 0,
         request: { ...request, attacker: undefined },
         protagonistMaxHp: response.battleHp.protagonist?.hp,
         initialHpResolved: true,

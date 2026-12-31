@@ -12,7 +12,7 @@ export type FighterAbilityEvent = {
   debuffOutcome?: "hit" | "miss" | "unknown";
   triggerOrderVerified: boolean;
 };
-export const FIGHTER_ABILITY_WARNING = "オリファイアビ：発動回数・ゲージ・闘心・期限・無窮TA保証・置換奥義の全回復/弱体解除/全ディスペルに対応。ビーストファングは実測照合済み暫定曲線（数値ID未確認）・命中明示時の攻防DOWN・自上限に対応。ウールヴの攻防UPを戦闘シミュレートに反映。ウェポンバースト/無窮の数値強化・ウールヴの追撃・置換奥義は未計算。表示ダメージと敵HPは対応済み成分だけで、総ダメージではありません。共存する自動発動の先後は未識別。";
+export const FIGHTER_ABILITY_WARNING = "オリファイ：ウェポンバーストIV＋は使用前の闘心Lvで固定し、貫撃は武器と別乗算。無窮の蒼剣は12倍・約340万上限を仮定。ウールヴは追撃30%。ビーストファングの減衰は暫定、弱体は命中指定時。自動発動の共存順・他のダメージ技との抽選は未検証。";
 
 /** Loadout is immutable during a battle; omitted on continuation means reuse it. */
 export function configureFighterAbilities(state: FighterOriginState, loadout?: string[]): FighterOriginState {
@@ -42,6 +42,7 @@ export function castFighterAbility(input: FighterOriginState, turn: number, gaug
   const name = { "weapon-burst": "ウェポンバーストIV＋", "beast-fang": "ビーストファング", "ulfhedinn": "ウールヴヘジン", "unlimited-boost": "アンリミテッド・ブースト" }[ability];
   if (ability === "weapon-burst") {
     gauge = 100;
+    a.weaponBurstLevel = state.level;
     state.level = Math.min(5, state.level + 1); // Direct gain does not consume gauge/remainder.
     a.weaponBurstExpiresOnTurn = turn + 3;
     a.readyOnTurn[0] = turn + 5;

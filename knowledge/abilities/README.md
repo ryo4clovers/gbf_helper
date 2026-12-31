@@ -7,9 +7,9 @@
 
 | ファイル | 内容 | ステータス |
 | --- | --- | --- |
-| [free-slot-candidates.json](./free-slot-candidates.json) | 主人公の自由選択枠にセット可能なアビリティ候補一覧(全77ジョブ、`action_id`で名寄せ) | 下書き(実機レスポンス由来、倍率・効果量は外部ソースから紐付け中) |
+| [free-slot-candidates.json](./free-slot-candidates.json) | 主人公の自由選択枠にセット可能なアビリティ候補一覧(78ジョブ、`action_id`で名寄せ) | 下書き(実機レスポンス由来、倍率・効果量は外部ソースから紐付け中) |
 | [status-effects.json](./status-effects.json) | ステータス効果ID(内部コード)カタログ。302種、`status`→名称/説明/派生バリアント/traits/使用アビリティ | 下書き(説明文は実機テキストのまま) |
-| [ability-effects.json](./ability-effects.json) | 各アビリティの倍率・効果量・効果時間(gbf.wiki等の外部ソースから)。`action_id`で free-slot-candidates.json と結合 | 下書き(ジョブアビリティ 299/309件。リミット・極致239件とベース10件は全件、EXは60中50件) |
+| [ability-effects.json](./ability-effects.json) | 各アビリティの倍率・効果量・効果時間(gbf.wiki等の外部ソースから)。`action_id`で free-slot-candidates.json と結合 | 下書き(ジョブアビリティ 312/312件。EX60件・リミットと極致242件・ベース10件。実測状況は効果ごとに異なる) |
 | [damage-profiles.md](./damage-profiles.md) | ダメージアビリティの固有倍率・hit数・4段階減衰ライン・通過率・減衰値の基礎一覧 | 下書き（ドライブバースト・アーマーブレイク・菓製猛虎・サリエル1アビを収録。菓製猛虎とサリエル1アビの減衰設定は実機ID照合済み、未確認の補正・丸め等は要検証） |
 | [data/sources/abilities/kikumaro-attenuation-2026-10-04.md](../../data/sources/abilities/kikumaro-attenuation-2026-10-04.md) / [JSON](../../data/sources/abilities/kikumaro-attenuation-2026-10-04.json) | きくまろGamingの6属性302表・514件の減衰数値、条件注記、出典と算術照合結果 | 下書き・二次情報（掲載更新2022-05-21。差分32件、欠損等7件を保持。計算機へ自動適用しない） |
 | [data/sources/abilities/gbfwiki-class-skills-2026-09-07.md](../../data/sources/abilities/gbfwiki-class-skills-2026-09-07.md) | gbf.wiki『Class Skills』の全文抜粋(ジョブアビリティ400件超の効果量・倍率・CT)。ability-effects.json の一次資料 | 参考資料 |
@@ -47,8 +47,9 @@
 ## 取得元・カバレッジ
 
 - 実機 `/party_ability_subaction/all/...` レスポンス(アビリティ選択画面)。ユーザーが実機操作で取得し `draft/` 経由で提供(2026-09-06〜2026-09-07)。
-- 全77ジョブ(取得可能な全ジョブ)。ClassI版ファイター/ランサー/ウィザードはオリジン進化済みで取得不可 — ただしリミットアビリティ候補は他ClassIジョブと同じ「同系列のClassIII+IV+V」ルールで導出可能。
-- 生レスポンス(ページ送り)は `captures-2026-09_10-organized.zip 内の 01_原本・保存資料/02_アビリティ/ability-subaction/{slug}/page-*.json`(git管理外)。
+- 2026-12-31にレンジャー・オリジンLv50を追加。ゲーム内の自由枠全8ページとリミット2ページで73種（EX60・リミット13）を確認。固有3件の候補・再使用間隔は実機、数値は[公開資料](https://gbf.wiki/Ranger_Origin)に基づく下書き。
+- 観測済み78ジョブ。ClassI版ファイター/ランサー/ウィザードはオリジン進化済みで取得不可 — ただしリミットアビリティ候補は他ClassIジョブと同じ「同系列のClassIII+IV+V」ルールで導出可能。
+- 2026年9月分の生レスポンス(ページ送り)は `captures-2026-09_10-organized.zip 内の 01_原本・保存資料/02_アビリティ/ability-subaction/{slug}/page-*.json`(git管理外)。
 
 ## 候補の構成ルール(2026-09-07、全77ジョブで確認)
 

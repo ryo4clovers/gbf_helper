@@ -1,3 +1,5 @@
+import { weaponMastery } from "../../protagonist/weaponMastery.js";
+import { resolveProtagonistNormalAttackSupport } from "../../protagonist/protagonistNormalAttackSupport.js";
 import type { BattleDamageEffects } from "../common/battleDamageEffects.js";
 import { matchesWeaponCombatCondition, matchesWeaponSkillTarget } from "../../weapon/weaponSkillTarget.js";
 import { weaponEffectAtTurn } from "../../weapon/weaponTurnGrowth.js";
@@ -56,10 +58,26 @@ function matchingWeaponRateEffects(
 
 /** Resolves protagonist rates for one turn. Includes explicit Blood Oath. Other dynamic battle buffs remain unresolved. */
 export function calculateProtagonistMultiattackRates(
-  deck: DeckSnapshot, turn = 1, hpPercent = 100, state?: BattleDamageEffects,
+  deck: DeckSnapshot, turn = 1, hpPercent = 100, state?: BattleDamageEffects, mythicalLancerLevel?: number,
 ): ProtagonistMultiattackRateResult {
   const job = deck.protagonist.job;
   const contributions: MultiattackRateContribution[] = [];
+  const mastery = weaponMastery(deck);
+  const lancer = resolveProtagonistNormalAttackSupport(deck, mythicalLancerLevel).mythicalLancerLevel;
+  if (lancer) contributions.push({
+    sourceType: "battle-buff", sourceName: "神伝の槍手Lv" + lancer,
+    doubleAttackRatePercent: lancer * 20, tripleAttackRatePercent: lancer * 20, verificationStatus: "下書き",
+  });
+  if (job?.masterId === "160401") contributions.push({
+    sourceType: "battle-buff", sourceName: "研ぎ澄まされし身体",
+    doubleAttackRatePercent: -50, tripleAttackRatePercent: -50, verificationStatus: "下書き",
+  });
+  const guaranteedDA = job?.masterId === "100501" || mastery.guaranteedDA;
+  const hunt = job?.masterId === "170501" && (job.level ?? 0) >= 20 ? Math.min(10,state?.enemyDebuffCount ?? 0) : 0;
+  if (mastery.da || hunt) contributions.push({
+    sourceType: "battle-buff", sourceName: hunt ? "ハウンド" : mastery.daSource,
+    doubleAttackRatePercent: mastery.da + 10 * hunt, tripleAttackRatePercent: mastery.ta + 5 * hunt, verificationStatus: "下書き",
+  });
   if (job?.baseDoubleAttackRate !== undefined || job?.baseTripleAttackRate !== undefined) {
     contributions.push({
       sourceType: "job-base",
@@ -152,9 +170,9 @@ export function calculateProtagonistMultiattackRates(
     status: "provisional",
     scope: "job-weapon-and-account-items",
     // The game truncates the final summed DA/TA values before displaying and rolling them.
-    doubleAttackRatePercent: job?.masterId === "100501" ? 100 : Math.floor(cappedDoubleAttackRatePercent),
+    doubleAttackRatePercent: guaranteedDA ? 100 : Math.floor(cappedDoubleAttackRatePercent),
     tripleAttackRatePercent: Math.floor(cappedTripleAttackRatePercent),
-    guaranteedMinimumAttackCount: guaranteedTA ? 3 : job?.masterId === "100501" ? 2 : 1,
+    guaranteedMinimumAttackCount: guaranteedTA ? 3 : guaranteedDA ? 2 : 1,
     weaponSkillDoubleAttackRatePercent,
     weaponSkillTripleAttackRatePercent,
     uncappedWeaponSkillDoubleAttackRatePercent,

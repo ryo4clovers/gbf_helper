@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+export function protagonistChargeLimit(jobId?: string) {
+  return ["220201", "220301", "270301"].includes(jobId ?? "") ? 200 : 100;
+}
+
 const amount = z.number().int().nonnegative().safe();
 export const turnSpendingSchema = z.object({
   hpCost: amount,

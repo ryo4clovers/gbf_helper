@@ -42,15 +42,20 @@ export function ilsaOnAllyDefeat(state: IlsaBattleState, turn: number, count: nu
   return { ...state, flowers: Math.min(3, state.flowers + count), readyOnTurn: [turn, turn, turn] };
 }
 
-/** Skill Side A is a separate echo frame; same-frame effects take the maximum. */
 export function applyIlsaBattleEffects(effects: BattleDamageEffects, state: IlsaBattleState | undefined,
   turn: number, darkAlly: boolean): BattleDamageEffects {
   if (!state) return effects;
-  const buff = darkAlly && turn < state.warEternalExpiresOnTurn;
-  return { ...effects,
+  return { ...applyIlsaBuff(effects, state, turn, darkAlly),
     enemyDefenseDownPercent: (effects.enemyDefenseDownPercent ?? 0) + (turn < state.sinExpiresOnTurn ? 25 : 0),
-    ...(buff ? { abilityNormalPursuitPercent: Math.max(effects.abilityNormalPursuitPercent ?? 0, 20),
-      criticalDamageBonusPercent: Math.max(effects.criticalDamageBonusPercent ?? 0, 20),
-      damageCapPercent: Math.max(effects.damageCapPercent ?? 0, 15) } : {}),
+  };
+}
+
+/** Skill Side A is a separate echo frame; same-frame effects take the maximum. */
+export function applyIlsaBuff(effects: BattleDamageEffects, state: IlsaBattleState | undefined,
+  turn: number, darkAlly: boolean): BattleDamageEffects {
+  if (!state || !darkAlly || turn >= state.warEternalExpiresOnTurn) return effects;
+  return { ...effects, abilityNormalPursuitPercent: Math.max(effects.abilityNormalPursuitPercent ?? 0, 20),
+    criticalDamageBonusPercent: Math.max(effects.criticalDamageBonusPercent ?? 0, 20),
+    damageCapPercent: Math.max(effects.damageCapPercent ?? 0, 15),
   };
 }

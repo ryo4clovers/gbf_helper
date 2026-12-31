@@ -100,6 +100,25 @@ function normalizeSkill(raw: JsonRecord, sourceKey: DeckSkill["sourceKey"], path
   };
 }
 
+// The equipped pair is nested under param, not among the four ordinary skills.
+// Ignore unknown effects and ambiguous sets instead of interpreting them by position.
+function weaponAugments(raw: unknown) {
+  const sets = Array.isArray(raw) ? raw : Object.values(asRecord(raw) ?? {});
+  const result: Pick<DeckWeapon, "axAttackPercent" | "axAbilityCapPercent"> = {};
+  if (sets.length !== 1) return result;
+  const pair = sets[0];
+  for (const entry of Array.isArray(pair) ? pair : Object.values(asRecord(pair) ?? {})) {
+    const skill = asRecord(entry);
+    const value = Number(optionalString(skill?.effect_value));
+    if (!(value > 0)) continue;
+    switch (optionalString(skill?.skill_id)) {
+      case "1589": if (value <= 3.5) result.axAttackPercent = value; break;
+      case "1598": if (value <= 2) result.axAbilityCapPercent = value; break;
+    }
+  }
+  return result;
+}
+
 function normalizeWeapon(value: z.infer<typeof slotSchema>, slot: number): DeckWeapon | undefined {
   const path = `deck.pc.weapons.${slot}`;
   const param = asRecord(value.param);
@@ -123,6 +142,7 @@ function normalizeWeapon(value: z.infer<typeof slotSchema>, slot: number): DeckW
     position: slot === 1 ? "main" : "grid",
     ...ids,
     isJobFallback: slot === 1 && ids.instanceId === "0" ? true : undefined,
+    ...(ids.instanceId !== "0" ? weaponAugments(param?.augment_skill_info) : {}),
     name: optionalString(master?.name),
     elementCode: optionalString(master?.attribute),
     weaponKindCode: optionalString(master?.kind),

@@ -8,7 +8,7 @@ import { resolveCharacterModelId } from "@gbf/calculator/character/characterIden
 import { characterLBLayout } from "./characterLBLayouts";
 import { resolveCharacterLbSlots } from "@gbf/calculator/character/characterLbSlots.js";
 import { characterElementAttack, characterElementReduction, characterMultiattackLb, characterLb, criticalByStars, sumCharacterLb, standardLb, enmityLimitBonusPercent } from "@gbf/calculator/character/characterLimitBonuses.js";
-import { CHARACTER_STAT_PROFILES } from "@gbf/calculator/character/characterDisplayedStats.js";
+import { CHARACTER_COMBAT_PROFILES } from "@gbf/calculator/character/characterCombatProfiles.js";
 import { characterStatNames, statModeLabel } from "./Characters";
 import { elementMeta, useFormation } from "./formation";
 import { useScreen } from "./screen";
@@ -51,7 +51,7 @@ function CharacterDamage({ member }: { member: Member }) {
   const { calculatedRequest, busy, error, weapon } = useScreen();
   const [answer, setAnswer] = React.useState<{ request: typeof calculatedRequest; result?: Payload; message?: string }>();
   const model = resolveCharacterModelId(member.characterId);
-  const supported = member.position === "front" && Object.hasOwn(CHARACTER_STAT_PROFILES, model)
+  const supported = member.position === "front" && Object.hasOwn(CHARACTER_COMBAT_PROFILES, model)
     && member.attackOverride != null && member.elementCode === calculatedRequest?.deckConfig.protagonist.elementCode;
   const slot = member.slot;
   const start = member.artifact?.skills.find(s => s.skillId === "50211");
@@ -135,7 +135,8 @@ function CharacterLbSummary({ member, masterId, elementCode }: { member: Member;
   add("背水（HP1%）", sumCharacterLb(actor, "enmityLevel", n => enmityLimitBonusPercent(n, 1)));
   if (!bonuses.length) return null;
   return <small data-character-lb-summary>LB補正　{bonuses.join(" ／ ")}
-    {!Object.hasOwn(CHARACTER_STAT_PROFILES, masterId) && "（補正の集計のみ）"}</small>;
+    {!Object.hasOwn(CHARACTER_COMBAT_PROFILES, masterId) && (member.displayedStatMode === "auto"
+      ? "（固定の攻撃力・HPは表示値に反映。通常攻撃は未対応）" : "（補正の集計のみ）")}</small>;
 }
 
 export function CharacterResults({ member }: { member: Member }) {

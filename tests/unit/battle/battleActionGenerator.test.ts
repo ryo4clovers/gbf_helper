@@ -139,14 +139,22 @@ test("unsupported scopes, missing sampling rates and oversized inputs fail expli
     { recordedActions: [] }, { multiattack: { mode: "sample", seed: 1 } }, { multiattack: { mode: "minimum", seed: -1 } }]) {
     assert.throws(() => generateBattleActions({ ...request(), ...update }));
   }
-  const input = request(); input.deckConfig.protagonist.jobLevel = 20;
-  assert.throws(() => generateBattleActions(input), /ランサー/);
   const unknown = request(); unknown.deckConfig.characters[0].characterId = "unknown";
   assert.throws(() => generateBattleActions(unknown));
   const duplicate = request(); duplicate.deckConfig.characters[1].characterId = duplicate.deckConfig.characters[0].characterId;
   assert.throws(() => generateBattleActions(duplicate), /各1人/);
   const summon = request(); summon.deckConfig.summons[0].position = "sub";
   assert.equal(generateBattleActions(summon).turns[0].endState.otherSelfReady, false);
+});
+
+test("Lancer Origin with an axe gains Mythical Arms at 20 and spear splitting at 40", () => {
+  for (const level of [19, 20, 39, 40]) {
+    const input = request();
+    input.deckConfig.protagonist.jobLevel = level;
+    const { events } = generateBattleActions(input).turns[0];
+    assert.equal(normals(events)[0].bodyHitCount, level < 40 ? 3 : 6);
+    assert.equal(abilities(events).some(e => e.abilityId === "mythical-arms"), level >= 20);
+  }
 });
 
 test("each composition component enables only its own actions", () => {

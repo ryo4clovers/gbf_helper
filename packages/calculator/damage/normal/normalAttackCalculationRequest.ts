@@ -1,3 +1,5 @@
+import { passiveChargeModifier } from "./chargeGainModifier.js";
+import { excludesExtinctionCrest } from "../../environment/memorialItemConfig.js";
 import { actionProgressSchema } from "../../character/artifactActions.js";
 import { abilityProgressSchema } from "../../character/abilityProgress.js";
 import { characterElementReductions } from "../../character/characterLimitBonuses.js";
@@ -5,13 +7,15 @@ import { divineStampBookEnabled } from "../../character/characterIdentity.js";
 import { incomingAttackPower, rampartReduction } from "../common/incomingDamageCalculator.js";
 import { USED_LIGNOID_ATTACK } from "../common/incomingDamageBase.js";
 import { resolveRingOfDeathSettings, ringOfDeathDamageModifiers, RING_OF_DEATH_WARNING } from "../../environment/ringOfDeath.js";
+import { characterStatProfile } from "../../character/characterCatalogView.js";
 import { z } from "zod";
 import { resolveWeaponEvents, weaponSkillStateSchema } from "../../weapon/weaponSkillEvents.js";
 import { calculateBattleHp } from "../common/battleHpCalculator.js";
 import { resolveCalculatorDeckConfig } from "../../deck/calculatorDeckResolver.js";
 import { parseCalculatorDeckConfig } from "../../deck/calculatorDeckConfig.js";
 import { resolveAbilityBonuses } from "../ability/abilityBonusResolver.js";
-import { resolveProtagonistIncomingDamageBonuses } from "../../protagonist/protagonistIncomingDamageBonuses.js";
+import { jobOverdriveReduction, resolveProtagonistIncomingDamageBonuses } from "../../protagonist/protagonistIncomingDamageBonuses.js";
+import { elementalSuperiorityPercent } from "../common/baseDamageCalculator.js";
 import { FIGHTER_ORIGIN_ID, FIGHTER_ORIGIN_UNRESOLVED } from "../../protagonist/fighterOriginState.js";
 import { resolveBattleSupportSummon } from "../../summon/summonCatalog.js";
 import {
@@ -40,7 +44,7 @@ export const normalAttackCalculationRequestSchema = z
       .optional(),
     deckConfig: z.record(z.unknown()).describe("CalculatorDeckConfig v1"),
     attacker: z.object({
-      characterSlot: z.number().int().min(1).max(3),
+      characterSlot: z.number().int().min(1).max(5),
       currentHpPercent: z.number().finite().positive().max(100).optional(),
       coupledConfectionActive: z.boolean().optional(),
       artifactEntry: z.boolean().optional(),
@@ -51,7 +55,7 @@ export const normalAttackCalculationRequestSchema = z
     }).strict().optional().describe("前衛キャラの単発通常攻撃。シンダラ(バレンタイン)/サリエル/浴衣イルザのアビリティ未使用時に対応。シンダラは双子緒虎の有無を明示"),
     protagonistCurrentHpPercent: z.number().finite().positive().max(100).default(100),
     mythicalLancerLevel: z.number().int().min(0).max(5).optional().describe("攻撃時点の神伝の槍手Lv。省略時は開始時の槍/斧本数"),
-    fighterSpiritLevel: z.number().int().min(0).max(5).optional().describe("攻撃時点の闘心Lv。省略時0。現在は通常分割のみ接続、攻防・技巧・与ダメ数値は未接続"),
+    fighterSpiritLevel: z.number().int().min(0).max(5).optional().describe("攻撃時点の闘心Lv。省略時0。攻防・確定クリティカル・与ダメージ加算・通常分割に使用（暫定）"),
     beastFangDebuffHit: z.boolean().optional().describe("Fang攻防DOWNの命中観測/シナリオ。未指定は命中不明で新規数値付与なし"),
     weaponSkillState: weaponSkillStateSchema.optional(),
     battleEffects: z.object({
@@ -59,24 +63,43 @@ export const normalAttackCalculationRequestSchema = z
       quirkPenalty: z.number().min(0).max(90).optional(),
       fangStacks: z.number().int().min(0).max(5).optional(),
       uniqueBuffPercent: optionalPercent,
+      stancePenalty: z.boolean().optional(),
       stackedBuffPercent: optionalPercent,
       perpetuityBuffPercent: optionalPercent,
       defenseBuffPercent: z.number().min(0).max(2000).optional(),
       defensePenaltyPercent: z.number().min(0).max(100).optional(),
       elementAttackPercent: optionalPercent,
       criticalDamageBonusPercent: optionalPercent,
-      defeatedPositions: z.array(z.number().int().min(0).max(3)).max(4).optional(),
+      defeatedPositions: z.array(z.number().int().min(0).max(5)).max(5).optional(),
       allyDebuffed: z.boolean().optional(),
       criticalSupplementalDamage: z.number().finite().min(0).max(1_000_000).optional(),
       damageCapPercent: optionalPercent,
+      abilityBuffPercent: optionalPercent,
+      jobAbilityCapPercent: z.number().min(0).max(50).optional(),
+      jobAbilitySupplemental: z.number().int().min(0).max(100000).optional(),
+      jobChargePercent: optionalPercent,
+      jobChargeCapPercent: optionalPercent,
+      jobSpecialChargeCapPercent: optionalPercent,
+      sumoBout: z.boolean().optional(),
+      jobNormalAmpPercent: optionalPercent,
+      jobAllAmpPercent: z.number().min(0).max(20).optional(),
+      jobDefenseIgnorePercent: z.number().min(0).max(35).optional(),
       abilityNormalPursuitPercent: optionalPercent,
       abilityEchoIndex: z.number().int().min(0).max(2).optional(),
       anilaEcho: z.boolean().optional(),
+      banditEcho: z.boolean().optional(),
+      crestEcho: z.boolean().optional(),
+      demonicEcho: z.boolean().optional(),
+      circleEcho: z.boolean().optional(),
+      breakAssassinPercent: z.number().refine(value => [250,280,350,400].includes(value)).optional(),
       narmayaEcho: z.boolean().optional(),
       anilaEchoFirst: z.boolean().optional(),
       piercingSight: z.boolean().optional(),
       summerStrength: z.boolean().optional(),
+      summerPartyStrength: z.boolean().optional(),
       fallingMist: z.boolean().optional(),
+      jobAssassinPercent: z.union([z.literal(20), z.literal(30), z.literal(50), z.literal(100), z.literal(280), z.literal(300)]).optional(),
+      jobAbilityEchoPercent: z.literal(20).optional(),
       lastStorm: z.boolean().optional(),
       bloodOath: z.boolean().optional(),
       enemyPetrified: z.boolean().optional(),
@@ -99,6 +122,7 @@ export const normalAttackCalculationRequestSchema = z
       enemyDefenseDownPercent: z.number().finite().min(0).max(100).optional(),
       enemyDefenseDownBeyondCapPercent: z.number().finite().min(0).max(99).optional(),
       enemySupplementalDamage: z.number().finite().min(0).max(1_000_000).optional(),
+      jobSupplementalDamage: z.number().int().min(0).max(150000).optional(),
       supportSkillSupplementalDamage: z.number().finite().min(0).max(1_000_000).optional(),
       normalAttackSupplementalDamage: z.number().finite().min(0).max(1_000_000).optional(),
       enemyDamageTakenAmplificationPercent: z.number().finite().min(0).max(1_000).optional(),
@@ -175,6 +199,8 @@ export type NormalAttackCalculationRequest = z.input<typeof normalAttackCalculat
 export interface NormalAttackCalculationResponse {
   schemaVersion: 1;
   warnings?: string[];
+  harpMembers?: string[];
+  doctorChargeModifiers?: Record<number, number>;
   battleHp: ReturnType<typeof calculateBattleHp>;
   weaponEvents?: ReturnType<typeof resolveWeaponEvents>;
   characterStats: ReturnType<typeof resolveCalculatorDeckConfig>["characterStats"];
@@ -220,9 +246,23 @@ function modifier(
   ];
 }
 
+// Apply to the parsed request only. Nested deck fields in z.record(z.unknown())
+// can still point to the caller's saved formation.
+export function applyTrialRestrictions(request: z.output<typeof normalAttackCalculationRequestSchema>) {
+  if (!excludesExtinctionCrest(request.enemy)) return;
+  const { protagonist } = parseCalculatorDeckConfig(request.deckConfig);
+  if (protagonist.memorialItems?.includeExtinctionCrestInLocalResults) {
+    request.deckConfig = { ...request.deckConfig, protagonist: { ...protagonist,
+      memorialItems: { ...protagonist.memorialItems, includeExtinctionCrestInLocalResults: false } } };
+  }
+  request.modifiers.extinctionCrestElementAttackPercent = 0;
+  request.modifiers.extinctionCrestDoubleAttackRatePercent = 0;
+  request.modifiers.extinctionCrestTripleAttackRatePercent = 0;
+}
+
 /** Shared, side-effect-free facade used by the local Web UI and the MCP tool. */
 export function resolveDamageCalculationRequest(input: unknown) {
-  const request = normalAttackCalculationRequestSchema.parse(input);
+  const request = parseNormalAttackCalculationRequest(input);
   const battle: BattleSnapshot = {
     turn: request.turn,
     schemaVersion: 1,
@@ -260,8 +300,15 @@ export function resolveDamageCalculationRequest(input: unknown) {
     ? resolution.deck.characters.find((character) => character.slot === request.attacker!.characterSlot)?.elementCode ?? "6"
     : resolution.deck.protagonist.elementCode;
   const weaponEvents = resolveWeaponEvents(resolution.deck, request, protagonistElementCode, resolution.healing);
-  if (request.battleEffects?.fallingMist && (resolution.deck.weaponAssassinPercent ?? 0) < 50) {
-    resolution.deck.weaponAssassinPercent = 50;
+  const sharp = request.battleEffects?.breakAssassinPercent;
+  if (!request.attacker && sharp && (request.battleEffects?.enemyInBreak || request.battleEffects?.enemyOnslaught) &&
+      (resolution.deck.weaponAssassinPercent ?? 0) < sharp) {
+    resolution.deck.weaponAssassinPercent = sharp;
+    delete resolution.deck.weaponAssassinSource;
+  }
+  const jobSharp = Math.max(request.battleEffects?.fallingMist ? 50 : 0, request.battleEffects?.jobAssassinPercent ?? 0);
+  if (jobSharp > (resolution.deck.weaponAssassinPercent ?? 0)) {
+    resolution.deck.weaponAssassinPercent = jobSharp;
     delete resolution.deck.weaponAssassinSource;
   }
   const memorialItems = parseCalculatorDeckConfig(request.deckConfig).protagonist.memorialItems;
@@ -347,6 +394,9 @@ export function resolveDamageCalculationRequest(input: unknown) {
 
   const protagonist = parseCalculatorDeckConfig(request.deckConfig).protagonist;
   const defense = resolution.protagonistDefenseCompletion;
+  const od = jobOverdriveReduction(protagonist.jobId);
+  const overdriveReductionPercent = !request.attacker && request.enemy.hasModeGauge !== false && request.battleEffects?.enemyInOverdrive
+    ? defense.overdriveReductionPercent + od.percent : 0;
   const fixedDefense = request.modifiers.incomingDamageModifierMode !== "additional"
     && request.modifiers.protagonistDefensePercent !== undefined;
   const incoming = resolveProtagonistIncomingDamageBonuses(protagonist, request.enemy.elementCode, request.modifiers);
@@ -376,14 +426,25 @@ export function resolveDamageCalculationRequest(input: unknown) {
       ...incoming,
       ...(!request.attacker && !fixedDefense && defense.fullHpDefensePercent
         ? { fullHpDefensePercent: defense.fullHpDefensePercent } : {}),
-      ...(!request.attacker && request.enemy.hasModeGauge !== false && request.battleEffects?.enemyInOverdrive
-        && defense.overdriveReductionPercent ? { overdriveReductionPercent: defense.overdriveReductionPercent } : {}),
+      ...(overdriveReductionPercent ? { overdriveReductionPercent } : {}),
     },
     abilityDamage: resolveAbilityBonuses(protagonist,
       resolution.protagonistAbilityCompletion, request.modifiers, request.attacker !== undefined),
   };
 
-  return { request, calculationInput, resolution, supportSummon, weaponEvents };
+  // Use the level at the start of the hit for both battle and standalone previews.
+  const spirit = !request.attacker && resolution.deck.protagonist.job?.masterId === FIGHTER_ORIGIN_ID
+    ? request.fighterSpiritLevel ?? 0 : 0;
+  if (spirit) {
+    const effects = calculationInput.battleEffects = { ...calculationInput.battleEffects };
+    effects.perpetuityBuffPercent = (effects.perpetuityBuffPercent ?? 0) + 30;
+    effects.defenseBuffPercent = (effects.defenseBuffPercent ?? 0) + 50;
+    if (spirit >= 2 && (request.enemy.elementCode === "7" || effects.piercingSight || effects.lastStorm ||
+        elementalSuperiorityPercent(protagonistElementCode, request.enemy.elementCode) > 0))
+      effects.criticalDamageBonusPercent = (effects.criticalDamageBonusPercent ?? 0) + 20;
+    if (spirit >= 3) effects.jobSupplementalDamage = (effects.jobSupplementalDamage ?? 0) + 30000;
+  }
+  return { request, calculationInput, resolution, supportSummon, weaponEvents, odWarning: overdriveReductionPercent ? od.warning : undefined };
 }
 
 function supportAuraSummary(aura: DeckSummonAura) {
@@ -395,7 +456,7 @@ function supportAuraSummary(aura: DeckSummonAura) {
 
 export function calculateNormalAttackFromRequest(input: unknown,
   diagnostics: Pick<NormalAttackDamageOptions, "compareDestructionPursuitRounding"> = {}): NormalAttackCalculationResponse {
-  const { request, calculationInput, resolution, supportSummon, weaponEvents } = resolveDamageCalculationRequest(input);
+  const { request, calculationInput, resolution, supportSummon, weaponEvents, odWarning } = resolveDamageCalculationRequest(input);
   const positionWeaponEffects = resolution.deck.effectiveWeaponSkillEffects?.filter(effect => {
     const { target } = effect;
     return typeof target === "object" && "characterSlot" in target && resolution.deck.characters.some(
@@ -406,8 +467,14 @@ export function calculateNormalAttackFromRequest(input: unknown,
     schemaVersion: 1,
     ...(weaponEvents.length ? { weaponEvents } : {}),
     deckResolutionIssues: resolution.issues,
-    warnings: [...(resolution.deck.protagonist.job?.masterId === FIGHTER_ORIGIN_ID ? [FIGHTER_ORIGIN_UNRESOLVED] : []), ...(calculationInput.accountBonuses?.issues ?? [])],
+    warnings: [...(odWarning ? [odWarning] : []), ...(resolution.deck.protagonist.job?.masterId === FIGHTER_ORIGIN_ID ? [FIGHTER_ORIGIN_UNRESOLVED] : []), ...(calculationInput.accountBonuses?.issues ?? [])],
     characterStats: resolution.characterStats,
+    ...(resolution.deck.protagonist.job?.masterId === "200301" && (resolution.deck.protagonist.job.masterLevel ?? 0) >= 20
+      ? { doctorChargeModifiers: { 0: passiveChargeModifier(resolution.deck),
+          ...Object.fromEntries(resolution.deck.characters.map(c => [c.slot, passiveChargeModifier(resolution.deck, c)])) } }
+      : {}),
+    ...(resolution.deck.protagonist.job?.masterId === "270301" ? { harpMembers: parseCalculatorDeckConfig(request.deckConfig).characters
+      .filter(c => characterStatProfile(c.characterId)?.weaponKinds.includes("9")).map(c => c.characterId) } : {}),
     ...(positionWeaponEffects?.length ? { positionWeaponEffects } : {}),
     battleHp: calculateBattleHp(resolution.deck, supportSummon, calculationInput.divineStampBookEnabled, calculationInput.accountBonuses?.ringOfDeath?.hpEnabled),
     result: calculateNormalAttackDamage(calculationInput, {
@@ -438,5 +505,7 @@ export function calculateNormalAttackFromRequest(input: unknown,
 }
 
 export function parseNormalAttackCalculationRequest(input: unknown) {
-  return normalAttackCalculationRequestSchema.parse(input);
+  const request = normalAttackCalculationRequestSchema.parse(input);
+  applyTrialRestrictions(request);
+  return request;
 }

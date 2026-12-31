@@ -34,6 +34,7 @@ export interface SelectableCharacterCatalogEntry {
   masterId?: string;
   wikiPage?: string;
   styleId?: number;
+  autoStatLevels?: number[];
   imageUrl?: string;
   name: string;
   nameEn: string;
@@ -60,6 +61,28 @@ const imageCache = createMasterCache<z.infer<typeof imageSchema>>();
 function characterImageCatalog() {
   const file = catalogPath("character-images.v1.json");
   return imageCache([file], () => imageSchema.parse(JSON.parse(readFileSync(file, "utf8"))));
+}
+
+const statSchema = z.object({
+  schemaVersion: z.literal(1),
+  entries: z.record(z.object({
+    source: z.string().url(),
+    weaponKinds: z.array(z.string().regex(/^(?:[1-9]|10)$/)).min(1),
+    points: z.array(z.object({
+      source: z.string().url().optional(), level: z.number().int().positive(), hp: z.number().int().positive(), attack: z.number().int().positive(),
+    })).min(1),
+  })),
+});
+const statCache = createMasterCache<z.infer<typeof statSchema>>();
+export function characterStatCatalog() {
+  const file = catalogPath("character-base-stats.v1.json");
+  return statCache([file], () => statSchema.parse(JSON.parse(readFileSync(file, "utf8")))).entries;
+}
+
+// The same numeric ID can have a different specialty and stats in an alternate style.
+export function characterStatProfile(key: string) {
+  const entries = characterStatCatalog();
+  return Object.hasOwn(entries, key) ? entries[key] : undefined;
 }
 
 const lbCache = createMasterCache<CharacterLbCatalog>();
@@ -94,10 +117,13 @@ export function createSelectableCharacterCatalog(
   records = readCharacterCatalogRecords(knowledgeBasePath),
 ): SelectableCharacterCatalog {
   const imageCatalog = characterImageCatalog();
+  const profiles = characterStatCatalog();
   const characters = records.map(({ data: frontmatter }): SelectableCharacterCatalogEntry => {
       const image = imageCatalog.entries[frontmatter.id];
+      const profile = image && profiles[bonusCharacterId(image)];
       return {
         characterId: frontmatter.id,
+        ...(profile ? { autoStatLevels: profile.points.map(point => point.level) } : {}),
         ...(image ? {
           masterId: image.masterId,
           wikiPage: image.wikiPage,

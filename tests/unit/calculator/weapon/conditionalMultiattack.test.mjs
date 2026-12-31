@@ -127,6 +127,44 @@ test("1007 unlocks at 150, not 100; Break and Onslaught guarantee TA without gen
   assert.equal(ally(d, { enemyInBreak: true }).otherWeaponSkills.supplementalDamage.effectiveAmount, 0);
 });
 
+test("Freikugel: the first skill only increases attack from level 60 across all elements", () => {
+  for (const id of ["1040504400","1040504600","1040504700","1040504800","1040504900","1040505000"]) {
+    const d = config(id);
+    const atk = level => {
+      d.weapons[0].level = level;
+      return calc(d).baseDamage.stages.find(s => s.stage === "normal-weapon-skill");
+    };
+    const before = atk(59);
+    assert.equal(before.inputDamage, before.outputDamage, id);
+    const unlocked = atk(60);
+    assert.ok(unlocked.outputDamage > unlocked.inputDamage, id);
+  }
+});
+
+test("Freikugel: medium Trium only contributes from level 200, independently of Break", () => {
+  for (const id of ["1040504600", "1040504800", "1040504900", "1040505000"]) {
+    const d = config(id);
+    Object.assign(d.weapons[0], { uncapLevel: 5, skillLevel: 20 });
+    for (const level of [100, 150, 199, 200]) {
+      d.weapons[0].level = level;
+      assert.deepEqual(rates(d), level < 200 ? [0, 0] : [6, 6], id + " Lv" + level);
+    }
+  }
+});
+
+test("Golden Advent II uses one shared weapon pool in battle across all six elements", () => {
+  for (const id of ["1040504400","1040504600","1040504700","1040504800","1040504900","1040505000"]) {
+    const d = config(id);
+    const input = request(d);
+    input.calculation.enemy.maxHp = 100001;
+    input.calculation.battleEffects = { enemyOnslaught: true };
+    const hit = calculateBattleTurn(input).events.find(e => e.kind === "normal");
+    assert.equal(hit.attackCount, 3);
+    assert.equal(hit.calculationPatch?.battleEffects?.enemySupplementalDamage ?? 0, 0);
+    assert.equal(calculateNormalAttackFromRequest(input.calculation).result.bodyDamageAttenuation.supplementalDamagePerHit, 2001);
+  }
+});
+
 test("1007 shares the 100k cap and uses 2% HP on normals, charges and skills", () => {
   const d = config(gun, "1040220500", "1040313000");
   Object.assign(d.protagonist, { jobId: "100501", jobLevel: 50 });

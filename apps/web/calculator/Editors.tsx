@@ -147,7 +147,7 @@ export function EnvironmentPanel() {
       <details className="advanced-settings job-completion-settings">
         <summary>ジョブコンプリートボーナス</summary>
         <p className="settings-help">
-          コンプリート済みのジョブを選ぶと、主人公のボーナスを自動集計します。各項目の「計算へ反映」「集計のみ」で対応範囲を確認できます。レンジャー・オリジンはLv50コンプを選択した場合だけ加算します。出典・検証範囲はジョブナレッジを参照してください。
+          取得済みのジョブを選ぶと、現在の編成に適用される主人公のボーナスを集計します。回避率・OD抑制・通常攻撃時の奥義ゲージ上昇量は戦闘シミュレートで反映します。レンジャー・オリジンはLv50コンプ時に選択してください。
         </p>
         <JobCompletion />
       </details>

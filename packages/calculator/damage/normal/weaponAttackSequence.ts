@@ -1,3 +1,5 @@
+import { emblemMainSkill, murakumoStage } from "../../protagonist/weaponAbilityActions.js";
+import { dualBlades } from "../../protagonist/weaponMastery.js";
 import type { DeckSnapshot, EffectiveWeaponSkillEffect } from "../../types/index.js";
 import { matchesWeaponCombatCondition } from "../../weapon/weaponSkillTarget.js";
 import type { BattleDamageEffects } from "../common/battleDamageEffects.js";
@@ -28,6 +30,11 @@ export function resolveWeaponAttackSequence(deck: DeckSnapshot, effects: BattleD
   }
   const fixed = applicable.find(e => e.kind === "normal-attack-split")?.effectiveAmountFlat ?? 1;
   const progressive = applicable.find(e => e.kind === "progressive-attack-split")?.effectiveAmountFlat ?? 1;
+  const dual = mc && !!dualBlades(deck);
+  const main = mc ? deck.weapons?.find(w => w.position === "main") : undefined;
+  const katanaGain = main && murakumoStage(deck.protagonist.job?.masterId, main.masterId) ? 20 :
+    main && emblemMainSkill(deck.protagonist.job?.masterId, main.masterId) === "kaneshige" ? 50 : 0;
+  const bravery = main?.emblem === "英勇" && emblemMainSkill(deck.protagonist.job?.masterId, main.masterId) === "broom";
   const normal = select(1, 1);
   const triple = [1, 2, 3].map(swing => select(3, swing));
   const splits = [1, 2, 3].map(swing => Math.max(fixed, Math.min(progressive, swing)));
@@ -37,10 +44,13 @@ export function resolveWeaponAttackSequence(deck: DeckSnapshot, effects: BattleD
     return sum;
   }, 0);
   return {
-    normal, triple, splits, gainModifier,
+    normal, triple, splits, gainModifier: gainModifier
+      + (mc ? deck.protagonist.job?.combatGrowth?.gauge ?? 0 : 0) + (bravery ? 20 : 0) + katanaGain
+      - (mc && deck.protagonist.job?.masterId === "420301" &&
+      deck.weapons.some(w => w.position === "main" && w.weaponKindCode === "3") ? 25 : 0),
     guaranteedTA: applicable.some(e => e.kind === "guaranteed-triple-attack"),
     destruction: applicable.some(e => e.kind === "destruction-pursuit" && e.effectiveAmountPercent > 0),
-    variable: progressive > 1 || triple.some(hit => hit.percent !== normal.percent),
+    dual, variable: dual || progressive > 1 || triple.some(hit => hit.percent !== normal.percent),
   };
 }
 
@@ -48,6 +58,7 @@ export function weaponSwings(sequence: ReturnType<typeof resolveWeaponAttackSequ
   return Array.from({ length: count }, (_, i) => {
     const echo = count === 3 ? sequence.triple[i] : sequence.normal;
     return { split: Math.max(baseSplit, sequence.splits[i] ?? 1), pursuitPercent: echo.percent,
+      ...(sequence.dual && count === 3 && i === 2 ? { thirdHitPercent: 20 } : {}),
       ...(echo.source ? { sourceSkillId: echo.source.sourceSkillId } : {}) };
   });
 }

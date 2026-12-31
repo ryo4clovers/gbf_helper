@@ -17,7 +17,7 @@ type Observed = NormalAttackCalculationRequest["weaponSkillState"];
 
 /** Death stacks belong to the party. Other tracked stacks belong to the protagonist. */
 export function planWeaponBattle(deck: DeckSnapshot, state: BattleActionState, calculation: NormalAttackCalculationRequest,
-  defeated: number[], characters: { characterSlot: number; buffCount?: number; artifactStartBuffs?: { attackUp: boolean; damageCapUp: boolean } }[], attackTurn: boolean, bonuses: HealingBonuses) {
+  defeated: number[], characters: { characterSlot: number; buffCount?: number; artifactStartBuffs?: { attackUp: boolean; damageCapUp: boolean } }[], attackTurn: boolean, bonuses: HealingBonuses, jobCt = false) {
   const observed = calculation.weaponSkillState;
   const turn = state.turn;
   const effects = deck.effectiveWeaponSkillEffects?.filter(e => e.kind === "weapon-event") ?? [];
@@ -41,14 +41,18 @@ export function planWeaponBattle(deck: DeckSnapshot, state: BattleActionState, c
   }
   const losses = defeated.filter(slot => !state.defeatedPositions?.includes(slot)).length;
   if (death && losses) addWeaponStacks(stacks, "1828", losses, turn);
-  const ct = prepareEnemyCt(calculation.enemy.name, state.enemyCt, main.has("2428") ? observed : undefined);
+  const ct = prepareEnemyCt(calculation.enemy.name, state.enemyCt, main.has("2428") || jobCt ? observed : undefined);
   if (ct) state.enemyCt = ct;
   else delete state.enemyCt;
   if (main.has("2428") && attackTurn && !defeated.includes(0) && (state.enemyCt?.current ?? observed?.enemyCt) === 0)
     addWeaponStacks(stacks, "2428", 1, turn);
   if (Object.keys(stacks).length) state.weaponStacks = stacks;
 
-  const crest = () => observed?.crest ?? state.allyBuffs?.[0]?.[crestByElement[deck.protagonist.elementCode ?? ""]]?.count;
+  // Weapon triggers use the ordinary five-crest scale even when Wizard Origin holds more.
+  const crest = () => {
+    const count = observed?.crest ?? state.allyBuffs?.[0]?.[crestByElement[deck.protagonist.elementCode ?? ""]]?.count;
+    return count === undefined ? undefined : Math.min(count, 5);
+  };
   function forActor(position?: number, action?: number): Observed {
     const source = sharpSource(state.assassin, position ?? 0, action);
     const authority = main.has("3015") && turn < (casts?.authorityUntil ?? 0);
@@ -62,14 +66,14 @@ export function planWeaponBattle(deck: DeckSnapshot, state: BattleActionState, c
     // Phase belongs to single-action previews. Repeated rate/damage queries are not new events.
     if (main.has("611") && casts?.prayer) live["611"] = casts.prayer.count;
     return { ...observed, sharpSource: source, crest: crest(), phase: undefined, ability: undefined, stacks: live,
-      martialLevel: main.has("1558") ? casts?.martialLevel : undefined,
+      martialLevel: deck.protagonist.job?.masterId === "430301" ? state.weaponCasts?.martialLevel : undefined,
       authority };
   }
 
   function planRecoveries(burn?: number) {
     const recoveries = [];
     const targets = [{ slot: 0, actor: deck.protagonist, buffs: observed?.buffCount ?? calculation.battleEffects?.buffCount },
-      ...deck.characters.filter(c => c.position === "front").map(c => ({ slot: c.slot, actor: characterWeaponActor(c),
+      ...deck.characters.filter(c => c.position === "front").map(c => ({ slot: c.slot, actor: characterWeaponActor(c, deck),
         buffs: characters.find(a => a.characterSlot === c.slot)?.buffCount }))];
     for (const e of effects) {
       const id = e.sourceSkillId;
@@ -108,7 +112,7 @@ export function planWeaponBattle(deck: DeckSnapshot, state: BattleActionState, c
   const drainTargets = sun ? [
     ...(main.has("1836") ? [0] : []),
     ...deck.characters.filter(c => c.position === "front" &&
-      matchesWeaponSkillTarget({ ...deck, protagonist: characterWeaponActor(c) }, sun)).map(c => c.slot),
+      matchesWeaponSkillTarget({ ...deck, protagonist: characterWeaponActor(c, deck) }, sun)).map(c => c.slot),
   ] : [];
   return { forActor, stacks, tracking, triple, main, drainTargets };
 }

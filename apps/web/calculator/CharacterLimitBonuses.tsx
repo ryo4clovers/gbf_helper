@@ -10,7 +10,7 @@ import {
   overdriveAttackByStars, doubleAttackByStars, tripleAttackByStars,
 } from "@gbf/calculator/character/characterLimitBonuses.js";
 import { characterLbField, elementalLbKind, flatLbTotal, initialLbStars, type CharacterLBLayout } from "@gbf/calculator/character/characterLbSlots.js";
-import { CHARACTER_STAT_PROFILES } from "@gbf/calculator/character/characterDisplayedStats.js";
+import { CHARACTER_COMBAT_PROFILES } from "@gbf/calculator/character/characterCombatProfiles.js";
 import { characterMultiattackMode } from "@gbf/calculator/character/characterMultiattack.js";
 import { BonusField } from "./BonusField";
 
@@ -88,10 +88,10 @@ function formatExtraLb(key: ExtraLb, level: number) {
 }
 
 function standardBonus(model: string, label: string, extra?: ExtraLb) {
-  const supported = Object.hasOwn(CHARACTER_STAT_PROFILES, model);
+  const supported = Object.hasOwn(CHARACTER_COMBAT_PROFILES, model);
   const kind = elementalLbKind(label);
   const summaryOnly = "LB補正を集計。個別の戦闘計算は未対応";
-  if (label === "攻撃力" || label === "HP") return { scope: supported ? "自動算出時に反映。任意入力時は補正の集計のみ" : summaryOnly };
+  if (label === "攻撃力" || label === "HP") return { scope: "自動算出時に反映。任意入力時は補正の集計のみ" };
   if (extra) return { values: extraLbTables[extra], scope: supported ? "対応する行動の計算に反映" : summaryOnly };
   if (kind === "attack") return { values: elementAttackByStars, scope: supported ? "攻撃の属性が一致したときに反映" : summaryOnly };
   if (kind === "reduction") return { values: reductionLb, scope: supported ? "被弾の属性が一致したときに反映" : summaryOnly };

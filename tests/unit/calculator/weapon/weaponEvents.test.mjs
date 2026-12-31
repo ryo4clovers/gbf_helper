@@ -91,8 +91,9 @@ test("inactive phases and boundaries do not substitute unknown observations", ()
   assert.equal(run(config("1040000500", weapon(2353)),{phase:"normal"}).weaponEvents,undefined);
 });
 test("2354 reproduces the three recorded heals with the provisional crest and job stages", () => {
+  // The fourth case is a model check: a single staff never activates Panacea’s paired-staff cap bonus.
   for (const [jobId,dual,expected,rate] of [["130101",true,956,11.4],["130101",false,809,11.4],
-    ["120001",true,1147,12.9],["120401",true,1115,13.4]]) {
+    ["120001",true,1147,12.9],["120401",true,929,13.4]]) {
     const d = deck(2354);
     Object.assign(d.protagonist, { jobId, completedJobIds:["120001","120101","120201","120301","180301","200201","120401"],
       memorialItems:{includeExtinctionCrestInLocalResults:true,items:{"9009":{enabled:true,level:18}}} });

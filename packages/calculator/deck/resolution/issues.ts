@@ -304,7 +304,7 @@ export function collectIssues(context: DeckContext, stats: DeckStatsResult): Cal
       path: `characters.${index}.characterId`,
       message: hasCharacterNormalAttackModel(modelId)
         ? "アビリティ未使用時の単発通常攻撃を下書き接続済み。未知の強化・アビリティ・奥義・行動の予測生成は未対応です。"
-        : `Character ${character.characterId} is identified, but its passive effects are not resolved yet.`,
+        : "このキャラの通常攻撃・サポートアビリティの計算は未対応です。",
     });
   });
   return issues;

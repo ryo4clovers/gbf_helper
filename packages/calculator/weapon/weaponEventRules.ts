@@ -54,7 +54,7 @@ export function cappedRecovery(amount: number, cap: number, maxHp: number, hp: n
   return Math.max(0, Math.min(Math.floor(amount), cap, maxHp - (hp ?? 0)));
 }
 
-export function percentRecovery(percent: number, cap: number, maxHp: number, hp: number | undefined) {
+export function percentRecovery(percent: number, cap: number, maxHp: number, hp: number | undefined, flat = 0) {
   // Normalize decimal percentages before truncation (e.g. 10% x 1.14).
-  return cappedRecovery(maxHp * Math.round(percent * 1e6) / 1e8, cap, maxHp, hp);
+  return cappedRecovery((maxHp * Math.round(percent * 1e6) + Math.round(flat * 1e8)) / 1e8, cap, maxHp, hp);
 }

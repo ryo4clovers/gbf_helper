@@ -9277,6 +9277,23 @@
       }
     },
     {
+      "skillId": "provisional:inferno-celere",
+      "name": "紅蓮の刹那",
+      "description": "火属性キャラの攻撃力上昇(大)/クリティカル確率上昇(大)",
+      "normalAttackAmountTable": {
+        "tableId": "normal-large",
+        "elementCode": "1"
+      },
+      "effects": [],
+      "verificationStatus": "下書き",
+      "source": "https://gbf.wiki/Fist_of_Destruction （2026-12-31参照）。絶拳Lv150未満。実機ID未確認のため計算専用の仮キー。効果量は霧氷の刹那と同じ大の表を仮定",
+      "criticalRateAmountTable": {
+        "tableId": "critical-large",
+        "elementCode": "1",
+        "boostGroup": "normal"
+      }
+    },
+    {
       "skillId": "1417",
       "name": "霧氷の刹那",
       "description": "水属性キャラの攻撃力上昇(大)/クリティカル確率上昇(大)",

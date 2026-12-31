@@ -3,11 +3,11 @@ import type { DeckSnapshot } from "@gbf/calculator/types/index.js";
 import { lightningProc } from "@gbf/calculator/weapon/weaponEventRules.js";
 import type { BattleActionState } from "./battleActionGenerator.js";
 
-const slots = z.array(z.number().int().min(0).max(3)).max(4);
+const slots = z.array(z.number().int().min(0).max(5)).max(4);
 export const assassinSchema = z.object({
   once: slots, fullTurn: slots, hits: z.number().int().nonnegative(),
   level: z.number().int().min(0).max(2), doubleStrike: z.boolean(),
-  counterUntil: z.record(z.string().regex(/^[0-3]$/), z.number().int().positive()),
+  counterUntil: z.record(z.string().regex(/^[0-5]$/), z.number().int().positive()),
   rest: z.boolean(),
 }).strict();
 export type AssassinState = z.infer<typeof assassinSchema>;

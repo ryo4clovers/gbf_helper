@@ -41,6 +41,29 @@ export function normalizeJobGrowthLevels(protagonist: GrowthLevels, job: Selecta
   return protagonist;
 }
 
+// Only flat percentage entries from level tables count. Exclude skill descriptions and completion bonuses.
+const combatStats = {
+  "アビリティダメージ": "ability", "アビリティダメージ上限": "abilityCap", "弱体成功率": "accuracy", "弱体耐性": "resistance",
+  "奥義ゲージ上昇量": "gauge", "奥義ダメージ": "charge", "奥義ダメージ上限": "chargeCap", "チェインバーストダメージ": "chain",
+  "トレジャーハント成功確率": "bounty", "チェインバーストダメージ上限": "chainCap", "ダメージ上限": "cap",
+} as const;
+
+export function combatGrowth(job: SelectableJobCatalogEntry | undefined, p: GrowthLevels) {
+  const totals = { ability:0, abilityCap:0, bounty:0, accuracy:0, resistance:0, gauge:0, charge:0, chargeCap:0, chain:0, chainCap:0, cap:0 };
+  if (!job) return totals;
+  for (const [rows,level] of [[job.jobLevelBonuses,p.jobLevel ?? 1],[job.masterLevelBonuses,p.masterLevel ?? 0],
+    [job.perfectionProofBonuses,p.perfectionProofLevel ?? 0]] as const) {
+    for (const row of rows) {
+      if (row.level > level) continue;
+      for (const part of row.description.split("、")) {
+        const match = part.trim().match(/^(.+?)\s*\+\s*(\d+(?:\.\d+)?)\s*[%％]$/);
+        if (match && Object.hasOwn(combatStats,match[1])) totals[combatStats[match[1] as keyof typeof combatStats]] += Number(match[2]);
+      }
+    }
+  }
+  return totals;
+}
+
 function stageTotals(rows: JobGrowthBonus[], currentLevel: number) {
   return rows
     .filter((row) => row.level <= currentLevel)

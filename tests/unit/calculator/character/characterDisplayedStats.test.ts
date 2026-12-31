@@ -5,7 +5,8 @@ import { resolveCalculatorDeckConfig } from "../../../../packages/calculator/dec
 import type { CalculatorDeckCharacterConfig } from "../../../../packages/calculator/types/types.ts";
 import { characterBonusesFor } from "../../../../packages/calculator/environment/characterBonuses.ts";
 import { CROSS_FATE_EPISODES, CROSS_FATE_REWARDS } from "../../../../packages/calculator/environment/crossFate.ts";
-import { catalogBonusId } from "../../../../packages/calculator/character/characterCatalogView.ts";
+import { hasCharacterNormalAttackModel } from "../../../../packages/calculator/character/characterNormalAttack.ts";
+import { catalogBonusId, characterStatCatalog } from "../../../../packages/calculator/character/characterCatalogView.ts";
 
 const character = (): CalculatorDeckCharacterConfig => ({ slot: 1, position: "front", characterId: "dark-ssr-ilsa-yukata", level: 80,
   displayedStatMode: "auto", plusMark: 10, awakening: { level: 10, formCode: "4" },
@@ -99,4 +100,39 @@ test("resolver excludes support and sub summons from character display stats", (
   const expected = calculateCharacterDisplayedStats(character(), [], [{ attack: 300, hp: 60 }]);
   assert.equal(result.deck.characters[0].attack, expected.attack);
   assert.equal(result.deck.characters[0].hp, expected.hp);
+});
+
+test("SSR base points resolve by exact level without expanding the combat model", () => {
+  const entries = characterStatCatalog();
+  assert.equal(Object.keys(entries).filter(hasCharacterNormalAttackModel).length, 6);
+  assert.equal(hasCharacterNormalAttackModel("3040036000"), false);
+  const totals: Record<number, number> = {};
+  for (const [characterId, profile] of Object.entries(entries)) {
+    for (const { level, attack, hp } of profile.points) {
+      const result = calculateCharacterDisplayedStats({ slot: 1, position: "front", displayedStatMode: "auto",
+        characterId, level, hpOverride: 1, attackOverride: 1 }, [], []);
+      assert.deepEqual([result.hp, result.attack], [hp, attack], characterId + " Lv" + level);
+      totals[level] = (totals[level] ?? 0) + 1;
+    }
+  }
+  assert.deepEqual(totals, { 80: 671, 100: 140, 150: 10 });
+});
+
+test("Seofon, Feena and Yngwie use only their own levels, source and proficiency", () => {
+  const at = (characterId: string, level: number, weapons: { weaponKindCode: string; stats: { attack: number; hp: number } }[] = []) =>
+    calculateCharacterDisplayedStats({ slot: 1, position: "front", displayedStatMode: "auto", characterId, level }, weapons, []);
+  for (const [level, hp, attack] of [[80, 1477, 10777], [100, 1777, 12777], [150, 1977, 14777]]) {
+    const result = at("wind-ssr-siete-normal", level);
+    assert.deepEqual([result.hp, result.attack], [hp, attack]);
+  }
+  assert.equal(at("wind-ssr-siete-normal", 140).hp, undefined);
+  assert.equal(at("wind-ssr-seofon-event", 100).attack, undefined);
+  assert.equal(at("earth-ssr-caim-normal", 120).hp, undefined);
+  assert.match(at("wind-ssr-feena-normal", 100).source!, /kamigame/);
+  const sword = [{ weaponKindCode: "1", stats: { attack: 1003, hp: 50 } }];
+  const normal = at("water-ssr-yngwie-normal", 100, sword);
+  const shift = at("water-ssr-yngwie-shift", 100, sword);
+  assert.deepEqual([normal.hp, normal.attack], [2260, 9903]);
+  assert.deepEqual([shift.hp, shift.attack], [1490, 13003]);
+  assert.equal(at("water-ssr-yngwie-shift", 80).hp, undefined);
 });

@@ -1,0 +1,20 @@
+.auto-abilities { display: grid; gap: 4px; }
+.auto-abilities label.auto-ability {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px;
+  padding: 6px 0; font-size: .8rem; color: var(--ink); font-weight: 600; line-height: 1.4;
+}
+.auto-ability > span { border-inline-start: 3px solid var(--outline); padding-inline-start: 7px; overflow-wrap: anywhere; }
+.auto-ability[data-category="強化"] > span { border-color: #d19c17; }
+.auto-ability[data-category="弱体"] > span { border-color: #5082d0; }
+.auto-ability[data-category="ダメージ"] > span { border-color: #cf5454; }
+.auto-abilities small { font-size: .72rem; color: var(--ink-soft); }
+.auto-abilities .auto-ability input[role="switch"] {
+  appearance: none; margin: 0; padding: 2px; width: 32px; min-width: 32px; height: 19px; min-height: 0;
+  border: 1px solid var(--outline); border-radius: 16px; background: var(--surface-container); cursor: pointer;
+}
+.auto-abilities input[role="switch"]::before {
+  content: ""; display: block; width: 13px; height: 13px; border-radius: 50%; background: var(--ink-soft);
+}
+.auto-abilities .auto-ability input[role="switch"]:checked { background: var(--primary); border-color: var(--primary); }
+.auto-abilities input[role="switch"]:checked::before { transform: translateX(13px); background: var(--on-primary); }
+.auto-abilities input[role="switch"]:disabled { opacity: .55; cursor: not-allowed; }

@@ -1,7 +1,7 @@
+import { availableChips, availableManeuvers, companionAction, mechanicUnits, mechanicActions } from "@gbf/calculator/protagonist/mechanic.js";
 import { artifactConditionsSchema } from "@gbf/battle/artifactTriggers.js";
 import { artifactBattleEffects } from "@gbf/calculator/character/characterArtifact.js";
-import { actionKeys, defaultActionSeconds } from "@gbf/battle/battleTime.js";
-import { defaultTurnSeconds, readTiming } from "./timing.js";
+import { actionTimingFields, defaultTurnSeconds, readTiming } from "./timing.js";
 import { windExample, exampleRates } from "./windExample.js";
 import { characterMultiattackMode } from "@gbf/calculator/character/characterMultiattack.js";
 import type { BattleState } from "@gbf/battle/battleState.js";
@@ -24,6 +24,13 @@ import {
 } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 
 import { postCalculation, simulateTurn } from "./simulation.js";
+import { isIlsa, type AbilityContext } from "./abilities.js";
+import { hasJobCtAction } from "@gbf/battle/enemyCt.js";
+import { resolveWeaponChargeAttack } from "@gbf/calculator/weapon/weaponChargeProfiles.js";
+import { rareJobReaction } from "@gbf/calculator/protagonist/protagonistIncomingDamageBonuses.js";
+import { weaponAbilityActions } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
+import { autoAction, fullAutoOrder } from "./fullAuto.js";
+import { autoEnabled } from "../shared/fullAuto.js";
 const itemDefinitions: Record<string, Payload> = {
   cure: {
     name: "キュアポーション",
@@ -73,12 +80,16 @@ function loadSetup() {
 export const example = windExample(window.location.search);
 const setup = example?.setup ?? loadSetup();
 export const isSpartan = setup.request.deckConfig.protagonist.jobId === "110301";
+export const hasGreatShield = ["110001","110101","110201"].includes(setup.request.deckConfig.protagonist.jobId ?? "");
+export const jobReaction = rareJobReaction(setup.request.deckConfig.protagonist.jobId);
 export const canBloodsip = setup.request.deckConfig.weapons.some((w: Payload) =>
   w.position === "main" && w.weaponId === "1040003100" && w.level >= 120);
 export const debuffInputs = [
   { id: "enemyResistance", label: "敵の実効弱体耐性（%）", max: 100, placeholder: "0" },
   { id: "immune", label: "敵の弱体無効（なし0・あり1）", max: 1, placeholder: "0" },
-  { id: "bonus", label: "主人公の追加弱体成功率（%）", max: 100, placeholder: "0" },
+  { id: "bonus", label: "主人公の追加弱体成功率（%・ジョブ・コンプリート・LB分を除く）", max: 100, placeholder: "0" },
+  ...(["150001","150101","150201"].includes(setup.request.deckConfig.protagonist.jobId ?? "")
+    ? [{ id: "sabotage", label: "サボタージの弱体成功率UP（%・成長分を除く）", max: 100, placeholder: "未指定時は加算なし" }] : []),
   { id: "baseAccuracy", label: "命中率・弱体耐性DOWNの基礎成功率（%）", max: 10000, placeholder: "仮定 100" },
   { id: "rainAccuracy", label: "アローレインIIIの基礎成功率（%）", max: 10000, placeholder: "仮定 100" },
   ...(setup.request.deckConfig.weapons.some((w: Payload) => w.position === "main" && w.weaponId === "1040517500")
@@ -95,6 +106,7 @@ export const debuffInputs = [
 const skipArtifactInputs = new Set(setup.request.deckConfig.characters
   .filter((member: Payload) => member.position === "front" && artifactBattleEffects(member)?.actions?.skipCount)
   .map((member: Payload) => "skip-" + member.slot));
+const jobCt = hasJobCtAction(setup.request.deckConfig.protagonist);
 export const weaponInputs = [
   ...(setup.request.enemy.hasModeGauge !== false && setup.request.deckConfig.weapons.some((w: Payload) => w.weaponId === "1040304200" || (w.weaponId === "1040802100" && w.position === "main" && w.level >= 120))
     ? [{ id: "overdriveCapacity", label: "OD開始残量（無補正ダメージ換算）", weaponId: "", max: 1e12, level: 1 }] : []),
@@ -117,7 +129,8 @@ export const weaponInputs = [
   ...[0, ...setup.request.deckConfig.characters.filter((c: Payload) => c.position === "front").map((c: Payload) => c.slot)]
     .map(slot => ({ id: "extra-" + slot, label: (slot ? "前衛" + slot : "主人公") + "の未再現分の強化数", weaponId: "1040215500", max: 999, level: 1, sub: true })),
   { id: "buffCount", label: "主人公の強化数（合計を指定）", weaponId: "1040215500", max: 999, level: 1, sub: true },
-].filter(input => skipArtifactInputs.has(input.id) || input.id === "overdriveCapacity" || setup.request.deckConfig.weapons.some((w: Payload) => w.weaponId === input.weaponId &&
+].filter(input => skipArtifactInputs.has(input.id) || input.id === "overdriveCapacity" ||
+  (jobCt && (input.id === "enemyCtMax" || input.id === "enemyCt")) || setup.request.deckConfig.weapons.some((w: Payload) => w.weaponId === input.weaponId &&
   (w.position === "main" ? (w.level ?? 1) >= input.level : "sub" in input && input.sub && w.level >= 150)));
 // Missing choices in old battle setups mean empty free slots, never all abilities.
 if (setup.request.deckConfig.protagonist.abilityIds === undefined)
@@ -185,6 +198,21 @@ let simulationMode: string = SIMULATION_MODES.normal;
 let calculatedMultiattackRates: Payload | null = null,
   rateError = "";
 const fighterEnabled = fighterEnabledForSetup();
+const mainWeapon = setup.request.deckConfig.weapons.find((w: Payload) => w.position === "main");
+export const unsupportedBurst = protagonistAbilities.some((a: Payload) => weaponAbilityActions[a.id]?.chargeReady)
+  && !resolveWeaponChargeAttack(mainWeapon && { masterId: mainWeapon.weaponId, level: mainWeapon.level, uncapLevel: mainWeapon.uncapLevel });
+export const hasCtWeapon = mainWeapon?.weaponId === "1040423200" && mainWeapon.level >= 100;
+export const abilityContext: AbilityContext = {
+  deck: setup.request.deckConfig, protagonistAbilities, fighterEnabled, formationFighterLoadout,
+  harpMembers: setup.harpMembers, autoCharacters: setup.autoCharacters, hasCompanion: setup.hasCompanion, mainWeaponKind: setup.mainWeaponKind, initialLancerLevel: setup.initialLancerLevel,
+  get mechanicAction() {
+    const part = state.actionState?.weaponCasts?.companion;
+    return part ? companionAction(part) : mechanicActions.find(key => key === fields["reaction-mechanic"]) ?? "attack";
+  },
+  get omenRequirement() { return Number(fields["reaction-omenRequirement"]) || undefined; },
+};
+let autoRun: { stopping: boolean; through: number } | undefined;
+let autoMessage = "";
 const battleSaveKey = "gbf-helper-battle-session-v1" + (example ? "-" + example.key : "");
 
 const modeGuidance = {
@@ -193,17 +221,13 @@ const modeGuidance = {
   upside: "比較シナリオ（上振れ）：最高攻撃乱数・可能な最大連撃を使用。総ダメージの厳密な上限ではありません。",
 };
 
-function isIlsa(member: Payload) {
-  return ["3040456000", "dark-ssr-ilsa-yukata"].includes(member.id);
-}
-
 const fixedEnemyMode = setup.request.battleEffects?.enemyInOverdrive ? "1"
   : setup.request.battleEffects?.enemyInBreak ? "break" : "";
 let fields: Record<string, string | number> = {
   "enemy-od": fixedEnemyMode || (initialState.enemy.modeBar ? "auto" : ""),
   "enemy-max-hp-setting": initialState.enemy.maxHp,
   "time-mode": example ? "turns" : "actions",
-  ...Object.fromEntries(actionKeys.map(key => ["seconds-" + key, defaultActionSeconds[key]])),
+  ...actionTimingFields(),
   "seconds-per-turn": defaultTurnSeconds(initialState.enemy.name),
   "turn-durations": example?.turnDurations.join(", ") ?? "",
 };
@@ -213,6 +237,8 @@ function snapshot() {
     state,
     fields,
     actionPending,
+    autoRun,
+    autoMessage,
     simulationMode,
     calculatedMultiattackRates,
     rateError,
@@ -251,11 +277,80 @@ export function changeMode(mode: string) {
 export function consumeItem(...[key, slot]: ["cure", number] | ["all" | "elixir"]) {
   if (!actionPending) commit(applyItem(state, itemDefinitions[key], slot));
 }
+function clearGuards() {
+  for (let slot = 0; slot <= 5; slot++) delete fields["reaction-guard-" + slot];
+}
+function updateGuardSelection(next: BattleState) {
+  if (next.turn !== state.turn) clearGuards();
+  else if (next.actionState?.weaponCasts?.valor?.turn === next.turn) delete fields["reaction-guard-0"];
+}
 function commit(nextState: BattleState) {
   if (nextState === state) return;
+  autoMessage = "";
   history.push(structuredClone(state));
+  updateGuardSelection(nextState);
+
   state = nextState;
   publish();
+}
+
+export function stopFullAuto() {
+  if (!autoRun) return;
+  autoRun = { ...autoRun, stopping: true };
+  publish();
+}
+
+export async function runFullAuto(turns: number, charge: boolean) {
+  const limit = example?.swings.length ?? 100;
+  if (setupStatIssues.length || actionPending || !state.enemy.hp || state.turn > limit ||
+      !Number.isInteger(turns) || turns < 1 || turns > 100) return;
+  const through = Math.min(limit, state.turn + turns - 1);
+  autoRun = { stopping: false, through };
+  actionPending = true;
+  errorMessage = autoMessage = "";
+  publish();
+  // Undo a run as one operation. Keeping a copy of the entire log per cast grows quadratically.
+  const before = state;
+  const active = () => !autoRun?.stopping && state.enemy.hp > 0 && state.party.some(m => m.hp > 0);
+  async function execute(action?: Payload) {
+    const { next, protagonistResult } = await simulateTurn(setup, state, simulationMode, readSettings(), action, !action && charge);
+    if (protagonistResult) calculatedMultiattackRates = protagonistResult.multiattackRates;
+    updateGuardSelection(next);
+
+    state = next;
+  }
+  try {
+    while (active() && state.turn <= through) {
+      const turn = state.turn;
+      let inBout = !!state.actionState?.weaponCasts?.bout;
+      const queue = fullAutoOrder(state.party, abilityContext, inBout);
+      while (queue.length) {
+        const slot = queue.shift()!;
+        if (!active()) break;
+        if (!autoEnabled(slot)) continue;
+        const action = autoAction(state, abilityContext, slot);
+        if (action) await execute(action);
+        if (!inBout && state.actionState?.weaponCasts?.bout) {
+          // 取組 replaces every skill, including empty slots. Discard the previous queue.
+          inBout = true;
+          queue.splice(0, queue.length, ...fullAutoOrder(state.party, abilityContext, true));
+        }
+      }
+      if (!active()) break;
+      await execute();
+      if (state.enemy.hp > 0 && state.turn <= turn) throw Error("ターンが進まないため停止しました");
+      publish();
+    }
+    autoMessage = !state.enemy.hp ? "敵を撃破" : !state.party.some(m => m.hp > 0) ? "全滅"
+      : autoRun.stopping ? "フルオートを停止" : "指定区間の戦闘が終了";
+  } catch (error) {
+    errorMessage = "フルオートを停止しました。" + (error instanceof Error ? error.message : String(error));
+  } finally {
+    if (state !== before) history.push(before);
+    autoRun = undefined;
+    actionPending = false;
+    publish();
+  }
 }
 
 export async function attack(ougiEnabled: boolean, action?: Payload, throughEnd = false) {
@@ -287,7 +382,7 @@ function readReactionSettings() {
     const value = fields["reaction-" + id];
     if (value === undefined || value === "") return undefined;
     const n = Number(value);
-    if (!Number.isFinite(n) || n < 0 || n > max) throw Error("被攻撃時の効果は0〜" + max + "で入力してください");
+    if (!Number.isFinite(n) || n < 0 || n > max) throw Error("戦闘条件は0〜" + max + "で入力してください");
     return n;
   }
   const dodge: Record<number, number> = {};
@@ -296,9 +391,31 @@ function readReactionSettings() {
     if (value !== undefined) dodge[member.slot] = value;
   }
   return {
+    guardSlots: state.party.filter(m => m.hp > 0 && fields["reaction-guard-" + m.slot] === "yes").map(m => m.slot),
     target: fields["reaction-target"] || "auto", dodge, extraCut: rate("cut"),
+    enemyDA: rate("enemyDA"), enemyTA: rate("enemyTA"),
+    bountyResistance: rate("bountyResistance"),
+    ...(abilityContext.deck.protagonist.jobId === "140401" ? {
+      kingBountyBonus: rate("kingBountyBonus",1000), parfaitBonus: rate("parfaitBonus",1000),
+      aperitifBase: rate("aperitifBase",1000), parfaitBase: rate("parfaitBase",1000), diademBase: rate("diademBase",1000),
+    } : {}),
+    gambleBase: rate("gambleBase",1000),
+    mailBreakChance: abilityContext.deck.protagonist.jobId === "300301" ? rate("mailBreak") : undefined,
+    ...(abilityContext.deck.protagonist.jobId === "280201" ? { dancerDA: rate("dancerDA"), dancerDodge: rate("dancerDodge") } : {}),
     counterChance: canBloodsip ? rate("counter") : undefined,
     undauntableChance: isSpartan ? rate("undauntable") : undefined,
+    spartanCleanse: isSpartan ? rate("spartan-cleanse") : undefined,
+    greatShieldChance: hasGreatShield ? rate("greatShield") : undefined,
+    jobReactionChance: jobReaction ? rate("jobReaction") : undefined,
+    songChance: abilityContext.deck.protagonist.jobId === "410301" ? rate("songChance") : undefined,
+    resistancePerShield: abilityContext.deck.protagonist.jobId === "470301" ? rate("resistancePerShield") : undefined,
+    manatura: fields["reaction-manatura"] || undefined,
+    mechanicChips: [0,1,2,3].map(i => fields["reaction-chip" + i] || "none"),
+    mechanicUnit: fields["reaction-mechanicUnit"] || "assault", mechanicAction: fields["reaction-mechanic"] || "attack",
+    energyManeuver: fields["reaction-mechanic"] === "energy", tankChips: [0,1,2,3].filter(i => fields["reaction-chip" + i] === "tank").length,
+    omenRequirement: abilityContext.omenRequirement,
+    omenGoal: fields["reaction-omenGoal"] || undefined,
+    omenType: fields["reaction-omenType"] || undefined,
     chiDefense: rate("chiDefense"), testudoDefense: rate("testudoDefense"), testudoMaximum: rate("testudoMaximum", 1000),
     passiveAllies: fields["reaction-passive"] === "yes",
   };
@@ -332,7 +449,9 @@ function readSettings() {
     };
   }
   if (example) characters[1].rates = exampleRates(example.swings[state.turn - 1] ?? 1);
-  const debuffSettings: Record<string, number> = {};
+  const debuffSettings: Record<string, number | string> = {};
+  const incomingKind = fields["debuff-incomingKind"];
+  if (incomingKind === "abilitySeal" || incomingKind === "blind") debuffSettings.incomingKind = incomingKind;
   for (const { id, label, max } of debuffInputs) {
     const value = fields["debuff-" + id];
     if (value === undefined || value === "") continue;
@@ -378,6 +497,8 @@ function readSettings() {
 
 export function undo() {
   if (!actionPending && history.length) {
+    autoMessage = "";
+    clearGuards();
     state = history.pop()!;
     errorMessage = "";
     publish();
@@ -385,11 +506,13 @@ export function undo() {
 }
 export function reset() {
   if (actionPending) return;
+  autoMessage = "";
   if (initialState.party.some(m => m.af?.quirk === "mallet") || initialState.reserves?.some(m => m.af?.quirk === "mallet")) {
     const fresh = createInitialBattleState(setup);
     fresh.enemy.maxHp = fresh.enemy.hp = initialState.enemy.maxHp;
     state = fresh;
   } else state = structuredClone(initialState);
+  clearGuards();
   history = [];
   fields = { ...fields, "enemy-max-hp-setting": state.enemy.maxHp };
   errorMessage = "";
@@ -398,8 +521,16 @@ export function reset() {
 export function changeField(id: string, value: string) {
   const timing = id === "time-mode" || id.startsWith("seconds-") || id === "turn-durations";
   const openingRates = state.turn === 1 && /^(da|ta)-\d+$/.test(id);
-  if (actionPending || (state.events.length && !timing && !id.startsWith("af-test-") && !openingRates && id !== "enemy-od" && !id.startsWith("reaction-") && !debuffInputs.some(input => id === "debuff-" + input.id) && !weaponInputs.some(input => id === "weapon-" + input.id))) return;
+  if (actionPending || (state.events.length && !timing && !id.startsWith("af-test-") && !openingRates && id !== "enemy-od" && !id.startsWith("reaction-") && id !== "debuff-incomingKind" && !debuffInputs.some(input => id === "debuff-" + input.id) && !weaponInputs.some(input => id === "weapon-" + input.id))) return;
   fields = { ...fields, [id]: value };
+  if (id === "reaction-mechanicUnit") {
+    const unit = mechanicUnits.find(unit => unit === value) ?? "assault";
+    const actions = availableManeuvers(unit);
+    for (let i = 0; i < 4; i++) {
+      if (!availableChips(unit).some(key => key === fields["reaction-chip" + i])) fields["reaction-chip" + i] = "none";
+    }
+    if (!actions.some(key => key === fields["reaction-mechanic"])) fields["reaction-mechanic"] = actions[0];
+  }
   if (id === "enemy-max-hp-setting") {
     const hp = Number(value);
     if (!Number.isSafeInteger(hp) || hp < 1) errorMessage = "敵最大HPは正の整数で入力してください";
@@ -426,6 +557,7 @@ export function save() {
 }
 export function restore() {
   try {
+    autoMessage = "";
     const restored = restoreBattleSession(sessionStorage.getItem(battleSaveKey), setup, initialState);
     state = restored.state;
     history = restored.history;
@@ -435,8 +567,7 @@ export function restore() {
     fields["enemy-max-hp-setting"] = state.enemy.maxHp;
     fields["seconds-per-turn"] = restored.settings.secondsPerTurn;
     fields["time-mode"] = restored.settings.actionSeconds ? "actions" : "turns";
-    for (const key of actionKeys)
-      fields["seconds-" + key] = (restored.settings.actionSeconds ?? defaultActionSeconds)[key];
+    Object.assign(fields, actionTimingFields(restored.settings.actionSeconds));
     fields["turn-durations"] = restored.settings.turnDurations?.join(", ") ?? "";
     fields["enemy-od"] = restored.settings.enemyInBreak ? "break" : restored.settings.enemyInOverdrive ? "1"
       : restored.settings.enemyInOverdrive === false ? "" : state.enemy.modeBar ? "auto" : fixedEnemyMode;
@@ -444,12 +575,35 @@ export function restore() {
       fields["af-test-" + key] = restored.settings.artifactConditions?.[key] ?? "";
     const reaction = restored.settings.reactionSettings;
     fields["reaction-target"] = reaction?.target ?? "auto";
+    clearGuards();
+    for (const m of state.party) if (reaction?.guardSlots?.includes(m.slot)) fields["reaction-guard-" + m.slot] = "yes";
+    fields["reaction-manatura"] = reaction?.manatura ?? "";
+    const part = state.actionState?.weaponCasts?.companion;
+    fields["reaction-mechanicUnit"] = part?.unit ?? reaction?.mechanicUnit ?? "assault";
+    fields["reaction-mechanic"] = part ? companionAction(part) : reaction?.mechanicAction ?? (reaction?.energyManeuver ? "energy" : "attack");
+    const chips = part ? part.chips : reaction?.mechanicChips;
+    for (let i = 0; i < 4; i++) fields["reaction-chip" + i] = chips?.[i] ??
+      (i < (part?.tankChips ?? reaction?.tankChips ?? 0) ? "tank" : "none");
     fields["reaction-passive"] = reaction?.passiveAllies ? "yes" : "";
     fields["reaction-counter"] = reaction?.counterChance ?? "";
     fields["reaction-undauntable"] = reaction?.undauntableChance ?? "";
+    fields["reaction-spartan-cleanse"] = reaction?.spartanCleanse ?? "";
+    fields["reaction-greatShield"] = reaction?.greatShieldChance ?? "";
+    fields["reaction-jobReaction"] = reaction?.jobReactionChance ?? "";
+    fields["reaction-songChance"] = reaction?.songChance ?? "";
+    fields["reaction-resistancePerShield"] = reaction?.resistancePerShield ?? "";
     fields["reaction-cut"] = reaction?.extraCut ?? "";
-    for (const key of ["chiDefense", "testudoDefense", "testudoMaximum"]) fields["reaction-" + key] = reaction?.[key] ?? "";
+    fields["reaction-enemyDA"] = reaction?.enemyDA ?? "";
+    fields["reaction-enemyTA"] = reaction?.enemyTA ?? "";
+    fields["reaction-bountyResistance"] = reaction?.bountyResistance ?? "";
+    for (const key of ["kingBountyBonus","parfaitBonus","aperitifBase","parfaitBase","diademBase","gambleBase"])
+      fields["reaction-" + key] = reaction?.[key] ?? "";
+    fields["reaction-mailBreak"] = reaction?.mailBreakChance ?? "";
+    fields["reaction-dancerDA"] = reaction?.dancerDA ?? "";
+    fields["reaction-dancerDodge"] = reaction?.dancerDodge ?? "";
+    for (const key of ["chiDefense", "testudoDefense", "testudoMaximum", "omenRequirement", "omenGoal", "omenType"]) fields["reaction-" + key] = reaction?.[key] ?? "";
     for (const m of state.party) fields["reaction-dodge-" + m.slot] = reaction?.dodge?.[m.slot] ?? "";
+    fields["debuff-incomingKind"] = restored.settings.debuffSettings?.incomingKind ?? "";
     for (const { id } of debuffInputs) fields["debuff-" + id] = restored.settings.debuffSettings?.[id] ?? "";
     for (const { id } of weaponInputs) {
       const observed = restored.settings.weaponSkillState;

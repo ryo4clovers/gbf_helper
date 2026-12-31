@@ -51866,7 +51866,16 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "1276"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1275"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -51928,7 +51937,16 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "1276"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1275"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -51990,7 +52008,16 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "1276"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1275"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -52052,7 +52079,16 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "1276"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1275"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -52114,7 +52150,16 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "1276"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1275"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -60959,11 +61004,16 @@
       "skillSlots": [
         {
           "sourceKey": "skill1",
-          "skillId": "629"
+          "skillId": "211",
+          "upgrade": {
+            "level": 120,
+            "skillId": "629"
+          }
         },
         {
           "sourceKey": "skill2",
-          "skillId": "774"
+          "skillId": "774",
+          "minimumWeaponLevel": 150
         }
       ],
       "listedSkills": [
@@ -62365,7 +62415,21 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "211",
+          "upgrade": {
+            "level": 120,
+            "skillId": "629"
+          }
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "377",
+          "minimumWeaponLevel": 150
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -103991,6 +104055,7 @@
       "selectionDefaults": {
         "level": 200,
         "uncapLevel": 5,
+        "skillLevel": 1,
         "attack": 2872,
         "hp": 348
       },
@@ -104014,7 +104079,16 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "1557"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1558"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -104048,6 +104122,7 @@
       "selectionDefaults": {
         "level": 200,
         "uncapLevel": 5,
+        "skillLevel": 1,
         "attack": 2872,
         "hp": 348
       },
@@ -104071,7 +104146,16 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "1557"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1558"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -104165,6 +104249,7 @@
       "selectionDefaults": {
         "level": 200,
         "uncapLevel": 5,
+        "skillLevel": 1,
         "attack": 2872,
         "hp": 348
       },
@@ -104188,7 +104273,16 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "1557"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1558"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -104222,6 +104316,7 @@
       "selectionDefaults": {
         "level": 200,
         "uncapLevel": 5,
+        "skillLevel": 1,
         "attack": 2872,
         "hp": 348
       },
@@ -104245,7 +104340,16 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "1557"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1558"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -104279,6 +104383,7 @@
       "selectionDefaults": {
         "level": 200,
         "uncapLevel": 5,
+        "skillLevel": 1,
         "attack": 2872,
         "hp": 348
       },
@@ -104302,7 +104407,16 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "1557"
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1558"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -111217,11 +111331,16 @@
       "skillSlots": [
         {
           "sourceKey": "skill1",
-          "skillId": "626"
+          "skillId": "208",
+          "upgrade": {
+            "level": 120,
+            "skillId": "626"
+          }
         },
         {
           "sourceKey": "skill2",
-          "skillId": "369"
+          "skillId": "369",
+          "minimumWeaponLevel": 150
         }
       ],
       "verificationStatus": "下書き",
@@ -112255,7 +112374,21 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "210",
+          "upgrade": {
+            "level": 120,
+            "skillId": "628"
+          }
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "869",
+          "minimumWeaponLevel": 150
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -112317,7 +112450,17 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "335",
+          "minimumWeaponLevel": 60
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1007"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -112434,7 +112577,22 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "336",
+          "minimumWeaponLevel": 60
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1007"
+        },
+        {
+          "sourceKey": "skill3",
+          "skillId": "1261",
+          "minimumWeaponLevel": 200
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -112501,7 +112659,17 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "337",
+          "minimumWeaponLevel": 60
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1007"
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -112568,7 +112736,22 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "338",
+          "minimumWeaponLevel": 60
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1007"
+        },
+        {
+          "sourceKey": "skill3",
+          "skillId": "1263",
+          "minimumWeaponLevel": 200
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -112638,7 +112821,8 @@
       "skillSlots": [
         {
           "sourceKey": "skill1",
-          "skillId": "339"
+          "skillId": "339",
+          "minimumWeaponLevel": 60
         },
         {
           "sourceKey": "skill2",
@@ -112646,7 +112830,8 @@
         },
         {
           "sourceKey": "skill3",
-          "skillId": "1264"
+          "skillId": "1264",
+          "minimumWeaponLevel": 200
         }
       ],
       "listedSkills": [
@@ -112715,7 +112900,22 @@
           }
         ]
       },
-      "skillSlots": [],
+      "skillSlots": [
+        {
+          "sourceKey": "skill1",
+          "skillId": "340",
+          "minimumWeaponLevel": 60
+        },
+        {
+          "sourceKey": "skill2",
+          "skillId": "1007"
+        },
+        {
+          "sourceKey": "skill3",
+          "skillId": "1265",
+          "minimumWeaponLevel": 200
+        }
+      ],
       "listedSkills": [
         {
           "sourceKey": "skill1",
@@ -127236,7 +127436,11 @@
       "skillSlots": [
         {
           "sourceKey": "skill1",
-          "skillId": "1422"
+          "skillId": "provisional:inferno-celere",
+          "upgrade": {
+            "level": 150,
+            "skillId": "1422"
+          }
         },
         {
           "sourceKey": "skill2",
@@ -137550,11 +137754,16 @@
       "skillSlots": [
         {
           "sourceKey": "skill1",
-          "skillId": "1417"
+          "skillId": "26",
+          "upgrade": {
+            "level": 120,
+            "skillId": "1417"
+          }
         },
         {
           "sourceKey": "skill2",
-          "skillId": "2"
+          "skillId": "2",
+          "minimumWeaponLevel": 150
         }
       ],
       "listedSkills": [
@@ -149832,7 +150041,8 @@
         },
         {
           "sourceKey": "skill3",
-          "skillId": "1784"
+          "skillId": "1784",
+          "minimumWeaponLevel": 150
         }
       ],
       "listedSkills": [

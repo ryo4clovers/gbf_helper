@@ -1,3 +1,4 @@
+import { uniqueAttackPercent } from "./battleDamageEffects.js";
 import type { NormalAttackPowerResult } from "../normal/normalAttackPowerCalculator.js";
 import type { HpDependentAttackResult } from "../normal/hpDependentAttackCalculator.js";
 import { effectiveEnemyDefense } from "../normal/normalAttackSkillFrames.js";
@@ -10,6 +11,11 @@ import type {
   EffectiveWeaponSkillEffect,
   EnemyTarget,
 } from "../../types/index.js";
+
+/** AX attack is party-wide and additive with Perpetuity, independent of summon auras. */
+export function axAttackPercent(deck: DamageCalculationInput["deck"]) {
+  return deck.weapons.reduce((total, weapon) => total + (weapon.axAttackPercent ?? 0), 0);
+}
 
 export function normalAttackBuffModifiers(percent = 0): DamageModifier[] {
   return percent ? [{
@@ -57,7 +63,8 @@ export type BaseDamageStage =
   | "unique-attack-buff"
   | "stacked-attack-buff"
   | "assassin-attack"
-  | "job-support-attack";
+  | "job-support-attack"
+  | "drum-master-attack";
 export type StageRounding = "none" | "floor" | "ceil";
 export type BaseDamageCalculationModel =
   | "defense-first-provisional"
@@ -284,7 +291,9 @@ export function calculateDefenseAdjustedBaseDamage(
   }
   const { normalAuras, characterAttackContributions, characterAttackPercent } = attackAuraFrames(attackPower);
   const buffs = input.battleEffects;
+  const uniqueBuff = uniqueAttackPercent(buffs);
   const jobSupport = resolveProtagonistNormalAttackSupport(input.deck, input.mythicalLancerLevel).perpetuityAttackPercent
+    + axAttackPercent(input.deck)
     + (buffs?.perpetuityBuffPercent ?? 0);
 
   const stageDefinitions: Array<{
@@ -343,9 +352,11 @@ export function calculateDefenseAdjustedBaseDamage(
           totalPercentOverride: characterAttackPercent,
         }]),
     ...(jobSupport ? [{ stage: "job-support-attack" as const, contributions: [], totalPercentOverride: jobSupport }] : []),
-    ...(buffs?.uniqueBuffPercent ? [{ stage: "unique-attack-buff" as const, contributions: [], totalPercentOverride: buffs.uniqueBuffPercent }] : []),
+    ...(!input.attacker && input.deck.protagonist.job?.masterId === "270201"
+      ? [{ stage: "drum-master-attack" as const, contributions: [], totalPercentOverride: -60 }] : []),
+    ...(uniqueBuff ? [{ stage: "unique-attack-buff" as const, contributions: [], totalPercentOverride: uniqueBuff }] : []),
     ...(buffs?.stackedBuffPercent ? [{ stage: "stacked-attack-buff" as const, contributions: [], totalPercentOverride: buffs.stackedBuffPercent }] : []),
-    ...(hpDependentAttack === undefined || hpDependentAttack.staminaContributions.length === 0
+    ...(hpDependentAttack === undefined || (!hpDependentAttack.dragoonStaminaPercent && hpDependentAttack.staminaContributions.length === 0)
       ? []
       : [{
           stage: "normal-stamina" as const,
