@@ -96,7 +96,7 @@ export function incomingDispel(state: BattleState, member: Member, mode: BattleM
     return "ディスペルガードを消費";
   }
   const stat = stats?.findLastIndex((b: { slot: number; frame: string; expiresOnTurn: number }) =>
-    b.slot === member.slot && dispellableStat(b) && b.expiresOnTurn > state.turn) ?? -1;
+    b.slot === member.slot && dispellableStat(b, stats, state.turn) && b.expiresOnTurn > state.turn) ?? -1;
   if (!id && stat < 0 && !rescue && !member.veil && !member.shield?.amount && !(member.entryUntil > state.turn)) return;
   if (debuffRoll(mode, member.af?.dispelResistance ?? 0, random)) return "AF・" + effect + "を無効化";
   if (cut) {

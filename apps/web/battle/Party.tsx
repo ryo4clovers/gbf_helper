@@ -6,7 +6,7 @@ import { abilityArtifactBonuses, chargeSpentSupplemental } from "@gbf/calculator
 import { resolveCharacterModelId } from "@gbf/calculator/character/characterIdentity.js";
 import { ANILA, GRIMNIR, NARMAYA } from "@gbf/calculator/character/windSupport.js";
 import { windAbilities, type WindAbilityId } from "@gbf/calculator/character/windAbilities.js";
-import { battleAbility } from "./abilities.js";
+import { battleAbility, tacticsTargets } from "./abilities.js";
 import { HeartPulse, Crosshair, Crown, Sparkles, Swords, UserRound } from "lucide-react";
 import { icons as abilityIcons } from "../../../data/catalog/character-ability-icons.v1.json";
 import { useId, useRef, useState, type ButtonHTMLAttributes } from "react";
@@ -21,6 +21,8 @@ import {
 } from "./session.js";
 import { crestByElement, crestStatus, crestStatuses, hasOath, oathStatus, openingCrestElement, rhomphaiaStatuses } from "@gbf/battle/weaponBuffs.js";
 import { initialAssassin } from "@gbf/battle/weaponAssassin.js";
+import { omenAmount } from "@gbf/battle/omen.js";
+import { tripleZeroMain } from "@gbf/battle/summonCalls.js";
 import { emblemMainSkill } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
 import { statStatuses, woodcutterEffects, wrestlerOpening } from "@gbf/battle/statBuffs.js";
 import { StatusEffects, type StatusEffectInfo } from "./StatusEffect";
@@ -164,13 +166,14 @@ function SwapButton({ state, label, action, title }: { state: Payload; label: st
   const heading = useId();
   const [first, select] = useState<number>();
   const members = [...state.party,...state.reserves].filter(m => m.hp > 0);
+  const targets = tacticsTargets(state, first);
   return <>
     <button type="button" className="ability-button" disabled={!action} title={title} aria-haspopup="dialog"
       onClick={() => { select(undefined); dialog.current?.showModal(); }}>{label}</button>
     <dialog ref={dialog} className="ability-target" aria-labelledby={heading}>
       <h2 id={heading}>タクティクスコマンド</h2>
       <p>{first === undefined ? "1人目を選択" : members.find(m => m.slot === first)?.name + "と交代する相手を選択"}</p>
-      <div>{members.map(m => <button key={m.slot} type="button" disabled={!action || m.slot === first || m.hasStats === false}
+      <div>{members.map(m => <button key={m.slot} type="button" disabled={!action || !targets.includes(m)}
         onClick={() => {
           if (first === undefined) { select(m.slot); return; }
           dialog.current?.close();
@@ -197,14 +200,17 @@ function Ability({ member, state, actionPending, index }: {member:Payload;state:
   if (member.slot === 0 && protagonistAbilities[index].id === "203651")
     return <OathAbility {...{ state, action, label }} />;
   if (member.slot === 0 && ["202411", "977", "613", "201751", "200161", "200141"].includes(protagonistAbilities[index].id))
-    return <PartyTargetButton party={state.party} actionName={protagonistAbilities[index].name} description={title}
+    return <PartyTargetButton party={id === "202411" && setup.swordOrKatanaMembers
+      ? state.party.filter((m: Payload) => !m.slot || setup.swordOrKatanaMembers.includes(m.id)) : state.party}
+      actionName={protagonistAbilities[index].name} description={title}
       className="ability-button" title={title} disabled={!action}
       onTarget={characterSlot => attack(false, { ...action, characterSlot })}>
       {protagonistAbilities[index].imageUrl && <img src={protagonistAbilities[index].imageUrl} alt="" onError={e => { e.currentTarget.hidden = true; }} />}<AbilityLabel name={label} condition={condition} />
     </PartyTargetButton>;
   const vanish = member.slot === 0 && ["200461","202701","202691","200621","7242","ex1-assassin:fixed:2"].includes(protagonistAbilities[index].id);
   if (vanish || (member.slot === 0 && ["3030","class3-bishop:fixed:3"].includes(protagonistAbilities[index].id))) {
-    return <PartyTargetButton party={vanish ? state.party.filter((m:Payload) => m.slot !== 0) : [...state.party, ...(state.rotation?.fallen ?? [])]} revive={!vanish}
+    return <PartyTargetButton party={vanish ? state.party.filter((m:Payload) => m.slot !== 0 &&
+      (id !== "200461" || m.hp * 5 >= m.maxHp)) : [...state.party, ...(state.rotation?.fallen ?? [])]} revive={!vanish}
       actionName={vanish ? protagonistAbilities[index].name : "リヴァイヴ"}
       description={vanish ? title : "戦闘不能の味方を1人復活します。交代済みの味方はサブに戻ります。"}
       className="ability-button" title={title} disabled={!action}
@@ -270,10 +276,18 @@ function memberBuffs(state: Payload, member: Payload) {
     if (state.actionState?.weaponCasts?.autoRevive !== false) add("治癒の波動・自動復活1回");
   }
   const mc = setup.request.deckConfig.protagonist;
+  if (!member.slot && member.hp > 0 && !state.actionState?.tripleZeroLost &&
+      state.summons.some((s: Payload) => tripleZeroMain(s.summonId, s.id, s.uncapLevel, s.level))) {
+    const wings = state.actionState?.athenaReadyOnTurn?.["deck:main:1"] ? "終末の羽" : "約束の羽";
+    add(wings + "12枚・攻撃＋36%・防御＋60%・全体与ダメージ＋10%（暫定）");
+  }
   if (!member.slot && mc.jobId === "120301" && mc.masterLevel >= 20 && (opening || state.actionState?.weaponCasts?.autoRevive))
-    add("ヘヴンリィコール・自動復活1回（HP全回復）");
-  if (!member.slot && mc.jobId === "170401" && state.party.some((other: Payload) => other.slot && other.hp > 0))
-    add("潜伏・味方がいる間は単体攻撃の対象外");
+    add("ヘヴンリィコール・自動復活1回（HP全回復）", "1273");
+  if (!member.slot && mc.jobId === "170401") {
+    if (state.party.some((other: Payload) => other.slot && other.hp > 0))
+      add("潜伏・味方がいる間は単体攻撃の対象外");
+    if (!state.actionState?.weaponCasts?.requiemSpent) add("復讐の鎮魂歌・不死身1回");
+  }
   if (!member.slot && opening?.xiphos) add("精兵の賦性・ガッツ1回", "1073");
   const openingStats = !state.actionState && !member.slot && mc.jobId === "160301"
     ? { statBuffs: wrestlerOpening(!!mc.abilityIds?.includes("202511")) } : {};
@@ -347,8 +361,8 @@ function memberBuffs(state: Payload, member: Payload) {
     if (casts.guidance) add("天導の標・攻撃大幅UP20%（1回）");
     if (casts.yashiori) add("八塩折Lv" + casts.yashiori + "・攻撃＋" + casts.yashiori * 10 + "%");
     if (casts.interruptedTurn === state.turn) add("予兆中断済み");
-    else if (casts.omen) add("予兆解除まで " + Math.max(0, casts.omen.required - casts.omen.progress).toLocaleString("ja-JP")
-      + (casts.omen.goal === "hits" ? "hit" : "ダメージ"));
+    else if (casts.omen) add("予兆解除まで " + omenAmount(casts.omen.goal,
+      Math.max(0, casts.omen.required - casts.omen.progress).toLocaleString("ja-JP")));
     for (const [name, end] of [["カオス", casts.chaosUntil],["トワイライトゾーン",casts.twilightUntil]]) {
       const left = Math.ceil(end - (state.actionState?.elapsedSeconds ?? 0));
       if (left > 0) add(name + "・あと" + left + "秒");
@@ -383,7 +397,7 @@ function memberBuffs(state: Payload, member: Payload) {
     casts.circles?.forEach((n: number, i: number) => { if (n) add("火水土風光闇"[i] + "の魔法陣×" + n); });
     if (casts.companion) add("EN " + casts.companion.energy + "/" + (10 + casts.companion.tankChips) + (casts.companion.energy ? "・稼働中" : "・停止"));
     if (casts.mystic) add("MP " + casts.mystic.mp + (casts.mystic.active ? "・陣展開中" : ""));
-    if (casts.therapy) add("セラプティク・スタンス 残り" + casts.therapy + "回");
+    if (casts.therapy) add("セラプティク・スタンス 残り" + casts.therapy + "回", "7430_" + casts.therapy);
     if (casts.cells) add("マシンセル 残り" + casts.cells + "個");
     if (casts.counter && state.turn < casts.counter.expires) {
       const tank = casts.counter.rank === "wrestler" || casts.counter.rank === "belt";
@@ -411,7 +425,7 @@ function memberBuffs(state: Payload, member: Payload) {
   if (member.slot === 0 && fa) {
     if (state.turn < fa.weaponBurstExpiresOnTurn) {
       const lv = fa.weaponBurstLevel ?? fighter.level;
-      add(`ウェポンバーストIV＋・攻撃＋${50 + lv*10}%・上限＋${10+lv*10}%・貫撃${10+lv*5}% あと${fa.weaponBurstExpiresOnTurn-state.turn}T`);
+      add(`${protagonistAbilities[0].name}・攻撃＋${50 + lv*10}%・上限＋${10+lv*10}%・貫撃${10+lv*5}% あと${fa.weaponBurstExpiresOnTurn-state.turn}T`);
     }
     if (state.turn < fa.woolExpiresOnTurn)
       add(`ウールヴ・攻防50%UP・TA確定・追撃30%・弱体無効 あと${fa.woolExpiresOnTurn - state.turn}T`);

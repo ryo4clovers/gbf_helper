@@ -154,8 +154,9 @@ function resolveWeaponSkillStages(config: CalculatorDeckConfig, catalog: Increme
     const level = weapon.uncapLevel !== undefined && weapon.uncapLevel < 6 ? Math.min(200, weapon.level) : weapon.level;
     // Transcendence 5 can be unlocked at Lv240, before reaching the new Lv250 cap.
     const stage: WeaponSkillStage = level < 240 ? { maximumSkillLevel: 20 } : {};
-    // Only an explicit selection on the first light Opus can override the catalogued Falsehood.
-    if (weapon.skill3Id === "2228" && (weapon.weaponId === "1040017000" || weapon.weaponId === "1040017100")) {
+    // Falsehood is shared across elements. The light pendulum stays limited to the two light weapons.
+    if (weapon.skill3Id === "1726" ||
+        (weapon.skill3Id === "2228" && (weapon.weaponId === "1040017000" || weapon.weaponId === "1040017100"))) {
       stage.opusThirdId = weapon.skill3Id;
     }
     if (level < 230) {

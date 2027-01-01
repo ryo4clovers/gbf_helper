@@ -31,7 +31,7 @@ export const debuffKinds = ["mantraAttack","mantraDefense","garroteAttack","garr
   "arrowDA", "arrowTA", "arrowBlind", "arrowCharm", "arrowFear", "arrowParalysis", "arrowResist", "greenFog", "hazePoison", "parabellum", "onslaught", "freikugel", "syringePoison", "syringeBlind", "syringeSleep", "syringeStun",
   "voice", "harpVoice", "voiceII", "harpVoiceII", "pilfer", "harpPilfer", "mechanicResistance", "mechanicDefense", "rosenResistance",
   ...lightningKinds, "lightningAttack", ...elementDefenseKinds, ...rhythmKinds, ...breakKinds, ...songKinds, ...leadAttackKinds, "astrapsAttack", "astrapsDefense", "thousandDA", "thousandTA", "thousandAccuracy", "heavyDefense", "heavyTaken", "homing", "burstDefense", "burstAccuracy", "spiral", "dawn", "flareAttack", "flareDefense", "flareDA", "flareTA", "flareResistance", "dischargeStun", "yashioriDA", "yashioriTA", "steadyAim", "slapDefense", "sliceAccuracy", "toxinAttack", "toxinDefense", "toxicosis", "wire", "songDefense", "pizzicato", "tuning", "seal", "sealDA", "sealTA", "sealAccuracy", "gate", "wyrmAttack", "wyrmDefense", "quickDA", "quickTA", "tenebraeAttack", "tenebraeDA", "tenebraeTA", "tenebraeResistance", "leadDA", "leadTA", "tempestAttack", "tempestDA", "tempestTA", "storm",
-  "akDefense", "akDefensePlus", "taisaiDefense", "taisaiDA", "taisaiTA",
+  "akDefense", "akDefensePlus", "taisaiDefense", "taisaiDA", "taisaiTA", "roseFire",
   "cyclone", "cyclonePlus", "mistAttack", "mistDefense", "rainAttackII", "rainAttack", "armorDefense", "armorDefenseII", "gravity", "poison", "blind"] as const;
 export type DebuffKind = typeof debuffKinds[number];
 export type EnemyDebuff = { kind: DebuffKind; count: number; expiresAt?: number; expiresOnTurn?: number };
@@ -86,14 +86,14 @@ export const debuffEffects = {
   pizzicato: { skill: "203871", amount: 10, baseAccuracy: 100, max: 3, seconds: 180, name: "弱体耐性（累積）" },
   slapDefense: { skill: "203521", amount: 25, baseAccuracy: 100, max: 1, turns: 2, name: "防御（個別）" },
   lightningAttack: { skill: "203281", amount: 10, baseAccuracy: 100, max: 4, seconds: 180, name: "攻撃（累積）" },
-  lightningFire: { skill: "203281", amount: 10, baseAccuracy: 100, max: 4, seconds: 180, name: "火属性防御（累積）" },
+  lightningFire: { skill: "203281", status: "1436", amount: 10, baseAccuracy: 100, max: 4, seconds: 180, name: "火属性防御（累積）" },
   lightningWater: { skill: "203281", amount: 10, baseAccuracy: 100, max: 4, seconds: 180, name: "水属性防御（累積）" },
   lightningEarth: { skill: "203281", amount: 10, baseAccuracy: 100, max: 4, seconds: 180, name: "土属性防御（累積）" },
   lightningWind: { skill: "203281", amount: 10, baseAccuracy: 100, max: 4, seconds: 180, name: "風属性防御（累積）" },
   lightningLight: { skill: "203281", amount: 10, baseAccuracy: 100, max: 4, seconds: 180, name: "光属性防御（累積）" },
   lightningDark: { skill: "203281", amount: 10, baseAccuracy: 100, max: 4, seconds: 180, name: "闇属性防御（累積）" },
-  gizokuAttack: { skill: "203141", amount: 10, baseAccuracy: 100, max: 4, seconds: 180, name: "攻撃（累積）" },
-  gizokuDefense: { skill: "203141", amount: 10, baseAccuracy: 100, max: 4, seconds: 180, name: "防御（累積）" },
+  gizokuAttack: { skill: "203141", status: "1428", amount: 10, baseAccuracy: 100, max: 4, seconds: 180, name: "攻撃（累積）" },
+  gizokuDefense: { skill: "203141", status: "1427", amount: 10, baseAccuracy: 100, max: 4, seconds: 180, name: "防御（累積）" },
   bleakDA: { skill: "202291", amount: 10, baseAccuracy: 100, max: 4, seconds: 180, name: "DA率（累積）" },
   bleakTA: { skill: "202291", amount: 10, baseAccuracy: 100, max: 4, seconds: 180, name: "TA率（累積）" },
   chaosRot: { skill: "202301", amount: 10000, baseAccuracy: 100, max: 1, seconds: 180, name: "腐敗" },
@@ -267,6 +267,7 @@ export const debuffEffects = {
   rhythmDark: { skill: "3341", status: "1026", amount: 25, baseAccuracy: 100, max: 1, seconds: 180, name: "闇属性防御" },
   breakDark: { skill: "ex2-magic-warrior:fixed:1", status: "1026", amount: 30, baseAccuracy: 100, max: 1, seconds: 180, name: "闇属性防御" },
   songDark: { skill: "3327", status: "1026", amount: 20, baseAccuracy: 90, max: 1, seconds: 180, name: "闇属性防御" },
+  roseFire: { skill: "1040409500", status: "1021", amount: 15, baseAccuracy: 95, max: 1, seconds: 180, name: "火属性防御" },
   fireDefense: { skill: "222311", status: "1021", amount: 10, baseAccuracy: 85, max: 1, seconds: 180, name: "火属性防御" },
   waterDefense: { skill: "222311", status: "1022", amount: 10, baseAccuracy: 85, max: 1, seconds: 180, name: "水属性防御" },
   earthDefense: { skill: "222311", status: "1023", amount: 10, baseAccuracy: 85, max: 1, seconds: 180, name: "土属性防御" },
@@ -379,7 +380,7 @@ export function applyIntrinsicEnemyDebuffs(effects: BattleDamageEffects | undefi
 export function applySharedEnemyDebuffs(effects: BattleDamageEffects | undefined, { intrinsic, shared }: ResolvedEnemyDebuffs,
   element?: string, enemyMaxHp = 3000000): BattleDamageEffects | undefined {
   const kind = elementDefenseKinds[Number(element) - 1];
-  const defense = debuffAmount(shared,"mailBreak") + debuffAmount(shared,"mechanicDefense") + debuffAmount(shared,"mantraDefense") + debuffAmount(shared,"garroteDefense") + debuffAmount(shared,"autoDefense") + (kind ? debuffAmount(shared, haloKinds[Number(element)-1]) : 0) + debuffAmount(shared,"manaDefense") + debuffAmount(shared, "diseaseDefense") + debuffAmount(shared, "defense") + (kind ? Math.max(debuffAmount(shared, kind), debuffAmount(shared, breakKinds[Number(element) - 1]), debuffAmount(shared, songKinds[Number(element) - 1]), debuffAmount(shared, rhythmKinds[Number(element) - 1])) : 0)
+  const defense = debuffAmount(shared,"mailBreak") + debuffAmount(shared,"mechanicDefense") + debuffAmount(shared,"mantraDefense") + debuffAmount(shared,"garroteDefense") + debuffAmount(shared,"autoDefense") + (kind ? debuffAmount(shared, haloKinds[Number(element)-1]) : 0) + debuffAmount(shared,"manaDefense") + debuffAmount(shared, "diseaseDefense") + debuffAmount(shared, "defense") + (kind ? Math.max(debuffAmount(shared, kind), kind === "fireDefense" ? debuffAmount(shared, "roseFire") : 0, debuffAmount(shared, breakKinds[Number(element) - 1]), debuffAmount(shared, songKinds[Number(element) - 1]), debuffAmount(shared, rhythmKinds[Number(element) - 1])) : 0)
     + (kind ? debuffAmount(shared, lightningKinds[Number(element) - 1]) : 0) + debuffAmount(shared, "spiral") + debuffAmount(shared, "heavyDefense") + debuffAmount(shared, "burstDefense") + debuffAmount(shared, "flareDefense") + debuffAmount(shared, "afDefense") + Math.max(debuffAmount(shared, "mistDefense"), debuffAmount(shared, "songDefense")) + debuffAmount(shared, "boutDefense") + debuffAmount(shared, "kingDefense") + debuffAmount(shared, "gizokuDefense") + debuffAmount(shared, "astrapsDefense") + debuffAmount(shared, "chaosDefense") + debuffAmount(shared, "wyrmDefense") + debuffAmount(shared, "toxinDefense") + debuffAmount(shared, "slapDefense")
     + Math.max(debuffAmount(shared, "akDefense"), debuffAmount(shared, "akDefensePlus"), debuffAmount(shared, "taisaiDefense"))
     + Math.max(debuffAmount(shared, "armorDefense"), debuffAmount(shared, "armorDefenseII"));
@@ -439,6 +440,8 @@ export function enemyDebuffDisplay({ intrinsic, shared }: ResolvedEnemyDebuffs, 
     ...(deathSentence ? [row("刑死", deathSentence)] : []),
     ...shared.map(e => {
       const definition = debuffEffects[e.kind];
+      if (e.kind === "toxicosis") return row(debuffName(e), e, "7435_" + e.count);
+      if (e.kind === "heelBlind") return row(debuffName(e), e, "1032_3" + (e.expiresOnTurn! - turn));
       return row(debuffName(e), e, "status" in definition ? definition.status : undefined);
     }),
     ...(fang ? [row(`ビーストファング 攻防${fangDown}%DOWN（片面）`, fang)] : []),

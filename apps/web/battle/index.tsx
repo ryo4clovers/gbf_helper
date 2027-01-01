@@ -2,7 +2,8 @@ import { availableChips, chips, availableManeuvers, maneuvers, mechanicUnits, un
 import { classFiveMainSkill, enablesFatedChain } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
 import { malletEffects } from "@gbf/battle/quirkTriggers.js";
 import { multiattackBuffs } from "@gbf/battle/statBuffs.js";
-import { countActiveBuffs } from "@gbf/battle/weaponBuffs.js";
+import { omenLabels } from "@gbf/battle/omen.js";
+import { countActiveBuffs, greatShieldRate, spartanRates } from "@gbf/battle/weaponBuffs.js";
 import { ChartNoAxesCombined, Clock3, FastForward, FolderOpen, Info, RotateCcw, Save, SlidersHorizontal, Square, Swords, Undo2, UsersRound } from "lucide-react";
 import { AutoSwitches } from "../shared/AutoSwitches.js";
 import { boutAutoSlots, memberAutoSlots } from "./fullAuto.js";
@@ -231,7 +232,7 @@ function Battle() {
               ))}
             </div>
           </section>
-          <Summons state={state} blocked={blocked || finished} />
+          <Summons state={state} blocked={blocked || finished} jobId={hero.jobId} />
         </div>
         <Recovery state={state} blocked={blocked || finished} />
         {example && !!state.turnSummaries?.length && <details className="example-results" open>
@@ -512,20 +513,21 @@ function Battle() {
                   <small>アビリティ3回・奥義・被ダメージ・敵特殊技ごとに判定します。実際の発動率は未確認です。</small>
                 </label>}
                 {jobReaction && <label>{jobReaction.name}の発動率（%）
-                  <input {...reactionField("jobReaction")} type="number" min="0" max="100" step="any" placeholder="未指定時は抽選なし" />
+                  <input {...reactionField("jobReaction")} type="number" min="0" max="100" step="any"
+                    placeholder={jobReaction.defaultChance ? "暫定" + jobReaction.defaultChance + "%（0で無効）" : "未指定時は抽選なし"} />
                   <small>{jobReaction.counter ? "単体通常攻撃の初撃のみ回避・反撃（暫定1倍）" : "通常攻撃・特殊技を行動単位で完全回避"}</small>
                 </label>}
                 {hasGreatShield && <label>大盾の発動率（%）
-                  <input {...reactionField("greatShield")} type="number" min="0" max="100" step="any" placeholder="未指定時は抽選なし" />
-                  <small>主人公の被弾ごとに全属性50%カットを判定します。発動率は未確認です。</small>
+                  <input {...reactionField("greatShield")} type="number" min="0" max="100" step="any" placeholder={greatShieldRate + "（暫定）"} />
+                  <small>敵の1行動につき1回判定し、主人公への属性ダメージを50%カットします。0で無効にできます。</small>
                 </label>}
                 {isSpartan && <label>窮地への抗拒・カット発動率（%）
-                  <input {...reactionField("undauntable")} type="number" min="0" max="100" step="any" placeholder="未指定時は抽選なし" />
-                  <small>主人公の被ダメージを50%カット。発動率は未確認です。</small>
+                  <input {...reactionField("undauntable")} type="number" min="0" max="100" step="any" placeholder={spartanRates.cut + "（暫定）"} />
+                  <small>敵の1行動につき1回判定し、主人公への属性ダメージを50%カットします。0で無効にできます。</small>
                 </label>}
                 {isSpartan && <label>窮地への抗拒・弱体解除率（%）
-                  <input {...reactionField("spartan-cleanse")} type="number" min="0" max="100" step="any" placeholder="25（暫定）" />
-                  <small>ターン開始時に主人公の弱体効果を1つ解除。0で無効にできます。</small>
+                  <input {...reactionField("spartan-cleanse")} type="number" min="0" max="100" step="any" placeholder={spartanRates.cleanse + "（暫定）"} />
+                  <small>攻撃開始時に、主人公の解除可能な弱体効果を1つ解除します。0で無効にできます。</small>
                 </label>}
                 <label>追加のダメージカット（%）
                   <input {...reactionField("cut")} type="number" min="0" max="100" step="any" placeholder="0" />
@@ -577,10 +579,9 @@ function Battle() {
                   <label>予兆の解除判定
                     <select {...reactionField("omenGoal")}>
                       <option value="">条件の表示のみ</option>
-                      <option value="hits">ヒット数</option>
-                      <option value="damage">ダメージ</option>
+                      {Object.entries(omenLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                     </select>
-                    <small>数値条件の入力中は毎ターン同じ予兆を設定します。達成するとそのターンの敵行動を中断します。</small>
+                    <small>毎ターン新たに味方全体で集計し、達成すると敵行動を中断します。アビリティは手動・フルオートの使用を数え、自動発動は除きます。</small>
                   </label></>}
                 {protagonistAbilities.some(a => a.id === "class4-yamato:fixed:1" || a.id === "203471") &&
                   <label>予兆の数値条件（検証用）
@@ -664,7 +665,7 @@ function Battle() {
             <details className="battle-help">
               <summary><Info aria-hidden />対応状況・計算の注意点</summary>
               <p id="fighter-scope" className="section-note" hidden={!fighterEnabled}>
-                オリファイLv50：装備したアビの発動・ゲージ・闘心・行動回数に対応。ファングは実測照合済み暫定曲線（数値ID未確認）の最終ダメージと自己上限UPに対応し、攻防DOWNは命中を明示したAPI入力で適用します。画面では命中を未確認として扱います。ウールヴの攻防UPを反映します。ウールヴの追撃、無窮のダメージ・数値強化は未計算です。無窮の自己HP・弱体全回復は対応しています。表示ダメージと敵HPは対応済み成分のみです。アンリミ準備中は奥義OFFでも置換奥義を発動します。
+                ウェポンバーストIVはLv1から使え、Lv50で使用時に闘心が1上昇します。Lv50では装備したアビの発動・ゲージ・闘心・行動回数に対応。ファングは実測照合済み暫定曲線（数値ID未確認）の最終ダメージと自己上限UPに対応し、攻防DOWNは命中を明示したAPI入力で適用します。画面では命中を未確認として扱います。ウールヴの攻防UPを反映します。ウールヴの追撃、無窮のダメージ・数値強化は未計算です。無窮の自己HP・弱体全回復は対応しています。表示ダメージと敵HPは対応済み成分のみです。アンリミ準備中は奥義OFFでも置換奥義を発動します。
               </p>
               <p className="section-note">
                 この端末で、選択した編成の順に通常攻撃・自動アビリティを計算します。編成を変更する場合は「編成・計算」を選んでください。

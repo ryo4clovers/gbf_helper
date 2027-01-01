@@ -30,7 +30,7 @@ export function buildBattleTurnRequest(
     .map((member: Payload) => member.slot);
   const trainingDebuffs = state.party.flatMap(m => (m.debuffs ?? []).flatMap((d: Payload, i: number) =>
     d.training && d.status ? [{ slot: m.slot, status: d.status,
-      latest: !m.debuffs.slice(i + 1).some((later: Payload) => later.removable !== false) }] : []));
+      latest: d.removable !== false && !m.debuffs.slice(i + 1).some((later: Payload) => later.removable !== false) }] : []));
   const cleanseTargets = state.party.filter(m => m.slot && m.hp > 0 && m.debuffs?.some((d: Payload) => d.removable !== false))
     .map(m => ({ slot: m.slot, last: m.debuffs.length === 1 }));
   const hpPercent = (member: Payload) => (member.hp / member.maxHp) * 100;
@@ -57,6 +57,8 @@ export function buildBattleTurnRequest(
   const manual = settings.enemyInOverdrive !== undefined || settings.enemyInBreak !== undefined;
   const enemyMode = state.enemy.modeBar?.mode;
   const hero = calculation.deckConfig.protagonist;
+  const spartanTarget = !action && hero.jobId === "110301" && state.party[0].hp > 0
+    ? state.party[0].debuffs?.findLast((d: Payload) => d.removable !== false) : undefined;
   const elegante = hero.jobId === "180301" && hero.masterLevel >= 20 && state.party[0].hp > 0;
   const battleEffects = { ...initialEffects,
     ...(elegante || hero.jobId === "160401" || hero.abilityIds?.includes("203001") || ["222","class3-valkyrie:fixed:2"].includes(action?.abilityId) ? {
@@ -95,6 +97,7 @@ export function buildBattleTurnRequest(
     ...(settings.artifactConditions ? { artifactConditions: settings.artifactConditions } : {}),
     ...(state.party.some(m => m.quirk) ? { quirks: Object.fromEntries(state.party.filter(m => m.quirk).map(m => [m.slot, m.quirk])) } : {}),
     ...(!action && cleanseTargets.length ? { cleanseTargets } : {}),
+    ...(spartanTarget ? { spartanTarget: { last: state.party[0].debuffs.length === 1, abyss: spartanTarget.status === "1406" } } : {}),
     ...(trainingDebuffs.length ? { trainingDebuffs } : {}),
     ...(state.party.some(m => m.debuffs?.length) ? { debuffedSlots: state.party.filter(m => m.debuffs?.length).map(m => m.slot) } : {}),
     ...(enemyMode === 3 && battleEffects.enemyInBreak ? { breakStatusCount: breakStatuses(state.enemy.modeBar).length } : {}),

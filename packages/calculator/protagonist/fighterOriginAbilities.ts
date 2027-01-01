@@ -12,7 +12,7 @@ export type FighterAbilityEvent = {
   debuffOutcome?: "hit" | "miss" | "unknown";
   triggerOrderVerified: boolean;
 };
-export const FIGHTER_ABILITY_WARNING = "オリファイ：ウェポンバーストIV＋は使用前の闘心Lvで固定し、貫撃は武器と別乗算。無窮の蒼剣は12倍・約340万上限を仮定。ウールヴは追撃30%。ビーストファングの減衰は暫定、弱体は命中指定時。自動発動の共存順・他のダメージ技との抽選は未検証。";
+export const FIGHTER_ABILITY_WARNING = "オリファイ：ウェポンバーストIV・IV＋は使用前の闘心Lvで固定し、貫撃は武器と別乗算。無窮の蒼剣は12倍・約340万上限を仮定。ウールヴは追撃30%。ビーストファングの減衰は暫定、弱体は命中指定時。自動発動の共存順・他のダメージ技との抽選は未検証。";
 
 /** Loadout is immutable during a battle; omitted on continuation means reuse it. */
 export function configureFighterAbilities(state: FighterOriginState, loadout?: string[]): FighterOriginState {
@@ -26,7 +26,7 @@ export function configureFighterAbilities(state: FighterOriginState, loadout?: s
 /** The same execution handles manual and normal-action triggers. Use only the adopted observed curve candidate. */
 export function castFighterAbility(input: FighterOriginState, turn: number, gauge: number, ability: FighterAbility,
   trigger: FighterTrigger = "manual", triggerOrderVerified = true,
-  context?: { calculation: NormalAttackCalculationRequest; elapsedSeconds: number },
+  context?: { calculation: NormalAttackCalculationRequest; elapsedSeconds: number; jobLevel?: number },
   elapsedSeconds = context?.elapsedSeconds ?? 0) {
   const state = structuredClone(input);
   const a = state.abilities;
@@ -39,11 +39,12 @@ export function castFighterAbility(input: FighterOriginState, turn: number, gaug
       if (a.unlimitedUsed || state.level !== 5) throw new Error("アンリミは闘心5かつ未使用時のみ使用できます");
     } else if (turn < a.readyOnTurn[slot]) throw new Error("アビリティは再使用待ちです");
   }
-  const name = { "weapon-burst": "ウェポンバーストIV＋", "beast-fang": "ビーストファング", "ulfhedinn": "ウールヴヘジン", "unlimited-boost": "アンリミテッド・ブースト" }[ability];
+  const enhanced = (context?.jobLevel ?? 50) === 50;
+  const name = { "weapon-burst": enhanced ? "ウェポンバーストIV＋" : "ウェポンバーストIV", "beast-fang": "ビーストファング", "ulfhedinn": "ウールヴヘジン", "unlimited-boost": "アンリミテッド・ブースト" }[ability];
   if (ability === "weapon-burst") {
     gauge = 100;
     a.weaponBurstLevel = state.level;
-    state.level = Math.min(5, state.level + 1); // Direct gain does not consume gauge/remainder.
+    if (enhanced) state.level = Math.min(5, state.level + 1); // Direct gain does not consume gauge/remainder.
     a.weaponBurstExpiresOnTurn = turn + 3;
     a.readyOnTurn[0] = turn + 5;
   } else if (ability === "ulfhedinn") {

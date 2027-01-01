@@ -30,7 +30,7 @@ export type HealingBonuses = ReturnType<typeof resolveHealingBonuses>;
 
 // Party heals use the caster's bonuses. Regeneration uses the recipient's.
 export function weaponHealing(deck: DeckSnapshot, bonuses: HealingBonuses & { stackableCapPercent?: number; temporaryAmountPercent?: number },
-  rate: number | { percent: number; flat: number; additiveCrest?: boolean }, cap: number,
+  rate: number | { percent: number; flat: number; additiveCrest?: boolean; roundBuffedCap?: boolean }, cap: number,
   main: boolean, observed?: { healingType?: boolean; healingCapPercent?: number; maxHp?: number; currentHp?: number },
   allyHealing = 0) {
   const recoveryType = observed?.healingType ?? (main && bonuses.healingType);
@@ -44,13 +44,17 @@ export function weaponHealing(deck: DeckSnapshot, bonuses: HealingBonuses & { st
   const weapon = calculateOtherWeaponSkills(deck).healingCap.effectivePercent;
   const casterCap = main ? bonuses.capPercent + (panaceaAura(deck) === "healing" ? 20 : 0) : allyHealing;
   const stackable = bonuses.stackableCapPercent ?? 0;
+  // Minstrel Song with an 18% ring rounds 177 x 1.10 up to 195 before the crest.
+  const personalCap = Math.ceil(cap * (1 + casterCap / 100));
+  const buffedCap = typeof rate !== "number" && rate.roundBuffedCap
+    ? Math.ceil(personalCap * (100 + stackable) / 100) * 100
+    : personalCap * (100 + stackable);
   // Job trials fit two ceilings. Keep the first multiplication in this order:
   // 1500 * (1 + 35/100) is just above 2025, whereas 1000 * (1 + 35/100) is exactly 1350.
   const healingCap = observed?.healingCapPercent !== undefined
     ? Math.floor(cap * (100 + observed.healingCapPercent) / 100)
     : additiveCrest
-      ? Math.ceil(Math.ceil(cap * (1 + casterCap / 100)) *
-          (100 + completion + crest) * (100 + weapon) * (100 + stackable) / 1000000)
+      ? Math.ceil(buffedCap * (100 + completion + crest) * (100 + weapon) / 1000000)
       : Math.floor(Math.floor(cap * (100 + completion) * (100 + crest) / 10000) *
           (100 + casterCap) * (100 + weapon) * (100 + stackable) / 1000000);
   const recovery = observed?.maxHp === undefined ? undefined

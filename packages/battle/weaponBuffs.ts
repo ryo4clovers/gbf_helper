@@ -79,6 +79,10 @@ export const allyBuffsSchema = z.record(z.string().regex(/^[0-5]$/), z.record(
 type Buffs = z.infer<typeof allyBuffsSchema>;
 type Owner = { allyBuffs?: Buffs; windField?: "5031"; statBuffs?: BattleActionState["statBuffs"] };
 
+// Provisional rates from the Chinese wiki (2027-01-01). 50% is the cut, not its proc rate.
+export const spartanRates = { cut: 15, cleanse: 25 } as const;
+export const greatShieldRate = 15;
+
 const switchTargets = ["4","1","2","3","6","5"];
 export function favorableHitElement(element?: string) {
   return switchTargets[Number(element) - 1];
@@ -107,14 +111,17 @@ export function grantPartyProtection(state: BattleActionState, deck: DeckSnapsho
   }
 }
 
-export function mitigateHit(raw: number, buffs: Buffs[number] | undefined, turn: number, otherCut: number, artifactBlock = 0) {
+export function mitigateHit(raw: number, buffs: Buffs[number] | undefined, turn: number, otherCut: number, artifactBlock = 0, undauntable = false) {
   const active = (id: string) => (buffs?.[id]?.expiresOnTurn ?? 0) > turn;
   const phalanx = active("1019_0_70") ? 70 : active("1019_0_50") ? 50 : active("1019_0_40") ? 40 : 0;
-  const cutPercent = Math.min(100, otherCut + phalanx + (active("1019_0_30") ? 30 : 0) + (phalanxElement(buffs, turn) ? 80 : 0));
+  const cutPercent = Math.min(100, otherCut + (undauntable ? 50 : 0) + phalanx + (active("1019_0_30") ? 30 : 0) + (phalanxElement(buffs, turn) ? 80 : 0));
   const blockPercent = Math.max(active("6083_60") ? 60 : 0, active("6083") ? 30 : 0, artifactBlock);
-  // Provisional rounding: keep fractional damage until both multipliers have been applied.
-  const damage = Math.max(0, Math.floor(raw * (100 - cutPercent) * (100 - blockPercent) / 10000));
-  return { damage, cutPercent, blockPercent };
+  // Rounding for Undauntable and the order relative to block are provisional.
+  const afterCut = raw * (100 - cutPercent);
+  const damage = undauntable
+    ? Math.floor(Math.ceil(afterCut / 100) * (100 - blockPercent) / 100)
+    : Math.floor(afterCut * (100 - blockPercent) / 10000);
+  return { damage: Math.max(0, damage), cutPercent, blockPercent };
 }
 
 // Status IDs from the Lv200 charge attack messages, 2026-12-27.
@@ -342,21 +349,24 @@ export function dispelAllyBuff(buffs: Buffs[number], id: string, turn: number) {
   pruneFrames(buffs, id, turn, true);
 }
 
+// These statuses can still be extended on their last turn. A one-turn buff cannot.
+const multiTurnStatuses = new Set([keen, windEcho, critical, "1240", "1279_4", "1410", "7122", "1062_3", "1045"]);
+
 // Preserve each source's expiry on icons containing several pursuit or critical frames.
 export function extendPartyBuffs(state: Owner, turn: number) {
   for (const row of state.statBuffs ?? []) {
     if (row.expiresOnTurn > turn && row.expiresOnTurn < Number.MAX_SAFE_INTEGER && !row.singleTurn &&
-        !["defensePenalty","attackPenalty","selfBlind","shorted","outperformLoss","madHealth","abyssDown","trineDown","syringeDown","noMulti"].includes(row.frame))
+        !["defensePenalty","attackPenalty","selfBlind","shorted","outperformLoss","madHealth","abyssDown","trineDown","syringeDown","noMulti","hypePlus"].includes(row.frame))
       row.expiresOnTurn++;
   }
   for (const buffs of Object.values(state.allyBuffs ?? {})) {
-    for (const buff of Object.values(buffs)) {
+    for (const [id, buff] of Object.entries(buffs)) {
       if (!buff.expiresOnTurn || buff.expiresOnTurn <= turn || buff.expiresOnTurn === Number.MAX_SAFE_INTEGER) continue;
       const frames = timedFrames(buff);
       if (frames?.length) {
         for (const f of frames) if (f.expiresOnTurn > turn) f.expiresOnTurn++;
         buff.expiresOnTurn = Math.max(...frames.map(f => f.expiresOnTurn));
-      } else if (buff.expiresOnTurn > turn + 1) buff.expiresOnTurn++;
+      } else if (buff.expiresOnTurn > turn + 1 || multiTurnStatuses.has(id)) buff.expiresOnTurn++;
     }
   }
 }
@@ -372,7 +382,7 @@ export function shortenAllyBuffs(state: Owner, slot: number, turn: number) {
     }
   }
   for (const row of state.statBuffs ?? [])
-    if (row.slot === slot && dispellableStat(row)) shorten(row);
+    if (row.slot === slot && dispellableStat(row, state.statBuffs!, turn)) shorten(row);
   for (const buff of Object.values(state.allyBuffs?.[slot] ?? {})) {
     const frames = timedFrames(buff);
     if (frames?.length) {
@@ -427,7 +437,7 @@ export function countActiveBuffs(state: Partial<BattleActionState>, member: Reco
   const casts = state.weaponCasts;
   if (!slot) {
     if ((casts?.song?.expires ?? 0) > turn) count += woodcutterEffects.length;
-    if (casts?.cells || casts?.arrows) count++;
+    if (casts?.cells || (casts?.arrows ?? member.openingArrows)) count++;
     if (casts?.autoRevive) count++;
     if (casts?.therapy) count++;
     if (casts?.dodge) active.add("1405_21");

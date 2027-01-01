@@ -1,4 +1,5 @@
 import type { DeckSnapshot } from "../types/index.js";
+import { validateOriginLevels } from "./protagonistAbilities.js";
 
 export function hasTrample(deck: DeckSnapshot) {
   const job = deck.protagonist.job;
@@ -17,6 +18,7 @@ export function resolveProtagonistNormalAttackSupport(deck: DeckSnapshot, curren
   if (fighter && (job.level ?? 0) < 40 && fighterSpiritLevel > 3) throw new Error("Lv40未満の闘心上限は3です");
   const mainKind = deck.weapons.find((weapon) => weapon.position === "main")?.weaponKindCode;
   const lancer = job?.masterId === "190501";
+  if (lancer) validateOriginLevels(job.level ?? 0, currentLevel);
   const both = lancer && (job.level ?? 0) >= 40;
   const spear = lancer && (both || mainKind === "3");
   const axe = lancer && (both || mainKind === "4");

@@ -25,6 +25,19 @@ test("main weapon and researched upgrade stage select the CA, never a grid weapo
   assert.ok(calculateBattleTurn(input).events.some(e => e.kind === "normal"));
 });
 
+test("Zhuque Lyrewings uses the equipped stage and fixed component of its CA", () => {
+  for (const stage of [3, 4]) {
+    const input = request();
+    const deck = input.calculation.deckConfig;
+    Object.assign(deck.protagonist, { jobId: "180401", elementCode: "1" });
+    Object.assign(deck.weapons[0], { weaponId: "1040805100", level: 100, skillLevel: 10, uncapLevel: stage });
+    const result = calculateWeaponChargeDamage(input.calculation);
+    assert.equal(result.trace.intrinsicMultiplier, stage === 4 ? 4.5 : 4);
+    assert.equal(result.trace.fixedChargeDamage, 3000);
+    assert.match(result.issues[0], /朱雀翼弦/);
+  }
+});
+
 test("Fallen CA consumes gauge, buffs only after damage, caps stacks and retains retaliation calculation", () => {
   const input = request(), original = structuredClone(input);
   let result = calculateBattleTurn(input);

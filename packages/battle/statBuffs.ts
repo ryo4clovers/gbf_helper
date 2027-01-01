@@ -1,4 +1,4 @@
-import { rosenbogenStage, skofnungStage, gauntletStage, focusEffect, avengerRage, fixedMainSkill, emblemMainSkill, forgedWeapon } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
+import { grandeDaBonus, rosenbogenStage, skofnungStage, gauntletStage, focusEffect, avengerRage, fixedMainSkill, emblemMainSkill, forgedWeapon } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
 import { chipCount, type MechanicChip, type MechanicAction, type MechanicUnit } from "@gbf/calculator/protagonist/mechanic.js";
 import { z } from "zod";
 
@@ -14,6 +14,9 @@ const frames = {
   songStrength: { status: "", label: "木こりのうた・ストレングス" },
   vanguardStrength: { status: "", label: "高車駟馬・ストレングス" },
   ripHealing: { status: "", label: "煙霞痼疾・回復性能UP" },
+  octaviaCritical: { status: "", label: "オクタヴィア・確定クリティカル倍率" },
+  octaviaCap: { status: "", label: "オクタヴィア・ダメージ上限UP" },
+  octaviaAmp: { status: "", label: "オクタヴィア・通常攻撃の与ダメージUP" },
   norden: { status: "", label: "通常攻撃与ダメージUP" },
   axeEcho: { status: "1383", label: "ノルデン・ハル・追撃（1回）" },
   block: { status: "", label: "ブロック" },
@@ -21,6 +24,7 @@ const frames = {
   cavalrySafe: { status: "", label: "敵対心大幅DOWN" },
   cavalryTarget: { status: "", label: "敵対心大幅UP" },
   duty: { status: "", label: "被ダメージ無効" },
+  apocryphaBase: { status: "", label: "アポクリファ・奥義ダメージUP" },
   limitBurst: { status: "", label: "奥義ダメージUP（1回）" },
   limitCap: { status: "", label: "奥義ダメージ上限UP（1回）" },
   samurai: { status: "1044", label: "画竜点睛・被ダメージまでDA率UP" },
@@ -44,6 +48,8 @@ const frames = {
   catEcho: { status: "", label: "黒猫道士・自属性追撃" },
   threeWisdoms: { status: "1044", label: "三明・確定TA" },
   waltz: { status: "", label: "ヴェニーズワルツ" },
+  mitrahFire: { status: "1446", label: "赫灼菩薩の神性・火属性攻撃UP" },
+  mitrahDamage: { status: "1984", label: "赫灼菩薩の神性・与ダメージ上昇" },
   waltzLevel: { status: "", label: "ワルツ・自属性攻撃／上限UP累積" },
   martial: { status: "", label: "マーシャル・コレオグラフィ" },
   danceSharp: { status: "", label: "仮面舞踏会・攻撃大幅UP（1回）" },
@@ -53,8 +59,8 @@ const frames = {
   enthusiasm: { status: "", label: "インスージアズム" },
   ties: { status: "", label: "エヴァーラスティングタイズ・バンド人数" },
   kenbun: { status: "", label: "見聞一刀・敵対心100%／完全回避" },
-  gamble: { status: "", label: "参伍博戯・3分割" },
-  chivalry: { status: "", label: "義侠の神髄" },
+  gamble: { status: "7608", label: "参伍博戯・3分割" },
+  chivalry: { status: "7724", label: "義侠の神髄" },
   hiding: { status: "", label: "ハイディング・回避率と連撃率UP" },
   choke: { status: "", label: "チョーク・通常攻撃全体化" },
   gloryVow: { status: "", label: "白の盟約" },
@@ -118,7 +124,7 @@ const frames = {
   principal: { status: "", label: "プリンシパル・クラシック・後続が最後の攻撃を模倣" },
   salsa: { status: "", label: "アトラクト・サルサ・DA確定・TA率＋50%" },
   step: { status: "", label: "アトラクト・ステップ・回避率UP" },
-  dodgeOnce: { status: "", label: "完全回避（1回）" },
+  dodgeOnce: { status: "1405_21", label: "完全回避（1回）" },
   variation: { status: "", label: "ヴァリアシオン・奥義ゲージ上昇量UP" },
   tripleAction: { status: "", label: "無明斬・3回行動" },
   swordBurst: { status: "", label: "烈刀一閃・奥義ダメージUP（上限＋20%）" },
@@ -181,13 +187,14 @@ const frames = {
   rosenGauge: { status: "", label: "ローゼンボーゲン・攻撃ごとにゲージ＋5" },
   defiance: { status: "", label: "ディファイアンス・不動の勇武強化" },
   feast: { status: "", label: "饗宴幻惑・カウンター" },
+  feastSharp: { status: "", label: "饗宴幻惑・攻撃大幅UP" },
   circleLight: { status: "", label: "サークル・コーレス・光闇" },
   sneak: { status: "", label: "スニーキングタイプ" },
   sneakSharp: { status: "", label: "スニーキングタイプ・攻撃大幅UP（1回）" },
   sentinel: { status: "", label: "センチネル・冴手20%／確定クリティカル20%" },
   xenoglossia: { status: "", label: "無尽の蒼杖・与ダメージ上昇／軽減／冴手" },
   highChaser: { status: "", label: "ハイチェイサー・通常増幅／確定クリティカル" },
-  highDouble: { status: "6107", label: "ハイチェイサー・再攻撃" },
+  highDouble: { status: "6107", label: "再攻撃" },
   release: { status: "", label: "魔紋解放・弱点属性追撃／通常増幅／上限UP" },
   boundlessSpear: { status: "", label: "無限の蒼槍・通常分割＋1／追撃20%（1回）" },
   boundlessAxe: { status: "", label: "無限の蒼斧・通常クリティカル強化（1回）" },
@@ -238,6 +245,7 @@ const frames = {
   spirit: { status: "", label: "ファイティングスピリット" },
   highTension: { status: "", label: "微羽之操・ハイテンション" },
   hype: { status: "", label: "テンション" },
+  hypePlus: { status: "", label: "テンションプラス" },
   tempest: { status: "", label: "風雲之志・逆境／通常与ダメージUP／上限UP" },
   tempestGuts: { status: "", label: "風雲之志・ガッツ1回" },
   sumoSharp: { status: "", label: "無双張手・攻撃大幅UP1回" },
@@ -296,11 +304,11 @@ const frames = {
   // Pre-split sessions used one combined entry (tremor or festival).
   tremor: { status: "", label: "ハイボルテージ・攻防UP" },
   morale: { status: "", label: "モラールショット・攻防UP" },
-  mirror: { status: "", label: "幻影（1回）" },
+  mirror: { status: "1313", label: "幻影（1回）" },
   ninjaCritical: { status: "", label: "始計・クリティカル率UP" },
   sealCritical: { status: "", label: "雷の印・クリティカル率UP" },
   sealSuppression: { status: "", label: "忍の印・モード抑制（暫定）" },
-  tigerEye: { status: "", label: "虎眼・暗闇時攻撃UP" },
+  tigerEye: { status: "1001", label: "虎眼・暗闇時攻撃UP" },
   hidden: { status: "", label: "狸退・狙われない" },
   selfBlind: { status: "1032", label: "自分に暗闇" },
   oboroGauge: { status: "", label: "奥義ゲージ上昇量UP" },
@@ -365,7 +373,7 @@ const frames = {
   stackedAttack: { status: "1104", label: "攻撃UP（累積別枠）" },
   phalanx: { status: "1128", label: "攻撃UP（ファランクス）" },
   phalanxResistance: { status: "", label: "ファランクスIII・弱体耐性UP" },
-  healAllAttack: { status: "", label: "攻撃UP（ヒールオール）" },
+  healAllAttack: { status: "1119", label: "攻撃UP（ヒールオール）" },
   festival: { status: "", label: "祭囃子・味方全体の攻防UP" },
   fever: { status: "", label: "熱気" },
   cap: { status: "1469", label: "ダメージ上限UP" },
@@ -408,7 +416,7 @@ const entry = z.object({
   amount: z.number().finite().min(0).max(1000),
   expiresOnTurn: z.number().int().positive(),
   singleTurn: z.boolean().optional(),
-}).strict().refine(b => (b.status === frames[b.frame].status || (b.frame === "jobDrain" && b.status === "")) &&
+}).strict().refine(b => (b.status === frames[b.frame].status || (["jobDrain", "mirror", "dodgeOnce", "gamble", "chivalry"].includes(b.frame) && b.status === "")) &&
   (b.frame === "trine" ? b.amount <= 200 : b.frame === "daggerOD" ? b.amount === 280 : b.frame === "breakAssassin" ? [250,280,350,400].includes(b.amount) :
     b.frame === "focus" ? [80, 100, 110, 130, 160, 200, 220, 240, 260, 300].includes(b.amount) :
     b.frame === "resonance" ? b.amount >= 25 && b.amount <= 150 && b.amount % 25 === 0 : b.frame === "stackedDefense" || (b.frame === "revitalise" ? [200,250,500,700,1000].includes(b.amount) : b.frame === "resist" ? b.amount === 200 : b.frame === "jobDrain" ? [500,800,1000].includes(b.amount) : b.amount <= 100)) &&
@@ -417,8 +425,10 @@ const entry = z.object({
   (b.frame !== "cathedral" || [1,2].includes(b.amount)) &&
   (b.frame !== "command" || [1,2].includes(b.amount)) &&
   (b.frame !== "masquerade" || [6,12,18,24,30].includes(b.amount)) &&
-  (b.frame !== "feedback" || [1,2,3].includes(b.amount)) &&
+  (b.frame !== "mitrahFire" || [10,20,30].includes(b.amount)) &&
+  (!["feedback","mitrahDamage"].includes(b.frame) || [1,2,3].includes(b.amount)) &&
   (b.frame !== "hype" || [1,2,3,4].includes(b.amount)) &&
+  (b.frame !== "hypePlus" || b.amount === 20) &&
   (b.frame !== "braveSoul" || b.amount === 0) &&
   (b.frame !== "chargeGain" || b.amount === 70 || b.amount === 100) &&
   (b.frame !== "dodgeAll" || b.amount === 0) &&
@@ -427,7 +437,7 @@ const entry = z.object({
   (!["pileAttack", "pileDefense"].includes(b.frame) || [5, 10, 15, 20, 30].includes(b.amount)) &&
   (b.frame !== "vaccine" || b.amount === 0) &&
   (!["doctorAttack","doctorDefense"].includes(b.frame) || [10,20,30].includes(b.amount)) &&
-  (b.slot === 0 || b.frame.startsWith("linen") || ["rosesDA","rosesTA","reunionWind","reunionStrength","vanguardStrength","equilibrium","drachenschild","sentinel","kengoChain","kengoMulti","kengoOver","passion","cometaTriad","guitarronCap","phalanxResistance","ravdosEcho","pneumaEcho","festival","swordElement","swordGuard","swordIce","swordWind","lava","flareCritical","heatWind","heatReady","tailoring","successor","backing","backingLead","harmonyTA","harmonyGuard","harmonyEcho","harmonySupp","harmonyAttack","harmonyCap","heroes","warriors","madHealth","madResistance","madCounter","outperform","outperformPower","outperformLoss","tag","tagCharge","jomsCap","jomsAccuracy","jomsElement","thunderAbilityCap","arcane","gloryVow","gloryGuard","strength","choke","waltzLevel","masquerade","velocity","velocityDodge","velocityGuard","enthusiasm","ties","circleLight","sneakSharp","xenoglossia","release","highChaser","highDouble","boundlessSpear","boundlessAxe","regiment","shout","cathedral","hopliteStrength","hopliteCap","hopliteAmp","molon","fortitudeOnce","kagura","ferocity","jamming","underCommand","zeal","feedback","hype","scratch","woodpile","leaf","greenMelody","dispelGuard","rationCritical","nutrients","deathGrace","adrenaline","shorted","pillAttack","primaryCare","highImmunity","immuneDamage","devotion","executionDefense","resist","sacred","parfait","revitalise","mornings","abyssDA","abyssTA","abyssDown","oratorio","tremor","voltageAttack","voltageDefense","jobDrain","absorption","upliftDA","upliftAttack","swan","swanCritical","swanCharge","bloodStrength","chaosMulti","higanStrength","higanEnmity","spearTA","axeAmp","morale","mirror","sombreroParty","stance","threeWisdoms","dance","principal","bounce","centurion","pneuma","onceTA","drum","drumGauge","songStrength","norden","partyEcho","block","limitBurst","limitCap","diversion","uplift","singleAttack", "singleDefense", "cap", "abilityDamage", "partyDA", "partyTA", "lanceDA", "lanceTA",
+  (b.slot === 0 || b.frame.startsWith("linen") || b.frame.startsWith("octavia") || ["mitrahFire","mitrahDamage","rosesDA","rosesTA","reunionWind","reunionStrength","vanguardStrength","equilibrium","drachenschild","sentinel","kengoChain","kengoMulti","kengoOver","passion","cometaTriad","guitarronCap","phalanxResistance","ravdosEcho","pneumaEcho","festival","swordElement","swordGuard","swordIce","swordWind","lava","flareCritical","heatWind","heatReady","tailoring","successor","backing","backingLead","harmonyTA","harmonyGuard","harmonyEcho","harmonySupp","harmonyAttack","harmonyCap","heroes","warriors","madHealth","madResistance","madCounter","outperform","outperformPower","outperformLoss","tag","tagCharge","jomsCap","jomsAccuracy","jomsElement","thunderAbilityCap","arcane","gloryVow","gloryGuard","strength","choke","waltzLevel","masquerade","velocity","velocityDodge","velocityGuard","enthusiasm","ties","circleLight","sneakSharp","xenoglossia","release","highChaser","highDouble","boundlessSpear","boundlessAxe","regiment","shout","cathedral","hopliteStrength","hopliteCap","hopliteAmp","molon","fortitudeOnce","kagura","ferocity","jamming","underCommand","zeal","feedback","hype","hypePlus","scratch","woodpile","leaf","greenMelody","dispelGuard","rationCritical","nutrients","deathGrace","adrenaline","shorted","pillAttack","primaryCare","highImmunity","immuneDamage","devotion","executionDefense","resist","sacred","parfait","revitalise","mornings","abyssDA","abyssTA","abyssDown","oratorio","tremor","voltageAttack","voltageDefense","jobDrain","absorption","upliftDA","upliftAttack","swan","swanCritical","swanCharge","bloodStrength","chaosMulti","higanStrength","higanEnmity","spearTA","axeAmp","morale","mirror","sombreroParty","stance","threeWisdoms","dance","principal","bounce","centurion","pneuma","onceTA","drum","drumGauge","songStrength","norden","partyEcho","block","apocryphaBase","limitBurst","limitCap","diversion","uplift","singleAttack", "singleDefense", "cap", "abilityDamage", "partyDA", "partyTA", "lanceDA", "lanceTA",
     "syringeAttack", "syringeDefense", "syringeResist", "syringePower", "syringeDown", "vaccine", "doctorAttack", "doctorDefense", "overture", "overtureCap", "conclusion", "conclusionResist", "pilfer", "grande", "refresh", "songRegen", "songVeil", "maverickCritical", "broomRegen", "xiphosStrength", "micGauge", "kaneshigeGauge", "ballroomGauge", "rudolfinaTA", "powerRaise", "forgedAttack", "barrageCap", "forgedDamage", "demonicCap"].includes(b.frame)));
 export const statBuffsSchema = z.array(entry).max(4 * Object.keys(frames).length)
   .refine(rows => new Set(rows.map(r => r.slot + ":" + r.frame)).size === rows.length);
@@ -449,7 +459,15 @@ export function augmentMagia(state: Owner, turn: number, sword: boolean, plus: b
 }
 
 export function activeStats(state: Owner, slot: number, turn: number) {
-  return (state.statBuffs ?? []).filter(b => b.slot === slot && b.expiresOnTurn > turn);
+  // Arcane Field belongs to the caster. Ignore per-ally copies in older saves.
+  return (state.statBuffs ?? []).filter(b => b.expiresOnTurn > turn && (b.frame === "arcane"
+    ? b.slot === 0 && !state.defeatedPositions?.includes(0)
+    : b.slot === slot));
+}
+
+export function spearHpBonus(rows: ReturnType<typeof activeStats>, hpPercent: number) {
+  const strength = rows.some(b => ["shout","xiphosStrength","hopliteStrength"].includes(b.frame)) ? 10 + hpPercent / 10 : 0;
+  return strength + (rows.some(b => b.frame === "molon") ? 90 - .6 * hpPercent : 0);
 }
 
 function feverTurns(state: Owner, slot: number, turn: number) {
@@ -469,7 +487,10 @@ export function grantFever(state: BattleActionState, deck: DeckSnapshot, defeate
   }
 }
 
-export function dispellableStat(buff: { frame: string }) {
+type TimedStat = { slot: number; frame: string; expiresOnTurn: number };
+export function dispellableStat(buff: TimedStat, rows: readonly TimedStat[], turn: number) {
+  if (buff.frame === "hypePlus" || (buff.frame === "hype" &&
+      rows.some(b => b.slot === buff.slot && b.frame === "hypePlus" && b.expiresOnTurn > turn))) return false;
   return !["syringeDown","johnGuts","reactiveSeal","broomRegen","extinction","deathGrace","stanceEnd","successor","trueHeir","backing","backingLead","bout","champ","diatonic","minuet","madHealth","outperform","outperformPower","outperformLoss","tag","tagCharge","match","heel","falseFinish","arcane","lapin","lapinBack","gloryVow","chivalry","ties","defiance","sneak","xenoglossia","boundlessSpear","boundlessAxe","pledge","regiment","cathedral","mounted","drag","command","commander","underCommand","insight","catnip","jet","returning","feedback","birdsong","fervor","revival","endure","diligence","adrenaline","shorted","primaryCare","highImmunity","immuneDamage","parfait","abyssDown","trineDown","colmillos","muzzle","sombrero","talisman","dance", "pneuma", "pneumaEcho", "kenZen", "unyo", "defensePenalty", "attackPenalty", "vinland", "vaccine", "noMulti", "selfBlind"].includes(buff.frame);
 }
 
@@ -505,6 +526,21 @@ export function grantSyringePotion(state: Owner, slot: number, turn: number) {
   apply("revitalise", 500);
 }
 
+function raiseHype(rows: NonNullable<BattleActionState["statBuffs"]>, slot: number, turn: number, initial: number, duration: number) {
+  const old = rows.find(b => b.slot === slot && b.frame === "hype");
+  const current = old && old.expiresOnTurn > turn ? old.amount : 0;
+  const amount = current ? Math.min(4, current + 1) : initial;
+  const expiresOnTurn = Math.max(turn + duration, old?.expiresOnTurn ?? 0);
+  if (old) Object.assign(old, { amount, expiresOnTurn });
+  else rows.push({ slot, frame: "hype", status: "", amount, expiresOnTurn });
+  if (current === 4) {
+    const plus = rows.find(b => b.slot === slot && b.frame === "hypePlus");
+    if (plus) plus.expiresOnTurn = turn + 2;
+    else rows.push({ slot, frame: "hypePlus", status: "", amount: 20, expiresOnTurn: turn + 2 });
+  }
+  return { amount, expiresOnTurn, plus: current === 4 };
+}
+
 export function grantFeedback(state: Owner, slot: number, extend: boolean) {
   const rows = state.statBuffs ??= [];
   const old = rows.find(row => row.frame === "feedback" && row.slot === slot);
@@ -536,9 +572,8 @@ export function endCombatBuffs(state: Owner & Pick<BattleActionState, "allyBuffs
   const high = active.some(b => b.frame === "highTension");
   if (high || active.some(b => b.frame === "spirit")) {
     const old = active.find(b => b.frame === "hype");
-    const level = old ? Math.min(4, old.amount + 1) : high || mode === "downside" ? 1 : mode === "upside" ? 4 : 1 + Math.floor(random() * 4);
-    if (old) Object.assign(old, { amount: level, expiresOnTurn: turn + 2 });
-    else state.statBuffs.push({ slot: 0, frame: "hype", status: "", amount: level, expiresOnTurn: turn + 2 });
+    const initial = old || high || mode === "downside" ? 1 : mode === "upside" ? 4 : 1 + Math.floor(random() * 4);
+    raiseHype(state.statBuffs, 0, turn, initial, 2);
   }
 }
 
@@ -569,11 +604,10 @@ export function drumGaugeBoost(state: Owner | undefined, slot: number, turn: num
 }
 
 export function jobGaugeBoost(state: Owner | undefined, turn: number) {
-  if (state?.weaponCasts?.arrowType === "拡散") return -100;
   if (shorted(state, 0, turn)) return -1000;
-  const manaGain = state?.weaponCasts?.mana?.key === "luwoh" ? 30 : 0;
+  const passive = state?.weaponCasts?.arrowType === "拡散" ? -100 : state?.weaponCasts?.mana?.key === "luwoh" ? 30 : 0;
   return (state?.statBuffs ?? []).reduce((sum,b) =>
-    b.expiresOnTurn > turn && (b.frame === "guerrilla" || b.frame === "chargeGain" || b.frame === "variation" || ((b.frame === "heatWind" || b.frame === "micGauge" || b.frame === "murakumoGauge" || b.frame === "kaneshigeGauge" || b.frame === "ballroomGauge" || b.frame === "adrenaline" || b.frame === "swan" || b.frame === "abyssDown") && b.slot === 0) || b.frame === "oboroGauge") ? sum + (b.frame === "abyssDown" ? -b.amount : b.amount) : sum, manaGain);
+    b.expiresOnTurn > turn && (b.frame === "guerrilla" || b.frame === "chargeGain" || b.frame === "variation" || ((b.frame === "heatWind" || b.frame === "micGauge" || b.frame === "murakumoGauge" || b.frame === "kaneshigeGauge" || b.frame === "ballroomGauge" || b.frame === "adrenaline" || b.frame === "swan" || b.frame === "abyssDown") && b.slot === 0) || b.frame === "oboroGauge") ? sum + (b.frame === "abyssDown" ? -b.amount : b.amount) : sum, passive);
 }
 
 export function trainedJobSkill(id: string, job?: string) {
@@ -659,6 +693,7 @@ function statLabel(frame: Frame, amount: number) {
   if (frame === "woodpile") return "薪割り・DA＋" + amount * 10 + "%／TA＋" + amount * 5 + "%／上限＋" + amount * 2 + "%";
   if (frame === "birdsong" || frame === "dispelGuard") return frames[frame].label;
   if (frame === "hype") return "テンションLv" + amount;
+  if (frame === "hypePlus") return "テンションプラス・攻撃＋20%・テンションの消去／短縮を防止";
   if (["fervor","revival","endure","diligence","spirit","highTension","commando","tempest","fortitude"].includes(frame)) return frames[frame].label;
   if (["nutrients","adrenaline","shorted","pillPrep","primaryCare","immuneDamage","devotion","nobless","sacred","parfait","knifeTA"].includes(frame)) return frames[frame].label;
   if (frame === "jobDrain") return "吸収（基礎上限" + amount + "）";
@@ -669,12 +704,13 @@ function statLabel(frame: Frame, amount: number) {
   if (["burstTA","colmillos","sumo","talisman","sombreroParty","bounce","linger","jomsFlurry","onceTA","dodgeOnce","muzzle","salsa"].includes(frame)) return frames[frame].label;
   if (frame === "stance") return amount === 1 ? "天眼陣" : amount === 2 ? "ブラックチャーム" : "ブラックチャーム＋";
   if (frame === "ties") return "エヴァーラスティングタイズ・楽器得意" + amount + "人";
+  if (frame === "mitrahDamage") return frames[frame].label + "＋" + amount + "万";
   if (frame === "waltzLevel") return "ワルツ・自属性攻撃＋" + amount * 10 + "%・上限＋" + amount * 2 + "%";
   if (frame === "minuet") return "アッチェレランド・メヌエットLv" + amount;
   if (frame === "diatonic" || frame === "heroes" || frame === "warriors" || frame.startsWith("harmony")) return frames[frame].label;
   if (frame === "madCounter") return "反撃・残り" + amount + "回";
   if (frame === "match") return "エキサイトマッチLv" + amount + "・TA率＋50%";
-  if (["tagCharge","outperform","outperformLoss","heel","falseFinish","xiphosStrength","xiphosGuts","johnGuts","songSharp"].includes(frame)) return frames[frame].label;
+  if (["tagCharge","outperform","outperformLoss","heel","falseFinish","xiphosStrength","xiphosGuts","johnGuts","songSharp","feastSharp"].includes(frame)) return frames[frame].label;
   if (frame === "arcane") return "魔術結界Lv" + amount;
   if (["reactiveSeal","reincarnation","lapin","lapinBack","gloryVow","gloryGuard","swordGuts","kenbun","gamble","chivalry","hiding","choke","martial","waltz","enthusiasm"].includes(frame)) return frames[frame].label;
   if (frame === "dance") return "舞踏Lv" + amount;
@@ -736,7 +772,7 @@ export function statStatuses(state: Owner, slot: number, turn: number, element?:
     if (b.frame === "birdsong") return birdsongEffects.map(effect => ({ status: b.status, label: "薫風とさえずり・" + effect + "（消去不可）" }));
     if (b.frame === "heel") return heelEffects.map(effect => ({ status: "7592", label: "ヒール・タイム・" + effect + "（消去不可）" }));
     return [{
-      status: b.frame === "conclusion" && element && /^[1-6]$/.test(element) ? String(1066 + Number(element)) : b.status,
+      status: b.frame === "conclusion" && element && /^[1-6]$/.test(element) ? String(1066 + Number(element)) : frames[b.frame].status,
       label: statLabel(b.frame, b.frame === "fever" ? Math.min(5,b.expiresOnTurn - turn) : b.amount) + durationLabel(b.frame, b.expiresOnTurn - turn),
     }];
   });
@@ -761,7 +797,7 @@ export function consumeFocus(state: BattleActionState) {
 export function spearAxeSource(state: BattleActionState, deck: DeckSnapshot, id: string) {
   if (id === "origin1-lancer-origin:fixed:1") {
     if ((deck.protagonist.job?.level ?? 1) >= 50) return "intrinsic";
-  } else if (!["9532","200111","221","222","223","204081"].includes(id)) return;
+  } else if (!["9532","200111","221","222","223","204081","202201"].includes(id)) return;
   if (emblemMainSkill(deck.protagonist?.job?.masterId, deck.weapons?.find(w => w.position === "main")?.masterId) === "helmwige") return "intrinsic";
   if (state.mythicalLancerLevel === 5 && !state.weaponCasts?.mythicalArmsSpent) return "mythical";
   if ((state.weaponCasts?.robe ?? 0) > state.turn) return "robe";
@@ -794,8 +830,11 @@ export function grantStats(state: BattleActionState, deck: DeckSnapshot, defeate
       if (defeated.includes(slot)) continue;
       if (["drumGauge","underCommand","zeal"].includes(frame) && !slot) continue;
       if (id === "9531" && frame === "partyEcho" && !slot) continue;
+      if ((frame === "mitrahFire" || frame === "mitrahDamage") &&
+          (slot ? deck.characters.find(c => c.slot === slot)?.elementCode : deck.protagonist.elementCode) !== "1") continue;
       if (frame === "swordElement" && (slot ? deck.characters.find(c => c.slot === slot)?.elementCode : deck.protagonist.elementCode) !== id.slice(-1)) continue;
-      if (frame === "conclusion" && slot && deck.characters.find(c => c.slot === slot)?.elementCode !== deck.protagonist.elementCode) continue;
+      if ((frame === "conclusion" || frame === "jomsElement") && slot &&
+          deck.characters.find(c => c.slot === slot)?.elementCode !== deck.protagonist.elementCode) continue;
       if (frame === "refresh" || frame === "songRegen") {
         const other = rows.findIndex(b => b.slot === slot && b.frame === (frame === "refresh" ? "songRegen" : "refresh"));
         if (other >= 0) {
@@ -804,6 +843,12 @@ export function grantStats(state: BattleActionState, deck: DeckSnapshot, defeate
         }
       }
       const old = rows.find(b => b.frame === frame && b.slot === slot);
+      if (frame === "hype") {
+        const hype = raiseHype(rows, slot, state.turn, amount, turns);
+        notes.add((slot ? "前衛" + slot : "主人公") + " テンションLv" + hype.amount + "・" +
+          (hype.expiresOnTurn - state.turn) + "T" + (hype.plus ? "・テンションプラス2T" : ""));
+        continue;
+      }
       const current = old && old.expiresOnTurn > state.turn ? old.amount : 0;
       const value = maximum === undefined ? amount : Math.min(maximum, current ? current + increment : amount);
       const label = frames[frame].label;
@@ -843,7 +888,7 @@ export function grantStats(state: BattleActionState, deck: DeckSnapshot, defeate
       const elysian = id === "class4-elysian:fixed:1";
       const advanced = elysian || id === "class3-superstar:fixed:1";
       const permanent = elysian && (deck.protagonist.job?.masterLevel ?? 0) >= 30;
-      add("overture", harp ? (advanced ? 40 : 25) : 10, permanent ? 0 : 3, true);
+      add("overture", harp ? (advanced ? 40 : 30) : 10, permanent ? 0 : 3, true);
       add("overtureCap", harp ? 20 : 10, permanent ? 0 : 3, true, harp ? 30 : 20, 5);
       if (elysian) add("conclusion", harp ? 20 : 10, 3, true);
       if (hero === "chanteuse" && elysian) {
@@ -863,11 +908,7 @@ export function grantStats(state: BattleActionState, deck: DeckSnapshot, defeate
       break;
     case "152": add("refresh", langeleik ? 10 : harp ? 5 : 3, 5, true); break;
     case "1900": add("pilfer", harp ? 30 : 5, 3, true); break;
-    case "266": {
-      const extra = ["180201","180301"].includes(deck.protagonist.job?.masterId ?? "") ? 10 : 0;
-      add("grande", (harp ? 60 : 20) + extra, 3, true);
-      break;
-    }
+    case "266": add("grande", grandeDaBonus(deck.protagonist.job?.masterId, mainKind), 3, true); break;
     case "syringe-heal": add("syringePower", 100, 2, true); add("syringeDown", 50, 2, true); break;
     case "ex2-doctor:fixed:1":
       add("vaccine", 0, 1, true);
@@ -932,7 +973,11 @@ export function grantStats(state: BattleActionState, deck: DeckSnapshot, defeate
     case "200061": add("specialBomb", 30, 3); break;
     case "200141": add("threeWisdoms", 100, 1); break;
     case "ex1-dancer:fixed:1": add("salsa", 50, 1); add("dodgeAll", 0, 1); break;
-    case "sherwood": add("dodgeOnce", 0, 0); break;
+    case "mitrah-ta":
+      add("mitrahFire", 10, 0, true, 30);
+      add("mitrahDamage", 1, 0, true, 3);
+      break;
+    case "mitrah-ca": case "sherwood": add("dodgeOnce", 0, 0); break;
     case "ex2-masquerade:fixed:1": add("dodgeOnce", 0, 0); add("step", 50, 3); add("hostility", 0, 3); break;
     case "9554": add("principal", 0, 1); break;
     case "9555": add("linger", 0, instrument?.family === "arabesque" && instrument.stage !== "replica" ? 5 : 4); break;
@@ -963,7 +1008,7 @@ export function grantStats(state: BattleActionState, deck: DeckSnapshot, defeate
     case "glory-guard": add("gloryGuard", 1, 4, true); break;
     case "200121": add("swordGuts", 1, 2); add("hostility", 1, 2); break;
     case "202381": add("lapin", 1, 0); break;
-    case "202891": add("arcane", 1, 0, true); break;
+    case "202891": add("arcane", 1, 0); break;
     case "joms-accuracy": add("jomsAccuracy", 10, 3, true); break;
     case "joms-multi": add("partyDA", 20, 3, true); add("partyTA", 10, 3, true); break;
     case "joms-ability": add("thunderAbilityCap", 10, 3, true); break;
@@ -1014,7 +1059,7 @@ export function grantStats(state: BattleActionState, deck: DeckSnapshot, defeate
       add("dualDefense", samurai ? 100 : 50, 2);
       if (mainKind === "10") { add("mirror", 0, 0); add("attackPenalty", 30, samurai ? 2 : 3); }
       if (mainKind === "8") { add("dualAttack", samurai ? 100 : 50, 3); add("noMulti", 0, 5); }
-      warnings.add("鴉雀無声の攻防量・持続・侍サポートは暫定。幻影は単体通常攻撃1回のみ。");
+      warnings.add("鴉雀無声の攻防量・持続・侍サポートは暫定。幻影は単体攻撃を1回無効化し、全体攻撃で消去されます。");
       break;
     }
     case "seal-1": add("dualAttack", 30, 3); break;
@@ -1151,7 +1196,7 @@ export function grantStats(state: BattleActionState, deck: DeckSnapshot, defeate
     case "runnerBase": add("partyDA", 50, 3, true); break;
     case "burstSoul": add("chainDamage", 30, 1); break;
     case "burstSoulPlus": add("chainDamage", 30, 1); add("chainCap", 10, 1); break;
-    case "apocryphaBase": add("limitBurst", 30, 1, true); break;
+    case "apocryphaBase": add("apocryphaBase", 30, 1, true); break;
     case "daggerBreak": add("breakAttack", 20, 1); add("breakAssassin", 280, 1); break;
     case "daggerOD": add("breakAttack", 20, 1); add("daggerOD", 280, 1); break;
     case "drachenschild": add("drachenschild", 1, 1, true); break;
@@ -1202,7 +1247,9 @@ export function grantStats(state: BattleActionState, deck: DeckSnapshot, defeate
     case "nirvana-ca": add("nirvanaHealing", 25, 4); break;
     case "reincarnation": add("reincarnation", 1, 0); break;
     case "pilgrimage-ca": add("revitalise", 200, 4, true); break;
+    case "suppressor-ca": add("onceTA", 0, 0); break;
     case "tetra-ca": add("reactiveSeal", 1, 2); break;
+    case "zhuque-lyrewings": add("forgedAttack", 15, 4); break;
     case "avenger-ca": add("forgedAttack", 40, 4); break;
     case "barrage-ca": add("forgedAttack", 40, 4, true); add("barrageCap", 5, 4, true); break;
     case "belt-ca": add("forgedDefense", 80, 2); break;
@@ -1288,9 +1335,9 @@ export function grantStats(state: BattleActionState, deck: DeckSnapshot, defeate
     case "203671": add("defiance", 20, 5); break;
     case "202201":
       add("fullHostility", 0, 1);
-      add("feast", mainKind === "4" ? 5 : 1, 1);
-      if (mainKind === "3") add("cavalrySharp", 50, 1);
-      warnings.add("饗宴幻惑は単体通常攻撃を回避、特殊技は実HPが減った打数まで反撃。斧は全力5回（暫定）。");
+      add("feast", mainKind === "4" || dual ? 5 : 1, 1);
+      if (mainKind === "3" || dual) add("feastSharp", 50, 1);
+      warnings.add("饗宴幻惑は単体通常攻撃を回避、特殊技は実HPが減った打数まで反撃。斧は全力5回を一度で消費、反撃倍率2倍・羽衣併用は暫定。");
       break;
     case "203101": add("sneak", 1, 5); break;
     case "circleGuard": add("centurion", 0, 0, true); add("dispelGuard", 1, 0, true); break;
@@ -1503,7 +1550,12 @@ export function spearAxeCount(deck: DeckSnapshot) {
   return deck.weapons.filter(w => w.weaponKindCode === "3" || w.weaponKindCode === "4").length;
 }
 
-export function applyStats(state: Owner, slot: number, turn: number, effects?: BattleDamageEffects): BattleDamageEffects | undefined {
+export function oneUseEcho(rows: ReturnType<typeof activeStats>) {
+  return rows.reduce((max, b) => b.frame === "scratch" || b.frame === "armsEcho" || b.frame === "ravdosEcho" || b.frame === "axeEcho"
+    ? Math.max(max, b.amount) : max, 0);
+}
+
+export function applyStats(state: Owner, slot: number, turn: number, effects?: BattleDamageEffects, trainingBlind = false): BattleDamageEffects | undefined {
   const rows = activeStats(state, slot, turn);
   const fighter = !slot ? state.fighterOrigin : undefined;
   const heart = fighter?.level ?? 0;
@@ -1511,6 +1563,7 @@ export function applyStats(state: Owner, slot: number, turn: number, effects?: B
   const skills = fighter?.abilities;
   const burst = skills && turn < skills.weaponBurstExpiresOnTurn ? skills.weaponBurstLevel ?? heart : undefined;
   const wool = slot === 0 && turn < (state.weaponCasts?.woolUntil ?? state.fighterOrigin?.abilities?.woolExpiresOnTurn ?? 0);
+  const firstEcho = (effects?.attackActionNumber ?? 1) === 1 ? oneUseEcho(rows) : 0;
   const circles = !slot && state.weaponCasts?.swellTurn ? state.weaponCasts.circles : undefined;
   const arrow = !slot && state.weaponCasts?.arrowType;
   const hurl = !slot ? state.weaponCasts?.shieldHurl ?? 0 : 0;
@@ -1530,7 +1583,7 @@ export function applyStats(state: Owner, slot: number, turn: number, effects?: B
   const backing = value("backing") || value("backingLead");
   const defense = value("forgedDefense") + value("voltageDefense") + value("masquerade") + value("extinction") + value("kengoChain") + value("festival") + toughness * 10 + (heir ? 50 : 0) + (value("bout") ? 500 : 0) + value("gloryVow") + (value("arcane") ? 100 : 0) + (circles?.[1] ? 100 : 0) + value("pledge") * 20 + (value("regiment") ? 1000 : 0) + value("leaf") + value("asceticDefense") + (value("diligence") ? 150 : 0) + value("executionDefense") + (value("primaryCare") ? 100 : 0) + value("guardian") + value("tremor") + value("morale") + (value("sumo") ? 150 : 0) + (value("sombreroParty") ? 50 : 0) + (value("stance") ? 80 : 0) + value("pneuma") + value("singleDefense") + value("dualDefense") + value("stackedDefense") + value("doctorDefense") + value("syringeDefense") + value("pileDefense") + (wool ? 50 : 0);
   const fever = feverTurns(state,slot,turn);
-  const attack = value("syringePower") + (fever ? 5 + fever * 5 : 0) + attackChip + value("mechanicPower") + value("kengoChain") + (burst === undefined ? 0 : 50 + 10 * burst) + (value("selfBlind") ? value("tigerEye") : 0) + (value("harmonyAttack") ? 50 : 0) + value("gloryVow") + value("pledge") * 10 + value("zeal") + value("pillAttack") + value("upliftAttack") + (value("colmillos") ? 20 : 0) + value("morale") + (value("sombreroParty") ? 30 : 0) + (value("stance") && value("stance") < 3 ? 30 : 0) + value("pneuma") + value("forgedAttack") + value("singleAttack") + value("dualAttack") + value("meditationAttack") + value("pileAttack") + value("breakAttack") + value("unyo");
+  const attack = value("syringePower") + (fever ? 5 + fever * 5 : 0) + attackChip + value("mechanicPower") + value("kengoChain") + (burst === undefined ? 0 : 50 + 10 * burst) + (trainingBlind || value("selfBlind") ? value("tigerEye") : 0) + (value("harmonyAttack") ? 50 : 0) + value("gloryVow") + value("pledge") * 10 + value("zeal") + value("pillAttack") + value("upliftAttack") + (value("colmillos") ? 20 : 0) + value("morale") + (value("sombreroParty") ? 30 : 0) + (value("stance") && value("stance") < 3 ? 30 : 0) + value("pneuma") + value("forgedAttack") + value("singleAttack") + value("dualAttack") + value("meditationAttack") + value("pileAttack") + value("breakAttack") + value("unyo");
   return {
     ...effects,
     ...(burst !== undefined ? { jobDefenseIgnorePercent: 10 + burst * 5 } : {}),
@@ -1541,12 +1594,13 @@ export function applyStats(state: Owner, slot: number, turn: number, effects?: B
     ...(rows.some(b => b.frame === "stanceEnd") ? { stancePenalty: true } : {}),
     ...(value("attackPenalty") ? { quirkPenalty: Math.max(effects?.quirkPenalty ?? 0, value("attackPenalty")) } : {}),
     normalBuffPercent: Math.max(effects?.normalBuffPercent ?? 0, attack),
-    ...(value("swordElement") || value("jomsElement") || value("waltzLevel") || value("velocity") || value("kagura") === 20 || value("conclusion") || value("doble") ? { elementAttackPercent: Math.max(effects?.elementAttackPercent ?? 0, value("kagura") === 20 ? 20 : 0, value("conclusion"), value("doble") ? 20 : 0, value("swordElement"), value("jomsElement"), value("velocity")) + value("waltzLevel") * 10 } : {}),
+    ...(value("mitrahFire") || value("swordElement") || value("jomsElement") || value("waltzLevel") || value("velocity") || value("kagura") === 20 || value("conclusion") || value("doble") ? { elementAttackPercent: Math.max(effects?.elementAttackPercent ?? 0, value("kagura") === 20 ? 20 : 0, value("conclusion"), value("doble") ? 20 : 0, value("swordElement"), value("jomsElement"), value("velocity")) + value("waltzLevel") * 10 + value("mitrahFire") } : {}),
+    ...(value("mitrahDamage") ? { enemySupplementalDamage: (effects?.enemySupplementalDamage ?? 0) + value("mitrahDamage") * 10000 } : {}),
     ...(backing || arrow === "重撃" ? { criticalSupplementalDamage: 50000 } : {}),
     ...(value("sneakSharp") ? { jobAssassinPercent: 100 as const } : {}),
     ...(value("sumoSharp") && (effects?.attackActionNumber ?? 1) === 1 ? { jobAssassinPercent: 100 as const } : {}),
     ...(value("sumoSight") ? { piercingSight: true, criticalDamageBonusPercent: (effects?.criticalDamageBonusPercent ?? 0) + 20 } : {}),
-    ...(value("warriors") || value("songSharp") ? { jobAssassinPercent: 50 as const } : {}),
+    ...(value("warriors") || value("songSharp") || value("feastSharp") ? { jobAssassinPercent: 50 as const } : {}),
     ...(value("danceSharp") && !value("sneakSharp") ? { jobAssassinPercent: 30 as const } : {}),
     ...(value("daggerOD") && effects?.enemyInOverdrive && (effects.attackActionNumber ?? 1) === 1 ? { jobAssassinPercent: 280 as const } : {}),
     ...(value("martial") ? { normalAttackSupplementalDamage: Math.max(30000, effects?.normalAttackSupplementalDamage ?? 0) } : {}),
@@ -1556,18 +1610,18 @@ export function applyStats(state: Owner, slot: number, turn: number, effects?: B
     ...(value("sentinel") ? { jobAbilityEchoPercent: 20 as const } : {}),
     ...(value("xenoglossia") ? { jobSupplementalDamage: 100000, jobAbilityEchoPercent: 20 as const }
       : circles?.[5] ? { jobSupplementalDamage: 50000 } : value("chaseBlade") ? { jobSupplementalDamage: 20000 } : {}),
-    uniqueBuffPercent: Math.max(effects?.uniqueBuffPercent ?? 0, ([0,10,30,60,100][value("hype")] ?? 0) + value("wasserAttack") + value("leaf") + value("voltageAttack") + value("tremor") + value("festival") + toughness * 10 + value("phalanx") + value("healAllAttack") + value("trine") + value("einherjar")),
+    uniqueBuffPercent: Math.max(effects?.uniqueBuffPercent ?? 0, ([0,10,30,60,100][value("hype")] ?? 0) + value("hypePlus") + value("wasserAttack") + value("leaf") + value("voltageAttack") + value("tremor") + value("festival") + toughness * 10 + value("phalanx") + value("healAllAttack") + value("trine") + value("einherjar")),
     stackedBuffPercent: Math.max(effects?.stackedBuffPercent ?? 0, value("stackedAttack") + value("doctorAttack") + value("syringeAttack") + value("masquerade")),
     perpetuityBuffPercent: Math.max(effects?.perpetuityBuffPercent ?? 0, yashiori * 10 + (value("extinction") ? 30 : 0) + execution * 2 + (!slot && (state.weaponCasts?.infamy ?? 0) >= 2 ? 30 : 0) + (heir ? 20 : 0) + (value("bout") ? 50 : value("champ") ? 30 : 0) + (value("arcane") ? 30 : 0) + value("martial") + (circles?.[0] ? 30 : 0) + (value("parfait") ? ((effects?.enemyBountyLevel ?? 0) + surplus) * 5 : 0) + (wool ? 50 : 0) + (value("stance") === 3 ? 30 : 0)),
     defenseBuffPercent: Math.max(effects?.defenseBuffPercent ?? 0, defense),
     defensePenaltyPercent: Math.max(effects?.defensePenaltyPercent ?? 0, (rows.some(b => b.frame === "stanceEnd") ? 50 : 0) + (arrow === "病魔" ? 30 : 0) + value("defensePenalty") + value("trineDown") + value("syringeDown") + (value("zeal") ? 20 : 0)),
     damageCapPercent: Math.max(effects?.damageCapPercent ?? 0, value("guitarronCap") + toughness * 2 + (burst === undefined ? 0 : (burst + 1) * 10) + execution * 2 + (value("harmonyCap") ? 10 : 0) + value("jomsCap") + (value("lapinBack") ? 10 : 0) + (value("gloryVow") ? 10 : 0) + value("waltzLevel") * 2 + value("ties") * 5 + (circles?.[4] ? 20 : 0) + (value("release") || value("circleLight") ? 15 : 0) + value("hopliteCap") + (value("underCommand") ? 15 : 0) + (value("parfait") ? ((effects?.enemyBountyLevel ?? 0) + surplus) * 2 : 0) + value("woodpile") * 2 + value("tempest") + value("primaryCare") + value("barrageCap") + value("cap") + value("thunderCap") + (value("stance") === 3 ? 10 : 0)),
     ...(value("cometaTriad") || value("sumoAmp") || backing || value("boutAmp") || value("circleLight") || value("highChaser") || value("release") || value("pledge") === 5 || value("hopliteAmp") || value("unbound") || value("greenMelody") || value("fortitude") || value("tempest") || value("axeAmp") || value("norden") || value("burstAmp") || value("sombreroParty") ? { jobNormalAmpPercent: Math.max(effects?.jobNormalAmpPercent ?? 0, (backing ? 10 : 0) + value("cometaTriad") + value("sumoAmp") + value("boutAmp") + value("circleLight") + value("highChaser") + value("release") + (value("pledge") === 5 ? 30 : 0) + value("hopliteAmp") + value("unbound") + value("greenMelody") + value("fortitude") + value("tempest") + value("axeAmp") + value("burstAmp") + value("norden") + (value("sombreroParty") ? 10 : 0)) } : {}),
-    ...(((effects?.attackActionNumber ?? 1) === 1 && value("ravdosEcho")) || value("passion") || value("boutEcho") || value("harmonyEcho") || value("defiance") || value("armsEcho") || value("scratch") || value("returning") || value("catnipEcho") || value("doble") || value("catEcho") || value("partyEcho") || value("axeEcho") || value("johnEcho") ? {
-      abilityNormalPursuitPercent: Math.max(effects?.abilityNormalPursuitPercent ?? 0, (effects?.attackActionNumber ?? 1) === 1 ? value("ravdosEcho") : 0, value("passion"), value("boutEcho"), value("harmonyEcho") ? 30 : 0, value("defiance"), value("armsEcho"), value("scratch"), value("returning"), value("catnipEcho"), value("doble"), value("catEcho"), value("partyEcho"), value("axeEcho"), value("johnEcho")),
+    ...(firstEcho || value("passion") || value("boutEcho") || value("harmonyEcho") || value("defiance") || value("returning") || value("catnipEcho") || value("doble") || value("catEcho") || value("partyEcho") || value("johnEcho") ? {
+      abilityNormalPursuitPercent: Math.max(effects?.abilityNormalPursuitPercent ?? 0, firstEcho, value("passion"), value("boutEcho"), value("harmonyEcho") ? 30 : 0, value("defiance"), value("returning"), value("catnipEcho"), value("doble"), value("catEcho"), value("partyEcho"), value("johnEcho")),
     } : {}),
-    ...(value("soulDrum") || value("barrageBurst") || value("kengoOver") || value("cometaTrance") || value("heroes") || value("tag") || outperform || value("ties") || circles?.[2] || value("limitBurst") || value("drum") || value("unyo") || value("swordBurst") ? {
-      jobChargePercent: value("soulDrum") + value("barrageBurst") + value("kengoOver") + (value("cometaTrance") ? 150 : 0) + (value("heroes") ? 50 : 0) + value("tag") + outperform + value("ties") * 15 + Math.max(circles?.[2] ? 50 : 0, value("limitBurst"), value("drum"), value("swordBurst")) + value("unyo"),
+    ...(value("soulDrum") || value("barrageBurst") || value("kengoOver") || value("cometaTrance") || value("heroes") || value("tag") || outperform || value("ties") || circles?.[2] || value("apocryphaBase") || value("limitBurst") || value("limitCap") || value("drum") || value("unyo") || value("swordBurst") ? {
+      jobChargePercent: value("soulDrum") + value("barrageBurst") + value("kengoOver") + (value("cometaTrance") ? 150 : 0) + (value("heroes") ? 50 : 0) + value("tag") + outperform + value("ties") * 15 + Math.max(circles?.[2] ? 50 : 0, value("apocryphaBase"), value("limitBurst"), value("drum"), value("swordBurst")) + value("unyo"),
       ...(value("cometaTrance") ? { jobSpecialChargeCapPercent: 30 } : {}),
       jobChargeCapPercent: value("barrageBurst") + value("kengoOver") / 3 + (value("cometaTrance") ? 90 : 0) + (value("heroes") ? 30 : 0) + value("tag") / 2 + (outperform ? 10 : 0) + value("ties") * 10 + Math.max(circles?.[2] ? 30 : 0, value("limitCap"), value("drum") / 2, value("swordBurst") / 5),
     } : {}),

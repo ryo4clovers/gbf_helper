@@ -7,6 +7,7 @@ import { defensiveEnhancements, reactionEnhancements } from "@gbf/calculator/cha
 import { characterElementReductions, characterLb } from "@gbf/calculator/character/characterLimitBonuses.js";
 import { windSupport } from "@gbf/calculator/character/windSupport.js";
 import { z } from "zod";
+import { omenGoalSchema } from "./omen.js";
 import { manaturaKeys } from "@gbf/calculator/protagonist/manatura.js";
 import { characterWeaponActor } from "@gbf/calculator/character/characterNormalAttack.js";
 import { incomingAttackPower, predictActorIncoming, rampartReduction, resolveWeaponDamageReductions } from "@gbf/calculator/damage/common/incomingDamageCalculator.js";
@@ -17,7 +18,7 @@ import { calculateOtherWeaponSkills } from "@gbf/calculator/weapon/otherWeaponSk
 import { oldSchoolHostility } from "@gbf/calculator/weapon/weaponEventRules.js";
 import { matchesWeaponSkillTarget } from "@gbf/calculator/weapon/weaponSkillTarget.js";
 import type { DeckSnapshot } from "@gbf/calculator/types/index.js";
-import { favorableHitElement, hasOath, phalanxElement } from "./weaponBuffs.js";
+import { favorableHitElement, greatShieldRate, hasOath, phalanxElement, spartanRates } from "./weaponBuffs.js";
 import { bountyInputs } from "./bounty.js";
 import { activeStats, applyStats } from "./statBuffs.js";
 import { chargeModifier } from "./partyCharge.js";
@@ -44,7 +45,7 @@ export const reactionSettingsSchema = z.object({
   mechanicAction: z.enum(mechanicActions).optional(), mechanicUnit: z.enum(mechanicUnits).optional(),
   energyManeuver: z.boolean().optional(), tankChips: z.number().int().min(0).max(2).optional(),
   omenRequirement: z.number().int().min(1).max(9999999999).optional(),
-  omenGoal: z.enum(["hits","damage"]).optional(),
+  omenGoal: omenGoalSchema.optional(),
   omenType: z.enum(["stance","incanted"]).optional(),
   chiDefense: rate.optional(), testudoDefense: rate.optional(), testudoMaximum: z.number().min(0).max(1000).optional(),
   passiveAllies: z.boolean().optional(),
@@ -111,8 +112,15 @@ export function planIncomingAttack(deck: DeckSnapshot, state: BattleActionState,
   if (mount) warnings.add("人馬一体の敵対心はLvごとに槍＋10、銃−2と仮定します。");
   const energized = !!state.weaponCasts?.bladeEnergy && ["230201","230301"].includes(config.protagonist.jobId ?? "");
   const gloryBlock = energized && config.protagonist.jobId === "230301";
+  const blade = energized && !buffs.some(b => b.frame === "colmillos")
+    ? deck.weapons.find(w => w.position === "main")?.masterId : undefined;
+  const bladeDefense = blade === "1040016100" ? "ushumgal" : blade === "1040908800" ? "tanzanite" : undefined;
+  if (bladeDefense) warnings.add("剣気不足時は防御効果なしと仮定。ウシュムガルは通常攻撃に1回反撃、タンザナイトブレイドは被弾後の次の単体攻撃から幻影を適用します（暫定）。");
+  const pledge = config.protagonist.jobId === "470301" ? buffs.find(b => b.frame === "pledge")?.amount ?? 0 : 0;
+  if (pledge) warnings.add("護りの宣誓の敵対心は基準100に対しLvごとに＋20（最大＋100）を暫定使用します。");
   const jobHostility = (energized ? 100 : 0) + (state.weaponCasts?.mana?.key === "rapture" ? 10 : 0) + mountedHostility + (buffs.some(b => b.frame === "mechanicHate" || b.frame === "hostility" || b.frame === "diligence") ? 200 : 0) - (buffs.some(b => b.frame === "vanishing" || b.frame === "sneak") ? 100 : 0)
-    + (buffs.some(b => b.frame === "cavalryTarget" || b.frame === "guardian" || b.frame === "stanceEnd") ? 500 : 0) + (relic ? 100 : 0);
+    + (buffs.some(b => b.frame === "cavalryTarget" || b.frame === "guardian" || b.frame === "stanceEnd") ? 500 : 0)
+    + (relic ? 100 : 0) + Math.min(5, pledge) * 20;
   // Into Hiding is innate from Infamy 0. Only filter single-target attacks, not party-wide specials.
   const hidden = living.length > 1 && (config.protagonist.jobId === "170401" || buffs.some(b => b.frame === "hidden"));
   const eligible = hidden ? living.filter(slot => slot !== 0) : living;
@@ -130,16 +138,19 @@ export function planIncomingAttack(deck: DeckSnapshot, state: BattleActionState,
   const spartan = config.protagonist.jobId === "110301";
   const greatShield = ["110001","110101","110201"].includes(config.protagonist.jobId ?? "");
   const passive = rareJobReaction(config.protagonist.jobId);
-  const jobReaction = passive && settings.jobReactionChance ? { ...passive, chance: settings.jobReactionChance } : undefined;
+  const chance = settings.jobReactionChance ?? passive?.defaultChance;
+  const jobReaction = passive && chance ? { name: passive.name, counter: passive.counter, chance } : undefined;
   if (passive && settings.jobReactionChance === undefined)
-    warnings.add(passive.name + "は発動率未確認のため、指定時のみ抽選します。");
+    warnings.add(chance ? passive.name + "の発動率は" + chance + "%を暫定使用します。" :
+      passive.name + "は発動率未確認のため、指定時のみ抽選します。");
   if (jobReaction?.counter) warnings.add("逆襲は通常攻撃の初撃を回避し、1倍で1回反撃と仮定。");
-  const greatShieldChance = greatShield ? settings.greatShieldChance : undefined;
-  if (greatShield && greatShieldChance === undefined)
-    warnings.add("大盾は発動率を指定した場合のみ、属性被弾ごとに全属性50%カットを抽選します。");
-  const undauntableChance = spartan ? settings.undauntableChance : undefined;
-  if (spartan && undauntableChance === undefined)
-    warnings.add("スパルタの窮地への抗拒は発動率未確認のため、発動率を指定した場合のみ50%カットを抽選します。");
+  const greatShieldChance = greatShield ? settings.greatShieldChance ?? greatShieldRate : undefined;
+  if (greatShield && settings.greatShieldChance === undefined)
+    warnings.add("大盾の発動率は" + greatShieldRate + "%を暫定使用。敵の1行動内では同じ判定を使います。");
+  const undauntableChance = spartan ? settings.undauntableChance ?? spartanRates.cut : undefined;
+  if (spartan && settings.undauntableChance === undefined)
+    warnings.add(`窮地への抗拒の50%カットは発動率${spartanRates.cut}%を暫定使用。敵の1行動内では同じ判定を使います。`);
+  if (undauntableChance) warnings.add("窮地への抗拒は他のカットに50ポイント加算（合計最大100%）し、ブロックとは乗算する仮定です。");
   // LB 59 grants 1/2/3%. A scenario may override the combined chance, including with zero.
   const serene = config.protagonist.jobId === "280201"
     ? activeStats(state,0,state.turn).find(b => b.frame === "sereneDance")?.amount ?? 0 : 0;
@@ -253,7 +264,9 @@ export function planIncomingAttack(deck: DeckSnapshot, state: BattleActionState,
   const profile = specialTargets?.find(p => p.slot === slot) ?? defender(slot);
   const od = jobOverdriveReduction(config.protagonist.jobId);
   if (od.warning && enemy.hasModeGauge !== false) warnings.add(od.warning);
-  return { ...selection, gloryBlock, guardSlots: settings.guardSlots, enemyDA: settings.enemyDA, enemyTA: settings.enemyTA, ...(enmity ? { enmity: true, favorable: elementalSuperiorityPercent(deck.protagonist.elementCode, enemy.elementCode) > 0 } : {}), ...(nobless ? { nobless: true } : {}), ...(cover !== undefined ? { covered: true } : {}), ...(feral ? { feral: true } : {}), mode, stance, gemBarrier, cut, dodgeHeal, counterChance,
+  return { ...selection, gloryBlock, bladeDefense,
+    ...(state.weaponCasts?.talismanCutTurn === state.turn ? { talismanCutElement: favorableHitElement(deck.protagonist.elementCode) } : {}),
+    guardSlots: settings.guardSlots, enemyDA: settings.enemyDA, enemyTA: settings.enemyTA, ...(enmity ? { enmity: true, enmityElement: favorableHitElement(deck.protagonist.elementCode) } : {}), ...(nobless ? { nobless: true } : {}), ...(cover !== undefined ? { covered: true } : {}), ...(feral ? { feral: true } : {}), mode, stance, gemBarrier, cut, dodgeHeal, counterChance,
     earringDodge, earringCounter,
     ...(gauntlet ? { gauntlet: true, gauntletDodge: settings.dodge?.["0"] === undefined ? 5 : 0 } : {}),
     protagonistDodge, jobReaction, undauntableChance, greatShieldChance, overdriveReductionPercent: config.completion.overdriveReductionPercent + od.percent,

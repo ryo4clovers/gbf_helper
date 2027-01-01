@@ -1,3 +1,5 @@
+import type { FighterOriginState } from "./fighterOriginState.js";
+
 export type AbilityFilter = "ex-damage" | "ex-debuff" | "ex-buff" | "ex-heal" | "limit" | "base";
 
 export interface JobAbility { imageUrl?: string; id: string; name: string; category: "ex" | "limit" | "base"; filterCategory: AbilityFilter; description: string; minimumJobLevel?: number; minimumPerfectionProofLevel?: number; battleStatus: string; }
@@ -62,6 +64,17 @@ export function reconcileAbilitySelection(protagonist: { abilityIds?: (string | 
     catch { selected.push(null); }
   }
   return { selected, removed: original.filter((id, i): id is string => !!id && selected[i] !== id) };
+}
+
+export function validateOriginLevels(jobLevel: number, lancerLevel = 0, fighter?: FighterOriginState) {
+  if (jobLevel < 20 && lancerLevel > 0) throw new Error("神伝の槍手はジョブLv20で習得します");
+  if (!fighter) return;
+  if (jobLevel < 20 && fighter.toughness) throw new Error("アンリヴァルド・タフネスはジョブLv20で習得します");
+  const a = fighter.abilities;
+  if (jobLevel < 40 && Math.max(fighter.level, a?.weaponBurstLevel ?? 0) > 3) throw new Error("Lv40未満の闘心上限は3です");
+  if (jobLevel < 50 && a && (a.loadout.length || a.endless || a.unlimitedPrepared || a.unlimitedUsed ||
+      a.woolExpiresOnTurn || a.fangCapExpiresOnTurn || a.fangDebuffExpiresAt || a.fangCapObserved || a.fangDebuffObserved))
+    throw new Error("オリファイの専用装備アビリティ状態はLv50のみです");
 }
 
 export function fighterLoadoutFromDeck(protagonist: { abilityIds?: (string | null)[]; jobId?: string; jobLevel?: number }): string[] | undefined {

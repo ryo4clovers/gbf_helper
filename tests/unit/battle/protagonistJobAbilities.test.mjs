@@ -14,6 +14,7 @@ import { applyWeaponMastery } from "../../../packages/calculator/protagonist/wea
 import { calculateProtagonistHp } from "../../../packages/calculator/protagonist/protagonistHpCalculator.ts";
 import { bodyDamageForMultiplier } from "../../../packages/battle/battleHitDamage.ts";
 import { skillHit } from "../../../packages/calculator/damage/ability/skillHit.ts";
+import { finalizeNormalAttackHit } from "../../../packages/calculator/damage/normal/normalAttackRounding.ts";
 import { BEAST_FANG_ATTENUATION } from "../../../packages/calculator/damage/ability/beastFangDamage.ts";
 import { createInitialBattleState, applyGeneratedTurn, restoreBattleSession, serializeBattleSession } from "../../../packages/battle/battleState.ts";
 import { splittingSpirit } from "../../../packages/calculator/protagonist/weaponAbilityActions.ts";
@@ -315,6 +316,28 @@ test("Alchemist creates one potion and boosts charge only for living members, ca
   ex.state.party[0].charge = 0;
   ex.use("3130");
   assert.equal(ex.state.party[0].charge, 5);
+});
+
+test("Faust: Boost to Morale is 16% for Alchemist and Doctor, from replica through elemental",()=>{
+  for(const job of ["200201","200301"]){
+    const fixed=job==="200201";
+    const ids=fixed?[]:["3130"];
+    const skill=fixed?"ex1-alchemist:fixed:3":"3130";
+    for(const w of weapons.filter(w=>w.name.startsWith("ファウスト"))){
+      const r=trial(job,ids,20,[jobMain(w.weaponId)],d=>d.protagonist.elementCode=w.elementCode);
+      for(const m of r.state.party)m.charge=30;
+      r.state.party[3].charge=94;
+      const index=r.context.protagonistAbilities.findIndex(a=>a.id===skill);
+      assert.match(battleAbility(r.state,r.state.party[0],index,r.context).title,/16%/);
+      r.use(skill);
+      assert.deepEqual(r.state.party.map(m=>m.charge),[46,46,41,100],job+" "+w.name);
+      assert.equal(r.state.actionState.weaponCasts.readyOnTurn[skill],11);
+    }
+    const grid=trial(job,ids,20,[jobMain("1040108200"),jobMain("1040105100",2)]);
+    grid.state.party[0].charge=0;
+    grid.use(skill);
+    assert.equal(grid.state.party[0].charge,fixed?10:5);
+  }
 });
 
 test("Alchemist's first ability still triggers Thunder God's Authority exactly once when equipped", () => {
@@ -691,6 +714,29 @@ test("Hermit save: enemy cleanse removes poison and two stored Focus stacks boos
   assert.equal(run.use("4500").find(e => e.kind === "manual-ability").damage.trace.focusPercent, undefined);
 });
 
+test("Vinland: Falsehood plus 70% Charge Bar Gain grants 70% on cast and at turn end",()=>{
+  const r=trial("100401",["270","201631"],20,[jobMain("1040318500"),
+    {...jobMain("1040310600",2),level:200,uncapLevel:5,skill3Id:"1726"}],d=>d.protagonist.elementCode="1");
+  r.use("270");
+  r.state.party[0].charge=0;
+  r.use("201631");
+  assert.equal(r.state.party[0].charge,70);
+  r.state.party[0].charge=100;
+  r.step(undefined,{},true);
+  assert.equal(r.state.party[0].charge,70);
+  r.state.actionState.statBuffs.push({slot:0,frame:"shorted",status:"",amount:1,expiresOnTurn:3});
+  r.state.party[0].charge=100;
+  r.step(undefined,{},true);
+  assert.equal(r.state.party[0].charge,0);
+  r.state.party[0].charge=100;
+  r.step(undefined,{},true);
+  assert.equal(r.state.party[0].charge,70);
+  r.state.party[0].charge=0;
+  r.step();
+  assert.equal(r.state.party[0].charge,0);
+  assert.equal(r.state.actionState.weaponCasts.recastCharge,true);
+});
+
 test("Vinland refills only the protagonist immediately and at two turn ends, including after charge attacks", () => {
   const sword = {weaponId:"1040016100",slot:1,position:"main",level:150,uncapLevel:4,skillLevel:15};
   const run = trial("100301", ["201631"], 20, [sword]);
@@ -754,7 +800,7 @@ test("Splitting Spirit: fixed and EX slots validate HP and full gauge before sta
     assert.equal(slot.category, "強化");
     main.charge = 100;
     assert.equal(autoAction(run.state, run.context, slot), undefined);
-    assert.throws(() => run.use(id), /満タン/);
+    assert.throws(() => run.use(id), /上限100%に到達/);
     main.charge = 30;
     main.hp = 1;
     assert.equal(autoAction(run.state, run.context, slot), undefined);
@@ -775,6 +821,25 @@ test("Splitting Spirit: fixed and EX slots validate HP and full gauge before sta
   const slot = fullAutoOrder([burst.state.party[0]], burst.context).find(s => s.key === "job/7233");
   burst.use("class4-berserker:fixed:1");
   assert.equal(autoAction(burst.state, burst.context, slot), undefined);
+});
+
+test("Splitting Spirit: 200% gauge jobs also stop at the skill's 100% limit",()=>{
+  for(const job of ["220201","220301","270301"]) {
+    const r=trial(job,["7233"]);
+    const main=r.state.party[0];
+    assert.equal(main.chargeLimit,200);
+    const slot=fullAutoOrder([main],r.context).find(s=>s.key==="job/7233");
+    for(const gauge of [100,150,200]) {
+      main.charge=gauge;
+      assert.match(battleAbility(r.state,main,slot.index,r.context).title,/上限100%に到達/);
+      assert.equal(autoAction(r.state,r.context,slot),undefined);
+      assert.throws(()=>r.use("7233"),/上限100%に到達/);
+    }
+    main.charge=99;
+    const hp=main.hp;
+    r.step(autoAction(r.state,r.context,slot));
+    assert.deepEqual([r.state.party[0].hp,r.state.party[0].charge],[hp-84,100]);
+  }
 });
 
 test("Splitting Spirit: Brave Soul reevaluates HP and Fighter Origin does not spend charge", () => {
@@ -1133,6 +1198,47 @@ test("Robin Hood: two trial shots on turns 1 and 6, two distinct draws, one arro
   assert.equal(plain.state.actionState.weaponDebuffs.length,2);
 });
 
+test("Robin Hood: opening and replenished arrows count as the same single buff", () => {
+  const r = trial("440301");
+  const buffs = () => countActiveBuffs(r.state.actionState ?? {}, r.state.party[0], r.state.turn);
+  assert.equal(buffs(),1);
+  r.step();
+  const casts = r.state.actionState.weaponCasts;
+  assert.equal(casts.arrows,3);
+  assert.equal(buffs(),1);
+  casts.arrows=0;
+  assert.equal(buffs(),0);
+  casts.arrows=2;
+  assert.equal(buffs(),1);
+});
+
+test("Robin Hood: Scattershot stacks with other gauge modifiers and never cancels Shorted",()=>{
+  const r=trial("440301",["202801","270","201001"],20,[jobMain("1040708700")],d=>d.protagonist.elementCode="2");
+  r.use({kind:"weapon-ability",abilityId:"202801",command:"拡散"});
+  r.use("270");
+  r.state.party[0].charge=0;
+  r.use("201001");
+  assert.equal(r.state.party[0].charge,35);
+  r.step();
+  assert.equal(r.state.party[0].charge,35+7+9+11);
+  r.state.actionState.statBuffs.push({slot:0,frame:"shorted",amount:1,status:"",expiresOnTurn:3});
+  r.state.party[0].charge=0;
+  r.step();
+  assert.equal(r.state.party[0].charge,0);
+});
+
+test("Robin Hood: Scattershot suppresses Fox Return's boost but not Acrobatic Volley's fixed charge", () => {
+  for (const [id,expected] of [["200981",20],["201001",0]]) {
+    const r = trial("440301",["202801",id]);
+    r.state.party[0].charge = 0;
+    const settings = {weaponSkillState:{enemyCtMax:2,enemyCt:1}};
+    r.use({kind:"weapon-ability",abilityId:"202801",command:"拡散"},settings);
+    r.step(id,settings,false,"upside");
+    assert.equal(r.state.party[0].charge,expected,id);
+    if (id === "201001") assert.equal(r.state.actionState.weaponCasts.readyOnTurn["202801"],undefined);
+  }
+});
+
 test("Robin Hood: blue skills drain and stack, Return resets only other buttons", () => {
   const run=trial("440301",["200981","201001","1600"]);
   run.setup.request.enemy.name="ユーズド・木人";
@@ -1167,7 +1273,8 @@ test("Apsaras: count spears and axes together, second cast gains the first stack
     const damage=result.events.filter(e=>e.damage);
     assert.deepEqual(damage.map(e=>e.hitCount),n>=3 ? [3,3] : [3]);
     assert.equal(result.endState.weaponCasts.readyOnTurn[id],7);
-    assert.equal(run.state.party[0].charge,n>=3 ? 40 : n===2 ? 20 : 0);
+    // Rhomphaia reduces each 20% gain by 35%.
+    assert.equal(run.state.party[0].charge,n>=3 ? 26 : n===2 ? 13 : 0);
     if (n>=3) assert.equal(damage[1].damage.trace.damageContributions.abilityBuff,10);
     if (n>=4) assert.equal(damage[1].damage.trace.capContributions.jobAbilityBuffCap,5);
     if (n===5) assert.equal(applyStats(result.endState,0,1).damageCapPercent,10);
@@ -1330,6 +1437,24 @@ test("Cavalier: gun immunities persist, spear blocks and grants party pursuit", 
   spear.use("class4-cavalier:fixed:1");
   assert.equal(applyStats(spear.state.actionState,1,1).abilityNormalPursuitPercent,15);
   assert.equal(enemyTurn(spear).party[0].hp,spear.state.party[0].hp-70);
+});
+
+test("Viking: Norden Harr counts its axe echo only on the first normal attack", () => {
+  for (const charge of [false,true]) {
+    const r = trial("100401",[],20,[jobMain("1040016100"),jobMain("1040300500",2)],d => {
+      d.protagonist.elementCode = "1";
+      d.characters = [];
+      d.summons = [{position:"grid",slot:2,summonId:"2040321000",level:200,uncapLevel:5}];
+    });
+    r.use("class5-viking:fixed:1");
+    r.use({kind:"summon",slot:"deck:grid:2"});
+    r.state.party[0].charge = 100;
+    const attacks = r.step(undefined,{},charge).events.filter(e=>e.kind==="normal");
+    assert.equal(attacks.length, charge ? 1 : 2);
+    assert.deepEqual(attacks.map(e=>e.pursuitHitCount), attacks.map((e,i)=>i ? 0 : e.bodyHitCount));
+    assert.deepEqual(attacks.map(e=>e.calculation.abilityPursuitDamage?.effectivePursuitPercentage),
+      charge ? [30] : [30,undefined]);
+  }
 });
 
 test("Viking and Chaser: party effects and weapon-specific first normal attack", () => {
@@ -1619,6 +1744,16 @@ test("Ranger Origin dispels and stacks dodge after damage", () => {
   assert.equal(run.state.actionState.statBuffs.find(b=>b.frame==="primalDodge").amount,20);
 });
 
+test("Kengo: shorted blocks flat gauge bonuses before Free Flutter schedules its next attack", () => {
+  const r = trial("220301", ["200211"], 20, [jobMain("1040908800")]);
+  r.state.party[0].charge = 139;
+  r.use("200211");
+  (r.state.actionState.statBuffs ??= []).push({ slot:0, frame:"shorted", status:"", amount:1, expiresOnTurn:2 });
+  const actions = r.step(undefined, {}, true).events.filter(e => !e.actorPosition && ["normal","charge-attack"].includes(e.kind));
+  assert.deepEqual(actions.map(e => e.kind), ["normal","normal","normal"]);
+  assert.equal(r.state.party[0].charge, 99);
+});
+
 test("Kengo: Free Flutter spends 40% then takes three actions, Rending Flash buffs ougi only", () => {
   const run=trial("220301",["200211","200221"],20,[jobMain("1040908800")]);
   run.state.party[0].charge=200;
@@ -1856,7 +1991,87 @@ test("Yamato gates casts on a cancellable omen and floors the ML-dependent thres
   }
 });
 
-test("Mechanic: EN is charged before ougi, spent on commands and cannot recharge after shutdown", () => {
+test("Triple Zero: main call enables the protagonist's reactivation once across save and restore", () => {
+  const cast = { kind:"summon",slot:"deck:main:1" };
+  const sun = { kind:"summon",slot:"deck:grid:2" };
+  const setup = (uncapLevel=4) => trial("290201",[],20,[jobMain("1040502500")],deck=>{
+    deck.protagonist.elementCode="1";
+    deck.summons=[
+      {position:"main",slot:1,summonId:"2040425000",level:uncapLevel===4 ? 150 : 100,uncapLevel},
+      {position:"grid",slot:2,summonId:"2040321000",level:200,uncapLevel:5},
+    ];
+  });
+  const r=setup();
+  r.use("ex1-mechanic:fixed:1");
+  r.use(sun);
+  assert.throws(()=>r.use(cast),/召喚待ち/);
+  r.step();
+  r.use(cast);
+  assert.equal(r.state.party[0].charge,100);
+  const save=serializeBattleSession(r.setup,r.state,[],{secondsPerTurn:15,characters:{}},"downside");
+  Object.assign(r.state,restoreBattleSession(save,r.setup,createInitialBattleState(r.setup)).state);
+  const t=r.step(undefined,{},true);
+  assert.equal(t.events.filter(e=>e.kind==="charge-attack" && !e.actorPosition).length,2);
+  assert.equal(r.state.actionState.weaponCasts.companion.energy,8);
+  assert.equal(r.state.party[0].charge,0);
+  assert.equal(r.state.actionState.weaponCasts.recastCharge,undefined);
+  assert.throws(()=>r.use(cast),/初回/);
+  const fresh=setup();
+  fresh.use(cast);
+  assert.throws(()=>fresh.use(sun),/召喚待ち/);
+  fresh.step();
+  assert.equal(fresh.state.actionState.weaponCasts.recastCharge,true);
+  assert.throws(()=>setup(3).use(cast),/4凸/);
+});
+
+test("Mechanic trial: Converter triggers while upkeep is affordable, once per charge attack", () => {
+  for (const [start, repeat, expected] of [[1,false,0],[2,false,2],[2,true,4],[3,false,3],[8,true,8],[10,false,8]]) {
+    const run = runCompanion("assault","attack");
+    const casts = run.state.actionState.weaponCasts;
+    casts.companion.energy = start;
+    if (repeat) casts.recastCharge = true;
+    run.state.party[0].charge = 100;
+    const t = run.step(undefined,{},true);
+    assert.equal(t.events.filter(e=>e.kind==="charge-attack" && !e.actorPosition).length,repeat ? 2 : 1);
+    assert.equal(run.state.actionState.weaponCasts.companion.energy,expected);
+  }
+});
+
+test("Triple Zero: a knockout permanently removes wings even across Heavenly Call and reload", () => {
+  const r = trial("120301", [], 20, [], deck => {
+    deck.protagonist.masterLevel = 30;
+    deck.summons = [{ position: "main", slot: 1, summonId: "2040425000", uncapLevel: 4, level: 150 }];
+  });
+  const after = enemyTurn(r, {}, 999999);
+  assert.equal(after.party[0].hp, after.party[0].maxHp);
+  assert.equal(after.actionState.tripleZeroLost, true);
+  const save = serializeBattleSession(r.setup, after, [], { secondsPerTurn: 15, characters: {} }, "downside");
+  Object.assign(r.state, restoreBattleSession(save, r.setup, createInitialBattleState(r.setup)).state);
+  assert.throws(() => r.use({ kind: "summon", slot: "deck:main:1" }), /約束の羽/);
+  const t = r.step();
+  assert.equal(t.endState.tripleZeroLost, true);
+  for (const e of t.events.filter(e => e.kind === "normal")) {
+    assert.equal(e.calculation.summonDamageEffects.amplificationPercent, 0);
+    assert.ok(!e.calculation.incomingDamage?.baseDefensePercent);
+  }
+});
+
+test("Mechanic trial: The Sun gives two normal actions for one Assault upkeep", () => {
+  const r = trial("290201",[],20,[jobMain("1040502500")],deck=>{
+    deck.protagonist.elementCode="1";
+    deck.summons=[{position:"grid",slot:2,summonId:"2040321000",level:200,uncapLevel:5}];
+  });
+  r.use("ex1-mechanic:fixed:1");
+  for (const repeat of [false,true]) {
+    if (repeat) r.use({kind:"summon",slot:"deck:grid:2"});
+    const t = r.step();
+    const hero = t.events.filter(e=>!e.actorPosition && (e.kind==="normal" || e.abilityId==="assault"));
+    assert.equal(r.state.actionState.weaponCasts.companion.energy,repeat ? 6 : 8);
+    assert.deepEqual(hero.map(e=>e.abilityId ?? e.kind),repeat ? ["normal","assault","normal","assault"] : ["normal","assault"]);
+  }
+});
+
+test("Mechanic: EN is spent on commands and cannot recharge after shutdown", () => {
   const [start, arts, refill] = [1,2,3].map(i=>"ex1-mechanic:fixed:"+i);
   const run = trial("290201",[],20,[jobMain("1040502500")]);
   const en = () => run.state.actionState.weaponCasts.companion.energy;
@@ -1877,6 +2092,8 @@ test("Mechanic: EN is charged before ougi, spent on commands and cannot recharge
   assert.equal(en(),2);
   run.state.party[0].charge=100;
   run.step(undefined,{},true);
+  assert.equal(en(),2);
+  run.step();
   assert.equal(en(),0);
   assert.throws(()=>run.use(arts), /起動/);
 });
@@ -1911,6 +2128,41 @@ test("Ninja and Runeslayer: dark commands differ, ordered input and costs are ch
   assert.throws(()=>ninja.use(commandUse("ex1-ninja:fixed:1","↓←")),/50%/);
   ninja.use(commandUse("ex1-ninja:fixed:1","↑↓"));
   assert.equal(ninja.step().events.find(e=>e.kind==="normal").attackCount,3);
+});
+
+test("Inherited abilities: show missing Execution and circles, without claiming unavailable Ninja bonuses",()=>{
+  for (const [job,id,reason] of [["260201","200641",/トーメンターで獲得/],["210201","200401",/魔法戦士で獲得/]]) {
+    const r=trial(job,[id]);
+    const i=r.context.protagonistAbilities.findIndex(a=>a.id===id);
+    const button=battleAbility(r.state,r.state.party[0],i,r.context);
+    assert.match(button.label,reason);
+    assert.equal(button.action,undefined);
+    assert.throws(()=>r.use(id),reason);
+  }
+  for (const id of ["200431","200411"]) {
+    const r=trial("210201",[id]);
+    r.state.party[0].charge=100;
+    const i=r.context.protagonistAbilities.findIndex(a=>a.id===id);
+    const button=battleAbility(r.state,r.state.party[0],i,r.context);
+    assert.match(button.title,/魔法陣なし/);
+    const names=r.use(id).map(e=>e.name).join("/");
+    assert.match(names,/魔法陣なし/);
+    assert.doesNotMatch(names,/2T短縮|追撃[1-9]/);
+    assert.equal(r.state.party[0].charge,id==="200431"?70:100);
+    assert.ok(!r.state.actionState.statBuffs?.some(b=>b.frame==="partyEcho"));
+  }
+});
+
+test("Runeslayer: Spell Boost reports only actual additions and the remaining recast shortened",()=>{
+  const r=trial("210301",["200431"]);
+  r.step();
+  const key="ex2-magic-warrior:fixed:1";
+  r.state.party[0].charge=100;
+  r.state.actionState.weaponCasts={readyOnTurn:{[key]:3},circles:[2,0,1,0,1,2]};
+  const events=r.use("200431");
+  assert.deepEqual(r.state.actionState.weaponCasts.circles,[2,0,2,0,2,2]);
+  assert.equal(r.state.actionState.weaponCasts.readyOnTurn[key],2);
+  assert.ok(events.some(e=>e.name.includes("土・光の魔法陣を各1追加")&&e.name.includes("1T短縮")));
 });
 
 test("Runeslayer: spell boost adds one per existing circle, Dragon Break consumes all and caps at 80%", () => {
@@ -2176,6 +2428,23 @@ test("Aether Bane: alternating casts raise levels without extending the original
   assert.equal(run.state.actionState.weaponDebuffs.find(b=>b.kind==="aetherBane").count,3);
 });
 
+test("Paladin: Noblesse announces cover once for an all-party or random-hit special", () => {
+  const r = trial("110401",["201701"]);
+  Object.assign(r.setup.request.enemy, {name:"ユーズド・木人", attack:1000});
+  r.state.enemy.attacks = true;
+  r.use("201701");
+  r.state.actionState.enemyCt.current = 3;
+  const req = buildBattleTurnRequest(r.setup,r.state,"normal",{secondsPerTurn:15,characters:{}},undefined,false);
+  const result = calculateBattleTurn(req, () => 0.5);
+  for (const fixedMode of ["normal","overdrive"]) {
+    const after = applyGeneratedTurn(r.state,result,[],{rollEnemyAttack:true,fixedMode,random:()=>0.5});
+    const hits = after.events.filter(e=>e.kind==="enemy-damage");
+    assert.equal(hits.length, fixedMode==="normal" ? 4 : 10);
+    assert.ok(hits.every(e=>e.target===r.state.party[0].name));
+    assert.equal(after.events.filter(e=>e.note==="ノブレス・プロテジー・全体かばう").length,1);
+  }
+});
+
 test("Paladin: Noblesse barrier, Sacred per-hit reduction, resist prevents dispel and reflection spends a charge", () => {
   const r=trial("110401",["201701","201721"]);
   r.use("201701");
@@ -2268,6 +2537,225 @@ test("Mariachi: paired harp grants Oratorio to all members and Pizzicato accumul
   assert.equal(turn.events.filter(e=>e.abilityId==="pizzicato").length,1);
   assert.equal(r.state.actionState.weaponDebuffs.find(b=>b.kind==="tuning").count,2);
   assert.ok(r.state.events.some(e=>e.actor==="調律"&&e.amount===20000));
+});
+
+function banditTrial(ids = ["716", "6009"]) {
+  return trial("140301", ids, 20, [jobMain("1040118000")], deck => {
+    Object.assign(deck.protagonist, { elementCode: "1", masterLevel: 30, perfectionProofLevel: 6 });
+    deck.summons = [{ position: "main", slot: 1, summonId: "2040425000", level: 150, uncapLevel: 4 },
+      { position: "grid", slot: 2, summonId: "2040321000", level: 200, uncapLevel: 5 }];
+  });
+}
+
+test("Bandit trial: each split action triggers one Springscape during cooldown and the TA buff precedes it", () => {
+  const r = banditTrial(["203131", "203141", "6002"]);
+  r.step("203131", { reactionSettings: { gambleBase: 1000 } }, false, "downside");
+  assert.equal(r.state.enemy.bounty, 3);
+  r.step("6002", {}, false, "upside");
+  assert.equal(r.state.enemy.bounty, 6);
+  const manual = r.use("203141").find(e => e.kind === "manual-ability");
+  assert.equal(manual.hitCount, 7);
+  assert.deepEqual(r.state.enemy.debuffs.map(b => b.status), ["1428", "1427", "1036_6"]);
+  r.use({ kind: "summon", slot: "deck:grid:2" });
+  const first = r.step().events.filter(e => !e.actorPosition && (e.kind === "normal" || e.abilityId === "chivalry"));
+  assert.deepEqual(first.map(e => e.kind === "normal" ? e.bodyHitCount : e.hitCount), [3,7,3,7]);
+  const count = () => r.state.actionState.weaponDebuffs.find(b => b.kind === "gizokuDefense").count;
+  assert.equal(count(), 3);
+  assert.equal(r.state.actionState.weaponCasts.readyOnTurn["203141"], 7);
+  const second = r.step().events.find(e => e.abilityId === "chivalry");
+  assert.equal(count(), 4);
+  const third = r.step(undefined, {}, false, "upside").events;
+  assert.equal(third.find(e => e.kind === "normal").calculation.battleDamageEffects.enemySupplementalDamage, 0);
+  const afterTA = third.find(e => e.abilityId === "chivalry");
+  const afterSA = r.step().events.find(e => e.abilityId === "chivalry");
+  assert.equal(afterTA.damage.trace.supplementalDamage - second.damage.trace.supplementalDamage, 10000);
+  assert.equal(afterTA.damage.trace.supplementalDamage, afterSA.damage.trace.supplementalDamage);
+  assert.equal(count(), 4);
+});
+
+test("Bandit trial: 148 Springscape hits at Lv3/5/6/7 fit a shared provisional curve within one damage", () => {
+  const r = banditTrial(["203141"]);
+  r.state.enemy.bounty = 5;
+  const manual = r.use("203141").find(e => e.kind === "manual-ability").damage.trace;
+  const auto = r.step().events.find(e => e.abilityId === "chivalry").damage.trace;
+  assert.deepEqual(manual.attenuation.lines, auto.attenuation.lines);
+  assert.equal(manual.intrinsicMultiplier, 1);
+  assert.equal(auto.intrinsicMultiplier, 1);
+  // The single-dagger normal hits after one DEF Down fix the uncapped scale independently.
+  const normal = 35992.25;
+  assert.deepEqual([1049,1022,974,951].map(r => Math.ceil(normal * r / 1000)), [37756,36785,35057,34229]);
+  // Lv, Kerak turn (0 = two daggers only, null = main alone), DEF Down, dagger stacks, measured hits.
+  for (const [lv, turn, down, stacks, hits] of [
+    [3,null,0,0,[45571,44092,46957,47188]],
+    [5,null,10,3,[94919,95208,97987,95671,96713,96308]],
+    [5,null,20,3,[105810,106454,101296,101354,101237,105751]],
+    [5,null,30,3,[110625,113908,113908,113238,113841,115248]],
+    [5,null,40,3,[126894,122673,120954,124549,124315,123533]],
+    [5,null,40,3,[124862,122283,122830,119156,126347,122986]],
+    [5,null,40,3,[119781,123299,122361,126816,122595,122595]],
+    [6,1,10,0,[94009,99551,96964,94655,96318,96780,97241]],
+    [6,1,20,0,[107866,105199,107381,106007,106330,105360,109644]],
+    [6,2,30,0,[116265,117100,117842,118650,118306,118518,118425]],
+    [6,3,40,1,[132677,133183,132508,133062,132492,132661,132468]],
+    [6,4,40,1,[132830,132781,132846,133128,132556,132749,133128]],
+    [6,5,40,1,[132765,132903,132781,133008,132465,133275,132660]],
+    [5,1,0,0,[92476,88277,91241,91653,90582,90994]],
+    [5,1,10,0,[95926,97755,100043,98304,101420,98396]],
+    [5,1,20,0,[109346,108945,105183,108305,111107,105903]],
+    [5,2,30,0,[116710,118744,118744,114597,118488,115240]],
+    [5,3,0,0,[90298,88886,88969,89467,88803,86063]],
+    [3,0,0,0,[72278,71423,75171,70700]],
+    [7,0,10,1,[99213,94106,93949,93949,98821,99606,95284,97170]],
+    [7,0,20,1,[107013,106747,108162,109223,104537,103211,109930,104449]],
+    [7,0,30,2,[136667,130247,135854,138211,133823,134798,133498,134229]],
+    [7,0,40,2,[144553,144329,144560,144648,144715,144763,144235,144214]],
+  ]) {
+    // Fit the pre-cap scale separately for each grid. Search all 101 rolls, never adjust a single hit.
+    const base = turn ? 92366.41823 * (100 + lv) / 106 * (237 + turn - 1 + stacks * 10 / 1.2) / 237
+      : turn === 0 ? 78580 * (100 + lv) / 107 * (283 + stacks * 10) / 293
+      : normal * .9 * 1.46 * 1.288 / 1.318 * (100 + lv) / 103 * (283 + stacks * 10) / 283;
+    const stages = {
+      commonPreAbilityDamage: base / 1.288 / 1.46 / (1 - down / 100),
+      effectiveMultiplier: 1.46, fixedChargeDamage: 0, capPercent: 62,
+      attenuation: auto.attenuation, amplificationPercent: 28.8,
+      supplementalDamage: stacks * 10000, enemyDamageTakenAmplificationPercent: 0,
+    };
+    const candidates = Array.from({ length: 101 }, (_, i) => skillHit(stages, (950 + i) / 1000, 0));
+    for (const hit of hits) assert.ok(candidates.some(n => Math.abs(n - hit) <= 1), String(hit));
+  }
+});
+
+test("Bandit trial: Exo Maitrah Karuna stacks only after a protagonist TA and never on wind allies", () => {
+  const r = banditTrial();
+  const attack = mode => r.step(undefined, {}, false, mode).events.find(e => e.kind === "normal" && !e.actorPosition);
+  assert.equal(attack("downside").attackCount, 1);
+  assert.ok(!r.state.actionState.statBuffs?.some(b => b.frame.startsWith("mitrah")));
+  for (const level of [1, 2, 3, 3]) {
+    const event = attack("upside");
+    assert.equal(event.attackCount, 3);
+    const s = r.state.actionState;
+    const bonuses = applyStats(s, 0, r.state.turn);
+    assert.equal(bonuses.elementAttackPercent, level * 10);
+    assert.equal(bonuses.enemySupplementalDamage, level * 10000);
+    assert.ok(!s.statBuffs.some(b => b.slot !== 0 && b.frame.startsWith("mitrah")));
+  }
+});
+
+test("Bandit trial: Exo Maitrah Karuna CA grants one dodge, including a double CA", () => {
+  const r = banditTrial();
+  r.use({ kind: "summon", slot: "deck:main:1" });
+  const turn = r.step(undefined, {}, true);
+  const charges = turn.events.filter(e => e.kind === "charge-attack" && !e.actorPosition);
+  assert.equal(charges.length, 2);
+  assert.equal(charges[0].damage.trace.intrinsicMultiplier, 5.5);
+  assert.deepEqual(r.state.actionState.statBuffs.filter(b => b.frame === "dodgeOnce").map(b => b.status), ["1405_21"]);
+});
+
+test("Bandit trial: Bounty IV crossing Lv9 applies Snowball immediately and separates Surplus Bounty", () => {
+  function fromEight(mode) {
+    const r = banditTrial();
+    for (let i = 0; i < 3; i++) r.step(undefined, {}, false, "upside");
+    r.state.enemy.bounty = 8;
+    const result = r.step("6009", {}, false, mode);
+    return { r, result, trace: result.events.find(e => e.kind === "manual-ability").damage.trace };
+  }
+  const fail = fromEight("downside");
+  const { r, result, trace } = fromEight("upside");
+  assert.equal(fail.r.state.enemy.bounty, 8);
+  assert.equal(r.state.enemy.bounty, 9);
+  assert.equal(r.state.actionState.weaponCasts.surplus, 2);
+  assert.deepEqual(r.state.enemy.debuffs.map(b => b.status), ["1036_9", "1036_2_2"]);
+  assert.ok(result.events.some(e => e.name === "トレハンプラスLv0→2"));
+  assert.equal(trace.intrinsicMultiplier, 5);
+  assert.equal(trace.supplementalDamage - fail.trace.supplementalDamage, 100000);
+  // Common fitted pre-Bounty normal hit from 23 Lv7 and 19 Lv8 hits, with three dagger stacks.
+  for (const [run, plus, rolls, observed] of [
+    [fail.r, 0, [996,1022,989], [105821,107801,105289]],
+    [r, 2, [977,952], [205064,203143]],
+    [r, 4, [1025,1041,1001,1008,977,1033], [208752,209981,206908,207445,205064,209366]],
+    [r, 5, [976], [204987]],
+  ]) {
+    run.state.actionState.weaponCasts.surplus = plus;
+    const mc = run.step().events.find(e => e.kind === "normal" && !e.actorPosition);
+    const effects = mc.calculation.battleDamageEffects;
+    const flat = effects.enemySupplementalDamage + effects.supportSkillSupplementalDamage;
+    assert.equal(flat, plus ? 130000 : 30000);
+    const base = 70486.5 * (1 + run.state.enemy.bounty / 100);
+    assert.deepEqual(rolls.map(roll => finalizeNormalAttackHit(base * roll / 1000, 100, {
+      randomTargetHitCount: 1, postAttenuationPercent: 0, supplementalDamagePerHit: flat, beforePursuitRounding: "ceil",
+    })), observed);
+  }
+});
+
+test("Bandit trial: the triggering TA is unchanged and The Sun's second action receives a single stack", () => {
+  const r = banditTrial();
+  r.use({ kind: "summon", slot: "deck:grid:2" });
+  const attacks = r.step(undefined, {}, false, "upside").events.filter(e => e.kind === "normal" && !e.actorPosition);
+  assert.deepEqual(attacks.map(e => e.attackCount), [3, 3]);
+  const elements = attacks.map(e => e.calculation.baseDamage.stages.find(s => s.stage === "elemental-attack").totalPercent);
+  assert.equal(elements[1] - elements[0], 10);
+  assert.deepEqual(attacks.map(e => e.calculation.battleDamageEffects.enemySupplementalDamage), [0, 10000]);
+  const next = r.step().events.find(e => e.kind === "normal" && !e.actorPosition);
+  assert.equal(next.calculation.battleDamageEffects.enemySupplementalDamage, 20000);
+});
+
+function mariachiTrial(equipped) {
+  return trial("180401", equipped ? ["203871"] : [], 20, [jobMain("1040805100"), jobMain("1040812000", 2)], deck => {
+    Object.assign(deck.protagonist, { elementCode: "1", completedJobIds: ["250201"] });
+    deck.summons = [
+      { position: "main", slot: 1, summonId: "2040425000", level: 150, uncapLevel: 4 },
+      { position: "grid", slot: 2, summonId: "2040321000", level: 200, uncapLevel: 5 },
+    ];
+  });
+}
+
+test("Mariachi trial: Sombrero spends once before two actions, Pizzicato requires a slot and ignores cooldown", () => {
+  for (const equipped of [false, true]) {
+    const r = mariachiTrial(equipped);
+    r.state.party[0].charge = 30;
+    r.use("class5-mariachi:fixed:1");
+    r.use({ kind: "summon", slot: "deck:grid:2" });
+    const first = r.step(undefined, {}, false, "upside");
+    const hits = first.events.filter(e => !e.actorPosition && (e.kind === "normal" || e.abilityId === "pizzicato"));
+    assert.deepEqual(hits.map(e => e.abilityId ?? e.kind), equipped
+      ? ["normal", "pizzicato", "normal", "pizzicato"] : ["normal", "normal"]);
+    assert.deepEqual(first.events.filter(e => e.chargeCost === 30).map(e => e.value), [0]);
+    assert.equal(r.state.party[0].charge, 94);
+    const tuning = () => r.state.actionState.weaponDebuffs?.find(b => b.kind === "tuning")?.count ?? 0;
+    assert.equal(tuning(), equipped ? 2 : 0);
+    assert.equal(r.state.actionState.weaponCasts.notes.hope, 0);
+    if (!equipped) continue;
+    r.use("203871");
+    assert.equal(tuning(), 3);
+    r.step();
+    assert.equal(tuning(), 4);
+    assert.equal(r.state.actionState.weaponCasts.notes.hope, 1);
+    assert.equal(r.state.actionState.weaponCasts.readyOnTurn["203871"], 9);
+    r.use({ kind: "summon", slot: "deck:main:1" });
+    const third = r.step(undefined, {}, true, "upside");
+    assert.deepEqual(third.events.filter(e => e.chargeCost === 30).map(e => e.value), [70]);
+    assert.ok(!third.events.some(e => !e.actorPosition && e.kind === "charge-attack"));
+    assert.equal(tuning(), 5);
+    assert.equal(r.state.actionState.weaponCasts.recastCharge, true);
+  }
+});
+
+test("Mariachi trial: after two CAs even zero gauge allows Pizzicato but not the party buff", () => {
+  const r = mariachiTrial(true);
+  r.use({ kind: "summon", slot: "deck:main:1" });
+  const first = r.step(undefined, {}, true);
+  const attacks = first.events.filter(e => e.kind === "charge-attack" && !e.actorPosition);
+  assert.equal(attacks.length, 2);
+  assert.ok(attacks[1].damage.trace.commonPreAbilityDamage > attacks[0].damage.trace.commonPreAbilityDamage);
+  const buffs = r.state.actionState.statBuffs.filter(b => b.frame === "forgedAttack");
+  assert.deepEqual(buffs.map(b => [b.slot, b.amount, b.expiresOnTurn]), [[0, 15, 5]]);
+  assert.equal(r.state.party[0].charge, 0);
+  r.use("class5-mariachi:fixed:1");
+  const second = r.step();
+  assert.ok(!second.events.some(e => e.chargeCost === 30));
+  assert.equal(second.events.filter(e => e.abilityId === "pizzicato").length, 1);
+  assert.equal(r.state.party[0].charge, 13);
+  assert.equal(r.state.actionState.weaponDebuffs.find(b => b.kind === "tuning").count, 1);
 });
 
 test("Elysian: song defense does not stack with Mist, Abyss boosts multiattack, Revitalize only restores charge at full HP", () => {
@@ -2443,6 +2931,83 @@ test("Wrestler: Tag Team executes one normal action per living frontliner and pr
   assert.throws(()=>r.use("7228"),/使用/);
 });
 
+test("Ogre EX: Fighting Spirit honors 200% gauges before and after the gain modifier",()=>{
+  for (const job of ["220201","220301","270301","100301"]) {
+    for (const start of [90,150,195]) {
+      const boost=job!=="220201"&&start===150;
+      const r=trial(job,boost?["270","4100"]:["4100"]);
+      const cap=job==="100301"?100:200;
+      if(start>cap)continue;
+      r.state.party[0].charge=start;
+      if(boost)r.use("270");
+      r.use("4100");
+      assert.equal(r.state.party[0].charge,Math.min(cap,start+(boost?34:20)+(job==="270301"?2:0)),job+" at "+start);
+    }
+  }
+});
+
+test("Wrestler: a recast of Single-Line Stance leaves a valid counter state",()=>{
+  const r=trial("160301",["390"]);
+  r.use("class4-wrestler:fixed:1");
+  r.use("390");
+  const expires=r.state.actionState.weaponCasts.counter.expires;
+  delete r.state.actionState.weaponCasts.readyOnTurn["390"];
+  r.use("390");
+  assert.equal(r.state.actionState.weaponCasts.counter.count,7);
+  r.step();
+  assert.equal(r.state.actionState.weaponCasts.counter.expires,expires);
+});
+
+test("Surplus Hype: Lv4 reapplication grants a separate protected 20%, only regular Hype extends",()=>{
+  const r=trial("270301",[],20,[jobMain("1040814500")],d=>d.protagonist.masterLevel=30);
+  r.step();
+  r.state.actionState.statBuffs=[0,1].map(slot=>({frame:"hype",status:"",slot,amount:slot?3:4,expiresOnTurn:8}));
+  r.use("ex2-rising-force:fixed:1");
+  const rows=()=>r.state.actionState.statBuffs;
+  const hype=()=>rows().find(b=>b.frame==="hype"&&!b.slot);
+  const extra=()=>rows().filter(b=>b.frame==="hypePlus");
+  assert.deepEqual(extra().map(b=>[b.slot,b.expiresOnTurn]),[[0,4]]);
+  assert.equal(hype().expiresOnTurn,8);
+  assert.equal(applyStats(r.state.actionState,0,2).uniqueBuffPercent,120);
+  assert.equal(applyStats(r.state.actionState,1,2).uniqueBuffPercent,100);
+  r.state.party[0].charge=100;
+  r.step(undefined,{},true);
+  assert.equal(hype().expiresOnTurn,10);
+  assert.equal(extra()[0].expiresOnTurn,4);
+  const hero=r.state.party[0];
+  for (const cut of [true,false]) {
+    incomingDispel(r.state,hero,"downside",()=>0.5,cut);
+    assert.equal(hype().expiresOnTurn,10);
+    assert.equal(extra().length,1);
+  }
+  checkRotation(r);
+  r.step();
+  assert.equal(extra().length,0);
+  assert.equal(applyStats(r.state.actionState,0,4).uniqueBuffPercent,100);
+  incomingDispel(r.state,r.state.party[0],"downside",()=>0.5,true);
+  assert.equal(hype().expiresOnTurn,9);
+});
+
+test("Surplus Hype: Wrestler and Mad Vitality distinguish first Lv4 from reapplication",()=>{
+  const r=trial("160301",["6131"]);
+  r.use("6131");
+  const extra=run=>run.state.actionState.statBuffs.filter(b=>b.frame==="hypePlus");
+  r.step(undefined,{},false,"upside");
+  assert.equal(extra(r).length,0);
+  r.step();
+  assert.equal(extra(r).length,1);
+  r.step();
+  assert.equal(extra(r).length,1);
+  const d=trial("200301",["200461"]);
+  const mad={kind:"weapon-ability",abilityId:"200461",characterSlot:1};
+  d.step(mad,{},false,"upside");
+  assert.equal(extra(d).length,0);
+  for(let i=0;i<3;i++)d.step();
+  d.use(mad);
+  assert.deepEqual(extra(d).map(b=>[b.slot,b.expiresOnTurn]),[[1,6]]);
+  assert.equal(applyStats(d.state.actionState,1,4).uniqueBuffPercent,120);
+});
+
 test("Wrestler: counter addition checks cast order and damage interrupts Hype growth",()=>{
   const first="class4-wrestler:fixed:1";
   for(const before of [true,false]){
@@ -2563,6 +3128,29 @@ test("Lumberjack: Leaf Burning replaces a normal barrier, stops stacking when br
   assert.throws(()=>r.use("202851"),/再使用/);
 });
 
+test("Lumberjack: a Chop after each normal attack affects later allies in the same turn",()=>{
+  for (const [double,ta] of [[false,94],[false,95],[true,90]]) {
+    const r=trial("410301",["202861"]);
+    r.use("class4-lumberjack:fixed:1");
+    if(double) (r.state.actionState.statBuffs??=[]).push({slot:0,frame:"highDouble",amount:1,status:"6107",expiresOnTurn:2});
+    const t=r.step(undefined,{characters:{1:{rates:{doubleAttackRatePercent:0,tripleAttackRatePercent:ta}}}});
+    const stacks=double?2:1;
+    assert.equal(r.state.actionState.statBuffs.find(b=>b.slot===1&&b.frame==="woodpile").amount,stacks);
+    assert.equal(t.events.find(e=>e.actorPosition===1&&e.kind==="normal").attackCount,ta+5*stacks>=100?3:1);
+  }
+});
+
+test("Rising Force: a new Feedback stack affects the charge caster's next attack immediately",()=>{
+  const r=trial("270301",[],20,[jobMain("1040814500")]);
+  r.step();
+  (r.state.actionState.statBuffs??=[]).push({slot:1,frame:"highDouble",amount:1,status:"6107",expiresOnTurn:3});
+  r.state.party[1].charge=100;
+  const t=r.step(undefined,{characters:{1:{rates:{doubleAttackRatePercent:0,tripleAttackRatePercent:95}}}},true);
+  assert.equal(t.events.filter(e=>e.kind==="charge-attack"&&e.actorPosition===1).length,1);
+  assert.equal(t.events.find(e=>e.kind==="normal"&&e.actorPosition===1).attackCount,3);
+  assert.equal(r.state.actionState.statBuffs.find(b=>b.frame==="feedback"&&b.slot===1).amount,1);
+});
+
 test("Lumberjack: Chop stacks on manual cast and normal follow-up, Melody adds echo then double strike",()=>{
   const r=trial("410301",["202861","202841"]);
   assert.equal(r.use("202861").find(e=>e.kind==="manual-ability").hitCount,3);
@@ -2580,6 +3168,33 @@ test("Lumberjack: Chop stacks on manual cast and normal follow-up, Melody adds e
   }
   assert.equal(multiattackBuffs(r.state.actionState,1,18).ta,25);
   assert.equal(applyStats(r.state.actionState,1,18).damageCapPercent,10);
+});
+
+test("Tormentor: Thousand Cuts rolls once per special, before dodge, then expires after two turns", () => {
+  const r = trial("260301", ["202621"]);
+  Object.assign(r.setup.request.enemy, {name:"ユーズド・木人", attack:1000});
+  r.state.enemy.attacks = true;
+  r.use("202621");
+  const special = (fixedMode, roll) => {
+    r.state.actionState.enemyCt.current = 3;
+    const req = buildBattleTurnRequest(r.setup,r.state,"normal",{secondsPerTurn:15,characters:{}},undefined,false);
+    const result = calculateBattleTurn(req, () => 0.5);
+    let calls = 0;
+    const after = applyGeneratedTurn(r.state,result,[],{rollEnemyAttack:true,fixedMode,random:() => calls++ === 0 ? roll : 0.6});
+    assert.equal(after.actionState.enemyCt.current,0);
+    return after.events.filter(e => e.id >= r.state.nextEventId);
+  };
+  for (const mode of ["normal","overdrive"]) {
+    const missed = special(mode, 0.4999);
+    assert.equal(missed.filter(e => e.kind === "enemy-damage").length,0);
+    assert.equal(missed.filter(e => e.note?.includes("サウザンド・スライス・命中率DOWN")).length,1);
+    assert.ok(!missed.some(e => e.note?.includes("回避")));
+    assert.equal(special(mode, 0.5).filter(e => e.kind === "enemy-damage").length,mode === "normal" ? 4 : 10);
+  }
+  r.step();
+  assert.equal(special("normal", 0).filter(e => e.kind === "enemy-damage").length,0);
+  r.step();
+  assert.equal(special("normal", 0).filter(e => e.kind === "enemy-damage").length,4);
 });
 
 test("Onmyoji, Sumo and Tormentor: limited amplification starts after the casting hits and expires by hit or by turn",()=>{
@@ -2637,6 +3252,19 @@ test("Tormentor: Barbed Wire takes a snapshot of gear uses independent of remain
   }
 });
 
+test("Nekomancer: Catnip reports the actual MP restored after passive regeneration", () => {
+  for (const mp of [8,12,15]) {
+    const r=trial("250301",["202261"]);
+    r.use("202261");
+    r.state.actionState.weaponCasts.mystic.mp=mp;
+    r.state.party[0].charge=100;
+    r.step();
+    const restored=Math.min(5,Math.max(0,14-mp));
+    assert.equal(r.state.actionState.weaponCasts.mystic.mp,Math.min(15,mp+6));
+    assert.ok(r.state.events.some(e=>e.actor==="木天蓼" && e.note.includes("MP＋"+restored+"・")));
+  }
+});
+
 test("Nekomancer: MP checks, Scratch consumes one action and Catnip recovers at turn end",()=>{
   const r=trial("250301",["202251","202271"]);
   r.use("202251");
@@ -2659,6 +3287,40 @@ test("Nekomancer: MP checks, Scratch consumes one action and Catnip recovers at 
   assert.equal(applyStats(s.state.actionState,0,2).abilityNormalPursuitPercent,30);
 });
 
+test("Nekomancer: Scratch grants TA and 80% echo to the first normal action even after a CA", () => {
+  for (const charge of [false,true]) {
+    const r = trial("250301",["202271"],20,[jobMain("1040413400")],d => {
+      d.protagonist.elementCode = "1";
+      d.characters = [];
+      d.summons = [{position:"grid",slot:2,summonId:"2040321000",level:200,uncapLevel:5}];
+    });
+    r.use("202271");
+    r.use({kind:"summon",slot:"deck:grid:2"});
+    r.state.party[0].charge = 100;
+    const actions = r.step(undefined,{},charge).events.filter(e=>e.kind==="normal");
+    assert.equal(actions.length,charge ? 1 : 2);
+    assert.equal(actions[0].attackCount,3);
+    assert.deepEqual(actions.map(e=>e.calculation.abilityPursuitDamage?.effectivePursuitPercentage),charge ? [80] : [80,undefined]);
+    assert.deepEqual(actions.map(e=>e.pursuitHitCount),charge ? [3] : [3,0]);
+    assert.ok(!r.state.actionState.statBuffs.some(b=>b.frame==="scratch" || b.frame==="onceTA"));
+  }
+});
+
+test("Kengo: Insight can counter without a normal action, Shorted also blocks its extra 10%",()=>{
+  for (const locked of [false,true]){
+    const r=trial("220301",["202231"],20,[jobMain("1040908800")],d=>d.protagonist.elementCode="1");
+    r.use("202231");
+    if (locked) r.state.actionState.statBuffs.push({slot:0,frame:"shorted",amount:1,status:"",expiresOnTurn:2});
+    r.state.party[0].charge=0;
+    r.state.enemy.attacks=true;
+    const request=buildBattleTurnRequest(r.setup,r.state,"upside",{secondsPerTurn:15,characters:{},reactionSettings:{target:"0",dodge:{"0":0}}},undefined,false);
+    const result=calculateBattleTurn(request);
+    const next=applyGeneratedTurn(r.state,result,[],{enemyAttack:{damage:300}});
+    assert.ok(next.events.some(e=>e.note.includes("達眼・回避カウンター")&&e.amount>0));
+    assert.equal(next.party[0].charge,locked?0:15);
+  }
+});
+
 test("Kengo: bow restriction, three rounds of follow-ups, Insight allows charge attacks but stops normal actions",()=>{
   const bow=trial("220301",["202211"],20,[jobMain("1040708700")]);
   bow.state.party[0].charge=100;
@@ -2677,6 +3339,44 @@ test("Kengo: bow restriction, three rounds of follow-ups, Insight allows charge 
   assert.ok(r.step().events.some(e=>!e.actorPosition&&e.kind==="normal"));
 });
 
+test("Rising Force: full auto skips Fury when only a fallen ally has Feedback", () => {
+  const r = trial("270301", ["200701"], 20, [jobMain("1040814500")]);
+  const slot = fullAutoOrder([r.state.party[0]],r.context).find(s => s.key === "job/200701");
+  r.state.party[1].charge = 100;
+  r.step(undefined,{},true);
+  const action = () => autoAction(r.state,r.context,slot);
+  assert.equal(action()?.abilityId,"200701");
+  r.state.party[1].hp = 0;
+  assert.equal(action(),undefined);
+  assert.throws(() => r.use("200701"),/魂の解放/);
+  assert.ok(r.step().advancesTurn);
+});
+
+test("Jet to Jet: absorption respects the current job's gauge limit and FA can release it next turn",()=>{
+  for(const [job,limit] of [["270201",100],["270301",200]]) {
+    const r=trial(job,["200691"],20,[jobMain("1040814500")]);
+    r.state.party[0].charge=limit;
+    for (const ally of r.state.party.slice(1)) ally.charge=50;
+    const slot=fullAutoOrder(r.state.party.slice(0,1),r.context).find(s=>s.key==="job/200691");
+    r.step(autoAction(r.state,r.context,slot));
+    r.step();
+    assert.equal(r.state.party[0].charge,limit);
+    const release=autoAction(r.state,r.context,slot);
+    assert.equal(release.abilityId,"200691");
+    r.step(release);
+    assert.equal(r.state.actionState.weaponCasts.readyOnTurn["200691"],7);
+  }
+});
+
+test("Soul Echoer: a capped Drum Master can continue after the first skill",()=>{
+  const r=trial("270201",[],20,[jobMain("1040810600")]);
+  r.state.party[0].charge=95;
+  const gain=r.use("ex1-drum-master:fixed:1").find(e=>e.effect==="charge-ready");
+  assert.equal(gain.value,100);
+  assert.equal(r.state.party[0].charge,100);
+  assert.ok(r.step(undefined,{},true).advancesTurn);
+});
+
 test("Rising Force: double charge grants two Feedback, Fury consumes all stacks and Jet can be toggled off",()=>{
   const r=trial("270301",["200701","200691"],20,[jobMain("1040814500")]);
   assert.throws(()=>r.use("200701"),/魂の解放/);
@@ -2693,6 +3393,72 @@ test("Rising Force: double charge grants two Feedback, Fury consumes all stacks 
   r.use("200691");
   assert.ok(!r.state.actionState.statBuffs.some(b=>b.frame==="jet"));
   assert.equal(r.state.actionState.weaponCasts.readyOnTurn["200691"],r.state.turn+5);
+});
+
+test("Rising Force trial: Triple Zero adds one CA to the natural attacks and extends party Hype each time", () => {
+  for (const [gauge, count] of [[100,2],[141,2],[199,2],[200,3]]) {
+    const r = trial("270301",[],20,[jobMain("1040814500")],deck=>{
+      deck.protagonist.masterLevel=30;
+      deck.summons=[{position:"main",slot:1,summonId:"2040425000",level:150,uncapLevel:4}];
+    });
+    r.state.party[0].charge=gauge;
+    r.use("ex2-rising-force:fixed:1");
+    r.use({kind:"summon",slot:"deck:main:1"});
+    assert.equal(r.state.party[0].charge,gauge);
+    const t=r.step(undefined,{},true);
+    assert.equal(t.events.filter(e=>e.kind==="charge-attack" && !e.actorPosition).length,count);
+    assert.equal(t.events.filter(e=>!e.actorPosition).reduce((sum,e)=>sum+(e.chargeCost??0),0),gauge);
+    assert.equal(r.state.party[0].charge,0);
+    assert.equal(t.endState.weaponCasts.recastCharge,undefined);
+    assert.equal(t.endState.statBuffs.find(b=>b.frame==="feedback" && !b.slot).amount,count);
+    for (const slot of [0,1]) {
+      const hype=t.endState.statBuffs.find(b=>b.frame==="hype" && b.slot===slot);
+      assert.equal(hype.expiresOnTurn-r.state.turn,2+2*count);
+    }
+  }
+});
+
+test("Rising Force: Seventh Sign extends live Hype per charge without reviving expired stacks", () => {
+  for (const [ml,gauge,extension] of [[19,100,0],[20,100,2],[30,200,4],[30,0,0]]) {
+    const r = trial("270301",[],20,[jobMain("1040814500")],d=>d.protagonist.masterLevel=ml);
+    r.step();
+    r.state.actionState.statBuffs = [0,1,2].map(slot=>({
+      frame:"hype",slot,status:"",amount:2,expiresOnTurn:slot === 1 ? 2 : 3,
+    }));
+    r.state.party[0].charge = gauge;
+    r.state.party[1].charge = 100;
+    const result = r.step(undefined,{},true);
+    const end = slot => result.endState.statBuffs.find(b=>b.frame==="hype" && b.slot===slot)?.expiresOnTurn ?? 0;
+    assert.equal(end(0),3+extension);
+    assert.equal(end(2),3+extension);
+    assert.ok(end(1)<=2);
+  }
+});
+
+test("Drum Master and Rising Force: target charge and Mosh use each recipient's modifiers", () => {
+  const target = trial("270301", ["200161"]);
+  target.state.party[2].charge = 0;
+  target.use({kind:"weapon-ability",abilityId:"200161",characterSlot:2});
+  assert.equal(target.state.party[2].charge,26);
+  const r = trial("270301",["200681"],20,[jobMain("1040814500")]);
+  r.use("200681");
+  for (const m of r.state.party) m.charge = 0;
+  (r.state.actionState.statBuffs ??= []).push({slot:3,frame:"shorted",status:"",amount:1,expiresOnTurn:2});
+  const next = enemyTurn(r,{weaponSkillState:{enemyCt:2,enemyCtMax:2}});
+  assert.deepEqual(next.party.slice(1).map(m => m.charge),[40,26,0]);
+});
+
+test("Chrysaor: Another Blade II and both Aurum Flow hits use charge bar gain", () => {
+  const r = trial("300301",["200561"],20,[jobMain("1040016100"),jobMain("1040908800",2)],
+    d => Object.assign(d.protagonist,{elementCode:"1",masterLevel:30}));
+  r.step();
+  (r.state.actionState.statBuffs ??= []).push({slot:0,frame:"chargeGain",amount:70,status:"1074",expiresOnTurn:4});
+  r.state.party[0].charge=0;
+  r.use("class4-chrysaor:fixed:1");
+  assert.equal(r.state.party[0].charge,51);
+  r.state.party[0].charge=0;
+  r.use("200561");
+  assert.equal(r.state.party[0].charge,68);
 });
 
 test("Rising Force: Mosh increments CT once even on a double charge",()=>{
@@ -2727,11 +3493,27 @@ test("Cavalier: spear counts targets through barriers, High Command counts only 
   assert.equal(heal.state.party[0].hp,heal.state.party[0].maxHp);
 });
 
+test("Cavalier: Attract Enmity checks the actual element of each incoming hit", () => {
+  const r = trial("420301",["203401"],20,[jobMain("1040217400")]);
+  r.setup.request.enemy.elementCode="7";
+  r.state.enemy.attacks=true;
+  r.use("203401");
+  const request = buildBattleTurnRequest(r.setup,r.state,"downside",{secondsPerTurn:15,characters:{},reactionSettings:{target:"1"}},undefined,false);
+  const generated = calculateBattleTurn(request);
+  for (const [elementCode,plain,expected] of [["3",false,200],["2",false,1000],["3",true,1000]]) {
+    const next = applyGeneratedTurn(r.state,generated,[],{enemyAttack:{elementCode,damage:1000,plain}});
+    const hit = next.events.find(e => e.kind==="enemy-damage");
+    assert.equal(hit.target,r.state.party[0].name);
+    assert.equal(hit.amount,expected);
+  }
+});
+
 test("Cavalier: gun commander, stacked CB, weapon restrictions and Valorous variants",()=>{
   const r=trial("420301",["203411","200891"],20,[jobMain("1040502500")]);
   r.context.deck.protagonist.elementCode="1";
   r.use("200891");
   r.use("203411");
+  assert.deepEqual(r.state.actionState.statBuffs.filter(b => b.frame === "underCommand").map(b => b.slot),[1,2,3]);
   const val=trial("420301",["203391"],20,[jobMain("1040502500")]);
   val.context.deck.protagonist.elementCode="1";
   assert.equal(val.use("203391").find(e=>e.damage)?.hitCount,6);
@@ -2827,6 +3609,19 @@ test("Nighthound, Soldier and Berserker skills: mark and gauge, party dodge, gue
   assert.equal(applyStats(b.state.actionState,0,1).abilityNormalPursuitPercent,20);
 });
 
+test("Shieldsworn: each Oath level adds 20 hostility to subsequent single-target attacks", () => {
+  const r = trial("470301");
+  r.state.enemy.attacks = true;
+  for (let i = 0; i <= 6; i++) {
+    const req = buildBattleTurnRequest(r.setup, r.state, "normal", {secondsPerTurn:15, characters:{}}, undefined, false);
+    const result = calculateBattleTurn(req, () => 0);
+    const weight = 100 + 20 * Math.min(i, 5);
+    assert.equal(result.incomingAttack.probabilities[0].percent, 100 * weight / (weight + 300));
+    Object.assign(r.state, applyGeneratedTurn(r.state, result, [], {enemyAttack:{damage:100}}));
+  }
+  assert.equal(r.step(undefined, {reactionSettings:{target:"2"}}).incomingAttack.slot, 2);
+});
+
 test("Shieldsworn: Oath tracks targeting, weapon charge requires damage, discharge consumes five and stuns",()=>{
   const r=trial("470301",["203450","203461"]);
   r.state.party[0].shield={amount:100,expiresOnTurn:2};
@@ -2846,6 +3641,79 @@ test("Shieldsworn: Oath tracks targeting, weapon charge requires damage, dischar
   assert.equal(applyStats(r.state.actionState,0,7).abilityNormalPursuitPercent,80);
   r.step();
   assert.ok(!r.state.actionState.statBuffs.some(b=>b.frame==="armsEcho"));
+});
+
+test("Shieldsworn: a targeted special can reach Oath 5 from 3 with Fight Suppressor and trigger exactly once", () => {
+  const response = (start, special, target) => {
+    const r = trial("470301",[],20,[jobMain("1040317800")]);
+    r.setup.request.enemy.name = "ユーズド・木人";
+    r.step();
+    (r.state.actionState.statBuffs ??= []).push({slot:0,frame:"pledge",amount:start,status:"",expiresOnTurn:Number.MAX_SAFE_INTEGER});
+    r.state.actionState.enemyCt.current = special ? 3 : 0;
+    r.state.enemy.attacks = true;
+    const req = buildBattleTurnRequest(r.setup,r.state,"downside",{secondsPerTurn:15,characters:{},reactionSettings:{target}},undefined,false);
+    const next = applyGeneratedTurn(r.state,calculateBattleTurn(req),[],{enemyAttack:{damage:100},random:()=>0.5});
+    assert.equal(next.actionState.statBuffs.find(b => b.frame==="pledge").amount,
+      Math.min(5,start + Number(special) + Number(target==="0")));
+    return next.events.filter(e => e.note.includes("護りの宣誓・被ターゲット")).map(e => e.amount);
+  };
+  assert.deepEqual(response(3,false,"0"),[]);
+  assert.deepEqual(response(4,true,"1"),[]);
+  const capped = response(5,true,"0");
+  assert.equal(capped.length,5);
+  assert.deepEqual(response(3,true,"0"),capped);
+  assert.deepEqual(response(4,false,"0"),capped);
+});
+
+test("Shieldsworn: Bolide Crush counts only the current pledge level per ougi, without estimating extra damage",()=>{
+  for (const level of [0,1,3,5]) {
+    const r=trial("470301",[],20,[jobMain("1040317800")],d=>{d.characters=[]});
+    r.step();
+    const s=r.state.actionState;
+    if (level) (s.statBuffs??=[]).push({frame:"pledge",slot:0,status:"",amount:level,expiresOnTurn:100});
+    s.artifactTaken={percent:30,remaining:6,source:"昇華されし戦技",expiresOnTurn:5};
+    r.state.party[0].charge=100;
+    const before=r.state.enemy.hp;
+    const turn=r.step(undefined,{},true);
+    assert.equal(turn.endState.protagonistHitCount-s.protagonistHitCount,1+level);
+    assert.deepEqual(turn.events.filter(e=>e.effect==="charge-extra-hits").map(e=>e.value),level?[level]:[]);
+    // This harness only applies effect packets. No damage is synthesized for the additional hits.
+    assert.equal(r.state.enemy.hp,before);
+    assert.equal(r.state.actionState.artifactTaken.remaining,6-level);
+  }
+});
+
+test("Yamato: Kusanagi's extra hit counts toward a hit omen without adding damage or another ougi",()=>{
+  for (const goal of ["hits","damage","chargeAttacks"]) {
+    const r=trial("460301",[],20,[jobMain("1040914900")],d=>{d.characters=[]});
+    r.state.party[0].charge=100;
+    const settings={reactionSettings:{omenRequirement:2,omenGoal:goal}};
+    const request=buildBattleTurnRequest(r.setup,r.state,"downside",{secondsPerTurn:15,characters:{},...settings},undefined,true);
+    const turn=calculateBattleTurn(request);
+    const packets=turn.events.flatMap(e=>e.kind==="charge-attack" ? [{...e,damage:1,chargeParent:true}] : e.kind==="effect"?[e]:[]);
+    const next=applyGeneratedTurn(r.state,turn,packets);
+    assert.equal(r.state.enemy.hp-next.enemy.hp,1);
+    assert.equal(next.actionState.weaponCasts.yashiori,goal==="hits" ? 4 : 2);
+    assert.equal(turn.chargeAttackActions,1);
+  }
+});
+
+test("Shieldsworn: Bolide Crush boosts only the next normal attack, including a same-turn extra action", () => {
+  for (const sameTurn of [false,true]) {
+    const r = trial("470301",[],20,[jobMain("1040317800")]);
+    r.step();
+    r.state.party[0].charge = 100;
+    if (sameTurn) r.state.actionState.weaponCasts = {readyOnTurn:{},defenderTurn:r.state.turn};
+    const turn = r.step(undefined,{},true);
+    assert.ok(turn.events.some(e=>e.kind==="charge-attack" && e.name==="ボーライドクラッシュ"));
+    const pending = () => r.state.actionState.statBuffs?.some(b=>b.frame==="onceTA" && !b.slot) ?? false;
+    assert.equal(pending(),!sameTurn);
+    const first = sameTurn ? turn : r.step();
+    const attacks = t => t.events.filter(e=>e.kind==="normal" && !e.actorPosition).map(e=>e.attackCount);
+    assert.deepEqual(attacks(first),[3]);
+    assert.equal(pending(),false);
+    assert.deepEqual(attacks(r.step()),[1]);
+  }
 });
 
 test("Shieldsworn: Regiment Wall requires an omen and grants charge only at turn end",()=>{
@@ -3025,6 +3893,25 @@ test("Wizard Origin: Xenoglossia requires ten crests and resets red cooldowns on
   assert.throws(()=>r.use("204230"));
 });
 
+test("Runeslayer: the ougi's sixth circle applies before the extra attack and capped circles do not report a gain", () => {
+  const r = trial("210301",["202451"],20,[jobMain("1040910600")],d => { d.characters = []; });
+  r.use("202451");
+  r.state.actionState.weaponCasts.circles = [2,1,1,0,1,1];
+  (r.state.actionState.statBuffs ??= []).push({slot:0,frame:"highDouble",amount:1,status:"6107",expiresOnTurn:2});
+  r.state.party[0].charge = 100;
+  const turn = r.step(undefined,{},true);
+  const actions = turn.events.filter(e => !e.actorPosition && ["normal","charge-attack"].includes(e.kind));
+  assert.deepEqual(actions.map(e => e.kind),["charge-attack","normal"]);
+  const hit = actions[1];
+  assert.deepEqual([hit.attackCount,hit.splitCount,hit.bodyHitCount,hit.pursuitHitCount],[3,3,9,9]);
+  assert.ok(hit.calculation.circleEcho);
+  assert.equal(r.state.actionState.weaponCasts.circles[3],1);
+  assert.ok(r.state.events.some(e => e.note.includes("スウェルマジック・火の魔法陣上限")));
+  r.state.actionState.weaponCasts.circles.fill(2);
+  while (r.state.turn <= 7) r.step();
+  assert.ok(r.state.events.some(e => e.note.includes("スウェルマジック・全属性の魔法陣上限")));
+});
+
 test("Runeslayer: Swell Magic gives all circles every seventh turn; Circle Call checks and spends exactly the chosen pair",()=>{
   for(const [command,start] of [["火・水",0],["土・風",2],["光・闇",4]]){
     const r=trial("210301",["202451","202471"]);
@@ -3110,7 +3997,9 @@ test("Shieldsworn: Defiance replaces next turn's double attack actions with thre
   r.use("203671");
   r.use("class4-shieldsworn:fixed:1");
   r.step();
-  assert.deepEqual(r.step().events.filter(e=>e.kind==="normal"&&!e.actorPosition).map(e=>e.splitCount),[3,3,3]);
+  const attacks=r.step().events.filter(e=>e.kind==="normal"&&!e.actorPosition);
+  assert.deepEqual(attacks.map(e=>e.splitCount),[3,3,3]);
+  assert.deepEqual(attacks.map(e=>e.pursuitHitCount),attacks.map(e=>e.bodyHitCount));
 });
 
 test("Chrysaor: Astraps fires after a chain, Xiphos checks companion and only reacts to its charge attack",()=>{
@@ -3130,6 +4019,39 @@ test("Chrysaor: Astraps fires after a chain, Xiphos checks companion and only re
   assert.throws(()=>a.use("202951"),/第2枠/);
   a.use("202981");
   assert.ok(a.state.party.every(m=>m.veil));
+});
+
+test("Apsaras: Feast applies both effects with Helmwige or Robe and caps all-out counters at five", () => {
+  for (const [weapon, robe, both] of [["1040217400",false,false],["1040315100",false,false],["1040217400",true,true],["1040210000",false,true]]) {
+    const axe = weapon === "1040315100";
+    const r = trial("190301", ["202201","608"], 20, [jobMain(weapon)], deck => {
+      if (axe) deck.protagonist.elementCode = "6";
+    });
+    for (let turn = 1; turn < 7; turn++) r.step();
+    if (robe) r.use("608");
+    r.use("202201");
+    const state = r.state.actionState;
+    assert.equal(state.weaponCasts.robe, undefined);
+    assert.equal(state.statBuffs.find(b => b.frame === "feast").amount, both || axe ? 5 : 1);
+    for (const attackActionNumber of [1,2]) {
+      assert.equal(applyStats(state, 0, 7, {attackActionNumber}).jobAssassinPercent, axe ? undefined : 50);
+    }
+    if (robe) continue; // Mirror is a separate avoidance effect.
+    r.state.enemy.attacks = true;
+    r.setup.request.enemy.attack = 1000;
+    const settings = {secondsPerTurn:15,characters:{},reactionSettings:{target:"0",enemyTA:100,dodge:{"0":0}}};
+    const turn = calculateBattleTurn(buildBattleTurnRequest(r.setup,r.state,"downside",settings,undefined,false));
+    const next = applyGeneratedTurn(r.state,turn,[],{rollEnemyAttack:true,random:()=>.5});
+    assert.equal(next.events.filter(e => e.note.includes("饗宴幻惑・回避カウンター")).length, both || axe ? 5 : 3);
+  }
+});
+
+test("Apsaras: Thunder applies Swan Song to each 20% charge gain", () => {
+  const r = trial("190301", ["9532"], 20, [jobMain("1040210000"),jobMain("1040315100",2),jobMain("1040315100",3)]);
+  r.use("9532");
+  r.state.party[0].charge = 0;
+  r.use("class4-apsaras:fixed:1");
+  assert.equal(r.state.party[0].charge, 44);
 });
 
 test("Apsaras: crown resets on damage; feast cannot be used until turn seven",()=>{
@@ -3416,6 +4338,24 @@ test("Arcane Field: levels 1–7 cost 40–100 and end after 12 hits or insuffic
   assert.equal(low.state.actionState.statBuffs.some(b=>b.frame==="arcane"),false);
 });
 
+test("Arcane Field: a reserve receives the live level, and losing the caster ends it without another attack", () => {
+  for (const slot of [0,1]) {
+    const r = trial("130301",["202891","3030"],20,[],deck => {
+      deck.characters.push({characterId:"3040456000",nameHint:"イルザ",slot:4,position:"back",level:80,
+        hpOverride:5000,attackOverride:12000});
+    });
+    r.use("202891");
+    r.state.party[0].charge=100;
+    const next=enemyTurn(r,{reactionSettings:{target:String(slot),dodge:{0:0,1:0}}},999999);
+    assert.equal(next.party[0].hp>0,slot===1);
+    assert.equal(next.events.filter(e=>e.note.includes("魔術結界・ターン終了時")&&e.amount>0).length,slot===1 ? 6 : 0);
+    if (slot===1) assert.ok(next.party.some(m=>m.id==="3040456000" && m.slot===4));
+    assert.equal(applyStats(next.actionState,slot===1 ? 4 : 1,next.turn)?.perpetuityBuffPercent ?? 0,slot===1 ? 30 : 0);
+    assert.equal(multiattackBuffs(next.actionState,slot===1 ? 4 : 1,next.turn).da,slot===1 ? 100 : 0);
+    assert.equal(next.actionState.statBuffs.some(b=>b.frame==="arcane"),slot===1);
+  }
+});
+
 test("Shining II always hits light, 3.5–5x, then Holy Spike caps at 5k",()=>{
   for(const mode of ["upside","downside"]){
     const r=trial("120301",["4001"]);
@@ -3453,6 +4393,49 @@ test("Twilight Zone only boosts superior non-light/dark elements, Chaos advances
   assert.equal(r.state.actionState.weaponCasts.readyOnTurn["1143"],16);
   assert.deepEqual([0,59,60,119,120,179,180].map(t=>chaosStage(180,t)),[1,1,2,2,3,3,0]);
 });
+test("Viking: Jomsborg cap applies to only the first attack of each ally, including double strikes and reactivated ougis",()=>{
+  for (const charge of [false,true]) {
+    const r=trial("100401",["201641"],20,[jobMain("1040016100")],d=>{d.protagonist.elementCode="1"});
+    r.step("201641",{},false,"upside");
+    const state=r.state.actionState;
+    if (charge) {
+      state.weaponCasts.recastCharge=true;
+      r.state.party[0].charge=100;
+    } else state.statBuffs.push({slot:0,frame:"highDouble",amount:1,status:"6107",expiresOnTurn:2});
+    const turn=r.step(undefined,{},charge);
+    const hits=turn.events.filter(e=>!e.actorPosition&&e.kind===(charge?"charge-attack":"normal"));
+    const caps=hits.map(e=>charge?e.damage.trace.capContributions.battleBuffCap:e.calculation.normalAttackSupport.damageCapPercent);
+    assert.equal(caps.length,2);
+    assert.equal(caps[0]-caps[1],10,JSON.stringify(caps));
+    assert.ok(!r.state.actionState.statBuffs.some(b=>!b.slot&&b.frame==="jomsCap"));
+    assert.equal(applyStats(r.state.actionState,1,r.state.turn)?.jobChargePercent,30);
+  }
+});
+
+test("Viking: Jomsborg grants the main weapon element, not a different elemental bonus to each ally",()=>{
+  const r=trial("100401",["201641"],20,[jobMain("1040016100")],d=>{d.protagonist.elementCode="1"});
+  r.step("201641",{},false,"normal",()=>.31);
+  assert.equal(applyStats(r.state.actionState,0,1).elementAttackPercent,20);
+  assert.equal(applyStats(r.state.actionState,1,1)?.elementAttackPercent??0,0);
+});
+
+test("Viking: Jomsborg extends existing shields and the last turn of multi-turn buffs before its own barrier",()=>{
+  const r=trial("100401",["201641"],20,[jobMain("1040016100")],d=>{d.protagonist.elementCode="1"});
+  r.step();
+  const state=r.state.actionState;
+  r.state.party[0].shield={amount:3000,expiresOnTurn:3};
+  r.state.party[1].shield={amount:4000,expiresOnTurn:Number.MAX_SAFE_INTEGER};
+  r.state.party[2].shield={amount:5000,expiresOnTurn:2};
+  state.allyBuffs={0:{"6622":{count:1,expiresOnTurn:3},"1044":{count:1,expiresOnTurn:3},
+    "1279":{count:1,expiresOnTurn:3,criticals:[{source:"225971",expiresOnTurn:3}]}}};
+  r.use("201641");
+  assert.deepEqual(r.state.party.map(m=>m.shield.expiresOnTurn),[4,Number.MAX_SAFE_INTEGER,5,5]);
+  const buffs=r.state.actionState.allyBuffs[0];
+  assert.equal(buffs["6622"].expiresOnTurn,4);
+  assert.equal(buffs["1279"].criticals[0].expiresOnTurn,4);
+  assert.equal(buffs["1044"].expiresOnTurn,3);
+});
+
 test("Jomsborg extends existing multi-turn buffs before drawing two, ignores 1-turn effects",()=>{
   const r=trial("100401",["201641","51","302"],20,[jobMain("1040016100")]);
   r.context.deck.protagonist.elementCode="1";
@@ -3512,8 +4495,52 @@ test("Rupie Flip: choose simulated cost, cap per battle, plain damage only",()=>
   for(let i=0;i<10;i++)flip("10000");
   assert.equal(start-r.state.enemy.hp,100000);
   assert.equal(r.state.actionState.weaponCasts.rupies,100000);
+  assert.equal(r.state.actionState.protagonistHitCount,10);
   assert.throws(()=>flip("1000"),/10万/);
 });
+test("Wrestler: Tag uses the next living frontline slot, including Grimnir's gauge penalty", () => {
+  const check = (order, fallen) => {
+    const r = trial("160301",["202491","3030"]);
+    r.state.rotation = {front:order};
+    r.state.reserves = [];
+    if (fallen) r.state.party[1].hp = 0;
+    r.use("202491");
+    assert.deepEqual(r.state.actionState.statBuffs.filter(b=>b.frame==="tag").map(b=>b.slot),[0,2]);
+    r.state.party[2].charge=0;
+    const generated=r.step();
+    const gauge = generated.events.filter(e=>e.actorPosition===2 && e.effect==="charge-ready").at(-1);
+    assert.equal(r.state.party[2].charge,(gauge?.value??0)+10);
+  };
+  check([0,2,1,3],false);
+  check([0,1,2,3],true);
+});
+
+test("Wrestler: the fifth Tag charge respects Shorted while granting reactivation", () => {
+  const r = trial("160301",["202491"]);
+  r.use("202491");
+  for(let i=0;i<4;i++) r.step();
+  r.state.party[1].charge = 10;
+  r.state.actionState.statBuffs.push({slot:1,frame:"shorted",status:"",amount:1,expiresOnTurn:6});
+  r.step();
+  assert.equal(r.state.party[1].charge,10);
+  assert.ok(r.state.actionState.statBuffs.some(b=>b.slot===1 && b.frame==="tagCharge"));
+});
+
+test("Wrestler: a knockout on either side disbands the tag before turn-end rewards", () => {
+  for (const slot of [0,1]) {
+    const r=trial("160301",["202491"]);
+    r.use("202491");
+    r.step();
+    assert.equal(applyStats(r.state.actionState,1,2).jobChargePercent,10);
+    const fallen=r.state.party[slot];
+    fallen.hp=1; // False Finish cannot save a wrestler already at 1 HP.
+    const after=enemyTurn(r,{reactionSettings:{target:String(slot)}},fallen.hp*2,true);
+    assert.equal(after.party[slot].hp,0);
+    assert.equal(after.actionState.weaponCasts.tagStart,undefined);
+    assert.ok(!after.actionState.statBuffs?.some(b=>b.frame==="tag"));
+  }
+});
+
 test("Wrestler tag pairs only the next member, triggers on fifth turn and disbands",()=>{
   const r=trial("160301",["202491"],20,[jobMain("1040612700")]);
   r.context.deck.protagonist.elementCode="1";
@@ -3539,6 +4566,62 @@ test("Fighting Song: seventh TA resets damage cooldowns and boosts the following
   r.step();
   assert.equal(applyStats(r.state.actionState,0,9)?.jobAssassinPercent,undefined);
 });
+test("Heel Time trial: each Sun action stacks defense down before the next hit, including the counter", () => {
+  const r = trial("160301", ["202511"], 20, [jobMain("1040612700")], deck => {
+    deck.protagonist.elementCode = "1";
+    deck.summons = [{position:"grid",slot:2,summonId:"2040321000",level:200,uncapLevel:5}];
+  });
+  r.use({kind:"summon",slot:"deck:grid:2"});
+  const first = r.step();
+  const skills = first.events.filter(e => e.abilityId === "heelNormal");
+  assert.deepEqual(skills.map(e => e.hitCount), [3,3]);
+  const pre = event => event.damage.trace.commonPreAbilityDamage;
+  const base = pre(skills[0]);
+  const check = (event, fraction) => assert.ok(Math.abs(pre(event) * fraction / base - 1) < .001, event.name + " " + pre(event) / base);
+  check(skills[1], .9);
+  r.state.party[0].charge = 0;
+  const t2 = r.step();
+  check(t2.events.find(e => e.abilityId === "heelNormal"), .8);
+  r.state.party[0].charge = 100;
+  const ca = r.step().events.find(e => e.abilityId === "heelOugi");
+  check(ca, .6);
+  const t4 = r.step();
+  check(t4.events.find(e => e.abilityId === "heelNormal"), .6);
+  check(t4.heelSpecial, .5);
+  assert.equal(t4.protagonistCalculation.baseDamage.defenseIgnore.defenseDownPercent, 50);
+  // Fit one unattenuated normal base to the wind dummy across all stacks and triggers.
+  const normal = 23125.357;
+  for (const [down, normals, hits, skill] of [
+    [0,[22363,22571],[30213,31903,30766],skills[0]],
+    [10,[26106,26389,25207],[33330,34150,35243],skills[1]],
+    [20,[29601,28763,27722],[37535,36767,36959],t2.events.find(e => e.abilityId === "heelNormal")],
+    [40,[],[156501],ca],
+    [40,[39545,39583,37926],[53018,52864,51686],t4.events.find(e => e.abilityId === "heelNormal")],
+    [50,[45696,44632,48332],[86507,81631,82555,80033],t4.heelSpecial],
+    [50,[44124,43939,47824,44309,44817,47176,47870],[62453,59441,60732,62638,60978,63621,62453,63683,62207],skills[0]],
+    [50,[],[200217,190561],ca],
+    [50,[46575,47130,47315,45696,47269,46066],[60609,63929,61224,63560,63990,60794,61162,59687,60917],skills[0]],
+    [50,[48055],[86170,85078],t4.heelSpecial],
+  ]) {
+    const raw = normal / (1 - down / 100);
+    checkTrialNormals(raw, normals);
+    const trace = { ...trialStages(skill.damage.trace, raw, 0, .36), commonPreAbilityDamage: raw / 1.318, amplificationPercent: 28.8 };
+    for (const y of hits) assert.ok(trialRolls.some(roll => skillHit(trace, roll, 0) === y), "Heel Time " + y);
+  }
+});
+
+test("Heel Time: Championship Belt cannot trigger a single retaliation three times on a triple attack", () => {
+  const r = trial("160301", ["202511"], 20, [jobMain("1040609400")]);
+  r.state.party[0].charge = 100;
+  r.state.enemy.attacks = true;
+  r.setup.request.enemy.attack = 1000;
+  const settings = {secondsPerTurn:15,characters:{},reactionSettings:{target:"0",enemyTA:100}};
+  const t = calculateBattleTurn(buildBattleTurnRequest(r.setup, r.state, "downside", settings, undefined, false));
+  const next = applyGeneratedTurn(r.state, t, [], {rollEnemyAttack:true});
+  assert.equal(next.events.filter(e => e.kind === "enemy-damage").length, 3);
+  assert.equal(next.events.filter(e => e.note?.includes("ヒール・タイム・反撃")).length, 1);
+});
+
 test("Heel Time: no cast, normal follow-up, forced charge only for wrestler and single counter",()=>{
   const r=trial("160301",["202511"],20,[jobMain("1040612700")]);
   r.context.deck.protagonist.elementCode="1";
@@ -3553,6 +4636,27 @@ test("Heel Time: no cast, normal follow-up, forced charge only for wrestler and 
   assert.equal(u.events.find(e=>e.abilityId==="heelOugi").hitCount,1);
   assert.equal(applyStats(r.state.actionState,0,3).abilityNormalPursuitPercent,30);
   assert.equal(enemyTurn(r).events.filter(e=>e.note.includes("ヒール・タイム・反撃")).length,1);
+});
+
+test("Diatonic Harmony and Astrapste apply gauge bonuses on manual and automatic gains", () => {
+  const boost = {slot:0,frame:"chargeGain",amount:70,status:"1074",expiresOnTurn:4};
+  const song = trial("180301",["202341"],20,[jobMain("1040814500")]);
+  song.use("202341");
+  song.state.actionState.statBuffs.push(boost);
+  song.state.party[0].charge=0;
+  song.step();
+  assert.equal(song.state.party[0].charge,34);
+  const r = trial("300301",["202961"],20,[jobMain("1040016100")],deck => deck.protagonist.elementCode="1");
+  r.step();
+  (r.state.actionState.statBuffs ??= []).push(boost);
+  r.state.party[0].charge=0;
+  r.use("202961");
+  assert.equal(r.state.party[0].charge,34);
+  for (const member of r.state.party) member.charge=100;
+  const t = r.step(undefined,{},true);
+  assert.ok(t.chainBurst);
+  assert.equal(t.astraps.gain,34);
+  assert.equal(r.state.party[0].charge,34);
 });
 
 test("Diatonic Harmony: skip MC normal, allies get 2 buffs or all six on seventh, minuet resets at 10",()=>{
@@ -3649,7 +4753,7 @@ test("Sumo bout: standby, four temporary skills, solo, double strike and loss", 
   assert.equal(r.state.actionState.artifactTaken.remaining,6);
   assert.throws(() => r.use("bout-3"),/再使用/);
   const result = r.step();
-  assert.deepEqual(result.events.filter(e => e.kind === "normal").map(e => [e.actorPosition,e.attackCount]),[[0,3],[0,3]]);
+  assert.deepEqual(result.events.filter(e => e.kind === "normal").map(e => [e.actorPosition,e.attackCount,e.pursuitHitCount]),[[0,3,3],[0,3,3]]);
   assert.equal(r.state.party[0].hp,9000);
   for (let i = 0; i < 3; i++) r.step();
   assert.equal(r.state.party[0].hp,0);
@@ -3687,6 +4791,14 @@ function checkRotation(r) {
 }
 const swapAction = (abilityId, ...exchange) => ({kind:"weapon-ability",abilityId,exchange});
 
+test("Tactical Relocation: one reserve without stats cannot replace a lone hero",()=>{
+  const r=trial("170301",["6205"],20,[],deck=>{
+    deck.characters=[{characterId:"3040456000",nameHint:"イルザ",slot:4,position:"back",level:80}];
+  });
+  assert.ok(!battleAbility(r.state,r.state.party[0],1,r.context).action);
+  assert.throws(()=>r.use(swapAction("6205",0,4)),/HP・ATK/);
+});
+
 test("Tactical Relocation: front order, MC order, self rejection, swap from reserve, restore",()=>{
   const r=withReserve("6205");
   assert.throws(()=>r.use(swapAction("6205",2,2)),/交代/);
@@ -3700,6 +4812,48 @@ test("Tactical Relocation: front order, MC order, self rejection, swap from rese
   assert.deepEqual(other.state.rotation.front,[0,1,4,3]);
   assert.deepEqual(other.step().events.filter(e=>e.kind==="normal").map(e=>e.actorPosition),[0,1,4,3]);
   checkRotation(other);
+});
+
+test("Tactical Relocation: only a move to the back removes buffs and debuffs, keeping charge and timers",()=>{
+  for (const [slot,other] of [[0,2],[0,4],[2,4]]) {
+    const r=withReserve("6205");
+    r.step();
+    const actor=r.state.party[slot];
+    actor.charge=77;
+    actor.debuffs=[{name:"test",removable:true,expiresOnTurn:10}];
+    actor.shield={amount:1234,expiresOnTurn:10};
+    actor.veil=true;
+    r.state.actionState.statBuffs=[{slot,frame:"partyDA",amount:20,status:"1004",expiresOnTurn:5}];
+    r.use(swapAction("6205",slot,other));
+    const moved=[...r.state.party,...r.state.reserves].find(m=>m.slot===slot);
+    assert.equal(moved.charge,77);
+    assert.equal(moved.debuffs.length,Number(other!==4));
+    assert.equal(!!moved.shield,other!==4);
+    assert.equal(!!moved.veil,other!==4);
+    assert.equal(r.state.actionState.statBuffs.some(b=>b.slot===slot&&b.frame==="partyDA"),other!==4);
+    assert.equal(r.state.actionState.weaponCasts.readyOnTurn["6205"],r.state.turn+20);
+  }
+});
+
+test("Tactical Relocation: moving to the second reserve still gives the original front member priority on KO",()=>{
+  for(const slot of [0,2]){
+    const r=trial("170301",["6205"],20,[],deck=>{
+      for(const [slot,characterId] of [[4,"3040001000"],[5,"3040456000"]])
+        deck.characters.push({characterId,slot,position:"back",level:80,hpOverride:5000,attackOverride:12000});
+    });
+    const outgoing=r.state.party[slot];
+    outgoing.charge=55;
+    assert.throws(()=>r.use(swapAction("6205",4,5)),/交代/);
+    r.use(swapAction("6205",5,slot));
+    checkRotation(r);
+    r.state.party.find(m=>m.slot===1).hp=0;
+    r.step();
+    assert.deepEqual(r.state.rotation.front,slot?[0,2,5,3]:[5,0,2,3]);
+    assert.equal(r.state.party.find(m=>m.slot===slot).charge,55);
+    assert.deepEqual(r.state.reserves.map(m=>m.slot),[4]);
+    checkRotation(r);
+    r.step();
+  }
 });
 
 test("Change swaps the MC with sub and returns on a knockout",()=>{
@@ -3731,6 +4885,30 @@ test("Rearguard Relocation: starts turn four, strengthens all, only substitute g
   assert.deepEqual(r.state.rotation.front,[0,1,2,3]);
   checkRotation(r);
   assert.throws(()=>r.use(action),/再使用/);
+});
+
+test("MC rotation: only King's feigned death triggers Ilsa and removes wings, neither revives the off-field MC",()=>{
+  for (const id of ["203111","202751"]) {
+    const king=id==="202751";
+    const r=trial(king?"140401":"170301",[id],20,[],d=>{
+      d.summons=[{summonId:"2040425000",slot:1,position:"main",level:150,uncapLevel:4}];
+      d.characters[0].position="back";
+      d.characters[0].slot=4;
+      d.characters.push({characterId:"3040456000",nameHint:"イルザ",slot:1,position:"front",level:80,
+        hpOverride:5000,attackOverride:12000});
+    });
+    while (r.state.turn<4) r.step();
+    r.state.actionState.ilsa.readyOnTurn=[6,7,8];
+    (r.state.actionState.weaponCasts??={readyOnTurn:{}}).autoRevive=true;
+    r.use(swapAction(id,0,4));
+    assert.equal(r.state.party[0].hp,0);
+    assert.equal(r.state.actionState.ilsa.flowers,king?2:1);
+    assert.deepEqual(r.state.actionState.ilsa.readyOnTurn,king?[4,4,4]:[6,7,8]);
+    assert.equal(!!r.state.actionState.tripleZeroLost,king);
+    r.step();
+    assert.equal(r.state.actionState.ilsa.flowers,king?2:1);
+    assert.equal(r.state.party[0].hp,0);
+  }
 });
 
 test("Street King succession: charge is lost, KO triggers, successor leaves, MC gains permanent buffs",()=>{
@@ -3897,7 +5075,7 @@ test("Robin Hood: Rebellion Shot uses the buff count at turn end independently o
   assert.equal(r.state.enemy.buffs.length,4);
 });
 
-test("Onmyoji: Supreme Duality gains charge for each use, full chain reduces cooldown, seal cuts only a superior matchup", () => {
+test("Onmyoji: Supreme Duality gains charge for each use, full chain reduces cooldown, seal cuts favorable hits only", () => {
   const key = "class5-onmyoji:fixed:1";
   const r = trial("150401",["203435"],20,[jobMain("1040908800")]);
   r.state.party[0].charge=0;
@@ -3907,19 +5085,27 @@ test("Onmyoji: Supreme Duality gains charge for each use, full chain reduces coo
   assert.equal(r.state.party[0].charge,24);
   r.step();
   assert.equal(r.state.actionState.weaponDebuffs.find(b=>b.kind==="lightningFire").count,3);
-  for (const [n,enemy,cut] of [[2,"4",true],[4,"4",true],[4,"2",false]]) {
+  for (const [n,enemy] of [[2,"4"],[4,"4"],[4,"2"],[2,"7"]]) {
     const c=trial("150401",[],20,[jobMain("1040908800")],d=>{
       if(n===4) Object.assign(d.characters[1],{characterId:"3040456000",elementCode:"6"});
     });
     c.setup.request.enemy.elementCode=enemy;
+    c.state.enemy.elementCode=enemy;
+    c.state.enemy.attacks=true;
     c.use(key);
     const ready=c.state.actionState.weaponCasts.readyOnTurn[key];
     for (const member of c.state.party.slice(0,n)) member.charge=100;
-    const t=c.step(undefined,{},true);
+    const before=structuredClone(c.state);
+    const t=c.step(undefined,{reactionSettings:{target:n===4?"1":"0"}},true);
     assert.equal(t.chainBurst.count,n);
     assert.equal(t.talismanGauge[0],12);
     assert.equal(c.state.actionState.weaponCasts.readyOnTurn[key],ready-(n===4?1:0));
-    assert.equal(c.state.actionState.weaponCasts.talismanCutTurn,cut?1:undefined);
+    assert.equal(t.incomingAttack.talismanCutElement,"4");
+    for(const [elementCode,plain,amount] of [["4",false,700],["2",false,1000],["4",true,1000]]){
+      const next=applyGeneratedTurn(before,t,[],{enemyAttack:{damage:1000,elementCode,plain}});
+      assert.equal(next.events.find(e=>e.kind==="enemy-damage").amount,amount);
+    }
+    assert.equal(c.step().incomingAttack.talismanCutElement,undefined);
   }
 });
 
@@ -3973,6 +5159,22 @@ test("Ninja and Runeslayer: all sixteen ordered pairs can be used before an atta
       assert.equal(r.state.turn,2,command);
     }
   }
+});
+
+test("Runeslayer: Dark Sword's three-turn ougi buffs apply once per ally even with Reactivation",()=>{
+  const r=trial("210301",[],20,[jobMain("1040908800")]);
+  r.step();
+  const casts=r.state.actionState.weaponCasts;
+  casts.circles[5]=2;
+  r.use(commandUse("ex2-magic-warrior:fixed:1","←↓"));
+  r.state.actionState.weaponCasts.recastCharge=true;
+  r.state.party[0].charge=100;
+  const ca=r.step(undefined,{},true).events.filter(e=>e.kind==="charge-attack"&&!e.actorPosition);
+  assert.deepEqual(ca.map(e=>e.damage.trace.damageContributions.jobCharge??0),[50,0]);
+  assert.deepEqual(ca.map(e=>e.damage.trace.capContributions.jobCharge??0),[25,0]);
+  const s=r.state.actionState;
+  assert.equal(applyStats(s,1,4).jobChargeCapPercent,25);
+  assert.equal(applyStats(s,1,5)?.jobChargeCapPercent??0,0);
 });
 
 test("Runeslayer: two matching circles grant a sword buff after damage, single costs and empty casts are separate", () => {
@@ -4464,6 +5666,24 @@ test("Panacea: mixed pair either way raises everyone's rates and rolls one party
   }
 });
 
+test("Spartan trial: Undauntable adds to cuts, leaves block separate and excludes plain damage",()=>{
+  for (const [id,extraCut,chance,damage,cut] of [
+    ["302",0,100,0,100],["302",0,0,500,50],
+    ["class4-spartan:fixed:1",0,100,0,100],["class4-spartan:fixed:1",0,0,210,70],
+    [undefined,30,100,200,80],[undefined,0,100,500,50],
+  ]) {
+    const r=trial("110301",["302"],20,[],d=>d.protagonist.masterLevel=30);
+    if(id)r.use(id);
+    const settings={reactionSettings:{target:"0",dodge:{0:0},undauntableChance:chance,extraCut}};
+    const log=enemyTurn(r,settings,1000).events.find(e=>e.kind==="enemy-damage");
+    assert.equal(log.amount,damage,id);
+    assert.ok(log.note.includes("合計カット"+cut+"%"),log.note);
+    const plain=enemyTurn(r,settings,1000,true).events.find(e=>e.kind==="enemy-damage");
+    assert.equal(plain.amount,1000);
+    assert.doesNotMatch(plain.note,/窮地への抗拒|合計カット/);
+  }
+});
+
 test("Spartan: Phalanx III reduces incoming debuff chance by resistance for all allies, one turn only",()=>{
   for(const ml of [1,30]){
     const r=trial("110301",[],20,[],d=>{d.protagonist.masterLevel=ml});
@@ -4586,7 +5806,7 @@ test("Mariachi notes: release all three independently, two full turns and no 30-
   assert.equal(applyStats(state,1,2).abilityNormalPursuitPercent,30);
   const first=r.step(undefined,{},false,"upside");
   assert.equal(first.events.filter(e=>e.kind==="normal"&&!e.actorPosition).length,2);
-  assert.ok(first.events.filter(e=>e.kind==="normal").every(e=>e.splitCount>=2));
+  assert.ok(first.events.filter(e=>e.kind==="normal").every(e=>e.splitCount>=2 && e.pursuitHitCount>=e.bodyHitCount));
   assert.equal(r.state.actionState.artifactTaken.source,"希望の奏");
   r.step();
   assert.equal(r.state.actionState.artifactTaken,undefined);
@@ -4610,6 +5830,41 @@ test("Class V weapons: Diadem auto Knife during two Banquet turns only, two boun
   const ca=r.step(undefined,{},true,"upside");
   assert.equal(r.state.enemy.bounty,5);
   assert.equal(ca.events.find(e=>e.abilityId==="diademCharge").hitCount,5);
+});
+
+test("Class V weapons: each Diadem CA raises Bounty only for its own follow-up and later actions", () => {
+  for (const start of [3, 8]) {
+    const r = diademRun(["202741"]);
+    r.context.deck.summons = [{ position: "main", slot: 1, summonId: "2040425000", level: 150, uncapLevel: 4 }];
+    r.state.enemy.bounty = start;
+    r.use("202741");
+    r.use({ kind: "summon", slot: "deck:main:1" });
+    const turn = r.step(undefined, {}, true, "upside");
+    const charges = turn.events.filter(e => e.kind === "charge-attack" && !e.actorPosition);
+    const extra = turn.events.filter(e => e.abilityId === "diademCharge");
+    assert.deepEqual(extra.map(e => e.hitCount), [Math.min(start + 2, 9), Math.min(start + 4, 9)]);
+    assert.deepEqual(charges.map(e => e.damage.trace.capContributions.battleBuffCap), [start * 2, (start + 2) * 2]);
+    assert.deepEqual(extra.map(e => e.damage.trace.capContributions.battleBuffCap), [(start + 2) * 2, (start + 4) * 2]);
+    assert.equal(r.state.enemy.bounty, Math.min(start + 4, 9));
+    assert.equal(r.state.actionState.weaponCasts.surplus ?? 0, Math.max(start + 4 - 9, 0));
+  }
+});
+
+test("Class V weapons: Diadem rechecks Surplus Bounty for the attack following a charge in the same turn", () => {
+  for (const [paired, awakened, split] of [[true,true,3],[true,false,1],[false,true,1]]) {
+    const r = diademRun(["6002"], paired, awakened);
+    r.context.deck.summons = [{ position: "grid", slot: 2, summonId: "2040321000", level: 200, uncapLevel: 5 }];
+    r.state.enemy.bounty = 9;
+    r.step("6002", {}, false, "upside");
+    assert.equal(r.state.actionState.weaponCasts.surplus, 3);
+    r.state.party[0].charge = 100;
+    r.use({ kind: "summon", slot: "deck:grid:2" });
+    const turn = r.step(undefined, {}, true, "upside");
+    assert.equal(r.state.actionState.weaponCasts.surplus, 5);
+    assert.deepEqual(turn.events.filter(e => !e.actorPosition && ["charge-attack","normal"].includes(e.kind))
+      .map(e => e.splitCount ?? e.kind), ["charge-attack", split]);
+    assert.equal(r.step().events.find(e => e.kind === "normal" && !e.actorPosition).splitCount, split);
+  }
 });
 
 test("Class V weapons: Diadem snapshots duration before Bounty, current surplus for stats, flurry requires awakening and gun",()=>{
@@ -4679,6 +5934,37 @@ test("Robin Hood: Plague arrow draws one of five effects, Corrosion ticks and Fo
   }
 });
 
+test("Robin Hood: Sherwood and Falsehood apply only the stronger passive to each Scattershot hit",async t=>{
+  const {simulateTurn}=await import("../../../apps/web/battle/simulation.ts");
+  t.mock.method(globalThis,"fetch",async(_url,options)=>new Response(JSON.stringify(calculateBattleTurn(JSON.parse(options.body)))));
+  for(const count of [3,4,5,12]){
+    const r=trial("440301",["202801"],20,[jobMain("1040710300"),
+      {...jobMain("1040212500",2),level:200,uncapLevel:5,skill3Id:"1726"}],d=>d.characters=[]);
+    r.use({kind:"weapon-ability",abilityId:"202801",command:"拡散"});
+    r.setup.request.battleEffects={enemyDebuffCount:count};
+    const before=structuredClone(r.state);
+    const attack=r.step().events.find(e=>e.kind==="normal");
+    assert.equal(attack.bodyHitCount,9);
+    assert.equal(attack.pursuitHitCount,9);
+    assert.equal(attack.sherwoodEcho,count>4?Math.min(count*5,50):undefined);
+    const {next}=await simulateTurn(r.setup,before,"downside",{secondsPerTurn:15,characters:{}},undefined,false);
+    const echoes=next.events.filter(e=>e.kind==="pursuit");
+    assert.equal(echoes.length,9);
+    assert.equal(echoes.filter(e=>e.note.includes("シャーウッド")).length,count>4?9:0);
+  }
+});
+
+test("Robin Hood: a second action uses the debuffs from the first Plague Arrow",()=>{
+  const r=trial("440301",["202801"],20,[jobMain("1040710300")],d=>d.characters=[]);
+  r.use({kind:"weapon-ability",abilityId:"202801",command:"病魔"});
+  (r.state.actionState.statBuffs??=[]).push({slot:0,frame:"highDouble",amount:1,status:"6107",expiresOnTurn:2});
+  const attacks=r.step().events.filter(e=>e.kind==="normal");
+  assert.equal(attacks.length,2);
+  assert.equal(attacks[0].sherwoodEcho,undefined);
+  assert.equal(attacks[1].sherwoodEcho,20);
+  assert.equal(attacks[1].pursuitHitCount,attacks[1].bodyHitCount);
+});
+
 test("Robin Hood: Sherwood adds dodge only once per cast and counts debuffs up to ten for echoes and evasion",()=>{
   const r=trial("440301",[],20,[jobMain("1040710300")]);
   r.use("class4-robin-hood:fixed:1");
@@ -4695,6 +5981,21 @@ test("Robin Hood: Sherwood adds dodge only once per cast and counts debuffs up t
   r.step(undefined,{},true);
   assert.equal(r.state.enemy.buffs.length,0);
   assert.equal(r.state.actionState.weaponDebuffs.find(b=>b.kind==="sherwood").count,1);
+});
+
+test("Nighthound: Steady Aim counts once for Kill Streak, and gauge is independent of immunity",()=>{
+  for (const immune of [0,1]) {
+    const r=trial("170301",["1530","2080"]);
+    r.state.party[0].charge=0;
+    r.use("1530",{debuffSettings:{immune}});
+    assert.equal(r.state.party[0].charge,20);
+    if (!immune) {
+      delete r.state.actionState.weaponCasts.readyOnTurn["1530"];
+      r.use("1530");
+    }
+    const hit=r.use("2080").find(e=>e.kind==="manual-ability");
+    assert.equal(hit.damage.trace.intrinsicMultiplier,immune ? 3 : 4);
+  }
 });
 
 test("Nighthound: Target adds two to Kill Streak and shortens recast",()=>{
@@ -4727,6 +6028,179 @@ function manaTrial(key, element = "4", wizard = 0, ids = ["201861"]) {
   return r;
 }
 
+test("Manatura: Agastia checks 12 buffs before stacking and its ten extra hits can crit",()=>{
+  for (const count of [11,12]) {
+    const r=trial("130401",["201861"],20,[jobMain("1040416800")],d=>d.protagonist.elementCode="1");
+    r.use("201861",{reactionSettings:{manatura:"agastia"}});
+    r.setup.request.enemy.elementCode="4";
+    r.state.party[0].charge=100;
+    const state=r.state.actionState;
+    state.weaponCasts.mana.stacks=1;
+    const total=()=>countActiveBuffs(state,{slot:0},1)+4;
+    const buffs={specialBomb:"1279",partyDA:"1004",partyTA:"1044",partyEcho:"1383",abilityDamage:"1066",cap:"1469",selfDA:"1004"};
+    for (const [frame,status] of Object.entries(buffs)) {
+      if (total()>=count) break;
+      (state.statBuffs??=[]).push({slot:0,frame,status,amount:30,expiresOnTurn:3});
+    }
+    assert.equal(total(),count);
+    const hits=r.step(undefined,{},true).events.filter(e=>e.abilityId==="manatura-agastia");
+    assert.deepEqual(hits.map(e=>e.hitCount),count===12?[1,10]:[1]);
+    assert.deepEqual(hits.map(e=>e.damage.criticalDamageBonusPercent),hits.map(()=>30));
+  }
+});
+
+test("Manatura: Agastia repeats the single hit and ten-hit support after each Triple Zero CA",()=>{
+  const r=trial("130401",["201861"],20,[jobMain("1040416800")],deck=>{
+    deck.protagonist.elementCode="1";
+    deck.summons=[{position:"main",slot:1,summonId:"2040425000",level:150,uncapLevel:4}];
+  });
+  r.use("201861",{reactionSettings:{manatura:"agastia"}});
+  r.use({kind:"summon",slot:"deck:main:1"});
+  const state=r.state.actionState;
+  const buffs={specialBomb:"1279",partyDA:"1004",partyTA:"1044",abilityDamage:"1066",cap:"1469",selfDA:"1004",selfTA:"1044",singleAttack:"1001",singleDefense:"1019",partyEcho:"1383",strength:""};
+  for (const [frame,status] of Object.entries(buffs))
+    (state.statBuffs??=[]).push({slot:0,frame,status,amount:30,expiresOnTurn:3});
+  assert.ok(countActiveBuffs(state,{slot:0},1)>=12);
+  const turn=r.step(undefined,{},true);
+  const order=turn.events.filter(e=>!e.actorPosition&&(e.kind==="charge-attack"||e.abilityId==="manatura-agastia"))
+    .map(e=>e.kind==="charge-attack"?"CA":e.hitCount);
+  assert.deepEqual(order,["CA",1,10,"CA",1,10]);
+  assert.equal(r.state.actionState.weaponCasts.mana.stacks,2);
+});
+
+test("Manadiver trial: Rose Crystal Wand applies fire DEF down before each Leviathan, including CA reactivation",()=>{
+  // Set B 6-6, 2027-01-02. Without Wild Magica, both CAs of the same action proc.
+  for(const wild of [false,true]) {
+    const r=trial("130401",["201871","201851"],20,[{...jobMain("1040409500"),skillLevel:10}],deck=>{
+      deck.protagonist.elementCode="1";
+      deck.summons=[{position:"main",slot:1,summonId:"2040425000",level:150,uncapLevel:4}];
+    });
+    for(let i=0;i<3;i++) r.step(undefined,{reactionSettings:{manatura:"leviathan"}});
+    r.use("class5-manadiver:fixed:1");
+    r.use("201871");
+    if(wild)r.use("201851");
+    r.use({kind:"summon",slot:"deck:main:1"});
+    const t=r.step(undefined,{},true,"upside");
+    const main=t.events.filter(e=>!e.actorPosition&&(e.kind==="charge-attack"||e.abilityId==="manatura-leviathan"));
+    assert.deepEqual(main.map(e=>e.kind==="charge-attack"?e.name:e.hitCount),
+      Array(wild?3:2).fill(["ドミネイションフレア",6]).flat());
+    assert.equal(main[0].damage.trace.intrinsicMultiplier,4.5);
+    const base=main[0].damage.trace.commonPreAbilityDamage;
+    for(const [i,e] of main.entries()){
+      const trace=e.damage.trace;
+      if(i) assert.ok(Math.abs(trace.commonPreAbilityDamage*.85-base)<=1);
+      assert.equal(trace.supplementalDamage,i<2?0:30000);
+    }
+    assert.equal(r.state.party[0].charge,100);
+    assert.equal(t.events.some(e=>!e.actorPosition&&e.chargeCost>0),false);
+    const debuffs=r.state.actionState.weaponDebuffs;
+    assert.deepEqual(debuffs.filter(d=>d.kind==="roseFire"),[{kind:"roseFire",count:1,expiresAt:225}]);
+    const mixed={weaponDebuffs:[...debuffs,{kind:"fireDefense",count:1,expiresAt:250}]};
+    const def=(element,seconds)=>applySharedEnemyDebuffs({},resolveEnemyDebuffs(mixed,5,seconds),element)?.enemyDefenseDownPercent??0;
+    assert.equal(def("1",224),15);
+    assert.equal(def("2",224),0);
+    assert.equal(def("1",225),10);
+  }
+});
+
+test("Manadiver trial: The Sun gives SA then DA, 87→68→62, with Submerged only on the second action",()=>{
+  const r=trial("130401",[],20,[{...jobMain("1040409500"),skillLevel:10}],deck=>{
+    Object.assign(deck.protagonist,{elementCode:"1",completedJobIds:["250201"]});
+    deck.summons=[{position:"grid",slot:2,summonId:"2040321000",level:200,uncapLevel:5}];
+  });
+  r.setup.request.enemy.name="ユーズド・木人";
+  r.state.party[0].charge=30;
+  const leviathan=e=>e.abilityId==="manatura-leviathan";
+  assert.ok(!r.step(undefined,{reactionSettings:{manatura:"leviathan"}}).events.some(leviathan));
+  assert.equal(r.state.actionState.enemyCt.current,1);
+  r.state.party[0].charge=57;
+  r.use("class5-manadiver:fixed:1");
+  assert.equal(r.state.actionState.enemyCt.current,0);
+  assert.equal(r.state.party[0].charge,87);
+  r.use({kind:"summon",slot:"deck:grid:2"});
+  const characters=Object.fromEntries([1,2,3].map(slot=>[slot,{rates:{doubleAttackRatePercent:0,tripleAttackRatePercent:0}}]));
+  const rolls=[.99,.99,.99,0];
+  const t=r.step(undefined,{characters},false,"normal",()=>rolls.shift()??.99);
+  const normal=t.events.filter(e=>e.kind==="normal"&&!e.actorPosition);
+  assert.deepEqual(normal.map(e=>[e.attackCount,!!e.manaEcho]),[[1,false],[2,true]]);
+  assert.deepEqual(t.events.filter(leviathan).map(e=>[e.hitCount,e.damage.trace.supplementalDamage]),[[6,0],[6,30000]]);
+  assert.deepEqual(t.events.filter(e=>e.chargeCost===30).map(e=>e.value),[68,62]);
+  assert.equal(r.state.party[0].charge,62);
+  r.state.party[0].charge=18;
+  assert.equal(r.step().events.some(leviathan),false);
+  assert.equal(r.state.party[0].charge,29);
+  r.state.party[0].charge=19;
+  assert.equal(r.step().events.some(leviathan),true);
+  assert.equal(r.state.party[0].charge,0);
+});
+
+test("Manatura: Overtrance plus Wild Magica triggers Leviathan after both CAs without spending charge",()=>{
+  const r=trial("130401",["201871","201851"],20,[jobMain("1040416800")],d=>d.protagonist.elementCode="1");
+  const settings={reactionSettings:{manatura:"leviathan"}};
+  for(let i=0;i<3;i++)r.step(undefined,settings);
+  r.use("201871");
+  r.use("class5-manadiver:fixed:1");
+  r.use("201851");
+  const turn=r.step(undefined,{},true);
+  assert.deepEqual(turn.events.filter(e=>!e.actorPosition&&(e.kind==="charge-attack"||e.abilityId==="manatura-leviathan"))
+    .map(e=>e.kind==="charge-attack"?"CA":e.hitCount),["CA",6,"CA",6]);
+  assert.equal(r.state.party[0].charge,100);
+});
+
+test("Manatura: a successful Coco trigger boosts only subsequent attacks, not the triggering attack",()=>{
+  for (const [gauge,stacks,ta] of [[0,0,95],[100,0,95],[100,0,94],[100,5,74]]) {
+    const r=manaTrial("coco");
+    r.state.party[0].charge=gauge;
+    r.state.actionState.weaponCasts.mana.stacks=stacks;
+    const rates={doubleAttackRatePercent:0,tripleAttackRatePercent:ta};
+    const turn=r.step(undefined,{characters:{1:{rates}}});
+    const procs=turn.events.filter(e=>e.abilityId==="manatura-coco");
+    assert.equal(procs.length,Number(gauge>0));
+    const after=Math.min(5,stacks+procs.length);
+    assert.equal(r.state.actionState.weaponCasts.mana.stacks,after);
+    assert.equal(turn.events.find(e=>e.kind==="normal"&&e.actorPosition===1).attackCount,
+      ta+after*5>=100?3:1,JSON.stringify({gauge,stacks,ta}));
+  }
+});
+
+test("Manatura: Leviathan and Europa share a passive echo frame with Falsehood on each swing",()=>{
+  for(const key of ["leviathan","europa"])for(const opus of [false,true]){
+    const grid=[jobMain("1040400900")];
+    if(opus)grid.push({...jobMain("1040415100",2),level:200,uncapLevel:5,skill3Id:"1726"});
+    const r=trial("130401",["201861","201851"],20,grid,d=>{d.protagonist.elementCode="2";});
+    r.use("201861",{reactionSettings:{manatura:key}});
+    r.state.party[0].charge=100;
+    r.use("201851");
+    const t=r.step();
+    const hero=t.events.filter(e=>e.kind==="normal"&&!e.actorPosition);
+    assert.equal(hero.length,2);
+    assert.deepEqual(hero.map(e=>e.calculation.pursuitDamage?.effectivePursuitPercentage??0),opus?[20,20]:[0,0]);
+    assert.deepEqual(hero.map(e=>e.pursuitHitCount),opus?[6,6]:[3,6],key+" "+opus);
+    assert.deepEqual(hero.map(e=>!!e.manaEcho),[false,!opus]);
+  }
+});
+
+test("Manatura: Blow wins the third strike only, including the displayed echo packets",async t=>{
+  const {simulateTurn}=await import("../../../apps/web/battle/simulation.ts");
+  t.mock.method(globalThis,"fetch",async(_url,options)=>new Response(JSON.stringify(calculateBattleTurn(JSON.parse(options.body)))));
+  const r=trial("130401",["201861","201851"],20,[jobMain("1040400900"),jobMain("1040119000",2)],d=>{
+    d.protagonist.elementCode="2";
+    d.characters=[];
+  });
+  r.use("201861",{reactionSettings:{manatura:"leviathan"}});
+  r.state.party[0].charge=100;
+  r.use("201851");
+  const before=structuredClone(r.state);
+  const t1=r.step();
+  const attacks=t1.events.filter(e=>e.kind==="normal");
+  assert.deepEqual(attacks.map(e=>e.swings.map(s=>s.pursuitPercent)),[[0,0,20],[0,0,20]]);
+  assert.deepEqual(attacks.map(e=>e.pursuitHitCount),[4,6]);
+  const {next}=await simulateTurn(r.setup,before,"downside",{secondsPerTurn:15,characters:{}},undefined,false);
+  const echoes=next.events.filter(e=>e.kind==="pursuit");
+  assert.equal(echoes.length,10);
+  assert.equal(echoes.filter(e=>e.note.includes("マナベリ")).length,2);
+});
+
 test("Manatura: attack before crest gain check, gauge threshold, repeated attacks, Overtrance and restore",()=>{
   const r=manaTrial("leviathan","4",0,["201861","201851"]);
   const skill=e=>e.abilityId==="manatura-leviathan";
@@ -4752,6 +6226,85 @@ test("Manatura: attack before crest gain check, gauge threshold, repeated attack
   assert.ok(a.state.actionState.weaponDebuffs.some(b=>b.kind==="chaosDefense"));
 });
 
+test("Wizard Origin trial: each crest reduces red standby, never the cooldown after use",()=>{
+  const fixed="origin1-wizard-origin:fixed:1";
+  const r=trial("130501",["200811","202881","204210"],50,[jobMain("1040416800")],d=>d.protagonist.elementCode="1");
+  const hero=()=>r.state.party[0];
+  const button=i=>battleAbility(r.state,hero(),i,r.context);
+  const waits=()=>[0,1,2,3].map(i=>button(i).action ? 0 : button(i).title);
+  const auto=id=>autoAction(r.state,r.context,fullAutoOrder([hero()],r.context).find(s=>s.key==="job/"+id))?.abilityId;
+  hero().charge=30;
+  assert.deepEqual(waits(),[0,"あと3T","あと3T","あと5T"]);
+  r.use(fixed);
+  assert.deepEqual(waits(),["あと6T","あと2T","あと2T","あと4T"]);
+  assert.equal(auto("200811"),undefined);
+  assert.throws(()=>r.use("202881"),/3ターン目/);
+  r.step();
+  assert.deepEqual(waits(),["あと5T",0,0,"あと2T"]);
+  for (const id of ["200811","202881"]) {
+    assert.equal(auto(id),id);
+    r.use(id);
+  }
+  assert.equal(hero().charge,30);
+  r.step();
+  assert.deepEqual(waits(),["あと4T","あと11T","あと14T",0]);
+  r.use("204210");
+  assert.equal(button(3).title,"あと12T");
+  r.step();
+  assert.deepEqual(waits(),["あと3T","あと10T","あと13T","あと11T"]);
+  assert.equal(hero().charge,30);
+  assert.equal(r.step(undefined,{},true).events.some(e=>!e.actorPosition&&e.kind==="charge-attack"),false);
+});
+
+test("Wizard Origin: opening and weapon crests each count once, including a direct first attack",()=>{
+  for (const withSummon of [false,true]) {
+    const r=trial("130501",["204210"],50,[jobMain("1040416800")],deck=>{
+      deck.protagonist.elementCode="1";
+      deck.summons=withSummon ? [{position:"main",slot:1,summonId:"2040338000",level:150,uncapLevel:4}] : [];
+    });
+    const wait=manatura=>battleAbility(r.state,r.state.party[0],1,{...r.context,manatura}).title;
+    assert.equal(wait(),withSummon?"あと4T":"あと5T");
+    assert.equal(wait("hexa"),withSummon?"あと3T":"あと4T");
+    r.state.party[0].charge=100;
+    r.step(undefined,{},true);
+    assert.equal(r.state.actionState.allyBuffs[0]["65271"].count,withSummon?3:2);
+    assert.equal(r.state.actionState.weaponCasts.wizardBurst,withSummon?3:4);
+    assert.equal(wait(),withSummon?"あと1T":"あと2T");
+  }
+  const direct=trial("130501",["204210"],50);
+  direct.step(undefined,{reactionSettings:{manatura:"hexa"}});
+  assert.equal(direct.state.actionState.weaponCasts.wizardBurst,4);
+});
+
+test("Wizard Origin trial: Splitting Spirit still spends HP and Flash preserves the initial gauge",()=>{
+  const r=trial("130501",["7233","204210"],50,[jobMain("1040416800")],deck=>deck.protagonist.elementCode="1");
+  Object.assign(r.state.party[0],{maxHp:15538,hp:15538,charge:30});
+  assert.match(battleAbility(r.state,r.state.party[0],1,r.context).title,/5834消費.*30%→30%（上昇不可）/);
+  const payment=r.use("7233").find(e=>e.hpCost);
+  assert.equal(payment.value,30);
+  assert.equal(r.state.party[0].hp,9704);
+  assert.equal(r.state.party[0].charge,30);
+  r.use("origin1-wizard-origin:fixed:1");
+  r.step();r.step();
+  r.use("204210");
+  const t=r.step(undefined,{},true);
+  assert.equal(t.events.filter(e=>e.kind==="charge-attack"&&!e.actorPosition).length,2);
+  assert.equal(r.state.party[0].charge,30);
+});
+
+test("Wizard Origin: first-action boosts cannot bypass the passive gauge lock",()=>{
+  for (const first of [true,false]) {
+    const r=trial("130501",["7233"],50,[],deck=>{
+      deck.summons=[{position:"main",slot:1,summonId:"2040425000",level:150,uncapLevel:4}];
+    });
+    r.state.party[0].charge=30;
+    if (!first) r.use("origin1-wizard-origin:fixed:1");
+    r.use({kind:"summon",slot:"deck:main:1"});
+    assert.equal(r.state.party[0].charge,30);
+    assert.equal(r.state.actionState.weaponCasts.recastCharge,true);
+  }
+});
+
 test("Wizard Origin: attack start grants a crest and shortens Burst standby without granting charge",()=>{
   for(const level of [19,20,30,50]){
     const r=trial("130501",level===50?["204210"]:[],level);
@@ -4765,6 +6318,81 @@ test("Wizard Origin: attack start grants a crest and shortens Burst standby with
     if(level===50) r.use("204210");
     for(let i=0;i<4;i++) r.step();
     assert.equal(Object.values(r.state.actionState.allyBuffs[0])[0].count,level>=30?7:5);
+  }
+});
+
+test("Manatura: Qilin counts only dark damage skills, resets at six and shortens only MC reds",()=>{
+  for (const job of ["130401","130501"]){
+    const wizard=job==="130501";
+    const r=trial(job,["4100","270"],wizard?50:20,[jobMain("1040403800")],d=>{
+      d.protagonist.elementCode="6";
+      Object.assign(d.characters[1],{characterId:"3040456000",elementCode:"6"});
+    });
+    const first=wizard?"origin1-wizard-origin:fixed:1":"class5-manadiver:fixed:1";
+    const casts=()=>r.state.actionState.weaponCasts;
+    r.use(first,{reactionSettings:{manatura:"qilin"}});
+    assert.equal(casts().mana.delta,1);
+    r.use("270");
+    r.use({kind:"wind-ability",characterSlot:1,abilityId:"222311"});
+    assert.equal(casts().mana.delta,1);
+    casts().mana.delta=5;
+    const before={...casts().readyOnTurn};
+    r.use({kind:"ilsa-ability",characterSlot:2,ability:2});
+    assert.equal(casts().mana.delta,0);
+    assert.equal(casts().readyOnTurn[first],before[first]-1);
+    assert.equal(casts().readyOnTurn["270"],before["270"]);
+    r.use("4100");
+    assert.equal(casts().mana.delta,1);
+    r.state.party[0].charge=100;
+    const t=r.step();
+    assert.equal(t.events.find(e=>e.abilityId==="manatura-qilin").hitCount,5);
+    assert.equal(casts().mana.delta,1);
+  }
+});
+
+test("Manatura: Octavia migrates a saved timer once and does not restore a dispelled effect",()=>{
+  const r=trial("130401",[],20,[jobMain("1040400900")],d=>d.protagonist.elementCode="2");
+  r.use("class5-manadiver:fixed:1",{reactionSettings:{manatura:"octavia"}});
+  r.state.actionState.weaponCasts.mana.boostedUntil=4;
+  const buffs=()=>r.state.actionState.statBuffs.filter(b=>b.frame.startsWith("octavia")&&b.expiresOnTurn>r.state.turn);
+  const hero=r.state.party[0];
+  const count=countActiveBuffs(r.state.actionState,hero,r.state.turn);
+  r.step();
+  assert.equal(buffs().length,3);
+  assert.equal(countActiveBuffs(r.state.actionState,r.state.party[0],r.state.turn),count+3);
+  incomingDispel(r.state,r.state.party[0],"downside",()=>.5);
+  assert.equal(buffs().length,2);
+  const save=serializeBattleSession(r.setup,r.state,[],{secondsPerTurn:15,characters:{}},"downside");
+  const restored=restoreBattleSession(save,r.setup,createInitialBattleState(r.setup));
+  Object.assign(r.state,restored.state);
+  r.step();
+  assert.equal(buffs().length,2);
+  r.step();
+  assert.equal(buffs().length,0);
+});
+
+test("Manatura: Octavia discharges at the next attack start, not between repeat actions",()=>{
+  for(const wizard of [0,50]){
+    const r=trial(wizard?"130501":"130401",wizard?[]:["201861"],wizard||20,[jobMain("1040405400")],d=>d.protagonist.elementCode="2");
+    r.use(wizard?"origin1-wizard-origin:fixed:1":"201861",{reactionSettings:{manatura:"octavia"}});
+    const mana=()=>r.state.actionState.weaponCasts.mana;
+    mana().storage=2;
+    mana().backup=1;
+    r.state.actionState.weaponCasts.recastCharge=true;
+    r.state.party[0].charge=100;
+    const t=r.step(undefined,{},true);
+    const hits=t.events.filter(e=>e.abilityId==="manatura-octavia");
+    // Keraunos returns 20 per CA. Only the first of the two activations needs a spare battery.
+    assert.equal(hits.length,2);
+    assert.equal(t.events.filter(e=>e.chargeCost===40).length,wizard?0:1);
+    assert.equal(t.events.filter(e=>e.name?.includes("予備電源を1消費")).length,wizard?0:1);
+    assert.deepEqual([mana().storage,mana().backup,mana().boostedUntil],[3,wizard?1:0,0]);
+    r.state.party[0].charge=100;
+    const next=r.step();
+    assert.equal(next.events.find(e=>e.abilityId==="manatura-octavia").hitCount,4);
+    assert.deepEqual([mana().storage,mana().backup],[1,wizard?1:0]);
+    const buffs=r.state.actionState.statBuffs.filter(b=>b.frame.startsWith("octavia"));
+    assert.deepEqual(buffs.map(b=>[b.slot,b.amount,b.expiresOnTurn]),[[0,50,4],[0,30,4],[0,30,4]]);
   }
 });
 
@@ -4796,7 +6424,7 @@ test("Manatura: elemental crests, enhanced hit profiles, 3 backup charges, heali
     assert.equal(r.step().events.some(e=>e.abilityId==="manatura-octavia"),i<3);
   }
   assert.equal(r.state.actionState.weaponCasts.mana.backup,0);
-  assert.equal(r.state.actionState.weaponCasts.mana.boostedUntil,6);
+  assert.equal(r.state.actionState.statBuffs.find(b=>b.frame==="octaviaAmp").expiresOnTurn,6);
   const wrong=manaTrial("europa","4",50);
   assert.ok(!wrong.step().events.some(e=>e.abilityId==="manatura-europa"));
   const heal=manaTrial("luwoh","4",50);
@@ -5011,8 +6639,12 @@ test("Manatura: remaining non-damage skills, spent charge on CA, Perfida thresho
   p.step();
   assert.equal(p.state.party[1].hp,2500);
   p.step();
+  assert.equal(p.state.party[1].hp,2500);
+  assert.equal(p.state.actionState.allyBuffs[0]["65301"].count,5);
+  p.state.party[1].hp=2499;
+  p.step();
   assert.equal(p.state.party[1].hp,10000);
-  assert.ok(!p.state.actionState.allyBuffs[0]["65301"]);
+  assert.equal(p.state.actionState.allyBuffs[0]["65301"].count,1); // Wizard added a sixth before spending five.
   p.state.party[1].hp=1;
   p.state.actionState.allyBuffs[0]["65301"]={count:5};
   p.step();
@@ -5355,6 +6987,45 @@ test("Secret Gear: Burst Soul boosts chains, Apocrypha lasts one turn, base Runn
   assert.equal(multiattackBuffs(a.state.actionState,1,4).ta,0);
 });
 
+test("Secret Gear: Killing Dagger affects one damaging cast, retaining the separate turn-long attack boost",()=>{
+  for (const [command,mode,frame] of [["daggerOD",{enemyInOverdrive:true},"daggerOD"],["daggerBreak",{enemyInBreak:true},"breakAssassin"]]) {
+    const r=trial("260201",["1000"]);
+    r.use(commandUse("ex1-assassin:fixed:1",command),mode);
+    r.use("ex1-assassin:fixed:3",mode);
+    const live=()=>r.state.actionState.statBuffs.some(b=>b.frame===frame);
+    assert.ok(live());
+    const attack=r.use("1000",mode).find(e=>e.kind==="manual-ability");
+    assert.ok(attack);
+    assert.equal(live(),false,command);
+    assert.equal(applyStats(r.state.actionState,0,1).normalBuffPercent,20);
+    const hit=r.step(undefined,mode).events.find(e=>e.kind==="normal"&&!e.actorPosition);
+    assert.ok(!hit.calculation.baseDamage.stages.some(s=>s.stage==="assassin-attack"));
+  }
+});
+
+test("Secret Gear: an off-mode damage skill preserves the dagger until the mode matches",()=>{
+  for (const [command,mode] of [["daggerOD",{enemyInOverdrive:true}],["daggerBreak",{enemyInBreak:true}]]) {
+    const r=trial("260201",["1000"]);
+    r.use(commandUse("ex1-assassin:fixed:1",command));
+    r.use("1000",{enemyInOverdrive:false,enemyInBreak:false});
+    const hit=r.step(undefined,mode).events.find(e=>e.kind==="normal"&&!e.actorPosition);
+    assert.equal(hit.calculation.baseDamage.stages.find(s=>s.stage==="assassin-attack")?.totalPercent,280,command);
+  }
+});
+
+test("Secret Gear: Apocrypha lasts a turn while the plus version applies to one ougi per ally",()=>{
+  for (const plus of [false,true]) {
+    const r=trial("260301",["202631"],20,[jobMain("1040108200")]);
+    r.use(commandUse("ex2-tormentor:fixed:1",plus?"apocrypha":"apocryphaBase"));
+    r.use(commandUse("202631","refrain"));
+    r.state.party[0].charge=100;
+    const ca=r.step(undefined,{},true).events.filter(e=>e.kind==="charge-attack"&&!e.actorPosition);
+    assert.deepEqual(ca.map(e=>e.damage.trace.damageContributions.jobCharge??0),plus?[30,0]:[30,30]);
+    assert.deepEqual(ca.map(e=>e.damage.trace.capContributions.jobCharge??0),plus?[10,0]:[0,0]);
+    assert.equal(applyStats(r.state.actionState,1,2)?.jobChargePercent??0,plus?30:0);
+  }
+});
+
 test("Secret Gear: mode items respect Normal, OD and Break and clamp at gauge boundaries",()=>{
   for(const [key,mode,points,expected] of [["stimulant",1,0,1560000],["stimulant",1,7799999,7150000],["stimulant",2,100,100],
     ["blowgun",2,1000,800],["blowgun",1,1000,1000],["sedative",3,0,0]]){
@@ -5401,6 +7072,50 @@ test("Secret Gear: Misericorde conserves at the provisional boundary, removes Do
   }
 });
 
+test("Garrote and Tetrastreamer: passive echoes compete with Falsehood at the active Execution level",async t=>{
+  const {simulateTurn}=await import("../../../apps/web/battle/simulation.ts");
+  t.mock.method(globalThis,"fetch",async(_url,options)=>new Response(JSON.stringify(calculateBattleTurn(JSON.parse(options.body)))));
+  for(const level of [null,3,4,5]){
+    const tetra=level===null;
+    const r=trial(tetra?"210301":"260301",[],20,[
+      {...jobMain(tetra?"1040910600":"1040111900"),emblem:tetra?"英勇":"魔獄"},
+      {...jobMain("1040212600",2),level:200,uncapLevel:5,skill3Id:"1726"}
+    ],d=>d.characters=[]);
+    r.step();
+    if(tetra){
+      r.state.actionState.weaponCasts.circles=[0,0,0,2,0,0];
+      r.use(commandUse("ex2-magic-warrior:fixed:1","→→"));
+    } else (r.state.actionState.weaponCasts??={readyOnTurn:{}}).execution=level;
+    const before=structuredClone(r.state);
+    const hit=r.step().events.find(e=>e.kind==="normal");
+    assert.equal(hit.pursuitHitCount,hit.bodyHitCount);
+    assert.equal(hit.garroteEcho,level===5?25:undefined);
+    assert.ok(!hit.tetraEcho);
+    const {next}=await simulateTurn(r.setup,before,"downside",{secondsPerTurn:15,characters:{}},undefined,false);
+    const echoes=next.events.filter(e=>e.id>=before.nextEventId&&e.kind==="pursuit");
+    assert.equal(echoes.length,hit.bodyHitCount);
+    assert.ok(echoes.every(e=>e.note.includes(level===5?"追撃25%":"20%")));
+  }
+});
+
+test("Secret Gear: Garrote uses the newly earned Execution on a second action after a CA",()=>{
+  for(const start of [0,4,9,10]){
+    const r=trial("260301",["202601"],20,[{...jobMain("1040111900"),emblem:"魔獄"}]);
+    r.step();
+    r.state.party[0].charge=100;
+    (r.state.actionState.weaponCasts??={readyOnTurn:{}}).execution=start;
+    const stats=r.state.actionState.statBuffs??=[];
+    stats.push({slot:0,frame:"highDouble",status:"6107",amount:1,expiresOnTurn:3});
+    const baseline=r.step(undefined,{},true);
+    const hit=baseline.events.find(e=>!e.actorPosition && e.kind==="normal");
+    const level=Math.min(10,start+1);
+    assert.equal(hit.garroteEcho,level*5);
+    assert.equal(hit.pursuitHitCount,hit.bodyHitCount);
+    assert.ok(hit.calculation.baseDamage.damageBeforeRandomAndCap>0);
+    assert.equal(r.state.actionState.weaponCasts.execution,level);
+  }
+});
+
 test("Secret Gear: Garrote emblems distinguish avoided hits, five stacks on use, and MC-only echoes",()=>{
   const testRun=(emblem)=>trial("260301",["202631"],20,[{...jobMain("1040111900"),emblem}]);
   const skill=command=>commandUse("ex2-tormentor:fixed:1",command);
@@ -5434,7 +7149,7 @@ function runCompanion(mechanicUnit, mechanicAction, tankChips = 0) {
   return r;
 }
 
-test("Mechanic: power units use their own EN and fire only once on normal attacks",()=>{
+test("Mechanic: power units use their own EN and attack only after a normal action",()=>{
   for(const [unit,energy,hits] of [["assault",2,1],["bomber",3,1],["tri",4,3],["charge",3,0]]){
     const r=runCompanion(unit,"burst");
     const arts="ex1-mechanic:fixed:2";
@@ -5583,6 +7298,70 @@ function enemyAttackTrial(job="150301",abilities=["1520"]) {
   return {r,incoming,hits:(...args)=>incoming(...args).events.filter(e=>e.kind==="enemy-damage").length};
 }
 
+test("White Smoke trial: a party-wide special removes all images without blocking damage or consuming Veil", () => {
+  const { r, incoming } = enemyAttackTrial("140301", ["716"]);
+  r.use("716");
+  r.state.actionState.enemyCt.current = 3;
+  const images = state => state.actionState.statBuffs.filter(b => b.frame === "mirror");
+  assert.deepEqual(images(r.state).map(b => b.status), Array(4).fill("1313"));
+  images(r.state)[0].amount = 2;
+  const after = incoming();
+  assert.ok(after.party.every((member, i) => member.hp < r.state.party[i].hp && member.veil));
+  assert.equal(images(after).length, 0);
+  assert.equal(images(r.state).length, 4);
+  assert.equal(after.actionState.weaponCasts.readyOnTurn["716"], 9);
+  const saved = serializeBattleSession(r.setup, after, [], { secondsPerTurn: 15, characters: {} }, "downside");
+  const restored = restoreBattleSession(saved, r.setup, createInitialBattleState(r.setup));
+  assert.equal(images(restored.state).length, 0);
+  assert.ok(restored.state.party.every(member => member.veil));
+  assert.equal(restored.state.actionState.weaponCasts.readyOnTurn["716"], 9);
+});
+
+test("White Smoke trial: each member avoids their first Low Strike hit and takes the rest", () => {
+  const { r } = enemyAttackTrial("140301", ["716"]);
+  r.use("716");
+  r.state.actionState.enemyCt.current = 3;
+  const req = buildBattleTurnRequest(r.setup, r.state, "downside", { secondsPerTurn: 15, characters: {} }, undefined, false);
+  const turn = calculateBattleTurn(req);
+  const targets = [2, 1, 0, 1, 3, 0, 1, 2, 0, 1];
+  Object.assign(turn.incomingAttack, {
+    weighted: true, probabilities: r.state.party.map(({ slot }) => ({ slot, percent: 25 })),
+  });
+  const after = applyGeneratedTurn(r.state, turn, [], {
+    rollEnemyAttack: true, fixedMode: "overdrive", random: () => (targets.shift() + .5) / 4,
+  });
+  const hits = after.events.filter(e => e.note?.includes("下段攻撃")).reverse();
+  assert.deepEqual(hits.map(e => e.amount === 0), [true,true,true,false,true,false,false,false,false,false]);
+  assert.equal(targets.length, 0);
+  assert.ok(after.party.every(member => member.veil));
+  assert.ok(!after.actionState.statBuffs.some(b => b.frame === "mirror"));
+});
+
+test("White Smoke trial: saves created before the image ID was recorded still display Mirror Image", async () => {
+  const { statStatuses } = await import("../../../packages/battle/statBuffs.ts");
+  const r = trial("140301", ["716"]);
+  r.use("716");
+  for (const row of r.state.actionState.statBuffs) if (row.frame === "mirror") row.status = "";
+  const saved = serializeBattleSession(r.setup, r.state, [], { secondsPerTurn: 15, characters: {} }, "normal");
+  const restored = restoreBattleSession(saved, r.setup, createInitialBattleState(r.setup));
+  assert.ok(statStatuses(restored.state.actionState, 1, 1).some(b => b.status === "1313" && b.label.includes("幻影")));
+});
+
+test("White Smoke trial: single-target hits consume only the targeted member's images", () => {
+  for (const special of [false, true]) {
+    const { r, incoming } = enemyAttackTrial("140301", ["716"]);
+    r.use("716");
+    if (special) r.state.actionState.enemyCt.current = 3;
+    const after = incoming(0, 100, "downside", .5, { fixedMode: "overdrive" });
+    const hits = after.events.filter(e => e.kind === "enemy-damage");
+    assert.equal(hits.length, special ? 9 : 2);
+    assert.ok(hits.every(e => e.target === after.party[0].name));
+    assert.deepEqual(after.actionState.statBuffs.filter(b => b.frame === "mirror").map(b => b.slot), [1, 2, 3]);
+    assert.ok(after.party.every(member => member.veil));
+    assert.equal(after.events.filter(e => e.note?.includes("幻影") && e.amount === 0).length, 1);
+  }
+});
+
 test("Enemy multiattack: TA before DA, per-hit damage, hostile bounds and a single observed packet",()=>{
   const {r,hits,incoming}=enemyAttackTrial();
   assert.equal(hits(),1);
@@ -5633,6 +7412,53 @@ test("Gunslinger and Soldier: immediate volleys include independent echoes and n
     assert.equal(r.state.turn,1);
     assert.equal(r.state.actionState.weaponCasts.ammo.left,6-volleys*3);
     assert.ok(shots.every(e=>e.calculation.abilityPursuitDamage.effectivePursuitPercentage===20));
+  }
+});
+
+test("Origin supports: reject unavailable levels in saved sessions and turn requests", () => {
+  for (const [job,weapon] of [["190501","1040217400"],["100501","1040016100"]]) {
+    for (const level of [19,20]) {
+      const r = trial(job,[],level,[jobMain(weapon)]);
+      r.step();
+      if (job === "190501") r.state.actionState.mythicalLancerLevel = 5;
+      else r.state.actionState.fighterOrigin.toughness = 2;
+      const save = serializeBattleSession(r.setup,r.state,[],{secondsPerTurn:15,characters:{}},"downside");
+      const restore = () => restoreBattleSession(save,r.setup,createInitialBattleState(r.setup));
+      if (level < 20) {
+        assert.throws(restore,/神伝の槍手|タフネス/);
+        assert.throws(() => r.step(),/神伝の槍手|タフネス/);
+      } else {
+        assert.doesNotThrow(restore);
+        assert.doesNotThrow(() => r.step());
+      }
+    }
+  }
+});
+
+test("Fighter Origin: Weapon Burst IV grants an extra spirit level only at job level 50", () => {
+  for (const level of [1,39,40,49,50]) {
+    const r = trial("100501",[],level,[jobMain("1040016100")]);
+    const action = {kind:"fighter-ability",ability:"weapon-burst"};
+    const cast = r.step(action);
+    assert.equal(cast.events[0].name,level === 50 ? "ウェポンバーストIV＋" : "ウェポンバーストIV");
+    assert.equal(r.state.party[0].charge,100);
+    assert.equal(cast.endState.fighterOrigin.level,Number(level === 50));
+    const save = serializeBattleSession(r.setup,r.state,[],{secondsPerTurn:15,characters:{}},"downside");
+    Object.assign(r.state,restoreBattleSession(save,r.setup,createInitialBattleState(r.setup)).state);
+    assert.throws(() => r.step(action),/再使用待ち/);
+    for (let turn=1;turn<=5;turn++) {
+      assert.equal(applyStats(r.state.actionState,0,turn)?.jobDefenseIgnorePercent,turn <= 3 ? 10 : undefined);
+      r.step(undefined,{},turn===1);
+    }
+    assert.equal(r.state.actionState.fighterOrigin.level,level===50 ? 2 : 1);
+    const second = r.step(action).endState.fighterOrigin;
+    assert.equal(second.abilities.weaponBurstLevel,level===50 ? 2 : 1);
+    assert.equal(second.level,level===50 ? 3 : 1);
+    if (level < 50) {
+      assert.throws(() => r.step({kind:"fighter-ability",ability:"unlimited-boost"}),/Lv50|装備/);
+      r.state.actionState.fighterOrigin.abilities.endless = true;
+      assert.throws(() => r.step(),/Lv50/);
+    }
   }
 });
 
@@ -5771,6 +7597,53 @@ test("Yamato: reduced hit omen counts positive packets, cancels once, prevents e
   cast("203181",false);
   assert.equal(s().omen.progress,0);
   assert.equal(enemyTurn(r,settings,500).party[0].hp,before-500);
+});
+
+test("Yamato: each ability counts once, even with no damage, while summons and FC do not count", () => {
+  const r = trial("460301", ["202131"], 20, [jobMain("1040908800")], deck => {
+    deck.protagonist.masterLevel = 30;
+    deck.summons = [{ position: "main", slot: 1, summonId: "2040425000", level: 150, uncapLevel: 4 }];
+  });
+  const settings = { reactionSettings: { omenGoal: "abilities", omenRequirement: 12 } };
+  const casts = () => r.state.actionState.weaponCasts;
+  r.use("class4-yamato:fixed:1", settings);
+  assert.deepEqual(casts().omen, { goal: "abilities", original: 12, required: 8, progress: 1 });
+  r.use("202131", settings);
+  r.use({ kind: "wind-ability", characterSlot: 1, abilityId: "222311" }, settings);
+  assert.equal(casts().omen.progress, 3);
+  casts().fatalGauge = 100;
+  r.use({ kind: "fated-chain" }, settings);
+  r.use({ kind: "summon", slot: "deck:main:1" }, settings);
+  assert.equal(casts().omen.progress, 3);
+  assert.equal(casts().interruptedTurn, undefined);
+});
+
+test("Yamato: CA and TA omens count individual actions, including CA reactivation, never component hits", () => {
+  for (const goal of ["chargeAttacks", "tripleAttacks"]) {
+    for (const enough of [true, false]) {
+      const r = trial("460301", [], 20, [jobMain("1040908800")], deck => {
+        deck.protagonist.masterLevel = 30;
+        deck.summons = [{ position: "main", slot: 1, summonId: "2040425000", level: 150, uncapLevel: 4 }];
+      });
+      const ca = goal === "chargeAttacks";
+      const settings = { reactionSettings: { omenGoal: goal, omenRequirement: enough ? 5 : 6 } };
+      r.step("class4-yamato:fixed:1", settings, false, "downside", undefined, true);
+      const casts = () => r.state.actionState.weaponCasts;
+      assert.equal(casts().omen.required, enough ? 3 : 4);
+      assert.equal(casts().omen.progress, 0);
+      if (ca) {
+        r.use({ kind: "summon", slot: "deck:main:1" }, settings);
+        r.state.party[1].charge = 100;
+      } else {
+        r.state.party[3].hp = 0;
+      }
+      const turn = r.step(undefined, settings, ca, "upside");
+      assert.equal(ca ? turn.chargeAttackActions : turn.tripleAttackActions, 3);
+      assert.equal(casts().interruptedTurn, enough ? 1 : undefined);
+      assert.equal(casts().yashiori, enough ? 3 : 1);
+      assert.equal(casts().omen, undefined);
+    }
+  }
 });
 
 test("Yamato: Fated Chain can also cancel a damage omen, only real damage advances it",()=>{
@@ -5948,6 +7821,24 @@ test("Dual Blades: same-element sword or katana in slot 2 only, third TA hit bef
   }
 });
 
+test("Great Shield: one provisional 15% roll covers every hit of a TA, separate from Spartan overrides",()=>{
+  for(const job of ["110001","110101","110201"]) {
+    const {r}=enemyAttackTrial(job,[]);
+    for (const [greatShieldChance,roll,expected] of [[undefined,.1499,true],[undefined,.15,false],[0,0,false],[100,1,true]]) {
+      const req=buildBattleTurnRequest(r.setup,r.state,"normal",{secondsPerTurn:15,characters:{},
+        reactionSettings:{target:"0",enemyTA:100,dodge:{"0":0},greatShieldChance,undauntableChance:expected?0:100}},undefined,false);
+      const generated=calculateBattleTurn(req,()=>.5);
+      let draws=0;
+      const next=applyGeneratedTurn(r.state,generated,[],{rollEnemyAttack:true,random:()=>{draws++;return roll;}});
+      const hits=next.events.filter(e=>e.kind==="enemy-damage");
+      assert.equal(hits.length,3);
+      assert.ok(hits.every(e=>e.note.includes("大盾50%カット")===expected&&!e.note.includes("窮地への抗拒")),job);
+      assert.equal(draws,greatShieldChance===undefined ? 4 : 3);
+      assert.equal(generated.warnings.some(w=>w.includes("大盾の発動率")),greatShieldChance===undefined);
+    }
+  }
+});
+
 test("Great Shield: elemental cut combines with Phalanx and Aegis, no plain or other job proc",()=>{
   for (const [job,slug] of [["110001","class1-knight"],["110101","class2-fortress"],["110201","class3-holy-saber"]]){
     const settings={reactionSettings:{target:"0",greatShieldChance:100}};
@@ -6023,6 +7914,59 @@ test("Rising Force: New Wave gives harp specialists 20 defense, not the other fr
   assert.ok(t.incomingAttack.incomingDamage.defensePercent>=20);
   const other=member.step(undefined,{reactionSettings:{target:"2",passiveAllies:true}});
   assert.ok(other.incomingAttack.incomingDamage.defensePercent<20);
+});
+
+test("Blade energy: Ushumgal counters one normal hit and Tanzanite grants a mirror after damage",()=>{
+  const simulate=(blade,energy,toggle=false,job="230301")=>{
+    const r=trial(job,toggle?["200041"]:[],20,[jobMain(blade)],d=>d.protagonist.elementCode="1");
+    r.use(job==="230301"?"ex2-the-glory:fixed:1":"ex1-sword-saint:fixed:1");
+    if(toggle) r.use("200041");
+    r.state.actionState.weaponCasts.bladeEnergy=energy;
+    r.state.enemy.attacks=true;
+    r.setup.request.enemy.attack=1000;
+    const settings={secondsPerTurn:15,characters:{},reactionSettings:{target:"0",enemyTA:100,dodge:{"0":0}}};
+    const turn=calculateBattleTurn(buildBattleTurnRequest(r.setup,r.state,"downside",settings,undefined,false));
+    const next=applyGeneratedTurn(r.state,turn,[],{rollEnemyAttack:true,random:()=>.5});
+    return {
+      energy:next.actionState.weaponCasts.bladeEnergy,
+      hits:next.events.filter(e=>e.kind==="enemy-damage"&&e.amount>0).length,
+      counters:next.events.filter(e=>e.kind==="damage"&&e.note.includes("ウシュムガル・回避カウンター ×3")).length,
+      mirror:next.actionState.statBuffs?.some(b=>b.frame==="mirror")??false
+    };
+  };
+  const sword="1040016100", katana="1040908800";
+  for(const job of ["230201","230301"]){
+    assert.deepEqual(simulate(sword,15,false,job),{energy:10,hits:2,counters:1,mirror:false});
+    assert.deepEqual(simulate(katana,7,false,job),{energy:0,hits:2,counters:0,mirror:true});
+    assert.deepEqual(simulate(katana,4,false,job),{energy:0,hits:2,counters:0,mirror:false});
+  }
+  for(const id of [sword,katana]){
+    assert.deepEqual(simulate(id,15,true),{energy:14,hits:3,counters:0,mirror:false});
+    assert.deepEqual(simulate(id,3),{energy:2,hits:3,counters:0,mirror:false});
+  }
+});
+
+test("Blade energy: recalculating a Claw multiattack does not charge the first action twice",()=>{
+  for(const [job,skill] of [["230201","ex1-sword-saint:fixed:1"],["230301","ex2-the-glory:fixed:1"]]){
+    const second = energy => {
+      const r=trial(job,[],20,[jobMain("1040004200"),{...jobMain("1040612500",2),level:200,uncapLevel:5,skillLevel:20}],d=>{
+        d.protagonist.elementCode="6";
+        d.characters=[];
+      });
+      r.use(skill);
+      r.state.actionState.weaponCasts.bladeEnergy=energy;
+      (r.state.actionState.statBuffs??=[]).push({slot:0,frame:"highDouble",amount:1,status:"6107",expiresOnTurn:2});
+      const attacks=r.step(undefined,{},false,"upside").events.filter(e=>e.kind==="normal");
+      assert.equal(attacks.length,2);
+      assert.ok(attacks[1].attackCount>=2);
+      assert.equal(attacks[1].calculation.normalAttackSkillFrames.damageCap.effectivePercent,10);
+      assert.equal(r.state.actionState.weaponCasts.bladeEnergy,Math.max(0,energy-2));
+      return attacks[1].calculation.baseDamage.damageBeforeRandomAndCap;
+    };
+    const last=second(2);
+    assert.equal(last,second(3));
+    assert.ok(last>second(1));
+  }
 });
 
 test("Blade energy: attack and DA use pre-hit energy, targeting and block use the remainder",()=>{
@@ -6331,6 +8275,54 @@ test("Oboro: 2026-12-31 fist penalty lasts three turns, coexists with Chi and do
   }
 });
 
+test("Ninja trial: Tiger's Eye follows blind at damage time, including training blind", () => {
+  const art = commandUse("ex1-ninja:fixed:1", "↓↑");
+  const shuriken = "ex1-ninja:fixed:2";
+  const oboro = "ex1-ninja:fixed:3";
+  const begin = () => trial("210201", [], 20, [jobMain("1040908800")]);
+  const attack = r => r.step().events.find(e => e.kind === "normal" && e.actorPosition === 0);
+  const bonus = e => e.calculation.baseDamage.stages.find(s => s.stage === "normal-weapon-skill")?.totalPercent ?? 0;
+  const before = begin();
+  before.use(oboro);
+  attack(before);
+  before.use(art);
+  const overlap = attack(before);
+  assert.equal(before.state.actionState.statBuffs.find(b => b.frame === "tigerEye").status, "1001");
+  const expired = attack(before);
+  assert.equal(bonus(overlap) - bonus(expired), 80);
+  assert.ok(!expired.misses);
+  const hit = (blind, self = false) => {
+    const r = begin();
+    r.use(art);
+    if (self) r.use(oboro);
+    if (blind) r.state.party[0].debuffs = [{ name: "暗闇", status: "1032", training: true, expiresOnTurn: 2 }];
+    const skill = r.use(shuriken).find(e => e.kind === "manual-ability");
+    return [skill.damage.trace, attack(r)];
+  };
+  const [control, normal] = hit(false);
+  const [blade, own] = hit(false, true);
+  const [enemy, affected] = hit(true);
+  assert.equal(bonus(affected) - bonus(normal), 80);
+  assert.equal(bonus(own), bonus(affected));
+  assert.equal(bonus(hit(true, true)[1]), bonus(own));
+  assert.ok(affected.misses.every(Boolean));
+  assert.ok(blade.commonPreAbilityDamage > control.commonPreAbilityDamage);
+  assert.equal(enemy.commonPreAbilityDamage, blade.commonPreAbilityDamage);
+  // Wind Used Lignoid, fire katana SL1. Same base across both cast orders and after blind expired.
+  const base = 14217;
+  const boosted = base * (1 + (bonus(own) - bonus(normal)) / 100);
+  checkTrialNormals(base, [13706,14857,13933,13635,14274]);
+  checkTrialNormals(boosted, [25540,26359]);
+  const oboroTrace = begin().use(oboro).find(e => e.kind === "manual-ability").damage.trace;
+  for (const [trace, amount, roll, expected] of [
+    [oboroTrace,base,976,45562], [oboroTrace,base,984,45935], [oboroTrace,base,1044,48736],
+    [control,base,959,44768], [blade,boosted,1039,87305], [blade,boosted,999,83944],
+  ]) {
+    const stages = { ...trialStages(trace, amount, 0, .36), commonPreAbilityDamage: amount / 1.318, amplificationPercent: 28.8 };
+    assert.equal(skillHit(stages, roll / 1000, 0), expected);
+  }
+});
+
 test("Ninja: 2026-12-31 seven katana hits on wind Used Lignoid including the second seal", () => {
   const base = 7399.51 * 1.068 / 1.038;
   checkTrialNormals(base, [7439,7492,7819,7302]);
@@ -6586,6 +8578,22 @@ test("Runeslayer: opening circles draw two elements even for repeated rolls and 
   }
 });
 
+test("Rare job reactions: Berserker uses a provisional 3% rate unless overridden and spends one counter per action",()=>{
+  const {r,incoming}=enemyAttackTrial("100301",[]);
+  const count=next=>next.events.filter(e=>e.note?.startsWith("逆襲・回避カウンター")).length;
+  assert.equal(count(incoming(0,100,"normal",.0299)),1);
+  assert.equal(count(incoming(0,100,"normal",.03)),0);
+  assert.equal(count(incoming(0,100,"upside")),1);
+  assert.equal(count(incoming(0,100,"downside")),0);
+  const req=buildBattleTurnRequest(r.setup,r.state,"upside",{secondsPerTurn:15,characters:{},
+    reactionSettings:{target:"0",jobReactionChance:0,enemyTA:100,dodge:{"0":0}}},undefined,false);
+  assert.equal(count(applyGeneratedTurn(r.state,calculateBattleTurn(req),[],{rollEnemyAttack:true})),0);
+  for(const job of ["210201","260201"]) {
+    const check=enemyAttackTrial(job,[]);
+    assert.equal(check.hits(0,100,"upside"),3);
+  }
+});
+
 test("Rare job reactions: Berserker counters the first normal hit, Ninja and Assassin avoid the whole action",()=>{
   for (const [job,name] of [["100301","逆襲"],["210201","隠密"],["260201","イヴェイドステップ"]]) {
     const {r}=enemyAttackTrial(job,[]);
@@ -6637,7 +8645,8 @@ test("Break Keep: bounty scales once, two debuffs count for Kill Streak and expi
     r.state.enemy.bounty=level;
     r.use("5020");
     assert.equal(r.state.enemy.modeBar.remainingSeconds,30+seconds);
-    assert.deepEqual(r.state.enemy.debuffs.filter(d=>d.status).map(d=>d.status),["1055","1056"]);
+    const bountyIcons = level ? ["1036_" + level] : [];
+    assert.deepEqual(r.state.enemy.debuffs.map(d=>d.status),["1055","1056", ...bountyIcons]);
     const hit=r.use("2080").find(e=>e.kind==="manual-ability");
     assert.equal(hit.damage.trace.intrinsicMultiplier,3);
     const saved=serializeBattleSession(r.setup,r.state,[],{secondsPerTurn:15,characters:{}},"downside");
@@ -6649,7 +8658,7 @@ test("Break Keep: bounty scales once, two debuffs count for Kill Streak and expi
     r.step(undefined,{secondsPerTurn:100});
     assert.equal(r.state.enemy.modeBar.mode,1);
     assert.equal(r.state.enemy.modeBar.breakKeep,undefined);
-    assert.ok(!r.state.enemy.debuffs.some(d=>d.status==="1055"||d.status==="1056"));
+    assert.deepEqual(r.state.enemy.debuffs.map(d=>d.status), bountyIcons);
   }
 });
 
@@ -6784,6 +8793,26 @@ test("Turn-end healing: Nutrients increases Minstrel Song cap but never its perc
     r.step();
     assert.equal(r.state.party[1].hp-before,turn<=3?354:177);
   }
+});
+
+test("Lumberjack: Rip Van Winkle only boosts the wielder's Minstrel Song ticks while active",()=>{
+  const r=trial("410301",["152"],20,[jobMain("1040812400")]);
+  for (const m of r.state.party) Object.assign(m,{hp:3000,maxHp:20000});
+  r.use("152");
+  r.state.party[0].charge=100;
+  for (const bonus of [45,45,45,0,0]) {
+    const before=r.state.party.map(m=>m.hp);
+    r.step(undefined,{},true);
+    assert.deepEqual(r.state.party.slice(0,2).map((m,i)=>m.hp-before[i]),[300+bonus,354]); // Anila has an 18% ring.
+  }
+});
+
+test("Mariachi: Las Mañanitas applies each recipient's recovery bonuses to Revitalize",()=>{
+  const r=trial("180401",["203881"],20,harpGrid,d=>{d.protagonist.otherLimitBonusLevels={"4":3};});
+  for (const m of r.state.party) Object.assign(m,{hp:3000,maxHp:20000});
+  r.use("203881");
+  r.step();
+  assert.deepEqual(r.state.party.slice(0,2).map(m=>m.hp-3000),[1113,1251]); // 1060 × 1.05 (LB) or × 1.18 (ring).
 });
 
 test("Mariachi: stackable healing cap stacks multiplicatively with the MC's healing LB",()=>{
@@ -6929,6 +8958,8 @@ test("Heel Time: special applies four remaining turns of 60% blind and high-accu
   assert.equal(active.find(b=>b.kind==="toxicosis").count,1);
   assert.ok(!active.some(b=>b.kind==="blind"));
   assert.ok(next.enemy.debuffs.some(d=>JSON.stringify(d).includes("60%")));
+  assert.ok(next.enemy.debuffs.some(d => d.status === "1032_34"));
+  assert.ok(next.enemy.debuffs.some(d => d.status === "7435_1"));
   const resistant=special({enemyResistance:90}).actionState.weaponDebuffs;
   assert.ok(resistant.some(b=>b.kind==="toxicosis"));
   assert.ok(!resistant.some(b=>b.kind==="heelBlind"));
@@ -7000,6 +9031,33 @@ test("Cantabile: OD preview and enemy hit use the same MC-only cut once, and rec
     assert.equal(r.state.party[0].hp-result("normal").party[0].hp,preview(turn(false),0).maximumDamage,job);
     r.setup.request.enemy.hasModeGauge=false;
     assert.equal(preview(turn(true),0).overdriveReductionPercent??0,0);
+  }
+});
+
+test("Cantabile trial: fire Harpist, 12 wings and a wind dummy reproduce normal and OD damage", () => {
+  const r = trial("180001", ["302"], 20, [jobMain("1040805100"), jobMain("1040812000", 2)], deck => {
+    Object.assign(deck.protagonist, { elementCode: "1", completedJobIds: ["180301", "200301"] });
+    deck.summons = [{ position: "main", slot: 1, summonId: "2040425000", uncapLevel: 4, level: 150 }];
+  });
+  Object.assign(r.setup.request.enemy, { name: "ユーズド・木人", elementCode: "4", attack: 2000 });
+  r.setup.request.modifiers = { incomingDamageModifierMode: "additional", protagonistDefensePercent: 45,
+    incomingElementalDamageReductionPercents: [5, 5] };
+  const t = r.step(undefined, { enemyInOverdrive: true });
+  const normal = slot => t.events.find(e => e.kind === "normal" && e.actorPosition === slot).calculation;
+  const prediction = normal(0).incomingDamage;
+  assert.equal(prediction.defenseWithoutFullHp, 105);
+  assert.equal(prediction.fullHpDefensePercent, 3);
+  assert.equal(t.incomingAttack.overdriveReductionPercent, 16);
+  assert.equal(normal(0).summonDamageEffects.amplificationPercent, 10);
+  assert.equal(normal(1).summonDamageEffects.amplificationPercent, 10);
+  for (const [od, full, multiplier, hits] of [
+    [false, true, 1, [636]], [false, false, 1, [671, 663]], [false, false, 2, [1260, 1282]],
+    [true, true, 1, [551]], [true, false, 1, [533]],
+    [true, false, .6, [347, 333, 330, 323, 325, 341, 342, 333, 324, 338, 338, 334, 333, 341]],
+  ]) {
+    const possible = new Set(Array.from({ length: 101 }, (_, i) => rollIncomingDamage(prediction, multiplier,
+      "normal", () => (i + .5) / 101, undefined, full, od ? t.incomingAttack.overdriveReductionPercent : 0).damage));
+    for (const hit of hits) assert.ok(possible.has(hit), "cannot reproduce " + hit);
   }
 });
 
@@ -7264,13 +9322,43 @@ test("Relic Buster: manual and automatic Augment share caster healing and cap mo
   assert.equal(enemyTurn(auto,{},5000).party[0].hp,manual.state.party[0].hp);
 });
 
+test("Bandit trial: each TA drains after Springscape, heals to the caster cap and respects missing HP", () => {
+  const r = banditTrial(["203161", "203141"]);
+  Object.assign(r.context.deck.protagonist, {
+    completedJobIds: [...healingJobs, "120401"], otherLimitBonusLevels: { "90": 3 },
+    memorialItems: { includeExtinctionCrestInLocalResults: true, items: { "9009": { enabled: true, level: 18 } } },
+  });
+  r.state.enemy.bounty = 5;
+  const start = [12364,6201,4213,4040];
+  r.state.party.forEach((m,i) => Object.assign(m, { hp: start[i], maxHp: [14004,8738,7907,7693][i] }));
+  r.use("203161");
+  r.use({ kind: "summon", slot: "deck:grid:2" });
+  const turn = r.step(undefined, {}, false, "upside");
+  assert.deepEqual(turn.events.filter(e => !e.actorPosition && (e.kind === "normal" ||
+    e.abilityId === "chivalry" || e.effect === "chivalry")).map(e => e.kind === "normal" ? e.attackCount :
+      e.effect === "chivalry" ? e.value : e.hitCount), [3,6,555555,3,6,555555]);
+  const attacks = turn.events.filter(e => !e.actorPosition && e.kind === "normal");
+  assert.equal(r.state.actionState.protagonistHitCount,
+    attacks.reduce((n,e)=>n+e.bodyHitCount+e.pursuitHitCount,0) + 2 * (6+1));
+  const heals = r.state.events.filter(e => e.kind === "heal" && e.note === "義侠の神髄");
+  assert.deepEqual(heals.reverse().map(e => e.amount), [1323,1323,1323,1323,317,1214,1323,1323]);
+  assert.deepEqual(r.state.party.map(m => m.hp), [14004,8738,6859,6686]);
+  const buff = r.state.actionState.statBuffs.find(b => b.frame === "chivalry");
+  assert.equal(buff.status, "7724");
+  assert.equal(buff.expiresOnTurn - r.state.turn, 4);
+  const da = r.step().events;
+  assert.equal(da.find(e => e.kind === "normal").attackCount, 2);
+  assert.ok(da.some(e => e.abilityId === "chivalry"));
+  assert.ok(!da.some(e => e.effect === "chivalry"));
+});
+
 test("Gizoku and Monk: triggered party healing scales with caster even for a low HP ally",()=>{
   const configure=d=>Object.assign(d.protagonist,{otherLimitBonusLevels:{"4":3}});
   const r=trial("140301",["203161"],20,[],configure);
   r.use("203161");
   Object.assign(r.state.party[1],{hp:1000,maxHp:5000});
   r.step(undefined,{},false,"upside");
-  assert.equal(r.state.party[1].hp,1525);
+  assert.equal(r.state.party[1].hp,2050);
   const m=trial("430301",["203041"],20,[],configure);
   m.setup.request.enemy.name="ユーズド・木人";
   m.state.enemy.attacks=true;
@@ -7280,6 +9368,18 @@ test("Gizoku and Monk: triggered party healing scales with caster even for a low
   m.state.actionState.enemyCt.current=3;
   Object.assign(m.state.party[1],{hp:1000,maxHp:5000});
   assert.equal(enemyTurn(m).party[1].hp,1525);
+});
+
+test("Doctor Life Saving: strictly below 25%, excluding fallen allies",()=>{
+  for (const [hp,maxHp,active] of [[0,4000,false],[999,4000,true],[1000,4000,false],[1000,4001,true]]) {
+    const r=trial("200301");
+    Object.assign(r.state.party[1],{hp,maxHp});
+    r.state.party[0].hp-=1000;
+    const before=r.state.party[0].hp;
+    r.step();
+    assert.equal(r.state.party[0].hp>before,active);
+    assert.equal(r.state.party[1].hp>hp,active);
+  }
 });
 
 test("Doctor Life Saving: trial cap, floor, repeated triggers, missing HP and fallen allies",()=>{
@@ -7439,6 +9539,15 @@ test("Mariachi: matched main and auxiliary harps grant specialty for HP and dama
   }
 });
 
+test("Holy Saber trial: solo Phalanx II boosts full-HP normals for the cast turn only", () => {
+  const r = trial("110201");
+  r.use("class3-holy-saber:fixed:1");
+  const stats = turn => applyStats(r.state.actionState, 0, turn)?.uniqueBuffPercent ?? 0;
+  const base = 21659; // fitted from the unbuffed fire sword attacks on the wind dummy
+  checkTrialNormals(base * (1 + stats(2) / 100), [20707,22699,22331,20663,22179,22483,22288,22396,20707,20728,20620]);
+  checkTrialNormals(base * (1 + stats(1) / 100), [23397,22753,24469,23444,22777]);
+});
+
 test("Phalanx: only III grants resistance, only ML30 adds block and both jobs retain Aegis",()=>{
   for(const [job,fixed,ml] of [["110201","class3-holy-saber",0],["110301","class4-spartan",19],["110301","class4-spartan",30]]){
     const spartan=job==="110301";
@@ -7544,6 +9653,43 @@ test("Panacea trial: autorevive restores 17420 of 22623 HP and preserves full ch
   assert.equal(next.party[0].hp,17420);
   assert.equal(next.party[0].charge,100);
   assert.equal(next.actionState.weaponCasts.autoRevive,false);
+});
+
+function minstrelTrial(weapon, max) {
+  const r = trial("180101", [], 20, [jobMain(weapon)], d => Object.assign(d.protagonist, {
+    elementCode: "1", completedJobIds: [...healingJobs, "120401"],
+    memorialItems: { includeExtinctionCrestInLocalResults: true, items: {
+      "9009": { enabled: true, level: 18 }, "9006": { enabled: true, level: 25 },
+    } },
+  }));
+  r.state.party.forEach((p, i) => Object.assign(p, { hp: 1000, maxHp: max[i] }));
+  r.use("class2-minstrel:fixed:3");
+  const tick = () => {
+    const before = r.state.party.map(p => p.hp);
+    r.step();
+    return r.state.party.map((p, i) => p.hp - before[i]);
+  };
+  return { tick, overture: () => r.use("class2-minstrel:fixed:1") };
+}
+
+test("Minstrel Song trial: Overture changes a running song, rounding each recipient after bonuses", () => {
+  const { tick, overture } = minstrelTrial("1040805100", [6862, 5735, 5177, 4963]);
+  assert.deepEqual(tick(), [345, 339, 259, 249]);
+  overture();
+  for (let turn = 2; turn <= 4; turn++) assert.deepEqual(tick(), [414, 425, 337, 323]);
+  assert.deepEqual(tick(), [345, 339, 259, 249]);
+  assert.deepEqual(tick(), [0, 0, 0, 0]);
+});
+
+test("Minstrel Song trial: dagger caps at two different HP totals with a healing ring and crest", () => {
+  const low = minstrelTrial("1040118000", [7017, 5838, 5271, 5057]);
+  assert.deepEqual(low.tick().slice(0, 2), [173, 204]);
+  low.overture();
+  assert.deepEqual(low.tick(), [190, 225, 174, 167]);
+  const high = minstrelTrial("1040118000", [8759, 7247, 6646, 6389]);
+  assert.deepEqual(high.tick(), [173, 204, 173, 173]);
+  high.overture();
+  assert.deepEqual(high.tick(), [190, 225, 190, 190]);
 });
 
 test("Minstrel Song trial: Warlock HP 6428 to 6959 and Sage 10014 to 10227 without caster bonuses leaking to allies",()=>{
@@ -7835,6 +9981,38 @@ test("Nirvana: enemy dispel can remove the weapon revive while Heavenly Call rem
   }
 });
 
+test("Full auto: mastered Charm stays active on T3 but manual cancellation still works",()=>{
+  const key="ex2-black-cat-sorcerer:fixed:1";
+  for(const masterLevel of [29,30]){
+    const r=trial("250301",[],20,[jobMain("1040422200")],d=>d.protagonist.masterLevel=masterLevel);
+    const slot=fullAutoOrder([r.state.party[0]],r.context).find(s=>s.key==="job/"+key);
+    const action=()=>autoAction(r.state,r.context,slot);
+    assert.equal(action()?.abilityId,key);
+    r.use(key);
+    r.step();
+    assert.equal(action(),undefined);
+    r.step();
+    assert.equal(r.state.actionState.weaponCasts.mystic.mp,11);
+    assert.equal(action()?.abilityId,masterLevel===30?undefined:key);
+    r.use(key);
+    assert.equal(r.state.actionState.weaponCasts.mystic.active,false);
+    r.step();
+    r.step();
+    assert.equal(action()?.abilityId,key);
+  }
+});
+
+test("Full auto: Kengo Insight is a zero-turn toggle even before the first activation",()=>{
+  const r=trial("220301",["202231"],20,[jobMain("1040908800")]);
+  const slot=fullAutoOrder([r.state.party[0]],r.context).find(s=>s.key==="job/202231");
+  for(const attacks of [false,true]){
+    const action=autoAction(r.state,r.context,slot);
+    assert.equal(action?.abilityId,"202231");
+    r.step(action);
+    assert.equal(r.step().events.some(e=>!e.actorPosition&&e.kind==="normal"),attacks);
+  }
+});
+
 test("Nekomancer trial: ML30 Charm has two turns of cooldown and survives an ougi until the next upkeep",()=>{
   const key="ex2-black-cat-sorcerer:fixed:1";
   const r=trial("250301",[],20,[jobMain("1040422200")],d=>d.protagonist.masterLevel=30);
@@ -7897,6 +10075,21 @@ test("Lunatic Broom: divinity counts the recipient of the ally skill and ignores
   assert.equal(r.state.actionState.weaponCasts.mystic.mp,1);
   r.use("ex2-black-cat-sorcerer:fixed:1");
   assert.equal(r.state.actionState.weaponCasts.mystic.mp,1);
+});
+
+test("Lunatic Broom: War Eternal restores one MP only to a dark MC with Divinity", () => {
+  for (const [weapon,elementCode,emblem,mp] of [["1040413900","6","天聖",1],["1040413700","4","天聖",0],["1040413900","6","魔獄",0]]) {
+    const r = trial("250301",[],20,[{...jobMain(weapon),emblem}],d => {
+      d.protagonist.elementCode = elementCode;
+      Object.assign(d.characters[1],{characterId:"3040456000",elementCode:"6"});
+    });
+    const cast = ability => r.use({kind:"ilsa-ability",characterSlot:2,ability});
+    cast(3);
+    assert.equal(r.state.actionState.weaponCasts.mystic.mp,0);
+    const events = cast(1);
+    assert.equal(r.state.actionState.weaponCasts.mystic.mp,mp);
+    assert.equal(events.some(e => e.name.includes("天聖 MP＋1")),mp===1);
+  }
 });
 
 test("Tetrastreamer: independent end-turn circle, a two-turn seal and spell cooldown reductions",()=>{
@@ -8303,6 +10496,46 @@ test("Murakumo: Meditation costs 20 only from SSR, gauge gain and elemental CA b
   }
 });
 
+test("Ilsa: Heat of the Moment and Kaneshige respect ally gauge modifiers and Shorted",()=>{
+  for(const locked of [false,true]){
+    const r=trial("270301",["3348"],20,[],d=>{
+      Object.assign(d.characters[0],{characterId:"3040456000",elementCode:"6"});
+    });
+    r.state.party[0].charge=100;
+    r.use("3348");
+    r.state.party[1].charge=0;
+    if (locked) r.state.actionState.statBuffs.push({slot:1,frame:"shorted",amount:1,status:"",expiresOnTurn:2});
+    r.step();
+    assert.equal(r.state.party[1].charge,locked?0:31);
+  }
+  const r=trial("220301",[],20,[{...jobMain("1040909600"),emblem:"魔獄"}],d=>{
+    Object.assign(d.characters[0],{characterId:"3040456000",elementCode:"6"});
+  });
+  r.step();
+  (r.state.actionState.statBuffs??=[]).push({slot:1,frame:"drumGauge",status:"",amount:20,expiresOnTurn:5});
+  for (const expected of [[8,32],[12,36]]) {
+    r.state.party[0].charge=200;
+    r.state.party[1].charge=0;
+    const events=r.step(undefined,{},true).events;
+    const grants=events.filter(e=>e.name.includes("五輪剣・奥義ゲージUP")&&e.actorPosition===1);
+    assert.deepEqual(grants.map(e=>e.value),expected);
+  }
+});
+
+test("Kengo: a non-damaging Grimnir CA does not advance the chain reward tier",()=>{
+  for (const extra of [false,true]) {
+    const r=trial("220301",[],20,[jobMain("1040908800")],d=>{
+      Object.assign(d.protagonist,{elementCode:"1",masterLevel:20});
+    });
+    r.state.party.forEach((m,i)=>m.charge=(i===0||i===2||(extra&&i===1))?100:0);
+    const events=r.step(undefined,{},true).events;
+    assert.equal(events.filter(e=>e.kind==="charge-attack").length,extra?3:2);
+    const buffs=r.state.actionState.statBuffs??[];
+    assert.equal(buffs.some(b=>b.frame==="kengoChain"),extra);
+    assert.ok(!buffs.some(b=>b.frame==="kengoMulti"));
+  }
+});
+
 test("Kaneshige: each CA grants gauge, devil affects the next grant, humanity checks gauge before attacking",()=>{
   const start=emblem=>trial("220301",[],20,[{...jobMain("1040909600"),emblem}]);
   for(const gauge of [100,200]){
@@ -8325,6 +10558,18 @@ test("Kaneshige: each CA grants gauge, devil affects the next grant, humanity ch
     assert.equal(attack.swings?.[0].pursuitPercent,gauge===100?50:undefined);
     assert.equal(r.state.party[0].charge,gauge+16);
   }
+});
+
+test("Kaneshige: reactivation takes the surplus after paid CAs and leaves the last refund",()=>{
+  const r=trial("220301",[],20,[{...jobMain("1040909600"),emblem:"魔獄"}],deck=>{
+    deck.summons=[{position:"main",slot:1,summonId:"2040425000",level:150,uncapLevel:4}];
+  });
+  r.state.party[0].charge=200;
+  r.use({kind:"summon",slot:"deck:main:1"});
+  const t=r.step(undefined,{},true);
+  assert.equal(t.events.filter(e=>e.kind==="charge-attack"&&!e.actorPosition).length,3);
+  assert.deepEqual(t.events.filter(e=>!e.actorPosition&&e.chargeCost).map(e=>e.chargeCost),[100,100,33]);
+  assert.equal(r.state.party[0].charge,18);
 });
 
 test("Kengo trial: light Kaneshige Lv200, devil applies after first grant, 199% leads to a second CA",()=>{
@@ -8361,6 +10606,48 @@ test("Muramasa: only a real Utsusemi dodge on the MC shortens cooldowns, once pe
     const n=applyGeneratedTurn(r.state,calculateBattleTurn(request),[],{rollEnemyAttack:true});
     assert.equal(n.actionState.weaponCasts.readyOnTurn[art],old-cut);
     assert.equal(n.events.filter(e=>e.note?.includes("冥暗の妖刀")).length,cut);
+  }
+});
+
+test("Gun jobs: a charge reloads before the next attack and John Doe sees the old magazine",()=>{
+  for (const [job,weapon,ml,left,reload] of [
+    ["240301","1040510900",0,2,true],["240301","1040510900",20,0,true],
+    ["240301","1040504800",20,0,true],["240301","1040504800",0,0,false],
+    ["240201","1040504000",0,0,true],["240201","1040503600",0,0,false],
+  ]) {
+    const john = weapon === "1040510900";
+    const r=trial(job,[],20,[{...jobMain(weapon),...(john?{emblem:"魔獄"}:{})}],d=>{
+      d.protagonist.elementCode=weapons.find(w=>w.weaponId===weapon).elementCode;
+      if(ml) d.protagonist.masterLevel=ml;
+      d.characters=[];
+    });
+    r.step();
+    r.state.party[0].charge=100;
+    r.state.actionState.weaponCasts.ammo.left = left;
+    (r.state.actionState.statBuffs ??= []).push({slot:0,frame:"highDouble",amount:1,status:"6107",expiresOnTurn:r.state.turn+1});
+    const result=r.step(undefined,{},true);
+    assert.equal(result.events.filter(e=>e.kind==="charge-attack").length,1);
+    const shots=result.events.filter(e=>e.kind==="normal");
+    assert.equal(shots.length,Number(reload),weapon+" ML"+ml);
+    assert.equal(r.state.actionState.weaponCasts.ammo.left,6-(shots[0]?.attackCount??0));
+    if(john) {
+      assert.equal(shots[0].calculation.abilityPursuitDamage?.effectivePursuitPercentage??0,left*5);
+      assert.equal(shots[0].pursuitHitCount,left?shots[0].bodyHitCount:0);
+    }
+  }
+});
+
+test("Nebuchad: Trine is spent by the first normal or dry attack within a double strike",()=>{
+  for (const left of [0,6]) {
+    const r=trial("240201",[],20,[jobMain("1040504000")],d=>d.characters=[]);
+    r.setup.request.enemy.elementCode="3";
+    r.use("ex1-gunslinger:fixed:2");
+    r.state.actionState.weaponCasts.ammo.left = left;
+    (r.state.actionState.statBuffs ??= []).push({slot:0,frame:"highDouble",amount:1,status:"6107",expiresOnTurn:r.state.turn+1});
+    const hits=r.step().events.filter(e=>e.kind==="normal");
+    assert.deepEqual(hits.map(e=>e.attackCount),left?[3,1]:[1]);
+    assert.deepEqual(hits.map(e=>e.calculation.protagonistNormalAttackSupport.criticalDamageBonusPercent),left?[50,0]:[0]);
+    assert.equal(r.state.actionState.weaponCasts.ammo.left,left?2:5);
   }
 });
 
@@ -8488,6 +10775,26 @@ test("Freikugel: level 150 guarantees TA on the three turns following CA while a
   }
 });
 
+test("Masquerade: each dancer's next action sees the new dance level for TA and Rudolfina echo", () => {
+  const setup = () => {
+    const r = trial("280301",[],20,[{...jobMain("1040114500"),emblem:"天聖"}],d=>d.protagonist.masterLevel=30);
+    r.use("ex2-masquerade:fixed:1");
+    for (const slot of [0,1]) r.state.actionState.statBuffs.push({slot,frame:"highDouble",amount:1,status:"6107",expiresOnTurn:2});
+    return r;
+  };
+  const r = setup();
+  r.state.actionState.statBuffs.push({slot:0,frame:"onceTA",amount:1,status:"1044",expiresOnTurn:2});
+  const t = r.step(undefined,{characters:{1:{rates:{doubleAttackRatePercent:100,tripleAttackRatePercent:96}}}});
+  const normals = slot => t.events.filter(e => e.kind==="normal" && e.actorPosition===slot);
+  assert.deepEqual(normals(1).map(e => e.attackCount),[2,3]);
+  assert.deepEqual(normals(0).map(e => e.swings[0].pursuitPercent),[2,6]);
+  assert.equal(r.state.actionState.statBuffs.find(b => b.slot===1 && b.frame==="dance").amount,4);
+  const ca = setup();
+  ca.state.party[0].charge=100;
+  const afterCharge = ca.step(undefined,{},true).events.find(e => e.kind==="normal" && !e.actorPosition);
+  assert.equal(afterCharge.swings[0].pursuitPercent,4);
+});
+
 test("Rudolfina: all-party dance on CA, ballroom gauge, split echoes and dodge finisher",()=>{
   const make=emblem=>trial("280301",["201051"],20,[{...jobMain("1040114500"),emblem}],d=>d.protagonist.masterLevel=30);
   const hero=make("英勇");
@@ -8513,6 +10820,35 @@ test("Soul Echoer: extra gauge from Drum Master and stacking charge power after 
   assert.equal(r.state.party[0].charge,100);
   r.step(undefined,{},true);
   assert.equal(applyStats(r.state.actionState,0,r.state.turn,{}).jobChargePercent,15);
+});
+
+test("Helmholtz: Feedback from a charge affects only later actions, including the next CA",()=>{
+  const make=()=>trial("270301",[],20,[{...jobMain("1040811200"),emblem:"英勇"}],deck=>{
+    deck.characters=[];
+    deck.protagonist.elementCode="4";
+  });
+  for(const gauge of [100,200]){
+    const r=make();
+    r.setup.request.enemy.elementCode="3";
+    r.state.party[0].charge=gauge;
+    const events=r.step(undefined,{},true,"normal",()=>.25).events;
+    const charges=events.filter(e=>e.kind==="charge-attack");
+    assert.deepEqual(charges.map(e=>e.damage.trace.capContributions.battleBuffCap),gauge===100?[5]:[5,8]);
+    assert.deepEqual(charges.map(e=>e.damage.criticalDamageBonusPercent),gauge===100?[0]:[0,50]);
+  }
+});
+
+test("Helmholtz: High Tension must not shorten Hype already extended by Seventh Sign",()=>{
+  for(const gauge of [100,200]){
+    const r=trial("270301",[],20,[jobMain("1040811200")],d=>d.protagonist.masterLevel=30);
+    r.state.party[0].charge=gauge;
+    r.use("ex2-rising-force:fixed:1");
+    r.step(undefined,{},true);
+    const hype=slot=>r.state.actionState.statBuffs.find(b=>b.frame==="hype"&&b.slot===slot);
+    assert.equal(hype(1).expiresOnTurn,4+gauge/50);
+    assert.equal(hype(0).expiresOnTurn,hype(1).expiresOnTurn);
+    assert.equal(hype(0).amount,2);
+  }
 });
 
 test("Helmholtz: opening four souls can fuel Fury, Jet echo and direct damage ends High Tension",()=>{
@@ -8677,6 +11013,44 @@ test("Class IV fixed weapons: Kanabo on all elements and Armguards Mantra, criti
   assert.equal(down(),14);
 });
 
+test("Relic Buster: Reboot applies to the unsplit Overskill hit as well as three regular swings",async t=>{
+  const {simulateTurn}=await import("../../../apps/web/battle/simulation.ts");
+  t.mock.method(globalThis,"fetch",async(_url,options)=>new Response(JSON.stringify(calculateBattleTurn(JSON.parse(options.body)))));
+  for(const opus of [false,true]){
+    const grid=[jobMain("1040021200"),...Array.from({length:4},(_,i)=>({
+      ...jobMain("1040315300",i+2),level:150,uncapLevel:4,skillLevel:15}))];
+    if(opus)grid.push({...jobMain("1040415100",6),level:200,uncapLevel:5,skill3Id:"1726"});
+    const r=trial("450301",[],20,grid,d=>{d.characters=[];d.protagonist.elementCode="2";});
+    r.use("class4-relic-buster:fixed:1");
+    const before=structuredClone(r.state);
+    const hit=r.step(undefined,{},false,"upside").events.find(e=>e.kind==="normal");
+    assert.equal(hit.addedHit,true);
+    assert.equal(hit.bodyHitCount,4);
+    assert.equal(hit.pursuitHitCount,4);
+    const {next}=await simulateTurn(r.setup,before,"upside",{secondsPerTurn:15,characters:{}},undefined,false);
+    const echoes=next.events.filter(e=>e.kind==="pursuit");
+    assert.equal(echoes.length,4);
+    assert.ok(echoes.every(e=>e.note.includes("50%")));
+  }
+});
+
+test("Relic Buster: Reboot uses current cells on each strike, including cells supplied by an ougi", () => {
+  const simulate = (cells, charge, lightning = false) => {
+    const r = trial("450301",lightning ? ["203281"] : [],20,[jobMain("1040021400")]);
+    r.use("class4-relic-buster:fixed:1");
+    r.state.actionState.weaponCasts.cells = cells;
+    if (charge) r.state.party[0].charge = 100;
+    (r.state.actionState.statBuffs ??= []).push({slot:0,frame:"highDouble",amount:1,status:"6107",expiresOnTurn:2});
+    const result = r.step(undefined, {}, charge);
+    const normals = result.events.filter(e => e.kind === "normal" && !e.actorPosition);
+    return [normals.map(e => [e.attackCount,e.swings?.[0]?.pursuitPercent ?? 0]),r.state.actionState.weaponCasts.cells];
+  };
+  assert.deepEqual(simulate(1,false), [[[3,10],[1,0]],0]);
+  assert.deepEqual(simulate(5,false), [[[3,50],[3,40]],3]);
+  assert.deepEqual(simulate(0,true), [[[3,20]],1]);
+  assert.deepEqual(simulate(0,true,true), [[[3,10]],0]);
+});
+
 test("Class IV fixed weapons: Reboot and Selene calculate cells before and after an attack",()=>{
   const r=trial("450301",[],20,[jobMain("1040021400")]);
   r.use("class4-relic-buster:fixed:1");
@@ -8824,6 +11198,26 @@ test("Gunslinger trial: an empty attack expends Trine, manual Bullet Reload pres
   }
 });
 
+test("Relic Buster: Selene retains partial cells and Falsehood blocks only Limit Burst gauge",()=>{
+  for (const selene of [false,true]) for (const cells of [2,4]) for (const opus of [false,true]) {
+    const weapons=[jobMain(selene?"1040514100":"1040021400")];
+    if(opus) weapons.push({...jobMain("1040212500",2),level:200,uncapLevel:5,skill3Id:"1726"});
+    const r=trial("450301",["201081"],20,weapons);
+    r.use("class4-relic-buster:fixed:1");
+    r.state.actionState.weaponCasts.cells=cells;
+    for(const m of r.state.party) m.charge=0;
+    r.use("201081");
+    const gain=25+cells*15;
+    assert.deepEqual(r.state.party.map(m=>m.charge),opus?[0,0,0,0]:[gain,gain,Math.ceil(gain*.65),gain]);
+    assert.equal(r.state.actionState.weaponCasts.cells,selene?cells:0);
+    for(const {slot} of r.state.party){
+      const amount=frame=>r.state.actionState.statBuffs.find(b=>b.frame===frame&&b.slot===slot)?.amount;
+      assert.equal(amount("limitBurst"),25+cells*5);
+      assert.equal(amount("limitCap"),5+cells*3);
+    }
+  }
+});
+
 test("Relic trial: Blitz Raid and Limit Burst at 0, 1, 3 and 5 cells with wind Freikugel",()=>{
   for (const [shots,cells,after] of [
     [["downside","downside","normal"],0,[100,65,47,55]],
@@ -8866,6 +11260,17 @@ test("Relic Buster: ML20 Augment checks net loss after attack healing and cumula
   assert.ok(hit>0);
   r.state.party[0].maxHp=r.state.party[0].hp=hit*12;
   assert.equal(triple().actionState.weaponCasts.cells,5);
+});
+
+test("Relic Buster: only elemental damage spends a defensive cell", () => {
+  const r=trial("450301",[],20,[jobMain("1040504800")]);
+  r.use("class4-relic-buster:fixed:1");
+  const before=r.state.party[0].hp;
+  for (const plain of [false,true]) {
+    const after=enemyTurn(r,{},100,plain);
+    assert.equal(after.party[0].hp,before-(plain?100:0));
+    assert.equal(after.actionState.weaponCasts.cells,plain?4:3);
+  }
 });
 
 test("Relic Buster: one-hit damage immunity protects cells and cells protect the barrier",()=>{
@@ -9042,6 +11447,36 @@ test("Doctor trial: High Immunity grants two lasting buffs, Shorted blocks gains
   assert.deepEqual(gauge(),[89,22,25,50]); // T6 敵攻撃前
 });
 
+test("Doctor: Shorted does not reserve a following ougi at 99% or grant charge on hit and counter", () => {
+  const doctor = () => {
+    const r = trial("200301",["200471","200461"],20,[jobMain("1040612700")], d => {
+      d.protagonist.elementCode = "1";
+      Object.assign(d.characters[1], {characterId:"3040456000",elementCode:"6"});
+    });
+    r.setup.request.enemy.name = "ユーズド・木人";
+    r.use("200471");
+    r.step();
+    r.step();
+    return r;
+  };
+  for (const charge of [99,100]) {
+    const r = doctor();
+    r.state.party[0].charge = 100;
+    r.state.party[2].charge = charge;
+    const events = r.step(undefined,{},true).events;
+    assert.ok(events.some(e => e.kind === "charge-attack" && !e.actorPosition));
+    assert.ok(events.some(e => e.actorPosition === 2 && e.kind === (charge === 99 ? "normal" : "charge-attack")));
+    assert.equal(r.state.party[2].charge, charge === 99 ? 99 : 0);
+  }
+  const r = doctor();
+  r.context.deck.characters[2].limitBonuses = {supportLevel:3};
+  r.use({kind:"weapon-ability",abilityId:"200461",characterSlot:3});
+  r.state.party[3].charge = 30;
+  const next = enemyTurn(r,{reactionSettings:{target:"3"}},1000);
+  assert.ok(next.events.some(e => e.note.includes("マッドバイタリティ・反撃")));
+  assert.equal(next.party[3].charge,30);
+});
+
 test("Doctor trial: Outperform loses only reactivation on non-damaging ougis, barrier absorbs 701 twice",async()=>{
   const {statStatuses}=await import("../../../packages/battle/statBuffs.ts");
   const r=trial("200301",["202701","202691"],20,[{...jobMain("1040105400"),level:1,uncapLevel:0}]);
@@ -9104,7 +11539,8 @@ test("Lancer Origin: Feast counter then 80th-hit plain damage only during Spiral
   r.use("202201");
   r.state.enemy.buffs=[{removable:false},{removable:true}];
   const casts=r.state.actionState.weaponCasts;
-  casts.spiralHits=79;
+  assert.equal(casts.mythicalArmsSpent,true);
+  casts.spiralHits=75;
   const after=()=>enemyTurn(r,{reactionSettings:{target:"0"}});
   const withProc=after();
   assert.equal(withProc.actionState.weaponCasts.spiralHits,0);
@@ -9112,11 +11548,11 @@ test("Lancer Origin: Feast counter then 80th-hit plain damage only during Spiral
   assert.equal(proc.length,1);
   assert.equal(proc[0].amount,2000000);
   assert.equal(withProc.enemy.buffs.length,1);
-  casts.spiralHits=78;
+  casts.spiralHits=74;
   const before=after();
   assert.equal(before.actionState.weaponCasts.spiralHits,79);
   assert.equal(before.enemy.hp-withProc.enemy.hp,2000000);
-  casts.spiralHits=79;
+  casts.spiralHits=75;
   r.state.actionState.weaponDebuffs=[];
   assert.equal(after().enemy.buffs.length,2);
 });
@@ -9150,6 +11586,38 @@ test("Doctor trial: old saves with truncated remaining HP migrate without healin
   assert.deepEqual(restore(),[6309,6309,7009]);
   Object.assign(r.state.party[2],{hp:6308,maxHp:6308});
   assert.deepEqual(restore(),[6308,6309,7009]);
+});
+
+test("Sage trial: Therapeutic Stance heals during cooldown and after a manual heal without extending its ATK buff", () => {
+  const r = sageTrial();
+  r.context.deck.protagonist.abilityIds = ["201741"];
+  r.setup.request.enemy.name = "ユーズド・木人";
+  const max = [12366,5378,4853,4639];
+  r.state.party.forEach((m,i) => Object.assign(m, { maxHp:max[i], hp:max[i] }));
+  r.use("201741");
+  r.use(sageId);
+  const attack = () => applyStats(r.state.actionState,0,r.state.turn)?.uniqueBuffPercent ?? 0;
+  const boosted = 15849.8 * (1 + attack() / 100);
+  checkTrialNormals(boosted, [17331,18220,17906,16912]);
+  while (r.state.turn < 4) r.step();
+  const special = (damage, left, ready) => {
+    r.state.actionState.enemyCt.current = 3;
+    Object.assign(r.state, enemyTurn(r, {reactionSettings:{target:"0"}}, damage));
+    assert.equal(r.state.actionState.weaponCasts.therapy ?? 0, left);
+    assert.equal(r.state.actionState.weaponCasts.readyOnTurn[sageId], ready);
+    assert.equal(attack(), 0);
+  };
+  [11209,2483,2072,861].forEach((hp,i) => { r.state.party[i].hp = hp; });
+  special(1146,1,6);
+  assert.deepEqual(r.state.party.map(m => m.hp), [12366,5378,4853,3589]);
+  checkTrialNormals(15849.8 * (1 + attack() / 100), [16437,15533,15153,16532,16342,15771,15961,16627,16025,15882]);
+  while (r.state.turn < 8) r.step();
+  [12366,2461,3449,3589].forEach((hp,i) => { r.state.party[i].hp = hp; });
+  r.use(sageId);
+  assert.equal(attack(), 10);
+  assert.deepEqual(r.state.party.map(m => m.hp), max);
+  special(1185,0,13);
+  assert.deepEqual(r.state.party.map(m => m.hp), max);
 });
 
 test("Sage trial: Cathedral and Heavenly Call count separately through a fully shielded special",()=>{
@@ -9298,6 +11766,55 @@ test("Spartan trial: old combined Hoplites saves replace overlapping Quick once"
   assert.equal(countActiveBuffs(state.actionState, state.party[0], 4), 0);
 });
 
+test("Spartan trial: Thermopylae uses the HP left after damage for Molon Labe and Hoplites", () => {
+  const damage = (start, loss, buff = "202561") => {
+    const r = trial("110301", ["202531",buff]);
+    r.use(buff);
+    Object.assign(r.state.party[0], { maxHp: 10000, hp: start });
+    delete r.state.party[0].shield;
+    const next = enemyTurn(r, {}, loss);
+    assert.equal(next.party[0].hp, start - loss);
+    return next.events.filter(e => e.kind === "automatic-ability" && e.note.includes("テルモピュライ")).map(e => e.amount);
+  };
+  const hits = damage(6000, 4000);
+  assert.equal(hits.length, 5);
+  assert.deepEqual(hits, damage(2100, 100));
+  assert.ok(damage(6000, 5900)[0] > hits[0]);
+  assert.deepEqual(damage(6000, 4000, "202551"), damage(2100, 100, "202551"));
+  assert.ok(damage(6000, 5900, "202551")[0] < damage(6000, 4000, "202551")[0]);
+  assert.deepEqual(damage(6000, 3500), []);
+});
+
+test("Spartan trial: serialized turn waits for periodic healing before requesting automatic damage", async () => {
+  const {beginGeneratedTurn,resolveTurnEnd} = await import("../../../packages/battle/battleState.ts");
+  const {calculations} = await import("../../../apps/server/routes/calculations.ts");
+  const wire = value => JSON.parse(JSON.stringify(value));
+  for (const hp of [6000,6200]) {
+    const r = trial("110301", ["202531","202561"]);
+    r.use("202561");
+    Object.assign(r.state.party[0], {maxHp:10000,hp});
+    delete r.state.party[0].shield;
+    r.state.actionState.statBuffs.push({frame:"refresh",amount:10,slot:0,status:"1002",expiresOnTurn:3});
+    r.state.enemy.attacks = true;
+    const request = buildBattleTurnRequest(r.setup,r.state,"downside",{secondsPerTurn:15,characters:{}},undefined,false);
+    const result = calculations.get("/api/simulate-turn")(wire(request));
+    const generated = wire(result);
+    assert.deepEqual(wire(structuredClone(result)),generated);
+    const {next} = beginGeneratedTurn(r.state,generated,[],{enemyAttack:{damage:4000}});
+    const turn = resolveTurnEnd(next,generated);
+    const step = turn.next();
+    assert.equal(next.party[0].hp, hp - 3600);
+    assert.equal(step.done, hp === 6200);
+    if (!step.done) {
+      assert.equal(step.value.protagonistCurrentHpPercent,24);
+      const skill = calculations.get("/api/calculate-thermopylae")(wire(step.value));
+      const end = turn.next(wire(skill));
+      assert.equal(end.done,true);
+      assert.equal(end.value.events.filter(e => e.kind === "automatic-ability" && e.note.includes("テルモピュライ")).length,5);
+    }
+  }
+});
+
 test("Spartan trial: Thermopylae keeps a larger barrier and restores 2000 on consecutive red HP turns without shifting CT", () => {
   const r = trial("110301", ["202531","202561"]);
   Object.assign(r.state.party[0], {maxHp:15224, hp:15224});
@@ -9410,7 +11927,31 @@ test("Forest Walker: protagonist gains attack, defense, DA and TA from turn one 
   }
 });
 
-test("Spartan trial: turn-start cleanse rolls separately from damage cut and never removes locked effects", () => {
+test("Spartan trial: attack-start cleanse uses the selected mode without weapon effects or a rate override", () => {
+  for (const [mode, roll, expected] of [
+    ["upside", 0.99, true], ["downside", 0, false], ["normal", 0.2499, true], ["normal", 0.25, false],
+  ]) {
+    const r = trial("110301");
+    r.state.party[0].debuffs = [{name:"暗闇"}];
+    const req = buildBattleTurnRequest(r.setup, r.state, mode, {secondsPerTurn:15, characters:{}}, undefined, false);
+    const result = calculateBattleTurn(req, () => roll);
+    const after = applyGeneratedTurn(r.state, result, [], {random: () => 1 - roll});
+    assert.equal(after.party[0].debuffs.length, expected ? 0 : 1, mode + " " + roll);
+    assert.equal(after.events.some(e => e.actor === "窮地への抗拒"), expected);
+  }
+});
+
+test("Spartan trial: Undauntable works at job level one without Master Level or Rampart",()=>{
+  const r=trial("110301",[],1);
+  r.state.party[0].debuffs=[{name:"解除対象"}];
+  const hp=r.state.party[0].hp;
+  const next=enemyTurn(r,{reactionSettings:{target:"0",dodge:{0:0},spartanCleanse:100,undauntableChance:100}},1000);
+  assert.deepEqual(next.party[0].debuffs,[]);
+  assert.equal(hp-next.party[0].hp,500);
+  assert.equal(next.events.filter(e=>e.actor==="窮地への抗拒").length,1);
+});
+
+test("Spartan trial: attack-start cleanse rolls separately from damage cut and never removes locked effects", () => {
   for (const [job,chance,expected] of [["110301",100,true],["110301",0,false],["110201",100,false]]) {
     const r = trial(job);
     r.state.party[0].debuffs = [{name:"古い"},{name:"新しい"},{name:"固定",removable:false}];
@@ -9419,6 +11960,34 @@ test("Spartan trial: turn-start cleanse rolls separately from damage cut and nev
     assert.deepEqual(r.state.party[0].debuffs.map(d=>d.name), expected ? ["古い","固定"] : ["古い","新しい","固定"]);
     assert.equal(r.state.party[1].debuffs.length,1);
   }
+});
+
+test("Spartan trial: cleansing charge gain down restores the same attack's gauge gain", () => {
+  function gain(chance, newer) {
+    const r = trial("110301");
+    r.step();
+    r.state.party[0].charge = 0;
+    r.state.party[0].debuffs = [{status:"1406",name:"ゲージ上昇量DOWN",expiresOnTurn:5}];
+    if (newer) r.state.party[0].debuffs.push({name:"暗闇"});
+    (r.state.actionState.statBuffs ??= []).push({frame:"abyssDown",slot:0,amount:35,status:"",expiresOnTurn:5});
+    r.step(undefined,{reactionSettings:{spartanCleanse:chance}});
+    return r.state.party[0].charge;
+  }
+  assert.ok(gain(100,false) > gain(0,false));
+  assert.equal(gain(100,true),gain(0,false));
+});
+
+test("Spartan trial: only a pre-existing blind can be cleansed before the first swing", () => {
+  const r = trial("110301");
+  const settings = {reactionSettings:{target:"0",spartanCleanse:100}};
+  Object.assign(r.state, enemyTurn(r, {...settings,debuffSettings:{incomingChance:100,incomingKind:"blind"}}));
+  assert.equal(r.state.party[0].debuffs[0]?.status, "1032");
+  r.use("class4-spartan:fixed:1",settings);
+  assert.equal(r.state.party[0].debuffs.length, 1);
+  const result = r.step(undefined,settings);
+  assert.equal(result.events.find(e => e.kind === "normal" && !e.actorPosition).misses, undefined);
+  assert.equal(r.state.party[0].debuffs.length, 0);
+  assert.equal(r.state.events.filter(e => e.actor === "窮地への抗拒").length, 1);
 });
 
 test("Wrestler: Knifehand takes the hit before countering and upgrades hostility at ML30", () => {
@@ -9559,6 +12128,74 @@ test("Chaos Ruler: Vengeance only shortens debuff skills, ML30 Delay III stacks 
     const stacks = resolved().shared.filter(e => e.kind.startsWith("chaos"));
     assert.deepEqual(stacks.map(e=>e.count),[3,3]);
     assert.equal(resolveEnemyDebuffs(run.state.actionState,13,stacks[0].expiresAt).shared.length,0);
+  }
+});
+
+test("Robin Hood trial: Fleetfox Arrows refill on each protagonist charge attack up to three", () => {
+  for (const [start,gauge,repeat,expected] of [[0,100,false,2],[0,100,true,3],[1,100,false,3],[0,0,false,0]]) {
+    const r = trial("440301",[],20,[jobMain("1040708700")], deck => deck.protagonist.elementCode = "2");
+    r.step();
+    r.state.actionState.weaponCasts = {readyOnTurn:{},arrows:start,...(repeat ? {recastCharge:true} : {})};
+    r.state.party[0].charge = gauge;
+    r.state.party[1].charge = 100;
+    const charges = r.step(undefined,{},true).events.filter(e => e.kind === "charge-attack");
+    assert.equal(charges.filter(e => !e.actorPosition).length,repeat ? 2 : gauge ? 1 : 0);
+    assert.ok(charges.some(e => e.actorPosition === 1));
+    assert.equal(r.state.actionState.weaponCasts.arrows,expected);
+  }
+});
+
+test("Job CT: suction, slow and gravity accept a custom bar without another CT skill", () => {
+  for (const [job,id,weapon,current,expected] of [
+    ["130401","class5-manadiver:fixed:1",null,1,0],
+    ["130401","class5-manadiver:fixed:1",null,0,0],
+    ["180301","1910","1040802100",1,0],
+    ["420301","200901","1040502500",1,0],
+    ["450301","203361","1040016100",1,0],
+    ["300301","202981",null,1,1],
+    ["190201","class3-valkyrie:fixed:3","1040204600",1,1],
+  ]) {
+    const r = trial(job,id.includes(":") ? [] : [id],20,weapon ? [jobMain(weapon)] : [],deck => {
+      if (weapon) deck.protagonist.elementCode = weapons.find(w => w.weaponId === weapon).elementCode;
+    });
+    r.state.party[0].charge = 0;
+    const settings = {weaponSkillState:{enemyCtMax:2,enemyCt:current},reactionSettings:job==="130401"?{manatura:"luwoh"}:{}};
+    r.step(id,settings,false,"upside");
+    const ct = r.state.actionState.enemyCt;
+    assert.equal(ct?.current,expected,id);
+    assert.equal(ct.max,["300301","190201"].includes(job) ? 3 : 2,id);
+    if (job === "130401") assert.equal(r.state.party[0].charge,current ? 30 : 0);
+  }
+});
+
+test("Kengo: Returning Blade drains observed CT before advancing the enemy action", () => {
+  for (const [current,broken,immune,before,after] of [
+    [2,false,0,1,2], [2,true,0,1,1], [2,false,1,2,0], [0,false,0,0,1], [1,false,0,0,1],
+  ]) {
+    const r = trial("220301",["202221"],20,[jobMain("1040908800")], deck => deck.protagonist.elementCode = "1");
+    const settings = {weaponSkillState:{enemyCtMax:2,enemyCt:current},enemyInBreak:broken,debuffSettings:{immune}};
+    r.use("202221",settings);
+    const t = r.step(undefined,settings);
+    assert.ok(t.events.some(e => e.abilityId === "returning"));
+    assert.equal(t.enemyCtBeforeAction?.current,before);
+    assert.equal(t.endState.enemyCt?.current,after);
+  }
+});
+
+test("Monk trial: both charge attacks raise Martial Arts, including the reactivation", () => {
+  for (const [weapon,start,repeat,expected] of [
+    ["1040612700",0,false,1], ["1040612700",0,true,2], ["1040612700",9,true,10], ["1040613400",0,true,4],
+  ]) {
+    const r = trial("430301",[],20,[jobMain(weapon)], deck => {
+      deck.protagonist.elementCode = weapons.find(w => w.weaponId === weapon).elementCode;
+    });
+    r.step();
+    r.state.actionState.weaponCasts = {readyOnTurn:{},martialLevel:start,...(repeat ? {recastCharge:true} : {})};
+    r.state.party[0].charge = 100;
+    const charges = r.step(undefined,{},true).events.filter(e => !e.actorPosition && e.kind === "charge-attack");
+    assert.equal(charges.length,repeat ? 2 : 1);
+    assert.equal(r.state.actionState.weaponCasts.martialLevel,expected);
+    if (repeat && !start) assert.ok(charges[1].damage.trace.commonPreAbilityDamage > charges[0].damage.trace.commonPreAbilityDamage);
   }
 });
 
@@ -9703,7 +12340,7 @@ test("Harpist family: healing amount and cap, five refresh ticks, Grande and Pil
     run.use(id+1);
     const heal = run.use("3120").find(e=>e.effect === "party-heal");
     assert.equal(heal.value,harp ? 1800 : 1650);
-    assert.equal(heal.healingPercent,harp ? 6.25 : 5.5);
+    assert.equal(heal.healingPercent,harp ? 6.5 : 5.5);
     run.use(id+3);
     Object.assign(run.state.party[1],{maxHp:10000,hp:100});
     for (let n=1;n<=6;n++) {
@@ -9714,6 +12351,12 @@ test("Harpist family: healing amount and cap, five refresh ticks, Grande and Pil
     }
     const star = trial("180201",["1600"],20,main);
     const key = "class3-superstar:fixed:";
+    const mainWeaponKind = harp ? "9" : "2";
+    const button = battleAbility(star.state, star.state.party[0], 2, { ...star.context, mainWeaponKind });
+    assert.equal(button.title, `味方全体のDA率＋${harp ? 70 : 30}ポイント（3T）`);
+    const ex = trial("180001", ["266"], 20, main);
+    const exButton = battleAbility(ex.state, ex.state.party[0], 2, { ...ex.context, mainWeaponKind });
+    assert.equal(exButton.title, `味方全体のDA率＋${harp ? 60 : 20}ポイント（3T）`);
     star.use(key+1);
     star.step(key+2,{},false,"upside");
     star.use(key+3);

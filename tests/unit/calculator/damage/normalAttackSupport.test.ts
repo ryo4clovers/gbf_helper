@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculateNormalAttackFromRequest } from "../../../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
+import { calculateNormalAttackFromRequest, resolveDamageCalculationRequest } from "../../../../packages/calculator/damage/normal/normalAttackCalculationRequest.ts";
 import { request, agniRequest } from "./normalAttackRequests.ts";
 
 test("support stages change only the eligible Agni aura without an actual Lv", () => {
@@ -22,6 +22,60 @@ test("support stages change only the eligible Agni aura without an actual Lv", (
   assert.throws(() => run(5, 1), /超越段階/);
   assert.throws(() => run(6, 0));
   assert.throws(() => run(7, 5));
+});
+
+test("Mythical Lancer levels are unavailable before job level 20 even for explicit inputs", () => {
+  const run = (jobLevel: number, mythicalLancerLevel: number) => {
+    const input = request();
+    Object.assign(input.deckConfig.protagonist, { jobId: "190501", jobLevel });
+    return calculateNormalAttackFromRequest({ ...input, mythicalLancerLevel });
+  };
+  assert.doesNotThrow(() => run(19,0));
+  assert.throws(() => run(19,5), /神伝の槍手/);
+  assert.doesNotThrow(() => run(20,5));
+});
+
+test("enemy debuff count adds Precision once to the archer job's existing attack frame", () => {
+  function unique(jobId: string, enemyDebuffCount: number) {
+    const input = request();
+    Object.assign(input.deckConfig.protagonist, {jobId, jobLevel:20});
+    input.deckConfig.weapons = [];
+    const {result} = calculateNormalAttackFromRequest({...input, battleEffects:{enemyDebuffCount, uniqueBuffPercent:20}});
+    return result.baseDamage.stages.find(s => s.stage === "unique-attack-buff")?.totalPercent;
+  }
+  for (const id of ["170001","170101","170201","170301"]) {
+    assert.equal(unique(id,0),20);
+    assert.equal(unique(id,1),25);
+    assert.equal(unique(id,2),25);
+  }
+  assert.equal(unique("110301",2),20);
+});
+
+test("job supports use the same bounded debuff and bounty levels in standalone requests", () => {
+  function effects(jobId: string, count: number, jobLevel = 20, masterLevel?: number) {
+    const input = request();
+    Object.assign(input.deckConfig.protagonist, {jobId, jobLevel, masterLevel});
+    input.deckConfig.weapons = [];
+    return resolveDamageCalculationRequest({...input, enemy:{...input.enemy,maxHp:1234567},
+      battleEffects:{enemyDebuffCount:count, enemyBountyLevel:Math.min(count,10),
+        uniqueBuffPercent:10, abilityBuffPercent:20, jobAbilityCapPercent:5, supportSkillSupplementalDamage:1000},
+    }).calculationInput.battleEffects!;
+  }
+  for (const n of [0,1,9,10,12]) {
+    assert.equal(effects("440301",n).uniqueBuffPercent,10+2*Math.min(n,10));
+    for (const job of ["140001","140101","140201","140301","140401"])
+      assert.equal(effects(job,n).uniqueBuffPercent,10+Math.min(n,10));
+    for (const level of [19,20]) {
+      const hound=effects("170501",n,level);
+      const stacks=level < 20 ? 0 : Math.min(n,10);
+      assert.equal(hound.perpetuityBuffPercent ?? 0,5*stacks);
+      assert.equal(hound.abilityBuffPercent,20+10*stacks);
+      assert.equal(hound.jobAbilityCapPercent,5+5*stacks);
+    }
+  }
+  assert.equal(effects("140301",8,20,20).supportSkillSupplementalDamage,1000);
+  assert.equal(effects("140301",9,20,19).supportSkillSupplementalDamage,1000);
+  assert.equal(effects("140301",9,20,20).supportSkillSupplementalDamage,12345);
 });
 
 test("serves the same normal attack calculation to Web and MCP callers", () => {

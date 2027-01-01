@@ -23,10 +23,11 @@ export function periodicBase(frame: string, amount: number) {
   if (frame === "revitalise") return { healingPercent: amount === 700 ? 5 : 10, healingCap: amount, name: "活性" };
 }
 
-function recoveryBuffs(state: BattleActionState, slot: number) {
-  const stats = activeStats(state, slot, state.turn);
+export function recoveryBuffs(state: Pick<BattleActionState, "statBuffs">, slot: number, turn: number) {
+  const stats = activeStats(state, slot, turn);
   const amount = (frame: string) => stats.find(b => b.frame === frame)?.amount ?? 0;
-  return { amount: amount("ripHealing") + amount("mornings") + amount("nirvanaHealing") + amount("overture"), cap: amount("ripHealing") + amount("mornings") + amount("nirvanaHealing") + amount("overtureCap") };
+  const both = amount("ripHealing") + amount("mornings") + amount("nirvanaHealing");
+  return { amount: both + amount("overture"), cap: both + amount("overtureCap") };
 }
 
 // Periodic healing and drain use the recipient's stats, even when the MC applied the buff.
@@ -40,8 +41,8 @@ export function periodicHealing(deck: DeckSnapshot, bonuses: HealingBonuses, sta
     if (slot && !ally) continue;
     const { healingPercent: percent, healingCap: cap } = base;
     const key = frame + ":" + slot;
-    const buff = recoveryBuffs(state, slot);
-    const rate = { percent, flat: 0, additiveCrest: true };
+    const buff = recoveryBuffs(state, slot, state.turn);
+    const rate = { percent, flat: 0, additiveCrest: true, roundBuffedCap: frame === "refresh" };
     const target = ally ? { ...deck, protagonist: characterWeaponActor(ally, deck) } : deck;
     const bonus = characterHealingBonus(ally);
     profiles[key] = weaponHealing(target, bonuses, rate, cap, !slot, undefined, bonus);
@@ -58,7 +59,7 @@ export function periodicHealing(deck: DeckSnapshot, bonuses: HealingBonuses, sta
 // depend on earlier packets and are applied only when battleState processes the heal.
 export function jobHealing(deck: DeckSnapshot, bonuses: HealingBonuses, state: BattleActionState,
   rate: Parameters<typeof weaponHealing>[2], cap: number, healAll = false) {
-  const buff = recoveryBuffs(state, 0);
+  const buff = recoveryBuffs(state, 0, state.turn);
   const weapon = healAll && healAllWeapon(deck);
   if (weapon === "pilgrimage") bonuses = { ...bonuses, capPercent: bonuses.capPercent + 20, amountPercent: bonuses.amountPercent + 20 };
   else if (weapon) cap += 500;

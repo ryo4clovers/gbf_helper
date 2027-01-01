@@ -47,6 +47,24 @@ export function resolveWeaponChargeAttack(main?: { masterId: string; level?: num
         lines: TABLES.chargeAttackMassive.lines.map(line => ({ ...line, threshold: Math.round(line.threshold * 1.4) })) },
       source: "https://gbf.wiki/Freikugel" };
   }
+  if (main?.masterId === "1040118000") {
+    const stage = main.uncapLevel ?? ((main.level ?? 0) > 150 ? 5 : (main.level ?? 0) > 100 ? 4 : 0);
+    if (stage !== 4 && stage !== 5) return;
+    return { id: main.masterId, name: stage === 5 ? "真・焔光焼尽" : "焔光焼尽",
+      multiplier: stage === 5 ? 5.5 : 4.5, chargeBuff: "mitrah-ca",
+      attenuation: TABLES.chargeAttackMassive, source: "https://gbf.wiki/Exo_Maitrah_Karuna" };
+  }
+  if (main?.masterId === "1040409500" && (main.uncapLevel ?? 3) === 3) {
+    return { id: main.masterId, name: "ドミネイションフレア", multiplier: 4.5, effect: "rose-wand" as const,
+      attenuation: TABLES.chargeAttackMassive, source: "https://kikumarogaming.com/granbluefantasy-rose-crystal-wand/" };
+  }
+  if (main?.masterId === "1040805100") {
+    const stage = main.uncapLevel ?? ((main.level ?? 0) > 100 ? 4 : 3);
+    if (stage !== 3 && stage !== 4) return;
+    return { id: main.masterId, name: "四象天神之一矢・南朱" + (stage === 4 ? "＋＋" : ""),
+      multiplier: stage === 4 ? 4.5 : 4, chargeBuff: "zhuque-lyrewings",
+      attenuation: TABLES.chargeAttackMassive, source: "https://gbf.wiki/Zhuque_Lyrewings" };
+  }
   if (main?.masterId === "1040705200") {
     const stage = main.uncapLevel ?? ((main.level ?? 0) > 100 ? 4 : (main.level ?? 0) > 80 ? 3 : 0);
     return { id: main.masterId, name: "インドラの矢" + (stage >= 4 ? "＋＋" : stage === 3 ? "＋" : ""),

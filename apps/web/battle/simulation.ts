@@ -6,7 +6,7 @@ import { weaponAbilityActions } from "@gbf/calculator/protagonist/weaponAbilityA
 import type { Payload } from "@gbf/ui/payload";
 import {
   beginGeneratedTurn,
-  finishGeneratedTurn,
+  resolveTurnEnd,
   resolveCritical,
   resolveDamageMultiplier,
 } from "@gbf/battle/battleState.js";
@@ -95,7 +95,9 @@ function damagePacketsForHit(
       note: `${note}・乱数 ${bodyMultiplier.toFixed(3)}${criticalNote}` + (lbCriticalPercent ? `（${result.characterArtifactCriticalRates ? "キャラ強化" : "LB"}＋${lbCriticalPercent}%）` : ""),
     },
   ];
-  if (result.pursuitDamage) {
+  const passive = result.pursuitDamage?.effectivePursuitPercentage ?? 0;
+  const jobEcho = result.sherwoodEcho || result.garroteEcho || (result.manaEcho || result.tetraEcho ? 10 : 0);
+  if (result.pursuitDamage && jobEcho <= passive) {
     const pursuitMultiplier = randomMultiplier(request, mode);
     packets.push({
       kind: "pursuit",
@@ -141,11 +143,12 @@ function damagePacketsForHit(
     if (result.pneumaEcho) echoes.push({ note: "プネウマ・自属性追撃10%", percent: 10 });
     if (result.purgingEcho) echoes.push({ note: "破邪の波動・自属性追撃30%", percent: 30 });
     if (result.apsarasEcho) echoes.push({ note: "行雲流水・自属性追撃10%", percent: 10 });
-    if (result.sherwoodEcho) echoes.push({ note: `シャーウッドの弓・追撃${result.sherwoodEcho}%`, percent: result.sherwoodEcho });
+    if (jobEcho > passive) {
+      const label = result.sherwoodEcho ? "シャーウッドの弓" : result.garroteEcho ? "執行者の極み・魔獄" :
+        result.tetraEcho ? "四元の極み・英勇" : "マナベリ";
+      echoes.push({ note: label + "・追撃" + jobEcho + "%", percent: jobEcho });
+    }
     if (result.taisaiEcho) echoes.push({ note: "冥助の破弓・水属性追撃30%", percent: 30 });
-    if (result.garroteEcho) echoes.push({ note: "執行者の極み・魔獄・追撃" + result.garroteEcho + "%", percent: result.garroteEcho });
-    if (result.tetraEcho) echoes.push({ note: "四元の極み・英勇・追撃10%", percent: 10 });
-    if (result.manaEcho) echoes.push({note:"マナベリ・追撃10%",percent:10});
     if (result.fangEcho) echoes.push({ note: "幻麗の犀牙・追撃50%", percent: 50 });
     if (result.healingEcho) echoes.push({ note: "AF・回復アビ自属性追撃" + result.healingEcho + "%", percent: result.healingEcho });
     if (afEcho) echoes.push({ note: "AF・自属性追撃" + afEcho + "%", percent: afEcho });
@@ -211,6 +214,7 @@ function damagePackets(
   addedHit = false,
   swings?: Payload[],
   misses?: boolean[],
+  addedHitPursuit?: number,
 ) {
   const packets = [];
   for (let hit = 1; hit <= attackCount; hit += 1) {
@@ -237,10 +241,12 @@ function damagePackets(
       );
     }
   }
-  if (addedHit)
+  if (addedHit) {
+    const extra = addedHitPursuit ? applyWeaponSwing(result, { split: 1, pursuitPercent: addedHitPursuit }) : result;
     packets.push(
-      ...damagePacketsForHit(result, request, mode, "オーバースキル・マルチ追加hit", criticalBuff, attackCount + 1, attackCount, lbCriticalPercent, true),
+      ...damagePacketsForHit(extra, request, mode, "オーバースキル・マルチ追加hit", criticalBuff, attackCount + 1, attackCount, lbCriticalPercent, true),
     );
+  }
   return packets;
 }
 
@@ -303,7 +309,7 @@ export async function simulateTurn(
           event.criticalBuff,
           event.lbCriticalPercent,
           event.addedHit,
-          event.swings, event.misses,
+          event.swings, event.misses, event.addedHitPursuit,
         ).map((packet) => ({ ...packet, actorPosition: event.actorPosition, drainAction })),
       );
     } else if (["automatic-ability", "manual-ability", "charge-attack", "fighter-ability"].includes(event.kind)) {
@@ -358,7 +364,17 @@ export async function simulateTurn(
       }
     }
   }
-  const finished = finishGeneratedTurn(next, generated, endPackets, Math.random, settings.artifactConditions);
+  const pending = resolveTurnEnd(next, generated, endPackets, Math.random, settings.artifactConditions);
+  let step = pending.next();
+  while (!step.done) {
+    const response = await fetch("/api/calculate-thermopylae", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(step.value),
+    });
+    const skill = await response.json();
+    if (!response.ok) throw new Error(skill.error ?? "テルモピュライを計算できませんでした");
+    step = pending.next(skill);
+  }
+  const finished = step.value;
   if (setup.example && !action) {
     (finished.turnSummaries ??= []).push(summarizeTurn(snapshot.turn, generated.events, packets, finished.party,
       finished.events.find(e => e.turn === snapshot.turn && e.kind === "chain-burst")?.amount));

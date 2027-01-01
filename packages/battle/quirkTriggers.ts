@@ -86,7 +86,8 @@ export function applyMallet(state: BattleState, member: Member, outcome: number)
         const buffs = action.allyBuffs[slot];
         for (const id of Object.keys(buffs)) if (!crestIds.includes(id) && id !== oathStatus) delete buffs[id];
       }
-      if (action.statBuffs) action.statBuffs = action.statBuffs.filter((b: { frame: string }) => !dispellableStat(b));
+      if (action.statBuffs) action.statBuffs = action.statBuffs.filter((b: { frame: string; slot: number; expiresOnTurn: number }) =>
+        !dispellableStat(b, action.statBuffs, state.turn));
       delete action.healingEchoes;
       for (const ally of state.party) {
         delete ally.shield;

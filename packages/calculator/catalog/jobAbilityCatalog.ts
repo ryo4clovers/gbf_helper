@@ -49,7 +49,7 @@ export function createJobAbilityConfigs(knowledgeBasePath: string, documents: { 
       minimumJobLevel: Number(m[2].match(/Lv(\d+)で習得/)?.[1] ?? 1),
       battleStatus: weaponAbilityActions[`${doc.slug}:fixed:${m[1]}`]?.description ||
         (weaponAbilityActions[`${doc.slug}:fixed:${m[1]}`] ? "対応メイン武器で使用可能・一部効果未実装" :
-        doc.jobId === "100501" && m[1] === "1" ? "Lv50で即奥義、使用前の闘心Lvに応じて攻撃50〜100%・上限10〜60%・貫撃10〜35%（3T）、闘心＋1" : "戦闘効果未実装"),
+        doc.jobId === "100501" && m[1] === "1" ? "即奥義、使用前の闘心Lvに応じて攻撃50〜100%・上限10〜60%・貫撃10〜35%（3T）。ジョブLv50で闘心＋1を追加" : "戦闘効果未実装"),
     }));
     if (fixed.length !== fixedCount) throw new Error(`${doc.slug}: fixed ability coverage is incomplete`);
     let entry = data.jobs[doc.slug];

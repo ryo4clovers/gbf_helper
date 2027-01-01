@@ -90,7 +90,7 @@ export function planDebuffs(deck: DeckSnapshot, state: BattleActionState, input:
     const observed = kind === "resistance" ? settings.havenResistance : kind === "accuracy" ? settings.havenAccuracy : settings.stackResistance;
     const base = accuracy ?? (kind === "shock" ? 10000 : kind === "defense" ? 100 : observed ?? settings.baseAccuracy ?? 100);
     const ability = !ougi && kind !== "rosenResistance" && kind !== "defense" && kind !== "cyclone" && kind !== "cyclonePlus" &&
-      !["akDefense","akDefensePlus","taisaiDefense","taisaiDA","taisaiTA"].includes(kind);
+      !["akDefense","akDefensePlus","taisaiDefense","taisaiDA","taisaiTA","roseFire"].includes(kind);
     const success = lands(base, ability, prior, caster, element);
     if (success) {
       state.weaponDebuffs = list;
@@ -196,7 +196,7 @@ export function planDebuffs(deck: DeckSnapshot, state: BattleActionState, input:
       "holySpike" | "targetBurn" | "targetPoison" | "targetAccuracy" | "targetParalysis" | "targetShort" |
       "gizokuAttack" | "gizokuDefense" | "bleakDA" | "bleakTA" | "chaosRot" | "chaosResistance" | "chaosDA" | "chaosTA" | "singed" | "glaciate" | "chaosBlind" | "chaosAccuracy" | "chaosSpecial" | "chaosTaken" | "toxicosis" |
       Extract<DebuffKind, `lightning${string}`> | "astrapsAttack" | "astrapsDefense" | "homing" | "thousandDA" | "thousandTA" | "thousandAccuracy" | "heavyDefense" | "heavyTaken" | "spiral" | "dawn" | "burstDefense" | "burstAccuracy" | Extract<DebuffKind, `flare${string}`> | "dischargeStun" | "yashioriDA" | "yashioriTA" | "steadyAim" | "slapDefense" | "sliceAccuracy" | "gate" | "pizzicato" | "tuning" | "wyrmAttack" | "wyrmDefense" | "songDefense" | "sleep" | "aetherBane" | Extract<DebuffKind, `random${string}` | `rhythm${string}` | `break${string}` | `song${string}` | `lead${string}` | `tenebrae${string}`> | "quickDA" | "quickTA" | "parabellum" | "mistAttack" | "mistDefense" | "rainAttack" | "rainAttackII" | "armorDefense" | "armorDefenseII" |
-      "akDefense" | "akDefensePlus" | "taisaiDefense" | "taisaiDA" | "taisaiTA" |
+      "akDefense" | "akDefensePlus" | "taisaiDefense" | "taisaiDA" | "taisaiTA" | "roseFire" |
       "cyclone" | "cyclonePlus" | "voice" | "harpVoice" | "voiceII" | "harpVoiceII" | "pilfer" | "harpPilfer" | "mechanicResistance" | "mechanicDefense" |
       "arrowDA" | "arrowTA" | "arrowBlind" | "arrowCharm" | "arrowFear" | "arrowParalysis" | "arrowResist" | "greenFog" | "hazePoison" |
       "sealDA" | "sealTA" | "sealAccuracy" | "chaosAttack" | "chaosDefense" | "poison" | "blind" | "impulseI" | "impulseII" | "impulseIII" | "impulseTriple", baseAccuracy?: number) {

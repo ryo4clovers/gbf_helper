@@ -47,6 +47,7 @@ export async function openBattle() {
         schemaVersion: 1,
         autoCharacters,
         harpMembers: response.harpMembers,
+        swordOrKatanaMembers: response.swordOrKatanaMembers,
         doctorChargeModifiers: response.doctorChargeModifiers,
         hasCompanion,
         mainWeaponKind: mainKind,

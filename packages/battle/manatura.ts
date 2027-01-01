@@ -6,25 +6,29 @@ import { jobCategories } from "@gbf/calculator/protagonist/weaponAbilityActions.
 import { manaSkill, type ManaturaKey } from "@gbf/calculator/protagonist/manatura.js";
 import type { BattleActionState } from "./battleActionGenerator.js";
 import { countActiveBuffs, crestByElement } from "./weaponBuffs.js";
+import { activeStats } from "./statBuffs.js";
 import { estimate } from "./jobDamageProfiles.js";
 
 type Casts = NonNullable<BattleActionState["weaponCasts"]>;
 type Skill = ReturnType<typeof manaSkill>;
-export function reduceRed(casts: Casts, turn: number, wizard = false) {
+export function shortenWizardStandby(casts: Casts, grants = 1) {
+  if (casts.wizardBurst && grants > 0) casts.wizardBurst = Math.max(1, casts.wizardBurst - grants);
+}
+
+function reduceRed(casts: Casts, turn: number) {
   for (const [key, ready] of Object.entries(casts.readyOnTurn)) {
     if (jobCategories[key] === "ダメージ" && ready > turn) casts.readyOnTurn[key]--;
   }
-  if (wizard && !casts.readyOnTurn["204210"]) casts.wizardBurst = Math.max(1, (casts.wizardBurst ?? 6) - 1);
 }
 
 export function countDelta(state: BattleActionState, element?: string) {
   const casts = state.weaponCasts;
   if (casts?.mana?.key !== "qilin" || element !== "6") return;
   casts.mana.delta = (casts.mana.delta + 1) % 6;
-  if (!casts.mana.delta) reduceRed(casts,state.turn,!!casts.wizardBurst);
+  if (!casts.mana.delta) reduceRed(casts,state.turn);
 }
 
-export function prepareMana(state: BattleActionState, deck: DeckSnapshot, selection: ManaturaKey | undefined, attack: boolean) {
+export function prepareMana(state: BattleActionState, deck: DeckSnapshot, selection: ManaturaKey | undefined, attack: boolean, defeated: number[]) {
   const hero = deck.protagonist;
   const wizard = hero.job?.masterId === "130501";
   if (!wizard && hero.job?.masterId !== "130401") return;
@@ -34,13 +38,15 @@ export function prepareMana(state: BattleActionState, deck: DeckSnapshot, select
   const mana = casts.mana ??= { key: selection ?? "none", stacks:0, delta:0, storage:0, backup:3, flurry:0, boostedUntil:0, restored:false };
   if (selection && selection !== mana.key) throw new Error("戦闘中のマナベリ変更はできません");
   const crestId = crestByElement[hero.elementCode ?? ""];
-  const add = Number(wizard && attack) + (opening && mana.key === "hexa" ? 3 : 0);
-  if (add && crestId) {
+  // Opening summons, Hexa and the attack are separate grants, even on a direct T1 attack.
+  if (opening && state.allyBuffs?.[0]?.[crestId]?.count) shortenWizardStandby(casts);
+  for (const add of [opening && mana.key === "hexa" ? 3 : 0, Number(wizard && attack)]) {
+    if (!add || !crestId) continue;
     const buffs = (state.allyBuffs ??= {})[0] ??= {};
     const before = buffs[crestId]?.count ?? 0;
     const count = Math.min(wizard && (hero.job?.level ?? 0) >= 30 ? 10 : 5, before + add);
     buffs[crestId] = { count };
-    if (wizard && before < count) reduceRed(casts, state.turn, true);
+    if (before < count) shortenWizardStandby(casts);
   }
   if (mana.key === "none") return;
   if (attack && mana.key === "coco" && (state.allyBuffs?.[0]?.[crestId]?.count ?? 0) >= 3) {
@@ -48,9 +54,24 @@ export function prepareMana(state: BattleActionState, deck: DeckSnapshot, select
     if ((buffs[crestId].count -= 3) === 0) delete buffs[crestId];
     mana.flurry = state.turn;
   }
-  if (attack && mana.key === "octavia" && mana.storage === 3) {
-    mana.storage = 0;
-    mana.boostedUntil = state.turn + 2;
+  if (mana.key === "octavia") {
+    // Older saves used one shared timer. Convert it once so a dispelled effect stays removed.
+    const discharge = attack && mana.storage === 3;
+    const expiresOnTurn = discharge ? state.turn + 2 : mana.boostedUntil;
+    if (discharge) mana.storage = 0;
+    mana.boostedUntil = 0;
+    if (expiresOnTurn > state.turn) {
+      const rows = state.statBuffs ??= [];
+      for (const member of [hero, ...deck.characters.filter(c => c.position === "front")]) {
+        const slot = "slot" in member ? member.slot : 0;
+        if (member.elementCode !== "2" || defeated.includes(slot)) continue;
+        for (const frame of ["octaviaCritical", "octaviaCap", "octaviaAmp"] as const) {
+          const old = rows.find(b => b.slot === slot && b.frame === frame);
+          if (old) old.expiresOnTurn = expiresOnTurn;
+          else rows.push({ slot, frame, status: "", amount: frame === "octaviaCritical" ? 50 : 30, expiresOnTurn });
+        }
+      }
+    }
   }
   return manaSkill(mana.key, wizard, hero.job?.level ?? 1, deck.characters.some(c => c.masterId === "3040575000"));
 }
@@ -101,9 +122,10 @@ export function manaBonus(state: BattleActionState, deck: DeckSnapshot, slot: nu
     } break;
     case "qilin": if (element === "6") e.jobAbilitySupplemental = stacks * 10000; break;
     case "hexa": bonus.da += stacks * 10; bonus.ta += stacks * 4; e.supportSkillSupplementalDamage = stacks * 20000; break;
-    case "octavia": if (element === "2" && mana.boostedUntil > state.turn) {
-      e.criticalDamageBonusPercent = 50; e.jobNormalAmpPercent = 30;
-      e.damageCapPercent = (e.damageCapPercent ?? 0) + 30;
+    case "octavia": for (const b of activeStats(state, slot, state.turn)) {
+      if (b.frame === "octaviaCritical") e.criticalDamageBonusPercent = b.amount;
+      if (b.frame === "octaviaAmp") e.jobNormalAmpPercent = b.amount;
+      if (b.frame === "octaviaCap") e.damageCapPercent = (e.damageCapPercent ?? 0) + b.amount;
     } break;
   }
   return bonus;

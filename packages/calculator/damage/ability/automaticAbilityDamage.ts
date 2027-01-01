@@ -126,7 +126,7 @@ export function calculateProfileDamage(input: NormalAttackCalculationRequest, ab
   const weapons = calculateOtherWeaponSkills(actor.deck, target.maxHp, actor.protagonistCurrentHpPercent, original.battleEffects);
   const frames = calculateNormalAttackSkillFrames(actor.deck, target.elementCode);
   const summons = resolveSummonDamageEffects(actor.deck, profile.element === "destruction" ? "5" : target.elementCode,
-    target.maxHp, actor.protagonistCurrentHpPercent ?? 100);
+    target.maxHp, actor.protagonistCurrentHpPercent ?? 100, actor.battleEffects);
   const effects = resolveBattleDamageEffects(actor.battleEffects, character ? 0 : support.supplementalDamage);
   const { awakening, artifactAbilityPercent, artifactCap, artifactSpecialChargeCap, artifactSupplemental, ringCapPercent, ringChargeDamage } =
     abilityEnhancements(character, charge);

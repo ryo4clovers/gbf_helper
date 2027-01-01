@@ -171,6 +171,11 @@ export function tempestCost(mainWeaponId?: string) {
   return classFiveWeapon(mainWeaponId) === "sumo" ? 40 : 25;
 }
 
+export function grandeDaBonus(jobId?: string, mainKind?: string) {
+  const appassionato = jobId === "180201" || jobId === "180301";
+  return (mainKind === "9" ? 60 : 20) + (appassionato ? 10 : 0);
+}
+
 export function ensembleCost(mainWeaponId?: string) {
   return classFiveWeapon(mainWeaponId) === "guitarron" ? 2 : 3;
 }
@@ -188,8 +193,8 @@ export const boutSkills = [
 
 const sharedActions = {
   "6200": { cooldown: 2, description: "主人公とサブメンバーを交代" },
-  "6205": { cooldown: 20, description: "任意の生存メンバー2人の位置を交代" },
-  "203111": { cooldown: 10, initialTurn: 4, description: "4ターン目以降、サブと5ターン入れ替え後方から支援" },
+  "6205": { cooldown: 20, description: "前衛を含む生存メンバー2人の位置を交代。サブに移動すると強化・弱体を解除し、奥義ゲージは維持" },
+  "203111": { cooldown: 10, initialTurn: 4, description: "4ターン目以降、サブと最長5ターン入れ替え、復帰するまで後方から支援" },
   "202751": { cooldown: 1, once: true, description: "サブと交代。交代相手は攻防・連撃率・敵対心UP。主人公の復帰で交代相手の強化を解除し、主人公の攻防・連撃率UP・使用間隔1T短縮。ルリア編成中は使用不可" },
   "203541": { cooldown: 1, once: true, initialTurn: 11, description: "初回10T待機。格闘得意の同属性の通常攻撃で短縮。4ターン取組を行う" },
   "202341": { cooldown: 1, description: "通常攻撃なし。ターン末ゲージ＋20%・仲間に強化2種類、7Tごとに6種類。再使用で解除" },
@@ -316,7 +321,7 @@ const sharedActions = {
   "200591": { cooldown: 8, description: "通常与ダメ10%UP・逆境7〜20%とクリティカル（5T）" },
   "202571": { cooldown: 6, description: "全体に活性・確定クリティカル＋30%・上限10%UP（3T）" },
   "202581": { cooldown: 6, description: "不死身・敵対心100%（2T）、ターン終了時に瀕死なら再攻撃2T" },
-  "201101": { cooldown: 0, damage: true, description: "マシンセル1個消費・主人公が即時通常攻撃（ターン経過なし）" },
+  "201101": { cooldown: 0, damage: true, description: "マシンセル1個消費・即時通常攻撃（ターン経過なし）。残りがあれば通常攻撃でも1個消費" },
   "7228": { cooldown: 15, damage: true, description: "前衛全員が即時通常攻撃（ターン経過なし）" },
   "200451": { cooldown: 6, description: "全体ストレングス15〜45%・被回復上限＋1000（3T）" },
   "200471": { cooldown: 9, description: "全体ゲージ上昇量＋100%（2T）、終了時ショート（3T）" },
@@ -408,7 +413,7 @@ const sharedActions = {
     description: "全体HP回復（基礎上限1,500）。2回目から弱体1つ回復、3回目から弱体無効1回" },
   "467": { cooldown: 7, description: "味方全体に自属性20%追撃（3T）" },
   "201071": { cooldown: 7, description: "味方全体にバリア（2,000＋セル数×500）・弱体無効1回・20%ブロック（3T）" },
-  "201081": { cooldown: 12, description: "全セルを消費、味方全体のゲージ＋25〜100%・奥義ダメージ25〜50%・上限5〜20%UP（1回）" },
+  "201081": { cooldown: 12, description: "全セルを消費（セレン装備時は消費なし）、味方全体のゲージ＋25〜100%・奥義ダメージ25〜50%・上限5〜20%UP（1回）" },
   "7020": { cooldown: 7, chargeCost: 30, description: "ゲージ30%消費、防御UP。刀は幻影と攻撃DOWN、弓は攻撃UPと連撃不可（数値暫定）" },
   "7070": { cooldown: 8, damage: true, description: "自属性ダメージ（忍者で3倍、セージのEXで1倍と推定）、格闘で攻撃50%・DA30%UP（3T）。印・弐で敵の対応属性防御30%DOWN、主人公に印別の強化と別属性の防御DOWN" },
   "7100": { cooldown: 6, damage: true, description: "自属性3倍（刀と槍で推定）。刀はDA率UPと自身に暗闇、格闘は攻撃60%・ゲージ上昇量10%UPと回復不可の防御20%DOWN（3T、効果量と倍率は暫定）" },
@@ -469,15 +474,15 @@ const sharedActions = {
 };
 
 // Round the HP budget down, the cost to reach 100% up, then the actual gain down.
-export function splittingSpirit(hp: number, gauge: number, mainId?: string) {
-  if (gauge >= 100) return { issue: "奥義ゲージ満タン" } as const;
+export function splittingSpirit(hp: number, gauge: number, mainId?: string, gaugeLocked = false) {
+  if (gauge >= 100) return { issue: "上限100%に到達" } as const;
   const missing = Math.ceil(100 - gauge);
   const weapon = forgedWeapon(mainId);
   const denominator = weapon?.family === "kapilavastu" && weapon.stage !== "replica" ? 200 : 250;
   const hpCost = Math.min(Math.floor(hp / 2), Math.ceil(missing * denominator / 3));
   const gain = Math.floor(hpCost * 3 / denominator);
   if (!gain) return { issue: "HP不足（ゲージ上昇なし）" } as const;
-  return { hpCost, charge: Math.min(100, gauge + gain) } as const;
+  return { hpCost, charge: gaugeLocked ? gauge : Math.min(100, gauge + gain) } as const;
 }
 
 const healAll = { cooldown: 5, healing: true, heal: { percent: 20, flat: 100, cap: 1500 },
@@ -523,7 +528,7 @@ export const weaponAbilityActions: Readonly<Partial<Record<string, WeaponAbility
   "origin1-ranger-origin:fixed:1": { fixedJob: "170501", cooldown: 5, damage: true, dispel: true, description: "自属性3回・強化1つ消去・累積回避率UP（暫定）。Lv50で蒼箭傷3T" },
   "204601": { requiredJob: "170501", cooldown: 8, damage: true, description: "2倍＋弱体数×1倍（最大10倍）。強化消去・スロウ成功ターン終了時に再使用可能" },
   "204611": { requiredJob: "170501", cooldown: 5, damage: true, description: "1倍×5回・スロウ・ランダムな弱体2種（3T）" },
-  "204621": { requiredJob: "170501", cooldown: 0, once: true, initialTurn: 31, description: "初回30T待機（味方アビ20hitごとに1T短縮）。自身の他アビ再使用、以降毎ターン弱体アビ再使用" },
+  "204621": { requiredJob: "170501", cooldown: 0, once: true, initialTurn: 31, description: "初回30T待機（味方アビ20hitごとに1T短縮）。使用時に自身の他アビ、毎ターン終了時に弱体アビが再使用可能（再使用不可を除く）" },
   "class5-panacea:fixed:1": { fixedJob: "120401", cooldown: 5, healing: true, heal: { percent: 30, flat: 150, cap: 5000, additiveCrest: true },
     description: "味方全体HP回復（最大HPの30%＋150・基礎上限5000、暫定）／弱体1つ回復／残り弱体を1T短縮" },
   "ex2-kengo:fixed:1": { fixedJob: "220301", cooldown: 5, description: "被ダメージまで必ずDA以上・TA率30%UP、クリティカル（3T）、ML30でゲージ50%UP" },
@@ -541,7 +546,7 @@ export const weaponAbilityActions: Readonly<Partial<Record<string, WeaponAbility
   "class4-shieldsworn:fixed:1": { fixedJob: "470301", cooldown: 8,
     description: "攻撃行動なし・全体かばう・防御10倍UP・被ダメージ最大5,000・反撃6回（1T）、ML30は不死身1回。ターン末11倍・被ダメージUP20回" },
   "class4-lumberjack:fixed:1": { fixedJob: "410301", cooldown: 6,
-    description: "木こりのうた（3T、ML30で4T）。味方のアビ3回毎、主人公奥義・被ダメージ、敵特殊技に反応。強化版の確率未指定時は上振れのみ" },
+    description: "木こりのうた（3T、ML30で4T）。味方がアビを3回使用するごとに反応（歌自体・CT0・自動発動を除く）。主人公奥義・被ダメージ、敵特殊技にも反応。強化版の確率未指定時は上振れのみ" },
   "class4-hound-dog:fixed:1": { fixedJob: "170301", cooldown: 5, damage: true,
     description: "自属性8倍（ML30で10倍）、完全回避・攻撃100%UP（1T）。回避時に5倍ダメージ・暗闇、ML30で強化1つ消去・スロウ" },
   "class4-cavalier:fixed:1": { fixedJob: "420301", cooldown: 7,
@@ -762,6 +767,11 @@ export function forgedWeapon(id = "") {
   }
 }
 
+export function moraleCharge(jobId?: string, mainId?: string) {
+  if ((jobId === "200201" || jobId === "200301") && forgedWeapon(mainId)?.family === "faust") return 16;
+  return jobId === "200201" ? 10 : 5;
+}
+
 export function focusEffect(jobId?: string, mainId?: string) {
   const staff = forgedWeapon(mainId);
   const enhanced = staff?.family === "keraunos" && staff.stage !== "replica" &&
@@ -878,6 +888,13 @@ export function bladeResonance(weaponId?: string) {
   if (/^104001(?:1[3-9]|2[0-4])00$/.test(weaponId ?? "")) return { cost: 2, effect: "charge", cooldown: 5 };
 }
 
+// Saved battles store the remaining initial turn of Burst Refrain (normally turn 6).
+// The same reduction applies to shorter red standbys, independently of recast timers.
+export function wizardInitialTurn(id: string, initialTurn = 1, wizardBurst?: number) {
+  if (!wizardBurst || jobCategories[id] !== "ダメージ") return initialTurn;
+  return Math.max(1, initialTurn - (6 - wizardBurst));
+}
+
 export function equippedWeaponAction(id: string, protagonist: { jobId?: string; abilityIds?: (string | null)[] },
   main?: { weaponId: string; level?: number; emblem?: string }) {
   // Origin has its own shared cooldown and fighter-spirit state for this action.
@@ -889,6 +906,10 @@ export function equippedWeaponAction(id: string, protagonist: { jobId?: string; 
     if (protagonist.jobId !== action.fixedJob) return;
   } else if (!protagonist.abilityIds?.includes(id)) return;
   const hero = emblemMainSkill(protagonist.jobId, main?.weaponId);
+  if (protagonist.jobId === "210201" && (id === "200431" || id === "200411"))
+    return { ...action, description: id === "200431" ? "忍者は魔法陣なし・短縮対象なし。奥義ゲージ30%を消費" : "忍者は魔法陣なし・追撃付与なし" };
+  if ((action.actionId ?? id) === "3130" && moraleCharge(protagonist.jobId, main?.weaponId) === 16)
+    return { ...action, description: "森羅万象の理・味方全体の奥義ゲージ16%UP（各人の上昇量補正を適用・暫定）" };
   if ((action.actionId ?? id) === "7010") {
     const katana = murakumoStage(protagonist.jobId, main?.weaponId);
     if (katana && katana !== "replica")

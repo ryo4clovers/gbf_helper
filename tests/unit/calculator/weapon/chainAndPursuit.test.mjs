@@ -284,7 +284,7 @@ test("Falsehood and Rhomphaia change charge gain once per action, independent of
   assert.equal(turn().events.find(e => e.kind === "normal").pursuitHitCount, 0);
 });
 
-function simulator(t, deck) {
+function simulator(t, deck, reactionSettings) {
   const setup = { request: request(deck).calculation, enemyMaxHp: 1e9, protagonistMaxHp: 50000 };
   const hp = calculateNormalAttackFromRequest(setup.request).battleHp;
   setup.initialShields = { 0: hp.protagonistStart?.shield };
@@ -292,7 +292,7 @@ function simulator(t, deck) {
   t.mock.method(globalThis, "fetch", async (_url, options) =>
     new Response(JSON.stringify(calculateBattleTurn(JSON.parse(options.body)))));
   return { state, step: async (snapshot, charge = false) =>
-    (await simulateTurn(setup, snapshot, "upside", { secondsPerTurn: 15, characters: [] }, undefined, charge)).next };
+    (await simulateTurn(setup, snapshot, "upside", { secondsPerTurn: 15, characters: [], reactionSettings }, undefined, charge)).next };
 }
 
 test("Aertire splits by swing, including third-hit Blow on every split", async t => {
@@ -387,7 +387,7 @@ test("Preemptive barriers apply once and are consumed before HP", async t => {
   }
   const deck = boost(config("1040408700", "1040408700", "1040609900"), "2040090000");
   deck.weapons[0].skillLevel = 10;
-  const { state, step } = simulator(t, deck);
+  const { state, step } = simulator(t, deck, { greatShieldChance: 0 });
   assert.equal(state.party[0].shield.amount, 1000);
   state.enemy.attacks = true;
   const next = await step(state);

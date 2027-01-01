@@ -1,14 +1,19 @@
 import { z } from "zod";
+import { forgedWeapon } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
 
 const diamonds = z.number().int().min(0).max(99);
 export const enemyCtSchema = z.object({ current: diamonds, max: diamonds, gravity: z.literal(true).optional() }).strict()
   .refine(ct => ct.current <= ct.max && (!ct.gravity || ct.max >= 2));
 export type EnemyCt = z.infer<typeof enemyCtSchema>;
 
-export function hasJobCtAction(p: { jobId?: string; abilityIds?: (string | null)[] }) {
-  return ["150001", "150101", "150201", "150301", "150401", "210201", "210301", "260201", "260301", "170301", "170501", "410301", "440301", "460301", "470301"].includes(p.jobId ?? "") ||
+export function hasJobCtAction(p: { jobId?: string; abilityIds?: (string | null)[] }, mainWeaponId?: string) {
+  if (p.jobId === "190201" || (["190001","190101","190301"].includes(p.jobId ?? "") && p.abilityIds?.includes("4512"))) {
+    const weapon = forgedWeapon(mainWeaponId);
+    if (weapon?.family === "romulus" && weapon.stage !== "replica") return true;
+  }
+  return ["130401", "150001", "150101", "150201", "150301", "150401", "210201", "210301", "260201", "260301", "170301", "170501", "410301", "440301", "460301", "470301"].includes(p.jobId ?? "") ||
     !!p.abilityIds?.some(id => id && [
-      "1500", "4594", "200981", "201861", "203541",
+      "1500", "1910", "4594", "200901", "200981", "201861", "202221", "202981", "203361", "203541",
       // Mosh Pit, Amicophos, Heel Time, Diligence and Safe Haven react to specials.
       "200681", "201741", "202511", "203041", "203621",
     ].includes(id));

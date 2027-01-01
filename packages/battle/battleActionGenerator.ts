@@ -11,6 +11,7 @@ import { windChargeNames } from "@gbf/calculator/character/windCharge.js";
 import { mutinyIds, weaponStackLimits } from "@gbf/calculator/weapon/weaponEventRules.js";
 import { addSeconds, elapsedAtStart } from "./battleTime.js";
 import { z } from "zod";
+import { omenGoalSchema } from "./omen.js";
 import { applyIntrinsicEnemyDebuffs, debuffEffects, debuffKinds, intrinsicEnemyDebuffs } from "./battleDebuffs.js";
 import { fireRounds } from "./bulletMagazine.js";
 import { chargeGain, normalChargeGain, resolveWeaponAttackSequence, weaponSwings } from "@gbf/calculator/damage/normal/weaponAttackSequence.js";
@@ -22,7 +23,7 @@ import { manaturaKeys, type manaSkill } from "@gbf/calculator/protagonist/manatu
 import { crestByElement } from "./weaponBuffs.js";
 import { countActiveBuffs, checkCrestLimit, allyBuffsSchema, grantCrest, grantGrimnir, grantKeen, grantRhomphaia, rhomphaiaEffects } from "./weaponBuffs.js";
 import { boostedCharge } from "./partyCharge.js";
-import { applyStats, drumGaugeBoost, jobGaugeBoost, multiattackBuffs, statBuffsSchema } from "./statBuffs.js";
+import { activeStats, applyStats, drumGaugeBoost, jobGaugeBoost, multiattackBuffs, oneUseEcho, shorted, statBuffsSchema } from "./statBuffs.js";
 import { dualBlades } from "@gbf/calculator/protagonist/weaponMastery.js";
 import { activeChargeWeapon, weaponChargeStateSchema } from "@gbf/calculator/weapon/weaponChargeAttack.js";
 import { resolveCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckResolver.js";
@@ -33,7 +34,7 @@ import { calculateAutomaticAbilityDamage, AUTOMATIC_ABILITY_PROFILES, type Autom
 import { applyIlsaBuff, initialIlsaState, ilsaBattleStateSchema, resetIlsaOnCharge } from "@gbf/calculator/character/ilsaBattleState.js";
 import { consumeFighterOriginGauge, fighterOriginStateSchema, FIGHTER_ORIGIN_ID } from "@gbf/calculator/protagonist/fighterOriginState.js";
 import { configureFighterAbilities, castFighterAbility, fighterNormalTriggers, type FighterAbilityEvent } from "@gbf/calculator/protagonist/fighterOriginAbilities.js";
-import { fighterLoadoutFromDeck } from "@gbf/calculator/protagonist/protagonistAbilities.js";
+import { fighterLoadoutFromDeck, validateOriginLevels } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 import { parseCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckConfig.js";
 import { applyBeastFangCap, BEAST_FANG_WARNING } from "@gbf/calculator/damage/ability/beastFangDamage.js";
 
@@ -103,6 +104,7 @@ export const battleActionStateSchema = z.object({
   allyBuffs: allyBuffsSchema.optional(),
   statBuffs: statBuffsSchema.optional(),
   athenaReadyOnTurn: z.record(z.string().regex(/^(support|deck:(main|grid):\d+)$/), z.number().int().min(1).max(109)).optional(),
+  tripleZeroLost: z.literal(true).optional(),
   assassin: assassinSchema.optional(),
   enemyCt: enemyCtSchema.optional(),
   weaponDebuffs: z.array(z.object({
@@ -130,7 +132,7 @@ export const battleActionStateSchema = z.object({
     // 100ターン目に使用間隔16ターンのアビリティを使った場合まで受け付ける。
     readyOnTurn: z.record(z.number().int().min(1).max(116)),
     prayer: z.object({ count: z.number().int().min(1).max(5), expires: z.number().int().positive() }).strict().optional(),
-    counter: z.object({ count: z.number().int().min(1).max(5), expires: z.number().int().positive(),
+    counter: z.object({ count: z.number().int().positive().safe(), expires: z.number().int().positive(),
       rank: z.union([z.literal(1), z.literal(2), z.literal("monk"), z.literal("gauntlet"), z.literal("belt"), z.literal("wrestler"), z.literal("sumo"), z.literal("sword"), z.literal("kengo")]).optional() }).strict().optional(),
     salsa: z.number().int().min(1).max(10).optional(),
     companion: z.object({ energy: z.number().int().min(0).max(12), tankChips: z.number().int().min(0).max(2), maneuver: z.boolean(),
@@ -180,7 +182,7 @@ export const battleActionStateSchema = z.object({
     interruptedTurn: z.number().int().positive().optional(),
     guidance: z.literal(true).optional(),
     omen: z.object({
-      goal: z.enum(["hits","damage"]), original: z.number().int().min(1).max(9999999999),
+      goal: omenGoalSchema, original: z.number().int().min(1).max(9999999999),
       required: z.number().int().nonnegative(), progress: z.number().int().nonnegative(),
     }).strict().optional(),
     therapy: z.number().int().min(1).max(3).optional(),
@@ -267,18 +269,19 @@ type GenerationOptions = {
   calculationContext?: Pick<NormalAttackCalculationRequest, "enemy" | "supportSummon" | "battleEffects">;
   fangEcho?: (position: number) => boolean;
   ammo?: { left: number; beltUntil?: number };
-  diademFlurry?: boolean;
+  diademFlurry?: () => boolean;
   manaSkill?: ReturnType<typeof manaSkill>;
   apsarasEcho?: boolean;
-  sherwoodEcho?: number;
-  garroteEcho?: number;
-  tetraEcho?: (position: number) => boolean;
   sleepEcho?: boolean;
   steadyEcho?: boolean;
-  heroPursuit?: number;
+  heroPursuit?: () => number;
+  previewNormalAttack?: (slot: number, count: number) => void;
+  previewCharge?: (slot: number) => void;
+  previewDryReload?: () => boolean;
+  previewManatura?: () => void;
   chargeSlowLands?: () => boolean;
-  previewWeaponCharge?: (weapon: NonNullable<ReturnType<typeof activeChargeWeapon>>) => void;
-  weaponBounty?: (source: "diadem" | "oliver" | "storyteller", attempts: number) => number;
+  previewWeaponCharge?: (weapon: NonNullable<ReturnType<typeof activeChargeWeapon>>, circles?: number[]) => void;
+  weaponBounty?: (source: "diadem" | "oliver" | "storyteller", attempts: number, sequence: number) => number;
   storytellerProc?: boolean;
   normalArtifact?: () => { split: number; echo: number; targeted: boolean } | undefined;
   resolveAttackCount?: (position: number, patch: NormalAttackPatch, guaranteed: number, fighter?: BattleActionState["fighterOrigin"], volley?: number) => number;
@@ -300,14 +303,12 @@ export type GeneratedBattleEvent = {
   pneumaEcho?: boolean;
   purgingEcho?: boolean;
   taisaiEcho?: boolean;
-  sherwoodEcho?: number;
-  garroteEcho?: number;
-  tetraEcho?: boolean;
   nordenEcho?: boolean;
   ballroomEcho?: boolean;
   apsarasEcho?: boolean;
   dawnProc?: boolean;
   addedHit?: boolean;
+  addedHitPursuit?: number;
   attackCount: number;
   splitCount: number;
   swings?: ReturnType<typeof weaponSwings>;
@@ -427,8 +428,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
     && JSON.stringify([...deckLoadout].sort()) !== JSON.stringify([...options.fighterLoadout].sort())) throw new Error("戦闘のアビリティ装備が編成と一致しません");
   if (fighterOrigin) fighterOrigin = configureFighterAbilities(fighterOrigin,
     deck.protagonist.job?.level === 50 ? deckLoadout ?? options.fighterLoadout : options.fighterLoadout);
-  if (fighterOrigin?.abilities && (deck.protagonist.job?.level ?? 0) !== 50) throw new Error("オリファイのアビ対応はLv50のみです");
-  resolveProtagonistNormalAttackSupport(deck, undefined, fighterOrigin?.level);
+  validateOriginLevels(deck.protagonist.job?.level ?? 0, saved?.mythicalLancerLevel, fighterOrigin);
   let ilsa = actors.some((actor) => actor.key === "ilsa") ? saved?.ilsa ?? initialIlsaState() : undefined;
   const grimnir = actors.find(a => a.key === "grimnir");
   const gale = grimnir && { slot: grimnir.position, level: saved?.gale?.level ?? 0, hits: saved?.gale?.hits ?? 0 };
@@ -472,15 +472,17 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
   let elapsedSeconds = saved ? elapsedAtStart(saved, request.secondsPerTurn) : 0;
   for (let turn = saved?.turn ?? 1; turn <= request.turns; turn++) {
     const ilsaSlot = actors.find(a => a.key === "ilsa")?.position;
-    const ilsaBuff = ilsaSlot && saved?.statBuffs?.some(b => b.slot === ilsaSlot && (b.frame === "kaneshigeGauge" || b.frame === "ballroomGauge") && b.expiresOnTurn > turn);
-    let ilsaGainModifier = ilsaBaseModifier + (ilsaBuff ? 30 : 0);
-    let ilsaAllyCharge = chargeGain(10, ilsaGainModifier);
+    const ilsaLocked = ilsaSlot !== undefined && shorted(saved, ilsaSlot, turn);
     let newKaneshige = false;
     function allyGaugeBoost(slot: number) {
       const current = drumGaugeBoost(saved, slot, turn);
       const active = saved?.statBuffs?.some(b => b.slot === slot && b.frame === "kaneshigeGauge" && b.expiresOnTurn > turn);
       return current + (newKaneshige && !active ? 30 : 0);
     }
+    const ilsaModifier = () => ilsaBaseModifier + (ilsaSlot === undefined ? 0 : allyGaugeBoost(ilsaSlot));
+    let ilsaGainModifier = ilsaModifier();
+    let ilsaAllyCharge = ilsaLocked ? 0 : chargeGain(10, ilsaGainModifier);
+    const gaugeLocked = shorted(saved, 0, turn);
     let mcGain = mcAttack.gainModifier + jobGaugeBoost(saved, turn);
     const bowBoost = saved?.statBuffs?.find(b => !b.slot && b.expiresOnTurn > turn && (b.frame === "rosenGauge" || b.frame === "maverickGauge"))?.frame;
     let mcAllyCharge = chargeGain(10, mcGain);
@@ -522,8 +524,8 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
       if (saved?.defeatedPositions?.includes(actorPosition)) return;
       events.push({ sequence: ++sequence, kind: "effect", actorPosition, name, effect, value, ...(expiresOnTurn === undefined ? {} : { expiresOnTurn }) });
     }
-    function spendCharge(name: string, actorPosition: number, remainder = 0) {
-      events.push({ sequence: ++sequence, kind: "effect", effect: "charge-ready", actorPosition, name, value: remainder, chargeCost: 100 });
+    function spendCharge(name: string, actorPosition: number, remainder = 0, chargeCost = 100) {
+      events.push({ sequence: ++sequence, kind: "effect", effect: "charge-ready", actorPosition, name, value: remainder, chargeCost });
     }
     function triggerMana(charge: boolean) {
       const skill = options.manaSkill;
@@ -542,6 +544,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
           name:skill.name + "・ゲージ" + skill.gauge + "%消費", value:protagonistGauge, chargeCost:skill.gauge });
       }
       effect(skill.name + (charge ? "・奥義後" : "・通常攻撃後"), "manatura", crests);
+      options.previewManatura?.();
     }
     function partyOugiCharge(name: string, sameElement: boolean) {
       protagonistGauge = Math.min(mcLimit, protagonistGauge + mcAllyCharge);
@@ -611,6 +614,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
       const copy = actionCopy(actor.position, !!principal, events);
       const tripleAction = actor.position === 0 && (saved?.weaponCasts?.defianceTurn === turn || saved?.statBuffs?.some(b => b.frame === "tripleAction" && b.expiresOnTurn > turn));
       let firstNormal = true;
+      let onceTA = saved?.statBuffs?.some(b => b.slot === actor.position && b.frame === "onceTA" && b.expiresOnTurn > turn);
       let recasting = false;
       let allyRecast = !!actor.position && saved?.statBuffs?.some(b => b.slot === actor.position &&
         (b.frame === "outperform" || b.frame === "tagCharge") && b.expiresOnTurn > turn);
@@ -683,25 +687,26 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
             (calculationPatch.battleEffects ??= {}).jobAssassinPercent = 300;
           const weaponChargeProfile = activeChargeWeapon(deck, bladeSwap || auxiliary, !!saved?.weaponCasts?.bout);
           if (!weaponChargeProfile) throw new Error("メイン武器の奥義は未対応です");
-          // Recheck the bar after the weapon's refund. A 199% Kaneshige CA leaves 114%.
           const dualArts = saved?.statBuffs?.some(b => b.frame === "dualArts" && b.expiresOnTurn > turn);
           const extraCharge: boolean = !recasting && !!(flash || saved?.weaponCasts?.recastCharge || dualArts);
-          if (extraCharge) actionCount++;
-          if (extraCharge && saved?.weaponCasts) delete saved.weaponCasts.recastCharge;
-          const freeCharge = flash || recasting || (saved?.weaponCasts?.overtrance ?? 0) > turn;
-          if (!freeCharge) protagonistGauge -= 100;
+          const noCost = flash || (saved?.weaponCasts?.overtrance ?? 0) > turn;
+          const cost = noCost ? 0 : !recasting ? 100 : mcLimit === 200 ? protagonistGauge : 0;
+          protagonistGauge -= cost;
           if (fighter) fighterGaugeConsumed += 100;
-          if (freeCharge) effect(flash ? "奥義煥発・ゲージ消費なし" : recasting ? "奥義再発動・ゲージ消費なし" : "オーバートランス・ゲージ消費なし", "charge-ready", protagonistGauge, 0);
-          else spendCharge("武器奥義：ゲージ消費", 0, protagonistGauge);
+          if (!cost) effect(flash ? "奥義煥発・ゲージ消費なし" : recasting ? "奥義再発動・ゲージ消費なし" : "オーバートランス・ゲージ消費なし", "charge-ready", protagonistGauge, 0);
+          else spendCharge(recasting ? "奥義再発動・残りゲージ消費" : "武器奥義：ゲージ消費", 0, protagonistGauge, cost);
+          const canDouble: boolean = mcLimit === 200 && !usedSecondCharge && !noCost && !recasting;
           flash = false;
-          recasting = extraCharge;
-          events.push({ sequence: ++sequence, kind: "charge-attack", actorPosition: 0, name: weaponChargeProfile.name,
+          const chargeSequence = ++sequence;
+          events.push({ sequence: chargeSequence, kind: "charge-attack", actorPosition: 0, name: weaponChargeProfile.name,
             ...(bladeSwap ? { bladeSwap } : {}),
             ...(auxiliary ? { auxiliary } : {}),
             hitCount: 1, calculationPatch, criticalBuff: criticalBuff(0) });
           chargeAttackActions++; ownHits++;
           bladeSwap = false;
-          options.previewWeaponCharge?.(weaponChargeProfile);
+          options.previewCharge?.(0);
+          options.previewWeaponCharge?.(weaponChargeProfile, saved?.weaponCasts?.circles);
+          if (weaponChargeProfile.classWeapon === "suppressor" && deck.protagonist.job?.masterId === "470301") onceTA = true;
           if (weaponChargeProfile.classWeapon === "ravdos") effect("波動の杖・強化効果を1つ消去", "dispel", 1);
           if (weaponChargeProfile.classWeapon === "guitarron") effect("シエリト・リンド・強化効果を1つ消去", "dispel", 1);
           if (weaponChargeProfile.classWeapon === "johnDoe" || weaponChargeProfile.classWeapon === "broom" ||
@@ -709,7 +714,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
             protagonistGauge = Math.min(mcLimit, protagonistGauge + chargeGain(weaponChargeProfile.classWeapon === "johnDoe" ? 30 : 20, mcGain));
             effect(weaponChargeProfile.name + "・奥義ゲージUP", "charge-ready", protagonistGauge, 0);
           }
-          if (bowBoost) {
+          if (bowBoost && !gaugeLocked) {
             const extra = bowBoost === "rosenGauge" ? 10 : 5;
             protagonistGauge = Math.min(mcLimit, protagonistGauge + extra);
             effect("奥義・ゲージ＋" + extra + "%", "charge-ready", protagonistGauge);
@@ -723,8 +728,8 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
                 mcGain += 30;
                 mcAllyCharge = chargeGain(10, mcGain);
               }
-              ilsaGainModifier = ilsaBaseModifier + 30;
-              ilsaAllyCharge = chargeGain(10, ilsaGainModifier);
+              ilsaGainModifier = ilsaModifier();
+              if (!ilsaLocked) ilsaAllyCharge = chargeGain(10, ilsaGainModifier);
             }
           }
           if (weaponChargeProfile.forged?.family === "misericorde" && weaponChargeProfile.forged.stage === "elemental")
@@ -737,7 +742,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
           if (options.weaponBounty && (bountySource === "diadem" || bountySource === "oliver" || bountySource === "storyteller")) {
             const attempts = bountySource === "oliver" ? 1 : bountySource === "diadem" ? 2 : 3;
             const label = bountySource === "diadem" ? "ダイアデム・クロゼ" : weaponChargeProfile.name;
-            effect(label + "・トレハン" + attempts + "回（暫定）", "bounty", options.weaponBounty(bountySource, attempts));
+            effect(label + "・トレハン" + attempts + "回（暫定）", "bounty", options.weaponBounty(bountySource, attempts, chargeSequence));
           }
           if (weaponChargeProfile.classWeapon === "cometa" && deck.protagonist.elementCode) {
             grantCrest(buffs, deck, deck.protagonist.elementCode, saved?.defeatedPositions ?? [], true);
@@ -767,8 +772,8 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
             const label = grantCrest(buffs, deck, weaponChargeProfile.crestElement, saved?.defeatedPositions ?? []);
             effect("味方全体に" + label + "＋1", "weapon-buff", 1);
           } else if (weaponChargeProfile.id === "1040423200" && enemyCt && drainEnemyCt(enemyCt)) {
-            protagonistGauge = Math.min(mcLimit, protagonistGauge + 30);
-            effect("ディアボリキ・ティモリア：敵CTを1吸収・ゲージ+30%", "charge-ready", protagonistGauge);
+            if (!gaugeLocked) protagonistGauge = Math.min(mcLimit, protagonistGauge + 30);
+            effect("ディアボリキ・ティモリア：敵CTを1吸収" + (gaugeLocked ? "" : "・ゲージ+30%"), "charge-ready", protagonistGauge);
           } else if (weaponChargeProfile.id === "fallen-sword") {
             weaponCharge.darkAttackStacks = Math.min(3, weaponCharge.darkAttackStacks + 1);
             weaponCharge.criticalExpiresOnTurn = turn + 4;
@@ -780,8 +785,15 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
             effect("敵の強化効果を1個消去", "dispel", 1);
             effect("主人公TA確定・他の闇キャラ再攻撃／通常与ダメージ+50000（このターン）", "weapon-buff", 1);
           }
-          if (!usedSecondCharge && !freeCharge && !extraCharge && mcLimit === 200 && protagonistGauge >= 100) {
+          // Resolve a second paid CA after weapon refunds (199% Kaneshige leaves 114%).
+          // A pending reactivation still grants one more CA after the paid attacks.
+          const secondCharge: boolean = canDouble && protagonistGauge >= 100;
+          recasting = extraCharge && !secondCharge;
+          if (secondCharge) {
             usedSecondCharge = true;
+            actionCount++;
+          } else if (recasting) {
+            if (saved?.weaponCasts) delete saved.weaponCasts.recastCharge;
             actionCount++;
           }
           triggerMana(true);
@@ -801,6 +813,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
           chargeFollowing(actor.position);
           ilsa = resetIlsaOnCharge(ilsa, turn);
           chargeAttackActions++;
+          options.previewCharge?.(actor.position);
           if (options.protagonistCharge && mcAllyCharge > 0 && !events.some((entry) => entry.kind === "charge-attack" && entry.actorPosition === 0)) {
             protagonistGauge = Math.min(mcLimit, protagonistGauge + mcAllyCharge);
             effect(`味方奥義：主人公ゲージ+${mcAllyCharge}%`, "charge-ready", protagonistGauge);
@@ -815,6 +828,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
           events.push({ sequence: ++sequence, kind: "charge-attack", actorPosition: actor.position, windCharge: actor.key,
             name: windChargeNames[actor.key], hitCount: actor.key === "grimnir" ? 0 : 1, calculationPatch });
           chargeAttackActions++;
+          options.previewCharge?.(actor.position);
           if (actor.key === "grimnir" && gale) {
             gale.level = Math.min(10, gale.level + 2);
             grantGrimnir(buffs, deck, turn, saved?.defeatedPositions ?? []);
@@ -840,6 +854,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
         const ammo = actor.position === 0 ? options.ammo : undefined;
         if (ammo && ammo.left === 0) {
           ammo.left = 6;
+          if (options.previewDryReload?.()) onceTA = false;
           effect("弾切れ・通常攻撃の代わりにリロード", "ammo-reload", 0, 0);
           continue;
         }
@@ -862,21 +877,25 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
           }
           if (actor.position === 0 && !action && saved?.weaponCasts?.blitzTurn === turn) effects.jobAssassinPercent = 300;
         }
-        const ravdosEcho = firstNormal && saved?.statBuffs?.some(b => b.slot === actor.position && b.frame === "ravdosEcho" && b.expiresOnTurn > turn);
+        // A preceding CA does not consume one-use normal attack effects.
+        const once = firstNormal && saved ? activeStats(saved, actor.position, turn) : [];
+        const firstEcho = oneUseEcho(once);
+        if (firstEcho) {
+          const effects = calculationPatch.battleEffects ??= {};
+          effects.abilityNormalPursuitPercent = Math.max(effects.abilityNormalPursuitPercent ?? 0, firstEcho);
+        }
         const pneumaEcho = saved?.statBuffs?.some(b => b.slot === actor.position && b.frame === "pneumaEcho" && b.expiresOnTurn > turn);
         const purgingEcho = !actor.position && saved?.weaponCasts?.panacea === "purging";
-        const sherwoodEcho = !actor.position && options.sherwoodEcho;
-        const garroteEcho = !actor.position && options.garroteEcho;
-        const tetraEcho = options.tetraEcho?.(actor.position);
         const apsarasEcho = !actor.position && options.apsarasEcho;
         firstNormal = false;
         const ballroomEcho = (saved?.weaponCasts?.ballroomUntil ?? 0) > turn;
         const woolEcho = actor.position === 0 && turn < (saved?.weaponCasts?.woolUntil ?? fighterOrigin?.abilities?.woolExpiresOnTurn ?? 0);
-        const guaranteedTA = purgingEcho || bounce || (action === 0 && saved?.statBuffs?.some(b => b.slot === actor.position && b.frame === "onceTA" && b.expiresOnTurn > turn)) || woolEcho || (buffs.allyBuffs?.[actor.position]?.["1044"]?.expiresOnTurn ?? 0) > turn
+        const guaranteedTA = purgingEcho || bounce || onceTA || woolEcho || (buffs.allyBuffs?.[actor.position]?.["1044"]?.expiresOnTurn ?? 0) > turn
           || actor.key === "grimnir" || (actor.key === "narmaya" && copy?.kind !== "normal") || actor.key === "ilsa"
           || sequenceEffects.guaranteedTA || (actor.key === "sariel" && turn === 1)
           || (actor.position === 0 && (turn < weaponCharge.tripleAttackExpiresOnTurn
             || fighterOrigin?.abilities?.endless || turn < (fighterOrigin?.abilities?.woolExpiresOnTurn ?? 0)));
+        onceTA = false;
         const single = actor.position === 0 && saved?.statBuffs?.some(b => b.frame === "noMulti" && b.expiresOnTurn > turn);
         const guaranteed = single ? 1 : guaranteedTA ? 3 : actor.key === "cidala" || (actor.position === 0 && fighter) ? 2 : 1;
         const volley = options.volleys?.[action];
@@ -885,7 +904,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
         let count = copy?.kind === "normal" ? Math.max(guaranteed, copy.attackCount) : rolled;
         const artifact = options.normalArtifact?.();
         const muzzle = actor.position === 0 && saved?.statBuffs?.some(b => b.frame === "muzzle" && b.expiresOnTurn > turn);
-        const tripleSplit = !actor.position && (options.diademFlurry || saved?.statBuffs?.some(b => (b.frame === "gamble" || b.frame === "jomsFlurry") && b.expiresOnTurn > turn) || saved?.weaponCasts?.defianceTurn === turn || saved?.weaponCasts?.arrowType === "拡散" ||
+        const tripleSplit = !actor.position && (options.diademFlurry?.() || saved?.statBuffs?.some(b => (b.frame === "gamble" || b.frame === "jomsFlurry") && b.expiresOnTurn > turn) || saved?.weaponCasts?.defianceTurn === turn || saved?.weaponCasts?.arrowType === "拡散" ||
           (saved?.weaponCasts?.swellTurn && saved.weaponCasts.circles?.every(n => n > 0)));
         const pairedFlurry = saved?.weaponCasts?.mana?.flurry === turn && weaponActor.elementCode === deck.protagonist.elementCode;
         const split = Math.max(tripleSplit ? 3 : 1, dancing("passion") || pairedFlurry ? 2 : 1, muzzle ? 2 : 1, defaultSplit, sequenceEffects.splits[0], artifact?.split ?? 1) + (spear ? 1 : 0);
@@ -902,11 +921,13 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
         const swings = weaponSwings(sequenceEffects, count, split);
         const katanaEcho = !actor.position && katanaEmblem === "天聖" && protagonistGauge >= 100 &&
           activeChargeWeapon(deck, false, false)?.classWeapon === "kaneshige";
-        const heroPursuit = actor.position ? 0 : katanaEcho ? 50 : options.heroPursuit ?? 0;
+        const heroPursuit = actor.position ? 0 : katanaEcho ? 50 : options.heroPursuit?.() ?? 0;
         if (heroPursuit) for (const swing of swings) if (swing.pursuitPercent < heroPursuit) {
           swing.pursuitPercent = heroPursuit;
           delete swing.sourceSkillId;
         }
+        // Overskill is unsplit. Carry the job weapon's echo without copying third-swing bonuses.
+        const addedHitPursuit = addedHit && heroPursuit > sequenceEffects.normal.percent ? heroPursuit : 0;
         const bodyHitCount = swings.reduce((total, swing) => total + swing.split, 0) + (addedHit ? 1 : 0);
         const wind = windSupport(deck, weaponActor.elementCode, saved?.defeatedPositions);
         const criticalEcho = !!wind?.criticalEcho && !!options.guaranteedCritical?.();
@@ -915,13 +936,16 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
         if (saved?.healingEchoes) delete saved.healingEchoes[actor.position];
         const fangEcho = options.fangEcho?.(actor.position);
         const taisaiEcho = !actor.position && turn < taisaiUntil;
-        const extraFrames = Number(taisaiEcho) + Number(!!apsarasEcho) + Number(!!sherwoodEcho) + Number(!!garroteEcho) + Number(!!tetraEcho) + Number(purgingEcho) + Number(!!pneumaEcho) + Number(nordenEcho) + Number(ballroomEcho) + Number(woolEcho) + Number(!!fangEcho) + Number(!!healingEcho) + Number(!!artifact?.echo) + Number(count === 3 && !!wind?.tripleEcho) + Number(criticalEcho)
+        // Stat buffs sharing this pursuit frame add one hit per body hit, even when several apply.
+        const resolvedEffects = current ? current.battleEffects : saved
+          ? applyStats(saved, actor.position, turn, calculationPatch.battleEffects) : calculationPatch.battleEffects;
+        const extraFrames = Number(taisaiEcho) + Number(!!apsarasEcho) + Number(purgingEcho) + Number(!!pneumaEcho) + Number(nordenEcho) + Number(ballroomEcho) + Number(woolEcho) + Number(!!fangEcho) + Number(!!healingEcho) + Number(!!artifact?.echo) + Number(count === 3 && !!wind?.tripleEcho) + Number(criticalEcho)
           + Number(!!calculationPatch.battleEffects?.anilaEcho) + Number(!!calculationPatch.battleEffects?.narmayaEcho)
           + Number(!!calculationPatch.battleEffects?.banditEcho) + Number(!!echoes.crestEcho || !!echoes.demonicEcho) + Number(!!echoes.circleEcho)
-          + Number(sequenceEffects.destruction) + Number(ravdosEcho || (saved?.statBuffs?.some(b => b.slot === actor.position && ["armsEcho","partyEcho","axeEcho","catEcho","catnipEcho","scratch","returning","doble"].includes(b.frame) && b.expiresOnTurn > turn)) || (calculationPatch.battleEffects?.abilityNormalPursuitPercent ?? 0) > 0);
+          + Number(sequenceEffects.destruction) + Number((resolvedEffects?.abilityNormalPursuitPercent ?? 0) > 0);
         const pursuitHitCount = bodyHitCount * extraFrames + swings.reduce(
           (total, swing) => total + (swing.pursuitPercent > 0 ? swing.split : 0), 0,
-        ) + (addedHit && sequenceEffects.normal.percent > 0 ? 1 : 0);
+        ) + (addedHit && (addedHitPursuit || sequenceEffects.normal.percent > 0) ? 1 : 0);
         // The transformed charge attack leaves the one-use echo for the next normal action.
         if (!actor.position && fighterOrigin) delete fighterOrigin.conversionPursuit;
         const dawnProc = !actor.position && dawn && fighterOrigin?.abilities?.endless &&
@@ -932,10 +956,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
           ...(woolEcho ? { woolEcho } : {}),
           ...(pneumaEcho ? { pneumaEcho } : {}),
           ...(purgingEcho ? { purgingEcho } : {}),
-          ...(sherwoodEcho ? { sherwoodEcho } : {}),
           ...(taisaiEcho ? { taisaiEcho } : {}),
-          ...(garroteEcho ? { garroteEcho } : {}),
-          ...(tetraEcho ? { tetraEcho } : {}),
           ...(apsarasEcho ? { apsarasEcho } : {}),
           ...(nordenEcho ? { nordenEcho } : {}),
           ...(ballroomEcho ? { ballroomEcho } : {}),
@@ -943,10 +964,12 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
           ...(sequenceEffects.variable || spear || tripleSplit || heroPursuit ? { swings } : {}),
 
           ...(addedHit ? { addedHit: true } : {}),
+          ...(addedHitPursuit ? { addedHitPursuit } : {}),
           name: NAMES[actor.key], attackCount: count, splitCount: split, bodyHitCount,
           pursuitHitCount, calculationPatch: structuredClone(calculationPatch), criticalBuff: criticalBuff(actor.position) });
+        options.previewNormalAttack?.(actor.position, count);
         if (!actor.position && options.storytellerProc && options.weaponBounty && rollProc(20))
-          effect("浄瑠璃・魔獄・トレハン1回（暫定）", "bounty", options.weaponBounty("storyteller", 1));
+          effect("浄瑠璃・魔獄・トレハン1回（暫定）", "bounty", options.weaponBounty("storyteller", 1, sequence));
         // Roll once per attack action, independent of the number of swings, splits or echoes.
         if (sequenceEffects.cooldownChance) {
           const cooling = (["anila", "summer", "sheep"] as const).filter(key => (windReady[key] ?? 0) > turn + 1);
@@ -956,12 +979,12 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
           }
         }
         const fang = getQuirk(activeFront.find(c => c.slot === actor.position)) === "fang";
-        if (windGauge && (actor.key !== "narmaya" || fang)) {
+        if (windGauge && (actor.key !== "narmaya" || fang) && !shorted(saved, actor.position, turn)) {
           const gain = normalChargeGain(count, sequenceEffects.gainModifier + allyGaugeBoost(actor.position) - (actor.key === "grimnir" ? 35 : 0));
           windGauge.gauge = Math.min(100, windGauge.gauge + (actor.key === "narmaya" ? 0 : gain) + (fang ? 20 : 0));
           effect("通常攻撃：奥義ゲージ", "charge-ready", windGauge.gauge, actor.position);
         }
-        if (actor.key === "ilsa" && options.ilsaCharge) {
+        if (actor.key === "ilsa" && options.ilsaCharge && !ilsaLocked) {
           // TA gains 37%; apply the passive -35% once per attack action, never per split hit.
           // Ilsa's own -35% still uses her existing aggregate TA model.
           const gain = ilsaGainModifier < 0 ? chargeGain(37, ilsaGainModifier) : normalChargeGain(3, ilsaGainModifier);
@@ -991,7 +1014,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
           if (options.protagonistCharge) {
             // Kengo Lv15 and Sage completion each add one per swing after the rate correction.
             const kengoBonus = deck.protagonist.job?.masterId === "220301" && (deck.protagonist.job.level ?? 0) >= 15 ? 1 : 0;
-            const gain = normalChargeGain(count, mcGain, resolved.protagonistNormalAttackChargeGain.amountPerAttack + kengoBonus) + (bowBoost ? 5 * count : 0);
+            const gain = gaugeLocked ? 0 : normalChargeGain(count, mcGain, resolved.protagonistNormalAttackChargeGain.amountPerAttack + kengoBonus) + (bowBoost ? 5 * count : 0);
             protagonistGauge = Math.min(mcLimit, protagonistGauge + gain);
             effect("通常攻撃：主人公奥義ゲージ", "charge-ready", protagonistGauge);
             if (dawnProc) {
@@ -1063,6 +1086,7 @@ export function generateBattleActions(input: unknown, options: GenerationOptions
         ...(buffs.allyBuffs ? { allyBuffs: structuredClone(buffs.allyBuffs) } : {}),
         ...(saved?.statBuffs ? { statBuffs: saved.statBuffs.filter(b => b.expiresOnTurn > turn) } : {}),
         ...(saved?.athenaReadyOnTurn ? { athenaReadyOnTurn: saved.athenaReadyOnTurn } : {}),
+        ...(saved?.tripleZeroLost ? { tripleZeroLost: true as const } : {}),
         ...(options.protagonistCharge || saved?.weaponCharge ? { weaponCharge: { ...weaponCharge } } : {}), ...(ilsa ? { ilsa } : {}),
         ...(saved?.defeatedPositions ? { defeatedPositions: saved.defeatedPositions } : {}) } });
     elapsedSeconds = nextElapsedSeconds;

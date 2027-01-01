@@ -31,7 +31,8 @@ export const damageProfiles: Record<string, { multiplier: number; odMultiplier?:
   "202111": { multiplier: 8, hits: 1, lines: estimate(730000), source: "https://gbf.wiki/Yamato" },
   "202141": { multiplier: 10, hits: 1, lines: estimate(1500000), source: "https://gbf.wiki/Yamato" },
   "202291": { multiplier: 1.5, hits: 2, lines: estimate(180000), source: "https://gbf.wiki/Chaos_Ruler" },
-  "203141": { multiplier: 1, hits: 1, lines: estimate(63000), source: "https://gbf.wiki/Gizoku" },
+  "203141": { multiplier: 1, hits: 1, lines: lines([30000,50000,62500], [.9,.7,.05]),
+    source: "2027-01-01 風ユーズド・木人、義賊の手動・通常後で共通の減衰候補。https://gbf.wiki/Gizoku" },
   "kenbun": { multiplier: 11, hits: 1, lines: estimate(1300000), source: "https://gbf.wiki/Yamato" },
   "seaTwo": { multiplier: 10, hits: 1, lines: estimate(2000000), source: "https://gbf.wiki/Yamato" },
   "seaThree": { multiplier: 20, hits: 1, lines: estimate(2500000), source: "https://gbf.wiki/Yamato" },
@@ -239,6 +240,7 @@ export function jobFollowUp(input: NormalAttackCalculationRequest,
     ...(abilityId === "king" || abilityId === "kingExtra" || abilityId === "rudolfina" || abilityId === "johnDoe" || abilityId === "guerrilla" || abilityId === "banahogg" ? { hitElementCode: ["2","3","4","1","6","5"][Number(input.enemy.elementCode)-1] } : {}),
     characterId: (abilityId === "abrupt" || abilityId === "backing" || abilityId === "luxOath" || abilityId === "bloodOath") && input.attacker ? resolveDamageCalculationRequest(input).resolution.deck.characters
       .find(c => c.slot === input.attacker?.characterSlot)?.masterId : undefined, source, multiplierStatus: "下書き",
+    ...(abilityId === "chivalry" ? { attenuationObservation: source } : {}),
     attenuation: { id: abilityId, name: name + "（候補）", lines: thresholds } }, 0, "weapon-ability", hits);
   return { kind: "automatic-ability" as const, actorPosition: 0, abilityId, name, damage, hitCount: hits };
 }

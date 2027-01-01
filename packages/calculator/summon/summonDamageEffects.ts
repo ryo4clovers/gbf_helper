@@ -1,6 +1,9 @@
 import type { DeckSnapshot } from "../types/index.js";
+import { TRIPLE_ZERO, hasTwelveWings } from "./tripleZero.js";
+import type { BattleDamageEffects } from "../damage/common/battleDamageEffects.js";
 
-export function resolveSummonDamageEffects(deck: DeckSnapshot, targetElementCode?: string, enemyMaxHp?: number, currentHpPercent = 100) {
+export function resolveSummonDamageEffects(deck: DeckSnapshot, targetElementCode?: string, enemyMaxHp?: number, currentHpPercent = 100,
+  effects?: Pick<BattleDamageEffects, "tripleZeroLost" | "defeatedPositions">) {
   const groups = new Map<string, { capPercent: number; amplificationPercent: number; supplementalDamage: number; sourceSummonId: string; source: string }>();
   let enemyHpCapUnresolved = false;
   for (const summon of deck.summons) {
@@ -28,6 +31,9 @@ export function resolveSummonDamageEffects(deck: DeckSnapshot, targetElementCode
     }
   }
   const contributions = [...groups.values()];
+  if (hasTwelveWings(deck.summons, effects?.tripleZeroLost, effects?.defeatedPositions))
+    contributions.push({ capPercent: 0, amplificationPercent: 10, supplementalDamage: 0,
+      sourceSummonId: TRIPLE_ZERO, source: "https://gbf.wiki/Triple_Zero#Gameplay_Notes" });
   return {
     capPercent: contributions.reduce((sum, effect) => sum + effect.capPercent, 0),
     amplificationPercent: contributions.reduce((sum, effect) => sum + effect.amplificationPercent, 0),

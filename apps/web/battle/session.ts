@@ -106,7 +106,8 @@ export const debuffInputs = [
 const skipArtifactInputs = new Set(setup.request.deckConfig.characters
   .filter((member: Payload) => member.position === "front" && artifactBattleEffects(member)?.actions?.skipCount)
   .map((member: Payload) => "skip-" + member.slot));
-const jobCt = hasJobCtAction(setup.request.deckConfig.protagonist);
+const jobCt = hasJobCtAction(setup.request.deckConfig.protagonist,
+  setup.request.deckConfig.weapons.find((w: Payload) => w.position === "main")?.weaponId);
 export const weaponInputs = [
   ...(setup.request.enemy.hasModeGauge !== false && setup.request.deckConfig.weapons.some((w: Payload) => w.weaponId === "1040304200" || (w.weaponId === "1040802100" && w.position === "main" && w.level >= 120))
     ? [{ id: "overdriveCapacity", label: "OD開始残量（無補正ダメージ換算）", weaponId: "", max: 1e12, level: 1 }] : []),
@@ -154,27 +155,24 @@ try {
   setupStatIssues.push(error instanceof Error ? error.message : String(error));
 }
 const formationFighterLoadout = fighterLoadoutFromDeck(setup.request.deckConfig.protagonist) ?? [];
+const fighterEnabled = ["100501", "origin1-fighter-origin"].includes(setup.request.deckConfig.protagonist.jobId);
+const fighterLoadoutEnabled = fighterEnabled && setup.request.deckConfig.protagonist.jobLevel === 50;
 const protagonistAbilities = jobAbilityConfig
   ? [
       ...jobAbilityConfig.fixed.map((a: Payload) => ({
         ...a,
-        engineId: fighterEnabledForSetup() ? "weapon-burst" : undefined,
+        name: fighterLoadoutEnabled ? "ウェポンバーストIV＋" : a.name,
+        engineId: fighterEnabled ? "weapon-burst" : undefined,
       })),
       ...Array.from({ length: jobAbilityConfig.freeSlots }, (_, slot) => {
         const id = setup.request.deckConfig.protagonist.abilityIds[slot];
         const a = jobAbilityConfig.candidates.find((a: Payload) => a.id === id);
         return a
-          ? { ...a, engineId: fighterEnabledForSetup() ? FIGHTER_ACTION_IDS[id] : undefined }
+          ? { ...a, engineId: fighterLoadoutEnabled ? FIGHTER_ACTION_IDS[id] : undefined }
           : { name: "未装備", battleStatus: "未装備" };
       }),
     ]
   : [{ name: "候補未登録", battleStatus: "戦闘効果未実装" }];
-function fighterEnabledForSetup() {
-  return (
-    ["100501", "origin1-fighter-origin"].includes(setup.request.deckConfig.protagonist.jobId) &&
-    setup.request.deckConfig.protagonist.jobLevel === 50
-  );
-}
 if (!setup.initialHpResolved) {
   setupStatIssues.push("開始時HPの補正が未計算です。編成画面から「戦闘シミュレート」を開き直してください。");
 }
@@ -197,7 +195,6 @@ let simulationMode: string = SIMULATION_MODES.normal;
 
 let calculatedMultiattackRates: Payload | null = null,
   rateError = "";
-const fighterEnabled = fighterEnabledForSetup();
 const mainWeapon = setup.request.deckConfig.weapons.find((w: Payload) => w.position === "main");
 export const unsupportedBurst = protagonistAbilities.some((a: Payload) => weaponAbilityActions[a.id]?.chargeReady)
   && !resolveWeaponChargeAttack(mainWeapon && { masterId: mainWeapon.weaponId, level: mainWeapon.level, uncapLevel: mainWeapon.uncapLevel });
@@ -210,6 +207,7 @@ export const abilityContext: AbilityContext = {
     return part ? companionAction(part) : mechanicActions.find(key => key === fields["reaction-mechanic"]) ?? "attack";
   },
   get omenRequirement() { return Number(fields["reaction-omenRequirement"]) || undefined; },
+  get manatura() { return String(fields["reaction-manatura"] ?? ""); },
 };
 let autoRun: { stopping: boolean; through: number } | undefined;
 let autoMessage = "";
@@ -491,7 +489,7 @@ function readSettings() {
     ...(fields["enemy-od"] === "auto" ? {} : {
       enemyInOverdrive: fields["enemy-od"] === "1", enemyInBreak: fields["enemy-od"] === "break",
     }),
-    ...(fighterEnabled ? { fighterLoadout: formationFighterLoadout } : {}),
+    ...(fighterLoadoutEnabled ? { fighterLoadout: formationFighterLoadout } : {}),
   };
 }
 

@@ -103,7 +103,7 @@ for (const [id, opus, primal, magna, taboo, verboten] of rows) {
 }
 
 test("imported Opus slot 3 cannot activate the catalogue example when a different key is selected", () => {
-  for (const skill_id of ["2213", "1726"]) {
+  for (const skill_id of ["2213", "1726", "99999"]) {
     const input = convertDeckResponseToCalculatorDeckConfig({ deck: { npc: {}, pc: {
       param: {}, summons: {}, sub_summons: {}, weapons: {
         1: { master: { id: rows[0][1], series_id: "3" }, param: { id: "instance", evolution: 6, level: 250, skill_level: 25 },
@@ -114,7 +114,8 @@ test("imported Opus slot 3 cannot activate the catalogue example when a differen
     input.summons = config(rows[0][1], rows[0][2]).summons;
     const { deck, issues } = resolveCalculatorDeckConfig(input, support(rows[0][2]));
     assert.equal(deck.effectiveWeaponSkillEffects!.some(e => e.sourceSkillId === "2213"), skill_id === "2213");
-    assert.equal(issues.some(i => i.path === "weapons.0.skill3Id"), skill_id === "1726");
+    assert.equal(deck.effectiveWeaponSkillEffects!.some(e => e.sourceSkillId === "1726"), skill_id === "1726");
+    assert.equal(issues.some(i => i.path === "weapons.0.skill3Id"), skill_id === "99999");
   }
 });
 

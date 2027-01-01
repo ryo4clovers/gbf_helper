@@ -23,6 +23,7 @@ export interface BattleDamageEffects {
   /** Guaranteed critical buff (advantage only), general cap, and Skill Side A echo. */
   criticalDamageBonusPercent?: number;
   defeatedPositions?: number[];
+  tripleZeroLost?: true;
   allyDebuffed?: boolean;
   /** Keen competes with earring supplemental damage, independently of weapon supplements. */
   criticalSupplementalDamage?: number;
@@ -101,7 +102,7 @@ export function resolveBattleDamageEffects(effects: BattleDamageEffects = {}, pr
         key === "enemyRedHeat" || key === "divinity" || key === "anilaEcho" || key === "narmayaEcho" || key === "anilaEchoFirst" ||
         key === "summerStrength" || key === "summerPartyStrength" || key === "piercingSight" || key === "lastStorm" || key === "fallingMist" ||
         key === "enemyBlinded" || key === "enemyInBreak" || key === "enemyInOverdrive" || key === "banditEcho" || key === "demonicEcho" || key === "crestEcho" || key === "circleEcho" ||
-        key === "enemyOnslaught" || key === "flare" || key === "waterDamageCut") && typeof value === "boolean") continue;
+        key === "enemyOnslaught" || key === "flare" || key === "waterDamageCut" || key === "tripleZeroLost") && typeof value === "boolean") continue;
     if (value !== undefined && (!Number.isFinite(value) || value < 0)) throw new Error(`${key} must be finite and non-negative`);
   }
   const standardDefenseDownPercent = Math.min(50, effects.enemyDefenseDownPercent ?? 0);

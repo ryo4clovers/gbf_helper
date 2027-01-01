@@ -3037,9 +3037,9 @@ test("579 counters once on surviving HP loss with an explicit chance, never on f
 });
 
 test("486 adds only compatible cuts, rounds before shielding and clamps at 100%", () => {
-  for (const [extraCut,damage] of [[20,150],[70,0],[90,0]]) {
+  for (const [extraCut,greatShieldChance,damage] of [[20,0,150],[70,0,0],[90,0,0],[0,100,60],[20,100,0]]) {
     const t=battle(486);
-    step(t,{mode:"upside",damage:301,...incoming({extraCut})});
+    step(t,{mode:"upside",damage:301,...incoming({extraCut,greatShieldChance})});
     assert.equal(t.state.party[0].hp,10000-damage);
   }
 });
@@ -3074,7 +3074,7 @@ test("dodge heals on evasion, gem barrier does not double counter, and cut occur
   assert.ok(gem.state.events.some(e=>e.note.includes("七宝石")));
   const cut = battle(486);
   cut.state.party[0].shield = {amount:100,expiresOnTurn:3};
-  step(cut,{mode:"upside"});
+  step(cut,{mode:"upside",...incoming({greatShieldChance:0})});
   assert.equal(cut.state.party[0].hp,9890);
   const kill = battle(605,146);
   kill.state.party[0].hp = 1000;

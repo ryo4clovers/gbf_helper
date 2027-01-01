@@ -55,8 +55,12 @@ export function recordCharacterCast(state: BattleActionState, actor: DeckCharact
 
 const affected = new Set(["damage", "pursuit", "manual-ability", "automatic-ability", "fighter-ability", "charge-attack"]);
 export function consumeTaken(owner: { artifactTaken?: z.infer<typeof takenSchema> }, kind: string, damage: number) {
+  return affected.has(kind) && damage > 0 ? consumeTakenHits(owner, 1) : 0;
+}
+
+export function consumeTakenHits(owner: { artifactTaken?: z.infer<typeof takenSchema> }, hits: number) {
   const effect = owner.artifactTaken;
-  if (!effect || !affected.has(kind) || !(damage > 0)) return 0;
-  if (effect.remaining && --effect.remaining === 0) delete owner.artifactTaken;
+  if (!effect) return 0;
+  if (effect.remaining && (effect.remaining -= hits) <= 0) delete owner.artifactTaken;
   return effect.percent;
 }

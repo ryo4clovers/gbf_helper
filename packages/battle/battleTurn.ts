@@ -2,7 +2,7 @@ import { chipCount, units, companionAction, maneuvers } from "@gbf/calculator/pr
 import { getQuirk } from "@gbf/calculator/character/quirkArtifact.js";
 import { quirkPartySchema, quirkStats, malletEffects } from "./quirkTriggers.js";
 import { artifactConditionsSchema } from "./artifactTriggers.js";
-import { drainEnemyCt } from "./enemyCt.js";
+import { advanceEnemyCt, drainEnemyCt, hasJobCtAction } from "./enemyCt.js";
 import { weaponHealing } from "@gbf/calculator/weapon/weaponRecovery.js";
 import { mysticStart } from "@gbf/calculator/protagonist/mystic.js";
 import { healAllWeapon, jobHealing, periodicHealing } from "./jobHealing.js";
@@ -22,7 +22,7 @@ import { bountyWeapon, rollBounty } from "./bounty.js";
 import { berserkerFang, castWeaponAbility, countSurplus } from "./weaponAbilityCasts.js";
 import { hasRevive, swapAbilities, type Exchange } from "./partyRotation.js";
 import { jobFollowUp } from "./jobDamageProfiles.js";
-import { prepareMana, applyManaBonus, manaBonus, manaDamage, countDelta } from "./manatura.js";
+import { prepareMana, applyManaBonus, manaBonus, manaDamage, countDelta, shortenWizardStandby } from "./manatura.js";
 import { haloKinds } from "./battleDebuffs.js";
 import { panaceaAura } from "@gbf/calculator/protagonist/panacea.js";
 import { planDebuffs, debuffSettingsSchema } from "./weaponDebuffs.js";
@@ -31,12 +31,11 @@ import { characterWeaponTraits } from "@gbf/calculator/character/characterCombat
 import { characterStatProfile } from "@gbf/calculator/character/characterCatalogView.js";
 import { secretGearWeapon } from "@gbf/calculator/protagonist/abilityCommands.js";
 import { isFreikugel, fixedMainSkill, forgedWeapon, emblemMainSkill, isWasserspeier, boutSkills, classFiveMainSkill, enablesFatedChain, ensembleCost, jobCategories, spiritSeals, weaponAbilityActions } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
-import { countActiveBuffs, crestByElement, checkCrestLimit, prepareAllyBuffs, hasOath, rhomphaiaEffects, grantPartyProtection } from "./weaponBuffs.js";
-import { ATHENA, THE_SUN, summonReady, sunPositions } from "./summonCalls.js";
-import { activeStats, wrestlerOpening, jobGaugeBoost, applyStats, braveSoulPercent, gainDance, gainDancerStack, grantFeedback, grantFever, grantStats, multiattackBuffs, sumoRateBase, forestStacks } from "./statBuffs.js";
+import { countActiveBuffs, crestByElement, checkCrestLimit, prepareAllyBuffs, hasOath, rhomphaiaEffects, grantPartyProtection, spartanRates } from "./weaponBuffs.js";
+import { ATHENA, THE_SUN, TRIPLE_ZERO, summonReady, sunPositions, tripleZeroMain } from "./summonCalls.js";
+import { activeStats, wrestlerOpening, jobGaugeBoost, applyStats, braveSoulPercent, gainDance, gainDancerStack, grantFeedback, grantFever, grantStats, multiattackBuffs, shorted, sumoRateBase, forestStacks, spearHpBonus } from "./statBuffs.js";
 import { planWeaponBattle } from "./weaponBattlePlan.js";
 import { protagonistChargeLimit } from "./turnSpending.js";
-import { hasJobCtAction } from "./enemyCt.js";
 import { addWeaponStacks, countWeaponAbilityHits } from "@gbf/calculator/weapon/weaponEventRules.js";
 import { z } from "zod";
 import { calculateChainBurst } from "@gbf/calculator/damage/common/chainBurst.js";
@@ -63,10 +62,10 @@ import { hasTrample, resolveProtagonistNormalAttackSupport } from "@gbf/calculat
 import { calculateAutomaticAbilityDamage } from "@gbf/calculator/damage/ability/automaticAbilityDamage.js";
 import { FIGHTER_ORIGIN_ID, FIGHTER_ORIGIN_UNRESOLVED, fighterOriginStateSchema, fighterLoadoutSchema } from "@gbf/calculator/protagonist/fighterOriginState.js";
 import { configureFighterAbilities, castFighterAbility, FIGHTER_ABILITY_WARNING } from "@gbf/calculator/protagonist/fighterOriginAbilities.js";
-import { shotGroups } from "./bulletMagazine.js";
+import { fireRounds, shotGroups } from "./bulletMagazine.js";
 import { chargeGain, resolveWeaponAttackSequence } from "@gbf/calculator/damage/normal/weaponAttackSequence.js";
 import { resolveFighterOriginIncoming } from "@gbf/calculator/protagonist/fighterOriginReactions.js";
-import { fighterLoadoutFromDeck } from "@gbf/calculator/protagonist/protagonistAbilities.js";
+import { fighterLoadoutFromDeck, validateOriginLevels } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 import { parseCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckConfig.js";
 import { applyBeastFangCap, BEAST_FANG_WARNING } from "@gbf/calculator/damage/ability/beastFangDamage.js";
 
@@ -107,6 +106,7 @@ export const battleTurnRequestSchema = z.object({
   frontOrder: z.array(z.number().int().min(0).max(5)).min(1).max(4).optional(),
   revivableReserve: z.number().int().min(1).max(5).optional(),
   cleanseTargets: z.array(z.object({ slot: z.number().int().min(1).max(5), last: z.boolean() }).strict()).max(4).optional(),
+  spartanTarget: z.object({ last: z.boolean(), abyss: z.boolean() }).strict().optional(),
   debuffedSlots: z.array(z.number().int().min(0).max(5)).max(4).optional(),
   trainingDebuffs: z.array(z.object({
     slot: z.number().int().min(0).max(5), status: z.enum(["1111","1032"]), latest: z.boolean(),
@@ -160,6 +160,14 @@ export function resolveTurnEndHpDamage(deck: DeckSnapshot, defeated: number[]) {
         name: [...sources.values()].join("・"), percent };
     });
   });
+}
+
+// The browser requests this roll only when the turn-end HP check succeeds.
+export function resolveThermopylae(input: unknown) {
+  const request = normalAttackCalculationRequestSchema.parse(input);
+  if (request.attacker || !parseCalculatorDeckConfig(request.deckConfig).protagonist.abilityIds?.includes("202531"))
+    throw new Error("テルモピュライを設定した主人公が必要です");
+  return jobFollowUp(request, "thermopylae");
 }
 
 /** The same composition rules drive batch diagnostics and the interactive battle.
@@ -238,7 +246,16 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   const kingReserve = protagonistConfig.jobId === "140401" && request.frontOrder && !request.frontOrder.includes(0) && state.turn % 3 === 0;
   const diadem = heroSkill === "diadem" && deck.weapons.some(w => w.position === "grid" && w.slot === 2 &&
     w.weaponKindCode === "6" && w.elementCode === deck.protagonist.elementCode);
-  let bountyLevel = request.calculation.battleEffects?.enemyBountyLevel ?? 0;
+  const initialBounty = request.calculation.battleEffects?.enemyBountyLevel ?? 0;
+  let bountyLevel = initialBounty;
+  const initialSurplus = state.weaponCasts?.surplus;
+  const weaponBountyRolls = new Map<number, number>();
+  function gainWeaponBounty(successes: number) {
+    countSurplus(state.weaponCasts ??= { readyOnTurn: {} }, bountyLevel, successes);
+    const gain = Math.max(0, Math.min(successes, 9 - bountyLevel));
+    bountyLevel += gain;
+    return gain;
+  }
   const rangerLevel = protagonistConfig.jobId === "170501" ? protagonistConfig.jobLevel ?? 1 : 0;
   if (rangerLevel) (state.weaponCasts ??= { readyOnTurn: {} }).ranger ??= {
     standby: 31, hits: 0, reset: false, criticals: 0, element: deck.protagonist.elementCode ?? "",
@@ -271,14 +288,14 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     throw new Error("戦闘のアビリティ装備が編成と一致しません");
   }
   const loadout = deckLoadout ?? request.fighterLoadout;
-  if (request.fighterLoadout !== undefined && fighter && deck.protagonist.job?.level !== 50) throw new Error("オリファイのアビ対応はLv50のみです");
+  if (request.fighterLoadout !== undefined && fighter && deck.protagonist.job?.level !== 50) throw new Error("オリファイの専用装備設定はLv50のみです");
   if (state.fighterOrigin && !fighter) throw new Error("闘心状態はファイター・オリジン専用です");
   if (request.fighterLoadout && !fighter) throw new Error("オリファイの装備設定は専用ジョブのみ対応です");
   if (fighter) state.fighterOrigin = configureFighterAbilities(fighterOriginStateSchema.parse(state.fighterOrigin ?? {}),
     deck.protagonist.job?.level === 50 ? loadout : undefined);
   if (deckLoadout !== undefined && !fighter && state.fighterOrigin?.abilities) throw new Error("編成外の主人公アビリティ状態です");
+  validateOriginLevels(deck.protagonist.job?.level ?? 0, state.mythicalLancerLevel, state.fighterOrigin);
   if (state.fighterOrigin?.abilities) {
-    if (deck.protagonist.job?.level !== 50) throw new Error("オリファイのアビ対応はLv50のみです");
     if (!request.protagonistCharge) throw new Error("オリファイのアビ対応には主人公ゲージ設定が必要です");
     warnings.add(FIGHTER_ABILITY_WARNING);
     if (state.fighterOrigin.abilities.loadout.includes("beast-fang")) warnings.add(BEAST_FANG_WARNING);
@@ -293,6 +310,14 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     const newDefeats = defeated.filter((position) => position !== ilsaCharacter.slot && !state.defeatedPositions?.includes(position));
     state.ilsa = ilsaOnAllyDefeat(state.ilsa, state.turn, newDefeats.length);
   }
+  const spartanCleansed = !request.action && protagonistConfig.jobId === "110301" && !defeated.includes(0) &&
+    request.spartanTarget && request.debuffedSlots?.includes(0) &&
+    debuffRoll(request.mode, request.reactionSettings?.spartanCleanse ?? spartanRates.cleanse, random);
+  if (spartanCleansed) {
+    if (request.spartanTarget?.last) request.debuffedSlots = request.debuffedSlots?.filter(slot => slot !== 0);
+    if (request.spartanTarget?.abyss && state.statBuffs)
+      state.statBuffs = state.statBuffs.filter(b => b.slot !== 0 || b.frame !== "abyssDown");
+  }
   const artifactCleanses: number[] = [];
   if (!request.action && request.cleanseTargets?.length) {
     for (const actor of deck.characters) {
@@ -304,6 +329,8 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       }
     }
   }
+  const trainingBlind = (slot: number) => request.trainingDebuffs?.some(d => d.slot === slot && d.status === "1032" &&
+    !(d.latest && (slot === 0 ? spartanCleansed : artifactCleanses.includes(slot))));
   const ml = protagonistConfig.masterLevel ?? 0;
   const hasBout = protagonistConfig.abilityIds?.includes("203541");
   const mariachi = protagonistConfig.jobId === "180401";
@@ -327,8 +354,9 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   const heel = wrestler && !!protagonistConfig.abilityIds?.includes("202511");
   if (wrestler && !request.state && !defeated.includes(0)) (state.statBuffs ??= []).push(...wrestlerOpening(heel));
   if (fixedSkill === "kusanagi" && !request.state) (state.weaponCasts ??= { readyOnTurn: {} }).yashiori = 2;
-  if (fixedSkill === "kusanagi" || fixedSkill === "suppressor")
-    warnings.add("草那藝之大刀・コンバットサプレッションの奥義追加ダメージと後者のTA率UP量は未確定のため計算対象外です。");
+  if (fixedSkill === "kusanagi") warnings.add("邪払三戒の追加は1hitと仮定。八塩折Lv別の倍率・上限が未確認のため追加ダメージ量は未加算です。");
+  if (fixedSkill === "suppressor")
+    warnings.add("ボーライドクラッシュは次の通常攻撃1回を確定TA、宣誓Lvごとに追加1hitと仮定。倍率未確認のため追加ダメージ量は未加算です。");
   if (emblemSkill === "xiphos" && !request.state) grantStats(state, deck, defeated, "xiphos-start", {}, warnings);
   if (emblemSkill === "johnDoe" && mainWeapon?.emblem === "英勇" && !request.state)
     grantStats(state, deck, defeated, "johnDoe-start", {}, warnings);
@@ -354,6 +382,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   if (ammo) warnings.add("弾倉は一律6発、各弾の威力は通常攻撃と同じと仮定。武器ごとの装弾数・バレット効果は未対応です。");
   const boogeyman = protagonistConfig.jobId === "170401";
   if (protagonistConfig.jobId === "110401") (state.weaponCasts ??= { readyOnTurn: {} }).paladin ??= true;
+  if (protagonistConfig.jobId === "440301") (state.weaponCasts ??= { readyOnTurn: {} }).arrows ??= 3;
   if (boogeyman) (state.weaponCasts ??= { readyOnTurn: {} }).infamy ??= awakenedSkill === "lux" ? 1 : 0;
   if (protagonistConfig.jobId === "150401") (state.weaponCasts ??= { readyOnTurn: {} }).talismans ??= spiritSeals(protagonistConfig.jobId);
   if (!request.action && !defeated.includes(0) && (request.protagonistCharge?.gauge ?? 0) >= 30 &&
@@ -411,9 +440,14 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     if (!omenGoal || !omenRequirement) delete casts.omen;
     else if (casts.omen?.goal !== omenGoal || casts.omen.original !== omenRequirement)
       casts.omen = { goal: omenGoal, original: omenRequirement, required: omenRequirement, progress: 0 };
+    // One button press can emit several damage, buff and automatic follow-up events.
+    if (casts.omen?.goal === "abilities" && castSlot !== undefined && casts.interruptedTurn !== state.turn)
+      casts.omen.progress++;
   }
-  const mana = !defeated.includes(0) ? prepareMana(state,deck,request.reactionSettings?.manatura,!request.action) : undefined;
-  if (mana) warnings.add("マナベリは公開資料による暫定計算。減衰区間と同枠の重複、再行動時の処理順は未実測です。");
+  const mana = !defeated.includes(0) ? prepareMana(state,deck,request.reactionSettings?.manatura,!request.action,defeated) : undefined;
+  if (mana) warnings.add(mana.key === "leviathan"
+    ? "リヴァイアサンは通常攻撃・奥義の直後に判定。再行動と奥義再発動は各回で確認済み。減衰区間と追撃の共存関係は暫定です。"
+    : "マナベリは公開資料による暫定計算。減衰区間と同枠の重複、再行動時の処理順は未実測です。");
   const grimnir = deck.characters.find(c => c.masterId === GRIMNIR && c.position === "front" && !defeated.includes(c.slot));
   if (grimnir && state.gale?.slot !== grimnir.slot) state.gale = { slot: grimnir.slot, level: 0, hits: 0 };
   const assassin = prepareAssassin(deck, state, defeated, request.calculation.weaponSkillState);
@@ -445,7 +479,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   } : undefined;
   if (overdrive && weaponOd) warnings.add("OD減少量は熱狂の弾音を全員、未完の錬金術を主人公に加算。未実測の倍率は除外。手動指定した残量の試算は自動ゲージと独立です。");
   const weaponPlan = planWeaponBattle(deck, state, request.calculation, defeated, request.characters, !request.action,
-    resolution.healing, hasJobCtAction(protagonistConfig));
+    resolution.healing, hasJobCtAction(protagonistConfig, mainWeapon?.masterId));
   if (weaponPlan.main.has("538")) warnings.add("半獣の咆哮は狙われるたびに5T更新。DA増分と上限・敵対心は同SLvの設定値のみ適用します。");
   if (state.enemyCt && request.calculation.enemy.name === "ユーズド・木人")
     warnings.add("ユーズド・木人の攻撃力・特殊技倍率・被弾ゲージは実測推定です。下段攻撃は生存者から10回抽選します。");
@@ -472,9 +506,9 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   const mounted = selfStats.find(b => b.frame === "mounted")?.amount ?? 0;
   const command = selfStats.some(b => b.frame === "command");
   const braveSoul = selfStats.some(b => b.frame === "braveSoul");
-  function harpSouls(slot: number) {
+  function harpSouls(slot: number, buffs = state) {
     return emblemSkill === "helmholtz" && mainWeapon?.emblem === "英勇" && !defeated.includes(0)
-      ? activeStats(state, slot, state.turn).find(b => b.frame === "feedback")?.amount ?? 0 : 0;
+      ? activeStats(buffs, slot, state.turn).find(b => b.frame === "feedback")?.amount ?? 0 : 0;
   }
   const jobCriticals = selfStats.filter(b => ["ninjaCritical", "sealCritical", "colmillos", "powerRaise", "specialBomb", "kengoCritical", "meditationCritical", "banditCritical", "loggerCritical", "rockCritical", "fortitudeCritical"].includes(b.frame));
   function rollJobCritical(input: NormalAttackCalculationRequest, hitElement?: string, buffs = state) {
@@ -487,9 +521,9 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     const swan = activeStats(state, position, state.turn).find(b => b.frame === "swanCritical");
     const maverick = activeStats(buffs, position, state.turn).some(b => b.frame === "maverickCritical");
     const raised = position && activeStats(state, position, state.turn).some(b => b.frame === "powerRaise");
-    const trine = !position && activeStats(state, 0, state.turn).some(b => b.frame === "trineCritical");
+    const trine = !position && activeStats(buffs, 0, state.turn).some(b => b.frame === "trineCritical");
     const longRange = !position && protagonistConfig.jobId === "240201";
-    const souls = harpSouls(position);
+    const souls = harpSouls(position, buffs);
     if (!souls && !trine && !raised && !longRange && !maverick && !swan && !flare && !backing && !highChaser && !jamming && (!jobCriticals.length || position)) return 0;
     const element = hitElement ?? (position ? deck.characters.find(c => c.slot === position)?.elementCode : undefined) ?? deck.protagonist.elementCode;
     const target = input.enemy.elementCode;
@@ -523,28 +557,26 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   const sneakTarget = lineup.includes(0) ? lineup.slice(lineup.indexOf(0) + 1).find(slot => !defeated.includes(slot)) : undefined;
   let sneakCharged = false;
   function calculationFor(patch: Pick<NormalAttackCalculationRequest, "attacker" | "battleEffects" | "mythicalLancerLevel" | "fighterSpiritLevel">,
-    hitElement?: string, fighterState = currentFighterState): NormalAttackCalculationRequest {
+    hitElement?: string, fighterState = currentFighterState, statState = state): NormalAttackCalculationRequest {
     const position = patch.attacker?.characterSlot;
     const character = request.characters.find((entry) => entry.characterSlot === position);
     if (position !== undefined && !character) throw new Error(`前衛${position}のHP設定が必要です`);
     const activeDebuffs = currentEnemyDebuffs(fighterState);
     // Action patches already include buffs and intrinsic debuffs at the time of each action.
     const effects = patch.battleEffects ?? applyIntrinsicEnemyDebuffs(request.calculation.battleEffects, activeDebuffs.intrinsic);
-    const base = applySharedEnemyDebuffs(request.action && !immediate ? {
+    let base = applySharedEnemyDebuffs(request.action && !immediate ? {
       ...effects, ...rhomphaiaEffects(state, position ?? 0, state.turn, request.calculation.enemy.maxHp, effects),
     } : effects, activeDebuffs, hitElement ?? (position === undefined ? deck.protagonist.elementCode : deck.characters.find(c => c.slot === position)?.elementCode),request.calculation.enemy.maxHp);
-    let battleEffects = applyStats(state, position ?? 0, state.turn,
-      hasOath(state, position ?? 0) ? { ...base, bloodOath: true } : base);
+    if (!request.action && bountyLevel !== initialBounty) base = { ...base, enemyBountyLevel: bountyLevel };
+    let battleEffects = applyStats(statState, position ?? 0, state.turn,
+      hasOath(state, position ?? 0) ? { ...base, bloodOath: true } : base, trainingBlind(position ?? 0));
     if (activeStats(state, position ?? 0, state.turn).some(b => b.frame === "equilibrium"))
       battleEffects = { ...battleEffects, jobSupplementalDamage: Math.max(battleEffects?.jobSupplementalDamage ?? 0,
         Math.min(100000, Math.floor((request.calculation.enemy.maxHp ?? 10000000) / 100))) };
-    const souls = harpSouls(position ?? 0);
+    const souls = harpSouls(position ?? 0, statState);
     if (souls) battleEffects = { ...battleEffects,
       damageCapPercent: (battleEffects?.damageCapPercent ?? 0) + [0,5,8,10][souls] };
     if (state.weaponCasts?.mana) battleEffects = applyManaBonus(battleEffects, manaBonus(state,deck,position ?? 0).effects);
-    const kingLevel = request.action ? battleEffects?.enemyBountyLevel ?? bountyLevel : bountyLevel;
-    if (protagonistConfig.jobId === "140401" && !defeated.includes(0) && kingLevel)
-      battleEffects = { ...battleEffects, uniqueBuffPercent: (battleEffects?.uniqueBuffPercent ?? 0) + kingLevel };
     if (position === undefined) {
       const forest = forestStacks(protagonistConfig.jobId, state.turn);
       if (forest) battleEffects = { ...battleEffects,
@@ -580,31 +612,12 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       if (sharp && (battleEffects?.enemyInBreak || battleEffects?.enemyOnslaught) &&
           (request.action || patch.battleEffects?.attackActionNumber === 1))
         battleEffects = { ...battleEffects, breakAssassinPercent: sharp.amount };
-      const bounty = battleEffects?.enemyBountyLevel;
-      if (ml >= 20 && protagonistConfig.jobId === "140301" && (bounty ?? 0) >= 9)
-        battleEffects = { ...battleEffects, supportSkillSupplementalDamage: Math.max(
-          battleEffects?.supportSkillSupplementalDamage ?? 0, Math.min(100000, Math.floor((request.calculation.enemy.maxHp ?? 10000000) / 100))) };
       if (ml >= 20 && protagonistConfig.jobId === "260301" && activeDebuffs.shared.some(d => d.kind === "wire"))
         battleEffects = { ...battleEffects, uniqueBuffPercent: (battleEffects?.uniqueBuffPercent ?? 0) + 30,
           damageCapPercent: (battleEffects?.damageCapPercent ?? 0) + 10 };
-      if (bounty && ["140001","140101","140201","140301"].includes(deck.protagonist.job?.masterId ?? ""))
-        battleEffects = { ...battleEffects, uniqueBuffPercent: (battleEffects?.uniqueBuffPercent ?? 0) + bounty };
       const count = Math.max(battleEffects?.enemyDebuffCount ?? 0,
         weakCount(activeDebuffs));
-      if (count) {
-        battleEffects = { ...battleEffects, enemyDebuffCount: count };
-        if (rangerLevel >= 20) {
-          const stacks = Math.min(10,count);
-          battleEffects.perpetuityBuffPercent = (battleEffects.perpetuityBuffPercent ?? 0) + 5 * stacks;
-          battleEffects.abilityBuffPercent = (battleEffects.abilityBuffPercent ?? 0) + 10 * stacks;
-          battleEffects.jobAbilityCapPercent = (battleEffects.jobAbilityCapPercent ?? 0) + 5 * stacks;
-        }
-        if (deck.protagonist.job?.masterId === "440301")
-          battleEffects.uniqueBuffPercent = (battleEffects.uniqueBuffPercent ?? 0) + Math.min(20, count * 2);
-        if (["170001", "170101", "170201", "170301"].includes(deck.protagonist.job?.masterId ?? "")) {
-          battleEffects.uniqueBuffPercent = (battleEffects.uniqueBuffPercent ?? 0) + 5;
-        }
-      }
+      if (count) battleEffects = { ...battleEffects, enemyDebuffCount: count };
     }
     if (!position && state.weaponCasts?.guidance && !battleEffects?.jobAssassinPercent && (patch.battleEffects?.attackActionNumber ?? 1) === 1)
       battleEffects = { ...battleEffects, jobAssassinPercent: 20 };
@@ -647,12 +660,8 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       const bonus = selfStats.some(b => b.frame === "tempest") ? 120 - .8 * hp : 20 - .13 * hp;
       battleEffects = { ...battleEffects, uniqueBuffPercent: (battleEffects?.uniqueBuffPercent ?? 0) + bonus };
     }
-    if (higan.some(b => b.frame === "shout" || b.frame === "xiphosStrength" || b.frame === "hopliteStrength" || b.frame === "molon")) {
-      const hp = character?.currentHpPercent ?? request.calculation.protagonistCurrentHpPercent ?? 100;
-      const strength = higan.some(b => b.frame === "shout" || b.frame === "xiphosStrength" || b.frame === "hopliteStrength") ? 10 + hp / 10 : 0;
-      const enmity = higan.some(b => b.frame === "molon") ? 90 - .6 * hp : 0;
-      battleEffects = { ...battleEffects, uniqueBuffPercent: (battleEffects?.uniqueBuffPercent ?? 0) + strength + enmity };
-    }
+    const spearBonus = spearHpBonus(higan, character?.currentHpPercent ?? request.calculation.protagonistCurrentHpPercent ?? 100);
+    if (spearBonus) battleEffects = { ...battleEffects, uniqueBuffPercent: (battleEffects?.uniqueBuffPercent ?? 0) + spearBonus };
     const strength = higan.some(b => b.frame === "higanStrength");
     const enmity = higan.some(b => b.frame === "higanEnmity");
     if (strength || enmity) {
@@ -685,8 +694,12 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       battleEffects = { ...battleEffects, uniqueBuffPercent: (battleEffects?.uniqueBuffPercent ?? 0) + 90 - .6 * hp };
     }
     const bladeJob = protagonistConfig.jobId;
+    // During replay earlier actions have already spent their energy. Use the
+    // opening stock for numbered attacks, the live remainder for reactions.
+    const actionNumber = patch.battleEffects?.attackActionNumber;
+    const bladeEnergy = actionNumber ? initialBladeEnergy : state.weaponCasts?.bladeEnergy;
     if (!position && (bladeJob === "230201" || bladeJob === "230301") &&
-        (state.weaponCasts?.bladeEnergy ?? 0) >= (patch.battleEffects?.attackActionNumber ?? 1)) {
+        (bladeEnergy ?? 0) >= (actionNumber ?? 1)) {
       battleEffects = { ...battleEffects, normalBuffPercent: (battleEffects?.normalBuffPercent ?? 0) + (bladeJob === "230301" ? 25 : 20),
         ...(bladeJob === "230201" ? { defensePenaltyPercent: (battleEffects?.defensePenaltyPercent ?? 0) + 10 } : {}) };
     }
@@ -715,10 +728,11 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     return { ...request.calculation, ...patch, turn: state.turn,
       ...(position === undefined && fighterState ? { fighterSpiritLevel: patch.fighterSpiritLevel ?? fighterState.level } : {}),
       weaponSkillState: weaponPlan.forActor(position, patch.battleEffects?.attackActionNumber),
-      ...(battleEffects || defeated.length || request.debuffedSlots?.length || character?.buffCount !== undefined || character?.waterDamageCut ||
+      ...(battleEffects || defeated.length || state.tripleZeroLost || request.debuffedSlots?.length || character?.buffCount !== undefined || character?.waterDamageCut ||
         character?.divinity || character?.activeWeaponSkillTypeCount !== undefined ? { battleEffects: {
         ...battleEffects,
         ...(defeated.length ? { defeatedPositions: defeated } : {}),
+        ...(state.tripleZeroLost ? { tripleZeroLost: true as const } : {}),
         ...(request.debuffedSlots?.includes(position ?? 0) ? { allyDebuffed: true } : {}),
         buffCount: position === undefined ? battleEffects?.buffCount : character?.buffCount,
         divinity: position === undefined ? battleEffects?.divinity : character?.divinity,
@@ -790,7 +804,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     if ((state.artifactTaken?.percent ?? 0) <= 20)
       state.artifactTaken = hope ? { source:"希望の奏", percent:20, remaining:0, expiresOnTurn:state.turn+2 }
         : { source:"フェイタルチェイン", percent:20, remaining:30, expiresOnTurn:state.turn+1 };
-    warnings.add("FCは150万（ヤマトML20で300万、希望の奏で450万）、被ダメージUPは他の回数制効果と強い方を優先。ヤマトは予兆にヒット数またはダメージを設定すると解除判定を行います。");
+    warnings.add("FCは150万（ヤマトML20で300万、希望の奏で450万）、被ダメージUPは他の回数制効果と強い方を優先。FCは奥義・TA・アビリティ使用の回数に含めません。");
     return {schemaVersion:1,verificationStatus:"下書き",modelVersion:"fated-chain-v1",turn:state.turn,elapsedSeconds,
       advancesTurn:false,tripleAttackActions:0,damageCompleteness:"partial",endState:state,warnings:[...warnings],
       events:[{ kind:"effect",actorPosition:0,name:"フェイタルチェイン",effect:"fated-chain",value:hope ? 4500000 : yamato ? 3000000 : 1500000 },
@@ -804,10 +818,28 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     const stone = deck.summons.find(s => `deck:${s.position}:${s.slot}` === slot);
     const id = slot === "support" ? request.calculation.supportSummon?.summonId : stone?.masterId;
     const sun = id === THE_SUN && stone ? sunPositions(stone.uncapLevel, stone.level) : 0;
-    if ((!sun && id !== ATHENA) || defeated.includes(0)) throw new Error("生存中の主人公と召喚可能なザ・サンまたはアテナが必要です");
+    const zero = tripleZeroMain(id, slot, stone?.uncapLevel, stone?.level);
+    if (id === TRIPLE_ZERO && !zero) throw new Error("トリプルゼロは4凸メインの初回召喚のみ対応しています");
+    if ((!sun && id !== ATHENA && !zero) || defeated.includes(0)) throw new Error("生存中の主人公と召喚可能なトリプルゼロ、ザ・サンまたはアテナが必要です");
+    if (zero && state.athenaReadyOnTurn?.[slot]) throw new Error("トリプルゼロの初回召喚は使用済みです");
+    if (zero && state.tripleZeroLost) throw new Error("主人公の戦闘不能で約束の羽が失われています");
     if (state.turn < summonReady(slot, state.turn, state.athenaReadyOnTurn, sun, deck.protagonist.elementCode === "1"))
-      throw new Error((sun ? "ザ・サン" : "アテナ") + "は召喚待ちです");
+      throw new Error((zero ? "トリプルゼロ" : sun ? "ザ・サン" : "アテナ") + "は召喚待ちです");
     (state.athenaReadyOnTurn ??= {})[slot] = state.turn + 9;
+    if (zero) {
+      if (!request.protagonistCharge) throw new Error("トリプルゼロの召喚には主人公ゲージ設定が必要です");
+      const locked = shorted(state,0,state.turn);
+      (state.weaponCasts ??= {readyOnTurn:{}}).recastCharge = true;
+      warnings.add("トリプルゼロは4凸メインの初回召喚に対応。終末の羽12枚の補正は継続します。召喚ダメージと変化後の召喚は未計算です。");
+      return { schemaVersion: 1, verificationStatus: "下書き", modelVersion: "triple-zero-first-call-v1",
+        turn: state.turn, elapsedSeconds, advancesTurn: false,
+        tripleAttackActions: 0, damageCompleteness: "partial", endState: state, warnings: [...warnings],
+        events: [
+          { kind:"effect", actorPosition:0, effect:"summon", name:"トリプルゼロ・主人公に奥義再発動（1回）" },
+          { kind:"effect", actorPosition:0, effect:"charge-ready", name:locked ? "主人公の奥義ゲージ上昇不可" : "主人公が即座に奥義発動可能",
+            value:locked ? request.protagonistCharge.gauge : Math.max(100,request.protagonistCharge.gauge) },
+        ] };
+    }
     if (sun) {
       const actors = [{ slot: 0, elementCode: deck.protagonist.elementCode }, ...deck.characters.filter(c => c.position === "front")];
       for (const actor of actors) {
@@ -862,7 +894,8 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     if (swap) {
       const [first, second] = swap;
       const valid = (s: number) => !defeated.includes(s) && (s === 0 || deck.characters.some(c => c.slot === s));
-      if (first === second || !valid(first) || !valid(second) ||
+      const sub = (s: number) => deck.characters.some(c => c.slot === s && c.position === "back");
+      if (first === second || !valid(first) || !valid(second) || (sub(first) && sub(second)) ||
           (idForSwap !== "6205" && (first !== 0 || !deck.characters.some(c => c.slot === second && c.position === "back"))))
         throw new Error("交代できる生存メンバーを選択してください");
       if (idForSwap === "202751" && deck.characters.some(c => c.masterId === "3030182000"))
@@ -905,10 +938,13 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     const previousCt = state.enemyCt?.current ?? 0;
     const castEffects = state.weaponCasts?.blitzTurn === state.turn
       ? { ...battleEffects, jobAssassinPercent: 300 as const } : battleEffects;
+    const useBreakBoost = protagonistConfig.jobId !== "140401" && selfStats.some(b => b.frame === "breakAssassin") &&
+      (castEffects?.enemyInBreak || applySharedEnemyDebuffs(castEffects, currentEnemyDebuffs())?.enemyOnslaught);
+    const useOdBoost = castEffects?.enemyInOverdrive && selfStats.some(b => b.frame === "daggerOD");
     const events = castWeaponAbility(request.action.abilityId, afterBounty => calculationFor({
       battleEffects: afterBounty === undefined ? castEffects : { ...castEffects, enemyBountyLevel: afterBounty },
       fighterSpiritLevel: state.fighterOrigin?.level, mythicalLancerLevel: state.mythicalLancerLevel }),
-      deck, state, request.protagonistCharge.gauge, hp, debuffs, warnings, defeated, request.mode, random, target, request.reactionSettings,
+      deck, state, request.protagonistCharge.gauge, hp, debuffs, warnings, defeated, lineup, request.mode, random, target, request.reactionSettings,
       (input, element) => withJobCritical(input, rollJobCritical(input, element)), request.action.command, request.enemyBuffCount);
     const id = request.action.abilityId;
     if (rangerLevel && (weaponAbilityActions[id]?.dispel || id === "204611")) {
@@ -941,8 +977,8 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       if (state.weaponCasts?.guidance) delete state.weaponCasts.guidance;
       if (state.weaponCasts?.blitzTurn === state.turn) delete state.weaponCasts.blitzTurn;
       consumeSharp(state.assassin, 0);
-      if (protagonistConfig.jobId !== "140401" && selfStats.some(b => b.frame === "breakAssassin"))
-        state.statBuffs = state.statBuffs?.filter(b => b.frame !== "breakAssassin");
+      if (useBreakBoost || useOdBoost)
+        state.statBuffs = state.statBuffs?.filter(b => !(useBreakBoost && b.frame === "breakAssassin") && !(useOdBoost && b.frame === "daggerOD"));
     }
     const shots = ammo && shotGroups(request.action.abilityId, ammo.left);
     if (shots || ["201101","7228","204071"].includes(request.action.abilityId)) {
@@ -955,7 +991,8 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
         (state.weaponCasts?.readyOnTurn[request.action.abilityId] ?? 0) > state.turn)], warnings: [...warnings] };
   }
   if (request.action?.kind === "fighter-ability") {
-    if (!fighter || deck.protagonist.job?.level !== 50 || !request.protagonistCharge) throw new Error("Lv50オリファイと主人公ゲージ設定が必要です");
+    if (!fighter || !request.protagonistCharge) throw new Error("オリファイと主人公ゲージ設定が必要です");
+    if (request.action.ability !== "weapon-burst" && deck.protagonist.job?.level !== 50) throw new Error("このアビリティはLv50オリファイ専用です");
     if (defeated.includes(0)) throw new Error("戦闘不能の主人公はアビリティを使用できません");
     state.fighterOrigin = configureFighterAbilities(state.fighterOrigin!, loadout ?? state.fighterOrigin?.abilities?.loadout ?? []);
     const previous = state.fighterOrigin!;
@@ -964,7 +1001,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     });
     const input = calculationFor({ fighterSpiritLevel: previous.level, battleEffects: effects });
     const cast = castFighterAbility(previous, state.turn, request.protagonistCharge.gauge, request.action.ability,
-      "manual", true, { calculation: request.action.ability === "beast-fang" ? withJobCritical(input) : input, elapsedSeconds });
+      "manual", true, { calculation: request.action.ability === "beast-fang" ? withJobCritical(input) : input, elapsedSeconds, jobLevel: deck.protagonist.job?.level ?? 1 });
     for (const issue of cast.event.preAttenuationDamage?.issues ?? []) warnings.add(issue);
     state.fighterOrigin = cast.state;
     state.protagonistHitCount += cast.event.hitCount;
@@ -977,6 +1014,12 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     return { schemaVersion: 1, ...(overdrive ? { overdrive } : {}), verificationStatus: "下書き", modelVersion: "composition-fighter-origin-abilities-v1", turn: state.turn,
       elapsedSeconds, advancesTurn: false, damageCompleteness: "partial", tripleAttackActions: 0,
       endState: state, events, warnings: [...warnings] };
+  }
+  function broomRecovery(received: boolean) {
+    if (!received || defeated.includes(0) || !magic || magic.mp >= 15 ||
+        emblemSkill !== "broom" || mainWeapon?.emblem !== "天聖") return "";
+    magic.mp++;
+    return "・黒猫の極み・天聖 MP＋1（MP" + magic.mp + "）";
   }
   if (request.action?.kind === "wind-ability") {
     const { abilityId, characterSlot } = request.action;
@@ -993,10 +1036,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       const received = abilityId === "espoir" || (abilityId === "222341" && request.action.targetSlot === 0) ||
         (abilityId === "222331" && !!state.allyBuffs?.[characterSlot]?.["6945"]);
       const events = castWindBuff(abilityId, actor, state, living, request.action.targetSlot, warnings);
-      if (received && magic && living.includes(0) && emblemSkill === "broom" && mainWeapon?.emblem === "天聖" && magic.mp < 15) {
-        magic.mp++;
-        events[0].name += "・黒猫の極み・天聖 MP＋1（MP" + magic.mp + "）";
-      }
+      events[0].name += broomRecovery(received);
       return { schemaVersion: 1, verificationStatus: "下書き", modelVersion: "wind-ability-v1", ...malletCast(actor, windAbilities[abilityId].number),
         turn: state.turn, elapsedSeconds, advancesTurn: false, tripleAttackActions: 0, endState: state,
         events: [...events, ...afterSkill(events.length)], warnings: [...warnings] };
@@ -1040,7 +1080,8 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     recordCharacterCast(state, ilsaCharacter, ilsaCategories[ability - 1], next.readyOnTurn[ability - 1] - state.turn);
     if (ability === 1 && artifactValue(ilsaCharacter, "first_ability_hp_cost_cooldown_reduction")) next.readyOnTurn[0]--;
     if (damage) consumeSharp(state.assassin, characterSlot);
-    const name = ["ウォー・エターナル", "ウェイジズ・オブ・シン＋", "ディヴァ・サタニカ"][ability - 1];
+    const name = ["ウォー・エターナル", "ウェイジズ・オブ・シン＋", "ディヴァ・サタニカ"][ability - 1]
+      + broomRecovery(ability === 1 && deck.protagonist.elementCode === "6");
     return { schemaVersion: 1, ...(overdrive ? { overdrive } : {}), verificationStatus: "下書き", modelVersion: "composition-ilsa-v4", ...malletCast(ilsaCharacter, ability), turn: state.turn,
       elapsedSeconds, advancesTurn: false, tripleAttackActions: 0, endState: state, warnings: [...warnings],
       events: [damage ? { sequence: 1, kind: "manual-ability" as const, actorPosition: characterSlot, name, hitCount: 1, damage, ...(lbCriticalPercent ? { lbCriticalPercent } : {}) }
@@ -1105,11 +1146,40 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       return weapon.forged.family + "-ca";
   }
   // Counts and critical rolls are decided before damage resolution. Keep the pre-CA state intact.
-  let rollState = state;
+  function grantOugiCircle(circles: number[]) {
+    const slot = Number(deck.protagonist.elementCode) - 1;
+    circles[slot] = Math.min(2, circles[slot] + 1);
+  }
+  function reloadsOnCharge(weapon: ReturnType<typeof activeChargeWeapon>) {
+    return weapon?.classWeapon === "johnDoe" ||
+      (weapon?.forged?.family === "nebuchad" && weapon.forged.stage === "elemental") ||
+      (protagonistConfig.jobId === "240301" && ml >= 20);
+  }
+  function spendTrine(current: typeof state) {
+    if (protagonistConfig.jobId !== "240201" || !activeStats(current, 0, state.turn).some(b=>b.frame==="trine")) return false;
+    current.statBuffs = current.statBuffs?.filter(b => b.slot || (b.frame !== "onceTA" && b.frame !== "trineCritical"));
+    return true;
+  }
+  // Plan on a separate magazine. Both passes must see the pre-reload stock on each CA.
+  const plannedAmmo = ammo && { ...ammo };
+  let rollState = plannedAmmo && state.weaponCasts
+    ? { ...state, weaponCasts: { ...state.weaponCasts, ammo: plannedAmmo } } : state;
+  const previewStats = () => {
+    if (rollState.statBuffs === state.statBuffs)
+      rollState = { ...rollState, statBuffs: structuredClone(state.statBuffs ?? []) };
+    return rollState;
+  };
+  const feedback = protagonistConfig.jobId === "270301" && !defeated.includes(0);
+  const automaticChop = song && protagonistConfig.abilityIds?.includes("202861");
+  const nextExecution = (level = 0) => Math.min(10, level + 1);
+  const stackingMana = mana && ["burlona","agastia","europa","coco","qilin","hexa"].includes(mana.key);
+  const nextManaLevel = (level: number) => Math.min(5, level + 1);
+  // Preview the stocks in action order. The damage pass spends the actual cells.
+  let plannedCells = state.weaponCasts?.cells ?? 0;
   const plan = generateBattleActions({ schemaVersion: 1, deckConfig: request.calculation.deckConfig,
     turns: request.state?.turn ?? 1, secondsPerTurn: request.secondsPerTurn, chargeAttack: false, manualAbilities: false,
     multiattack: { mode: "minimum", seed: 1 },
-  }, { state, manaSkill: mana, frontOrder: request.frontOrder, ammo, windCharge, passiveSlots, instantAttack: immediate?.scope, volleys: immediate?.volleys, skipAttackSlots: [...skipped], weaponDoubleAction: !!bout || !!state.assassin?.doubleStrike || state.turn < (state.weaponCasts?.diptychUntil ?? 0) ||
+  }, { state, manaSkill: mana, frontOrder: request.frontOrder, ammo: plannedAmmo, windCharge, passiveSlots, instantAttack: immediate?.scope, volleys: immediate?.volleys, skipAttackSlots: [...skipped], weaponDoubleAction: !!bout || !!state.assassin?.doubleStrike || state.turn < (state.weaponCasts?.diptychUntil ?? 0) ||
       state.weaponCasts?.xiphosTurn === state.turn || (shieldsworn && state.weaponCasts?.defenderTurn === state.turn) ||
       (active("3017") && levels.thunderstruck === 10) || (active("1836") && observed?.multistrike === true),
     calculationContext: request.calculation, protagonistCharge: request.protagonistCharge && {
@@ -1133,41 +1203,68 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     apsarasEcho: mastery.echo,
     sleepEcho: emblemSkill === "chanteuse" && mainWeapon?.emblem === "魔獄" && currentEnemyDebuffs().shared.some(d => d.kind === "sleep"),
     steadyEcho: emblemSkill === "maverick" && mainWeapon?.emblem === "天聖" && currentEnemyDebuffs().shared.some(d => d.kind === "steadyAim"),
-    tetraEcho: emblemSkill === "tetra" && mainWeapon?.emblem === "英勇"
-      ? slot => (applyStats(state, slot, state.turn, request.calculation.battleEffects)?.elementAttackPercent ?? 0) > 0 : undefined,
-    heroPursuit: fixedSkill === "tallTales" && song ? 30
+    heroPursuit: () => fixedSkill === "tallTales" && song ? 30
       : fixedSkill === "mezieres" ? 5 * mounted
-      : fixedSkill === "reboot" ? 10 * (state.weaponCasts?.cells ?? 0)
+      : fixedSkill === "reboot" ? 10 * plannedCells
       : emblemSkill === "rudolfina" && mainWeapon?.emblem === "天聖"
-      ? (selfStats.find(b => b.frame === "dance")?.amount ?? 0) * 2
+      ? (activeStats(rollState, 0, state.turn).find(b => b.frame === "dance")?.amount ?? 0) * 2
       : emblemSkill === "helmholtz" && mainWeapon?.emblem === "魔獄" && selfStats.some(b => b.frame === "jet") ? 50 : 0,
-    garroteEcho: garrote === "魔獄" ? (state.weaponCasts?.execution ?? 0) * 5 : 0,
-    sherwoodEcho: protagonistConfig.jobId === "440301" && /^1040710[0-5]00$/.test(mainWeapon?.masterId ?? "")
-      ? Math.min(50, weakCount() * 5) : 0,
-    diademFlurry: diadem && awakenedSkill === "diadem" && (state.weaponCasts?.surplus ?? 0) >= 5,
+    diademFlurry: () => diadem && awakenedSkill === "diadem" && (state.weaponCasts?.surplus ?? 0) >= 5,
     storytellerProc: emblemSkill === "storyteller" && mainWeapon?.emblem === "魔獄",
-    weaponBounty: (source, attempts) => {
+    weaponBounty: (source, attempts, sequence) => {
       const result = rollBounty(source,deck.protagonist.job,bountyLevel,attempts,bountyWeapon(),
         request.reactionSettings ?? {},request.mode,random,activeStats(state,0,state.turn).some(b=>b.frame==="parfait"));
       if (result.assumed) warnings.add("ダイアデム奥義のトレハン基礎値未指定時は下振れで失敗、通常・上振れは耐性のみ反映します。");
       if (source !== "diadem") warnings.add("オリバー・浄瑠璃の奥義と魔獄はトレハン基礎値100にジョブ補正・現在Lv・専用耐性を適用する仮定です。");
       if (!result.successes) return 0;
-      countSurplus(state.weaponCasts ??= { readyOnTurn: {} }, bountyLevel, result.successes);
-      const gain = Math.max(0, Math.min(result.successes, 9 - bountyLevel));
-      bountyLevel += gain;
-      return gain;
+      weaponBountyRolls.set(sequence, result.successes);
+      return gainWeaponBounty(result.successes);
     },
     normalArtifact: () => normals.at(-1)?.result.characterArtifact?.actions,
-    previewWeaponCharge: weapon => {
+    previewDryReload: () => spendTrine(rollState),
+    previewCharge: feedback ? slot => grantFeedback(previewStats(), slot, !slot && ml >= 20) : undefined,
+    previewManatura: () => {
+      // Only a paid or otherwise successful trigger changes later multiattack rolls.
+      const current = rollState.weaponCasts?.mana;
+      if (stackingMana && current && rollState.weaponCasts)
+        rollState = { ...rollState, weaponCasts: { ...rollState.weaponCasts,
+          mana: { ...current, stacks: nextManaLevel(current.stacks) } } };
+    },
+    previewNormalAttack: (slot, count) => {
+      if (!slot && plannedAmmo) spendTrine(rollState);
+      if (!slot && relic && plannedCells) plannedCells--;
+      if (masquerade && count > 1) gainDance(previewStats(), slot, count - 1);
+      if (!slot && automaticChop) grantStats(previewStats(), deck, defeated, "202861", {}, warnings);
+    },
+    previewWeaponCharge: (weapon, circles) => {
+      // Plan against the generator's copy. Damage resolution replays each grant in order.
+      if (weapon.classWeapon === "garrote" && protagonistConfig.jobId === "260301") {
+        const casts = rollState.weaponCasts ?? { readyOnTurn: {} };
+        rollState = { ...rollState, weaponCasts: { ...casts, execution: nextExecution(casts.execution) } };
+      }
+      if (relic) {
+        if (weapon.classWeapon === "reboot" && fixedSkill === "reboot") plannedCells = Math.min(5, plannedCells + 2);
+        if (plannedCells && protagonistConfig.abilityIds?.includes("203281")) plannedCells--;
+      }
+      if (circles && protagonistConfig.jobId === "210301" && state.weaponCasts) {
+        grantOugiCircle(circles);
+        rollState = { ...rollState, weaponCasts: { ...state.weaponCasts, circles } };
+      }
       const id = chargeStatId(weapon);
-      if (!id) return;
-      if (rollState === state) rollState = { ...state, statBuffs: structuredClone(state.statBuffs) };
-      grantStats(rollState, deck, defeated, id, {}, warnings);
+      if (id) grantStats(previewStats(), deck, defeated, id, {}, warnings);
+      if (plannedAmmo && reloadsOnCharge(weapon)) plannedAmmo.left = 6;
     },
     resolveAttackCount: (position, patch, guaranteed, fighter, volley) => {
     // Preserve this action's buffs for recalculation, then spend them before a double strike.
     const progress = state.actionProgress?.[position];
     if (progress && patch.attacker) patch.attacker.artifactActions = structuredClone(progress);
+    if (!position && plannedAmmo) {
+      const echo = activeStats(rollState, 0, state.turn).find(b=>b.frame==="johnEcho");
+      if (echo) {
+        const effects = patch.battleEffects ??= {};
+        effects.abilityNormalPursuitPercent = Math.max(effects.abilityNormalPursuitPercent ?? 0, echo.amount);
+      }
+    }
     const input = calculationFor(patch, undefined, fighter);
     const jobCritical = rollJobCritical(input, undefined, rollState);
     const response = calculateNormalAttackFromRequest(withJobCritical(input, jobCritical));
@@ -1182,7 +1279,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     for (const issue of result.attacker?.unresolvedInputs ?? [])
       if (issue !== "character-critical-lb-non-proc") warnings.add(String(issue));
     if (volley !== undefined) return volley;
-    if (position === 0 && relicKind === "1" && (state.weaponCasts?.cells ?? 0) >= (patch.battleEffects?.attackActionNumber ?? 1)) return 3;
+    if (position === 0 && relicKind === "1" && plannedCells) return 3;
     if (position === 0 && selfStats.some(b => b.frame === "noMulti")) return 1;
     if (guaranteed === 3 || (position !== 0 && hasOath(state, position))) return 3;
     // Explicit rates reproduce recorded attacks in the examples and simulation tests.
@@ -1224,11 +1321,11 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     const parfaitStatus = activeStats(state, position, state.turn).find(b => b.frame === "parfait");
     const parfait = parfaitStatus ? bountyLevel : 0;
     const surplus = parfaitStatus?.amount === 2 ? state.weaponCasts?.surplus ?? 0 : 0;
-    const manaRates = manaBonus(state,deck,position);
+    const manaRates = manaBonus(rollState,deck,position);
 
     const bravery = !position && emblemSkill === "originalSin" && mainWeapon?.emblem === "英勇" ? Math.min(50, weakCount() * 5) : 0;
     const circles = !position && emblemSkill === "tetra" && mainWeapon?.emblem === "天聖"
-      ? Math.min(100, (state.weaponCasts?.circles?.reduce((n, v) => n + v, 0) ?? 0) * 10) : 0;
+      ? Math.min(100, (rollState.weaponCasts?.circles?.reduce((n, v) => n + v, 0) ?? 0) * 10) : 0;
     const da = Math.min(100, resolvedRates.doubleAttackRatePercent + manaRates.da + parfait * 20 + (buffs?.da ?? 0) + multi + bonus.da + bravery + circles);
     const ta = Math.min(100, resolvedRates.tripleAttackRatePercent + manaRates.ta + (parfait + surplus) * 5 + (buffs?.ta ?? 0) + multi + bonus.ta + circles + (quirk(position)?.fangTurn === state.turn ? 100 : 0));
     const count = request.mode === "downside" ? (ta === 100 ? 3 : da === 100 ? 2 : 1)
@@ -1238,15 +1335,27 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   } });
   let index = 0;
   const turn = plan.turns[0];
+  // Attack counts use the live levels during planning. Replay those rolls in order for damage.
+  if (weaponBountyRolls.size) {
+    bountyLevel = initialBounty;
+    if (initialSurplus === undefined) delete state.weaponCasts!.surplus;
+    else state.weaponCasts!.surplus = initialSurplus;
+  }
   let tripleChanged = false;
   let defenseChanged = false;
+  function consumeJomsborgCap(slot: number) {
+    const buffs = state.statBuffs;
+    if (!buffs?.some(b => b.frame === "jomsCap" && b.slot === slot)) return;
+    state.statBuffs = buffs.filter(b => b.frame !== "jomsCap" || b.slot !== slot);
+    defenseChanged = true;
+  }
   const autoFang = protagonistConfig.jobId === "100301" && protagonistConfig.abilityIds?.includes("202071")
     && state.turn < (state.weaponCasts?.woolUntil ?? 0);
   type FollowUp = ReturnType<typeof manaDamage> | ReturnType<typeof weaponAbilities>[number] | ReturnType<typeof jobFollowUp> |
     (ReturnType<typeof berserkerFang> & { kind: "automatic-ability"; abilityId: "202071" });
   const followUps = new Map<number, FollowUp[]>();
   const prowessTaken = new Set<number>();
-  type ChargeEffect = { effect: "syringe" | "self-heal" | "party-heal" | "party-shield" | "party-clear"; name: string;
+  type ChargeEffect = { effect: "syringe" | "self-heal" | "party-heal" | "party-shield" | "party-clear" | "charge-extra-hits"; name: string;
     value: number; healingPercent?: number; expiresOnTurn?: number;
     ailment?: "syringePoison" | "syringeBlind" | "syringeSleep" | "syringeStun" };
   const chargeEffects = new Map<number, ChargeEffect[]>();
@@ -1260,15 +1369,15 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   const unit = companion?.unit ?? "assault";
   const activeUnit = companion && companion.energy >= units[unit].energy ? unit : undefined;
   let assault = activeUnit === "assault" || activeUnit === "bomber" || activeUnit === "tri" ? activeUnit : undefined;
-  const conserve = activeUnit && debuffRoll(request.mode, 10 * chipCount(companion, "eco"), random);
-  if (companion && !conserve) companion.energy = Math.max(0, companion.energy - units[unit].energy);
+  if (companion && !activeUnit) companion.energy = 0;
   const actions = turn.events.map((event) => {
     // Recalculations and follow-ups see Fang only after the hit that applied it.
     if (event.kind === "fighter-ability" && event.debuffOutcome === "hit") currentFighterState = turn.endState.fighterOrigin;
     // A dry attack consumes Trine. The Bullet Reload ability does not.
-    if (event.kind === "effect" && event.effect === "ammo-reload" && protagonistConfig.jobId === "240201" &&
-        state.statBuffs?.some(b => !b.slot && b.frame === "trine" && b.expiresOnTurn > state.turn))
-      state.statBuffs = state.statBuffs.filter(b => b.slot || (b.frame !== "onceTA" && b.frame !== "trineCritical"));
+    if (event.kind === "effect" && event.effect === "ammo-reload" && ammo) {
+      ammo.left = 6;
+      spendTrine(state);
+    }
     if (event.kind === "effect" && event.effect === "fighter-full-heal") protagonistFullyHealed = true;
     if (event.kind === "effect" && event.effect === "manatura" && mana && state.weaponCasts?.mana) {
       const progress = state.weaponCasts.mana;
@@ -1279,13 +1388,12 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       } else if (mana.hits) hits.push(manaDamage(mana,withJobCritical(calculationFor({},mana.element))));
       if (mana.key === "agastia" && event.name.endsWith("奥義後") &&
           countActiveBuffs(state,{slot:0},state.turn) + (progress.stacks ? 4 : 0) >= 12)
-        hits.push(manaDamage(mana,calculationFor({}),undefined,10,1,111250));
+        hits.push(manaDamage(mana,withJobCritical(calculationFor({})),undefined,10,1,111250));
       if (hits.length) {
         followUps.set(event.sequence,hits);
         turn.endState.protagonistHitCount += hits.reduce((n,h) => n + h.hitCount,0);
       }
-      if (["burlona","agastia","europa","coco","qilin","hexa"].includes(mana.key))
-        progress.stacks = Math.min(5,progress.stacks+1);
+      if (stackingMana) progress.stacks = nextManaLevel(progress.stacks);
       switch (mana.key) {
         case "schalk":
           debuffs.applyJobDebuff(mana.enhanced ? "manaAttack" : "chaosAttack");
@@ -1317,6 +1425,13 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       followUps.set(event.sequence, [{ ...hit, actorPosition: event.actorPosition }]);
     }
     if (event.kind === "normal") {
+      // Plague Arrow and other follow-ups can change the count before the next action.
+      const sherwood = !event.actorPosition && protagonistConfig.jobId === "440301" && /^1040710[0-5]00$/.test(mainWeapon?.masterId ?? "")
+        ? Math.min(50, weakCount() * 5) : 0;
+      const garrotePercent = !event.actorPosition && garrote === "魔獄" ? (state.weaponCasts?.execution ?? 0) * 5 : 0;
+      const tetra = emblemSkill === "tetra" && mainWeapon?.emblem === "英勇" &&
+        (applyStats(state, event.actorPosition, state.turn, request.calculation.battleEffects)?.elementAttackPercent ?? 0) > 0;
+      if (!event.actorPosition && ammo) fireRounds(ammo, event.attackCount, state.turn);
       if (hasBout && !defeated.includes(0) && !state.weaponCasts?.readyOnTurn["203541"]) {
         const ally = deck.characters.find(c => c.slot === event.actorPosition);
         if (!event.actorPosition || (ally && ally.elementCode === deck.protagonist.elementCode &&
@@ -1334,6 +1449,18 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
         const input = calculationFor(event.calculationPatch);
         if (claw || trample) input.battleEffects = { ...input.battleEffects, normalAttackCount: event.attackCount };
         calculation = calculateNormalAttackFromRequest(withJobCritical(input, jobCritical)).result;
+      }
+      consumeJomsborgCap(event.actorPosition);
+      // The triggering TA uses the old stacks, but its automatic abilities already use the new ones.
+      if (event.actorPosition === 0 && event.attackCount === 3 &&
+          mainWeapon?.masterId === "1040118000" && (mainWeapon.level ?? 0) >= 100) {
+        grantStats(state, deck, defeated, "mitrah-ta", {}, warnings);
+        defenseChanged = true;
+      }
+      const bountyRoll = weaponBountyRolls.get(event.sequence);
+      if (bountyRoll) {
+        gainWeaponBounty(bountyRoll);
+        defenseChanged = true;
       }
       consumeSharp(state.assassin, event.actorPosition);
       if (event.actorPosition === 0 && active("1114") && debuffs.arachne()) defenseChanged = true;
@@ -1377,7 +1504,8 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
         turn.endState.protagonistHitCount += hit.hitCount;
         if (turn.enemyCtBeforeAction?.current && debuffs.slowLands()) {
           drainEnemyCt(turn.enemyCtBeforeAction);
-          if (turn.endState.enemyCt) turn.endState.enemyCt.current = turn.enemyCtBeforeAction.current + 1;
+          turn.endState.enemyCt = { ...turn.enemyCtBeforeAction };
+          if (!immediate) advanceEnemyCt(turn.endState.enemyCt, request.calculation.battleEffects);
         }
       }
       if (sumo && !event.actorPosition && (sumoBuffs >= 18 || state.weaponCasts?.champ)) {
@@ -1407,7 +1535,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
         debuffs.applyCharacterDebuff("toxicosis",100);
         defenseChanged = true;
       }
-      if (!event.actorPosition && song && protagonistConfig.abilityIds?.includes("202861")) {
+      if (!event.actorPosition && automaticChop) {
         const hit = jobFollowUp(withJobCritical(calculationFor(event.calculationPatch)), "chop");
         followUps.set(event.sequence, [...(followUps.get(event.sequence) ?? []), hit]);
         turn.endState.protagonistHitCount += hit.hitCount;
@@ -1460,7 +1588,8 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       }
       if (!event.actorPosition && assault) {
         const hit = jobFollowUp(withJobCritical(calculationFor(event.calculationPatch)), assault);
-        assault = undefined;
+        // Assault follows each normal action. Other AI parts still need a double-strike trial.
+        if (assault !== "assault") assault = undefined;
         followUps.set(event.sequence, [...(followUps.get(event.sequence) ?? []), hit]);
         turn.endState.protagonistHitCount += hit.hitCount;
       }
@@ -1528,19 +1657,30 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
         addWeaponStacks(weaponPlan.stacks, triple, 1, turn.turn);
         tripleChanged = true;
       }
-      const blinded = request.trainingDebuffs?.some(d => d.slot === event.actorPosition && d.status === "1032" &&
-        !(d.latest && artifactCleanses.includes(d.slot)));
-      const blind = Math.max(blinded ? 25 : 0, event.actorPosition === 0 ? selfStats.find(b => b.frame === "selfBlind")?.amount ?? 0 : 0);
+      const blind = Math.max(trainingBlind(event.actorPosition) ? 25 : 0,
+        event.actorPosition === 0 ? selfStats.find(b => b.frame === "selfBlind")?.amount ?? 0 : 0);
       const misses = blind && Array.from({length: event.attackCount}, () => debuffRoll(request.mode, blind, random, true));
-      const manaEcho = mana?.key === "leviathan" && !event.actorPosition && state.weaponDebuffs?.some(b => b.kind === "submerged")
+      const manaActive = mana?.key === "leviathan" && !event.actorPosition && state.weaponDebuffs?.some(b => b.kind === "submerged")
         || mana?.key === "europa" && (event.actorPosition ? deck.characters.find(c => c.slot === event.actorPosition)?.elementCode : deck.protagonist.elementCode) === "2"
           && state.weaponDebuffs?.some(b => b.kind === "glaciate");
-      if (manaEcho && !event.actorPosition) turn.endState.protagonistHitCount += event.bodyHitCount;
-      return { ...event, calculation, ...(manaEcho ? { manaEcho:true, pursuitHitCount:event.pursuitHitCount+event.bodyHitCount } : {}), ...(misses ? { misses } : {}), ...(lbCriticalPercent ? { lbCriticalPercent } : {}) };
+      // Job-specific passives compete with Falsehood and conditional weapons on each swing.
+      // Replacing a weaker echo changes damage without adding another hit.
+      const passive = calculation.pursuitDamage?.effectivePursuitPercentage ?? 0;
+      const percent = sherwood || garrotePercent || (manaActive || tetra ? 10 : 0);
+      const stronger = event.swings
+        ? event.swings.some(s => s.pursuitPercent < percent) || (event.addedHit && passive < percent) : passive < percent;
+      const extraHits = !stronger ? 0 : event.swings
+        ? event.swings.reduce((n, s) => n + (s.pursuitPercent ? 0 : s.split), 0) + Number(!!event.addedHit && !passive)
+        : passive ? 0 : event.bodyHitCount;
+      if (!event.actorPosition) turn.endState.protagonistHitCount += extraHits;
+      return { ...event, calculation, pursuitHitCount: event.pursuitHitCount + extraHits,
+        ...(stronger && sherwood ? { sherwoodEcho: sherwood } : {}),
+        ...(stronger && garrotePercent ? { garroteEcho: garrotePercent } : {}),
+        ...(stronger && tetra ? { tetraEcho: true } : {}),
+        ...(stronger && manaActive ? { manaEcho: true } : {}),
+        ...(misses ? { misses } : {}), ...(lbCriticalPercent ? { lbCriticalPercent } : {}) };
     }
     if (event.kind === "charge-attack") {
-      if (protagonistConfig.jobId === "270301" && !defeated.includes(0))
-        grantFeedback(state, event.actorPosition, !event.actorPosition && ml >= 20);
       if (state.weaponCasts?.talismans !== undefined && (!event.actorPosition ||
           deck.characters.some(c => c.slot === event.actorPosition && c.elementCode === deck.protagonist.elementCode)))
         state.weaponCasts.talismans = Math.min(10, state.weaponCasts.talismans + 1);
@@ -1550,6 +1690,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
         if (!event.actorPosition) turn.endState.protagonistHitCount++;
       }
       if (event.windCharge === "grimnir") {
+        if (feedback) grantFeedback(state, event.actorPosition, false);
         // Non-damaging charge attacks spend reactivation alone, leaving both one-use boosts.
         const buff = state.statBuffs?.find(b => b.slot === event.actorPosition && b.frame === "outperform");
         if (buff) buff.frame = "outperformPower";
@@ -1562,9 +1703,27 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
         return { ...event, calculationStatus: "下書き" as const, damage, criticalDamage: undefined };
       }
       const chargeInput = calculationFor(event.calculationPatch);
+      consumeJomsborgCap(event.actorPosition);
+      const bountyRoll = weaponBountyRolls.get(event.sequence);
+      if (bountyRoll) {
+        gainWeaponBounty(bountyRoll);
+        defenseChanged = true;
+      }
       const weapon = !event.actorPosition ? activeChargeWeapon(deck, !!(event.bladeSwap || event.auxiliary), !!bout) : undefined;
+      // The hit counts are known separately from the unresolved per-hit damage profiles.
+      const extraHits = weapon?.classWeapon === "kusanagi" ? 1 : weapon?.classWeapon === "suppressor"
+        ? selfStats.find(b => b.frame === "pledge")?.amount ?? 0 : 0;
+      if (extraHits) {
+        turn.endState.protagonistHitCount += extraHits;
+        chargeEffects.set(event.sequence, [{ effect: "charge-extra-hits", value: extraHits,
+          name: event.name + "・追加" + extraHits + "hit（ダメージ量は未加算）" }]);
+      }
       // The triggering CA cannot use its own buffs. John Doe reads the magazine before reloading.
       const chargeCritical = rollJobCritical(chargeInput);
+      if (feedback) {
+        grantFeedback(state, event.actorPosition, !event.actorPosition && ml >= 20);
+        if (emblemSkill === "helmholtz" && mainWeapon?.emblem === "英勇") defenseChanged = true;
+      }
       const buff = weapon && chargeStatId(weapon);
       if (buff && grantStats(state, deck, defeated, buff, {}, warnings).size) defenseChanged = true;
       if (weapon?.classWeapon === "belt" || (weapon?.forged?.family === "gauntlet" && weapon.forged.stage === "elemental"))
@@ -1583,6 +1742,10 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
         const { healingCap, healingPercent } = weaponHealing(deck, resolution.healing,
           { percent: 10, flat: 0, additiveCrest: true }, 1000, true);
         chargeEffects.set(event.sequence, [{ name: event.name + "・HP回復", effect: "party-heal", value: healingCap, healingPercent }]);
+      }
+      if (weapon?.effect === "rose-wand") {
+        debuffs.applyJobDebuff("roseFire");
+        defenseChanged = true;
       }
       if (weapon?.effect === "ak") {
         debuffs.applyJobDebuff(weapon.plus ? "akDefensePlus" : "akDefense");
@@ -1630,13 +1793,17 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       const garroteCharge = weapon?.classWeapon === "garrote" && protagonistConfig.jobId === "260301";
       if (garroteCharge || (weapon?.forged?.family === "misericorde" && weapon.forged.stage === "elemental")) {
         const casts = state.weaponCasts ??= { readyOnTurn: {} };
-        if (garroteCharge) casts.execution = Math.min(10, (casts.execution ?? 0) + 1);
+        if (garroteCharge) {
+          casts.execution = nextExecution(casts.execution);
+          defenseChanged = true;
+        }
         for (const [id, ready] of Object.entries(casts.readyOnTurn))
           if (!weaponAbilityActions[id]?.once && ready > state.turn + 1) casts.readyOnTurn[id]--;
       }
       if (weapon?.classWeapon === "reboot" && fixedSkill === "reboot") {
         const casts = state.weaponCasts ??= { readyOnTurn: {} };
         casts.cells = Math.min(5, (casts.cells ?? 0) + 2);
+        defenseChanged = true;
       }
       if (weapon?.classWeapon === "kanabo" || weapon?.classWeapon === "selene") {
         const hits = weapon.classWeapon === "kanabo" ? 4 : (state.weaponCasts?.cells ?? 0) + 1;
@@ -1661,7 +1828,8 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
           ? turn.endState.allyBuffs?.[0]?.[crestByElement[deck.protagonist.elementCode ?? ""]]?.count
           : bountyLevel;
         if (hits) {
-          const hit = jobFollowUp(withJobCritical(chargeInput),id,false,Math.min(hits,id === "diademCharge" ? 10 : 5));
+          const input = id === "diademCharge" && bountyRoll ? calculationFor(event.calculationPatch) : chargeInput;
+          const hit = jobFollowUp(withJobCritical(input),id,false,Math.min(hits,id === "diademCharge" ? 10 : 5));
           followUps.set(event.sequence, [...(followUps.get(event.sequence) ?? []), hit]);
           turn.endState.protagonistHitCount += hit.hitCount;
         }
@@ -1690,15 +1858,13 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
         defenseChanged = true;
       }
       if (!event.actorPosition && state.weaponCasts?.bladeEnergy) state.weaponCasts.bladeEnergy--;
-      if (!event.actorPosition && ammo && (weapon?.classWeapon === "johnDoe" ||
-          (weapon?.forged?.family === "nebuchad" && weapon.forged.stage === "elemental") ||
-          (protagonistConfig.jobId === "240301" && ml >= 20))) ammo.left = 6;
+      if (!event.actorPosition && ammo && reloadsOnCharge(weapon)) ammo.left = 6;
       if (!event.actorPosition && state.weaponCasts?.recastCharge) delete state.weaponCasts.recastCharge;
       if (!event.actorPosition && state.weaponCasts?.circles && protagonistConfig.jobId === "210301") {
-        const slot = Number(deck.protagonist.elementCode) - 1;
-        state.weaponCasts.circles[slot] = Math.min(2, state.weaponCasts.circles[slot] + 1);
+        grantOugiCircle(state.weaponCasts.circles);
+        defenseChanged = true;
       }
-      if (!event.actorPosition && companion?.energy)
+      if (!event.actorPosition && companion && activeUnit)
         companion.energy = Math.min(10 + companion.tankChips, companion.energy + 2 +
           (debuffRoll(request.mode, 10 * chipCount(companion, "generator"), random) ? 2 : 0));
       if (magic && !event.actorPosition && magic.mp > 0) {
@@ -1718,11 +1884,19 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
         : calculateIlsaDamage(calculation, "charge", state.ilsa?.flowers ?? 1, lbCriticalPercent);
       const criticalBuff = ["5", "7"].includes(request.calculation.enemy.elementCode) ? event.criticalBuff : undefined;
       const criticalDamage = criticalBuff && event.actorPosition === 0 ? calculateWeaponChargeDamage(calculation, criticalBuff.damagePercent, event.bladeSwap, burstCharge, event.auxiliary, !!bout) : undefined;
+      if (event.actorPosition === 0 && protagonistConfig.jobId === "430301") {
+        const casts = state.weaponCasts ??= { readyOnTurn: {} };
+        casts.martialLevel = Math.min(10, (casts.martialLevel ?? 0) + (fixedSkill === "armguards" ? 2 : 1));
+      }
+      if (event.actorPosition === 0 && protagonistConfig.jobId === "440301") {
+        const casts = state.weaponCasts ??= { readyOnTurn: {} };
+        casts.arrows = Math.min(3, (casts.arrows ?? 3) + 2);
+      }
       if (event.actorPosition === 0 && protagonistConfig.jobId === "220301") {
         grantStats(state, deck, defeated, "unyo", {}, warnings);
         defenseChanged = true;
       }
-      if (state.statBuffs?.some(b => b.frame === "limitBurst" && b.slot === event.actorPosition))
+      if (state.statBuffs?.some(b => (b.frame === "limitBurst" || b.frame === "limitCap") && b.slot === event.actorPosition))
         state.statBuffs = state.statBuffs.filter(b => b.slot !== event.actorPosition || (b.frame !== "limitBurst" && b.frame !== "limitCap"));
       if (burstCharge && state.weaponCasts) delete state.weaponCasts.burstCharge;
       if (event.actorPosition === 0 && active("1275")) {
@@ -1741,7 +1915,8 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
         defenseChanged = true;
       }
       if (!event.actorPosition && heel) {
-        const hit = jobFollowUp(withJobCritical(chargeInput), "heelOugi");
+        // The CA's own defense debuffs (e.g. Fist of Destruction) are already active.
+        const hit = jobFollowUp(withJobCritical(calculationFor(event.calculationPatch)), "heelOugi");
         followUps.set(event.sequence, [...(followUps.get(event.sequence) ?? []), hit]);
         turn.endState.protagonistHitCount += hit.hitCount;
         grantStats(state,deck,defeated,"heel-echo",{},warnings);
@@ -1804,7 +1979,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   });
   let sequence = 0;
   type Action = typeof actions[number] | (FollowUp & { sequence: number }) |
-    { kind: "effect"; sequence: number; actorPosition: 0; name: string; effect: "chivalry"; value: number; heal: ReturnType<typeof jobHealing> } |
+    { kind: "effect"; sequence: number; actorPosition: 0; name: string; effect: "chivalry"; value: number; healingCap: number } |
     (ChargeEffect & { kind: "effect"; sequence: number; actorPosition: 0 });
   const events = actions.flatMap((event): Action[] => [
     { ...event, sequence: ++sequence },
@@ -1817,10 +1992,13 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     ...(event.kind === "effect" && event.effect === "manatura" && mana?.key === "rapture" && !request.debuffSettings?.immune
       ? [{ kind:"effect" as const,sequence:++sequence,actorPosition:0,name:"ダーク・ラプチャー・被ダメージ30%UP（6回）",effect:"mana-taken" as const,value:30 }] : []),
     ...(event.kind === "normal" && !event.actorPosition && event.attackCount === 3 && selfStats.some(b => b.frame === "chivalry")
-      ? [{ kind: "effect" as const, sequence: ++sequence, actorPosition: 0 as const, name: "義侠の神髄・TA", effect: "chivalry" as const, value: 555555, heal: triggeredHeal(10, 1000) }] : []),
+      ? [{ kind: "effect" as const, sequence: ++sequence, actorPosition: 0 as const, name: "義侠の神髄・TA", effect: "chivalry" as const,
+        value: 555555, healingCap: triggeredHeal(0, 1000).healingCap }] : []),
     ...(followUps.get(event.sequence)?.some(proc => "abilityId" in proc && (proc.abilityId === "talismanCharge" || proc.abilityId === "picking"))
       ? [{ kind: "effect" as const, sequence: ++sequence, actorPosition: 0, name: protagonistConfig.jobId === "270301" ? "ピッキングハーモニクス・強化1つ消去" : "霊符の陣・強化1つ消去", effect: "dispel" as const, value: 1 }] : []),
   ]);
+  for (const event of events)
+    if (event.kind === "effect" && event.effect === "chivalry") turn.endState.protagonistHitCount++;
   if (request.protagonistCharge) {
     warnings.add("主人公の通常ゲージはSA10/DA22/TA37%に武器の上昇量補正を適用。賢者コンプリート選択時は補正後に攻撃回数ごとに+1（暫定）。被弾ゲージの推定値は補正順を要検証");
     if (!resolution.protagonistNormalAttackChargeGain.specified) warnings.add("コンプリート選択が未指定のため通常ゲージ追加量は未確認（0として計算）");
@@ -1848,10 +2026,6 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       events: [...immediate.cast, ...attacks, ...afterSkill(immediate.cast.length + attacks.length, immediate.scope === "party" || !!immediate.volleys)] };
   }
   // The Web simulation will re-evaluate the same formula with its actual (possibly critical) rolls.
-  if (state.statBuffs?.some(b => b.frame === "jomsCap")) {
-    const attacked = new Set(events.filter(e => e.kind === "normal" || e.kind === "charge-attack").map(e => e.actorPosition));
-    state.statBuffs = state.statBuffs.filter(b => b.frame !== "jomsCap" || !attacked.has(b.slot));
-  }
   if (state.statBuffs && events.some(e => !e.actorPosition && (e.kind === "charge-attack" || e.kind === "normal")))
     state.statBuffs = state.statBuffs.filter(b => b.frame !== "danceSharp");
   const charges = events.flatMap(e => e.kind === "charge-attack" && e.damage ? [e] : []);
@@ -1919,7 +2093,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       if (!weaponAbilityActions[id]?.once && ready[id] > state.turn + 1) ready[id]--;
     }
   }
-  if (talismanChain && state.weaponCasts && elementalSuperiorityPercent(deck.protagonist.elementCode, request.calculation.enemy.elementCode) > 0)
+  if (talismanChain && state.weaponCasts)
     state.weaponCasts.talismanCutTurn = state.turn;
   const fighterChargeModifier = fighter ? resolveWeaponAttackSequence(deck).gainModifier : 0;
   let incomingReaction: (ReturnType<typeof resolveFighterOriginIncoming> & Pick<NonNullable<typeof request.protagonistIncoming>, "hpBefore" | "hpAfter" | "maxHp" | "barrier">) | undefined;
@@ -1946,12 +2120,20 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   const lastNormal = reversedEvents.find(event => event.kind === "normal" && event.actorPosition === 0);
   const reuseNormal = lastNormal?.kind === "normal" && lastNormal.calculationPatch.mythicalLancerLevel === turn.endState.mythicalLancerLevel && !(lastNormal.attackCount === 3 && hasTrample(deck))
     && !(initialBladeEnergy && !state.weaponCasts?.bladeEnergy)
-    && !assassin && !autoFang && !state.fighterOrigin?.abilities?.loadout.includes("beast-fang");
+    && !heel && !assassin && !autoFang && !state.fighterOrigin?.abilities?.loadout.includes("beast-fang");
   const protagonistCalculation = reuseNormal || defeated.includes(0) ? undefined
     : calculateNormalAttackFromRequest(calculationFor({ fighterSpiritLevel: currentFighterState?.level, mythicalLancerLevel: turn.endState.mythicalLancerLevel })).result;
   // An explicit burn observation is the final value. Do not add this turn's procs to it.
   if (levels.burn !== undefined && observed?.burn !== undefined) levels.burn = debuffs.observeBurn(observed.burn);
-  if (turn.endState.allyBuffs) state.allyBuffs = turn.endState.allyBuffs;
+  if (turn.endState.allyBuffs) {
+    if (state.weaponCasts?.wizardBurst) {
+      // Each weapon CA can add one crest, up to the job's cap.
+      const crest = crestByElement[deck.protagonist.elementCode ?? ""];
+      const gained = (turn.endState.allyBuffs[0]?.[crest]?.count ?? 0) - (state.allyBuffs?.[0]?.[crest]?.count ?? 0);
+      shortenWizardStandby(state.weaponCasts, gained);
+    }
+    state.allyBuffs = turn.endState.allyBuffs;
+  }
   const tracking = weaponPlan.tracking(levels.burn ?? observed?.burn);
   const lastMain = reversedEvents.find(e => e.actorPosition === 0 && "calculationPatch" in e);
   const lastMainPatch = lastMain && "calculationPatch" in lastMain ? lastMain.calculationPatch : undefined;
@@ -1967,17 +2149,9 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     }, postActionDebuffs.intrinsic);
     return applyStats(state, 0, state.turn, applySharedEnemyDebuffs({
       ...(lastMainPatch?.battleEffects ?? effects), ...intrinsic,
-    }, postActionDebuffs, deck.protagonist.elementCode));
-  }
-  if (deck.protagonist.job?.masterId === "440301" && charges.some(e => e.actorPosition === 0)) {
-    const casts = state.weaponCasts ??= { readyOnTurn: {} };
-    casts.arrows = Math.min(3, (casts.arrows ?? 3) + 2);
+    }, postActionDebuffs, deck.protagonist.elementCode), trainingBlind(0));
   }
   const monk = deck.protagonist.job?.masterId === "430301";
-  if (monk && charges.some(e => e.actorPosition === 0)) {
-    const casts = state.weaponCasts ??= { readyOnTurn: {} };
-    casts.martialLevel = Math.min(10, (casts.martialLevel ?? 0) + (fixedSkill === "armguards" ? 2 : 1));
-  }
   const martial = state.weaponCasts?.martialLevel ?? 0;
   const fervor = monk && selfStats.some(b => b.frame === "fervor");
   if (fervor && state.weaponCasts) state.weaponCasts.martialLevel = Math.min(10, martial + 1);
@@ -2058,6 +2232,9 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       magic.mp = Math.min(15, magic.mp + 1 + (charged ? 3 : 0));
     }
   }
+  // Converter restores EN up to the cap on each charge attack, then upkeep is paid once per turn.
+  if (companion && activeUnit && !debuffRoll(request.mode, 10 * chipCount(companion, "eco"), random))
+    companion.energy -= units[activeUnit].energy;
   if (activeUnit === "power" || activeUnit === "quick") grantStats(state, deck, defeated, "mechanic-" + activeUnit, {}, warnings);
   if (activeUnit === "break" && turn.events.some(e => e.kind === "normal" && !e.actorPosition)) debuffs.applyJobDebuff("mechanicDefense");
   if (state.weaponCasts?.banquetEnd === state.turn + 1 && !defeated.includes(0)) {
@@ -2081,10 +2258,18 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
   });
   const songSpecial = song && !!turn.enemyCtBeforeAction?.max && turn.enemyCtBeforeAction.current === turn.enemyCtBeforeAction.max;
   const specialEnhanced = songSpecial && rollSong();
-  return { schemaVersion: 1, ...(crestHits.length ? { crestPackets: crestHits } : {}),
+  // Oath gains up to two levels from the same attack. Only the Lv5 response
+  // uses the projected stats, never the preceding normal attack or defense.
+  const pledge = shieldsworn && selfStats.find(b => b.frame === "pledge");
+  const fullOath = pledge && pledge.amount >= (fixedSkill === "suppressor" ? 3 : 4)
+    ? calculationFor({}, undefined, currentFighterState, {
+      ...state, statBuffs: state.statBuffs?.map(b => b.frame === "pledge" ? { ...b, amount: 5 } : b),
+    }) : undefined;
+  const generated = { schemaVersion: 1, ...(crestHits.length ? { crestPackets: crestHits } : {}),
     ...periodicHealing(deck, resolution.healing, state),
     ...(activeUnit && (activeUnit !== "shield" || attacked) ? { mechanicUnit: activeUnit } : {}),
-    ...(state.statBuffs?.some(b => b.frame === "uplift" || b.frame === "revitalise")
+    ...(state.weaponCasts?.harmonyTurn || state.weaponCasts?.tagStart || (state.weaponCasts?.moshUntil ?? 0) > state.turn ||
+      state.statBuffs?.some(b => b.frame === "uplift" || b.frame === "revitalise" || b.frame === "vinland")
       ? { endChargeModifiers: passiveChargeModifiers(deck) } : {}),
     ...(activeUnit === "charge" ? { mechanicCharge: chargeGain(20, resolveWeaponAttackSequence(deck).gainModifier + jobGaugeBoost(state, state.turn)) } : {}),
     ...(overdrive ? { overdrive } : {}), verificationStatus: "下書き", modelVersion: plan.modelVersion, ...turn, endState, advancesTurn: true, events, protagonistCalculation,
@@ -2097,7 +2282,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
       ? { mantraChance: debuffs.jobDebuffChance(80) } : {}),
     ...(fighterChargeModifier ? { fighterChargeModifier } : {}),
     ...(fighter ? { fighterMode: request.mode, toughnessEnabled: (deck.protagonist.job?.level ?? 0) >= 20 } : {}),
-    ...(selfStats.some(b => b.frame === "vinland") ? { vinlandGain: chargeGain(100, resolveWeaponAttackSequence(deck).gainModifier) } : {}),
+    ...(selfStats.some(b => b.frame === "vinland") ? { vinlandGain: 100 } : {}),
     ...(norden && selfStats.some(b => b.frame === "vinland" && b.expiresOnTurn === state.turn + 1) ? { vinlandRecast: true } : {}),
     ...(banahogg && !defeated.includes(0) ? { banahogg: {
       hit: jobFollowUp(withJobCritical(calculationFor({}, ["2","3","4","1","6","5"][Number(request.calculation.enemy.elementCode)-1])), "banahogg",
@@ -2132,10 +2317,10 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     ...(protagonistConfig.jobId === "460301" ? { omenType: request.reactionSettings?.omenType } : {}),
     ...(shieldsworn && !defeated.includes(0) ? { shieldsworn: {
       track: !!protagonistConfig.abilityIds?.includes("203450"),
-      ...(selfStats.some(b => b.frame === "pledge" && b.amount >= 4) ? { response: jobFollowUp(calculationFor({}), "oath") } : {}),
+      ...(fullOath ? { response: jobFollowUp(fullOath, "oath") } : {}),
     } } : {}),
     ...(protagonistConfig.abilityIds?.includes("202531") && !defeated.includes(0)
-      ? { thermopylae: jobFollowUp(calculationFor({}), "thermopylae") } : {}),
+      ? { thermopylae: calculationFor({}) } : {}),
     ...(emblemSkill === "tetra" ? { tetraCircle: true } : {}),
     ...(activeStats(state, 0, state.turn).some(b => b.frame === "reactiveSeal")
       ? { reactiveSeal: jobFollowUp(calculationFor({}), "reactiveSeal") } : {}),
@@ -2150,7 +2335,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     ...(state.weaponCasts?.bombTurn && state.weaponCasts.bombTurn <= state.turn + 1
       ? { bomb: jobFollowUp(calculationFor({}), "bomb") } : {}),
     ...(shieldsworn && selfStats.some(b => b.frame === "defiance") ? { defiance: true } : {}),
-    ...(shieldsworn && protagonistConfig.abilityIds?.includes("203681") ? { hurl: jobFollowUp(calculationFor({}), "shieldHurl") } : {}),
+    ...(shieldsworn && protagonistConfig.abilityIds?.includes("203681") ? { hurl: jobFollowUp(fullOath ?? calculationFor({}), "shieldHurl") } : {}),
     ...(valor && state.weaponCasts?.valor?.enhanced ? { combatShield: jobFollowUp(calculationFor({}), "combatShield") } : {}),
     ...(relic && ml >= 20 && !defeated.includes(0) ? { autoAugment: { sword: relicKind === "1", plus: ml >= 30, heal: triggeredHeal(20, 2000) } } : {}),
     ...(valor && !defeated.includes(0) ? { valorHit: jobFollowUp(calculationFor({}), "valor") } : {}),
@@ -2186,7 +2371,7 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     ...(rangerLevel >= 20 && weakCount() >= 10 ? { houndImmune: true } : {}),
     ...(protagonistConfig.jobId === "160301" && ml >= 20 ? { strongStyle: true } : {}),
     ...(sumo ? { wellHonedBody: true } : {}),
-    ...(protagonistConfig.jobId === "110301" ? { spartanCleanse: request.reactionSettings?.spartanCleanse ?? 25 } : {}),
+    ...(spartanCleansed ? { spartanCleansed: true } : {}),
     ...(chainBurst ? { chainBurst } : {}),
     ...(abrupt ? { abrupt } : {}),
     ...(forestBath ? { forestBath: triggeredHeal(10, 1000) } : {}),
@@ -2195,9 +2380,14 @@ export function calculateBattleTurn(input: unknown, random: () => number = Math.
     ...(kengoChain && charges.length >= 4 ? { kengoGauge: partyChargeGains(deck, state, 10) } : {}),
     ...(talismanChain ? { talismanGauge: partyChargeGains(deck, state, 10) } : {}),
     ...(chainBurst && !defeated.includes(0) && protagonistConfig.abilityIds?.includes("202961")
-      ? { astraps: { ...jobFollowUp(calculationFor({}), "astraps"), hitCount: Math.min(10, 2 * charges.length), chance: debuffs.jobDebuffChance() } } : {}),
+      ? { astraps: { ...jobFollowUp(calculationFor({}), "astraps"), hitCount: Math.min(10, 2 * charges.length),
+        gain: chargeGain(20, resolveWeaponAttackSequence(deck).gainModifier + jobGaugeBoost(state,state.turn)), chance: debuffs.jobDebuffChance() } } : {}),
     ...(request.debuffSettings?.immune ? { debuffImmune: true } : {}),
     ...(turnEndHpDamage.length ? { turnEndHpDamage } : {}),
     ...(passiveSlots.length || state.fighterOrigin?.abilities ? { damageCompleteness: "partial" as const } : {}),
     ...(incomingReaction ? { incomingReaction } : {}), warnings: [...warnings] };
+  // The synchronous runner can call the local calculator. Wire and cloned results
+  // carry only the input, which resolveTurnEnd yields to the browser's API client.
+  if (generated.thermopylae) Object.defineProperty(generated, "resolveThermopylae", { value: resolveThermopylae });
+  return generated;
 }

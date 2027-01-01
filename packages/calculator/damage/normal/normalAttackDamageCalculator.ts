@@ -258,7 +258,8 @@ export function calculateNormalAttackDamage(
   const trampleAmount = trample ? Math.min(100_000, Math.floor((target?.maxHp ?? 0) / 100)) : 0;
   const battleDamageEffects = resolveBattleDamageEffects(input.battleEffects, protagonistNormalAttackSupport.supplementalDamage,
     Math.max(protagonistNormalAttackSupport.normalAttackSupplementalDamage, trampleAmount));
-  const summonDamageEffects = resolveSummonDamageEffects(input.deck, target?.elementCode, target?.maxHp, input.protagonistCurrentHpPercent ?? 100);
+  const summonDamageEffects = resolveSummonDamageEffects(input.deck, target?.elementCode, target?.maxHp,
+    input.protagonistCurrentHpPercent ?? 100, input.battleEffects);
   const sharedRandomOptions = {
     multiplierMin: options.multiplierMin,
     multiplierMax: options.multiplierMax,
@@ -543,6 +544,7 @@ export function calculateNormalAttackDamage(
           + protagonistNormalAttackSupport.damageCapPercent
           + summonDamageEffects.capPercent
           + input.abilityDamage.abilityDamageCapUpPercent
+          + (input.battleEffects?.jobAbilityCapPercent ?? 0)
           + otherWeaponSkills.abilityDamageCap.effectivePercent
           + otherWeaponSkills.specialAbilityDamageCap.effectivePercent,
         limitBonusDamageCapUpPercent: input.abilityDamage.limitBonusDamageCapUpPercent,

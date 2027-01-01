@@ -50,7 +50,8 @@ export function calculateWeaponChargeDamage(calculation: NormalAttackCalculation
   const gladiator = resolution.deck.protagonist.job?.masterId === "300201";
   const profile: SkillDamageProfile = { ...weapon, element: "character", characterId: undefined,
     bladePower: enhanced ? 30 : 20, bladeCap: enhanced ? 15 : gladiator ? 0 : 10,
-    fixedChargeDamage: weapon.id === "ereshkigal" ? 2000 : isWasserspeier(weapon.id) && weapon.multiplier === 5.5 ? 2500 : 4000, bladeSwap, burstCharge,
+    fixedChargeDamage: weapon.id === "ereshkigal" ? 2000 : weapon.id === "1040805100" ? 3000
+      : isWasserspeier(weapon.id) && weapon.multiplier === 5.5 ? 2500 : 4000, bladeSwap, burstCharge,
     multiplierStatus: weapon.id === "1040908800" ? "4凸特大からの推定" : "二次情報・要検証" };
   const sword = weapon.id === "1040016100";
   const result = calculateProfileDamage(calculation, weapon.id, profile, criticalDamageBonusPercent, "charge", 1);
@@ -58,9 +59,12 @@ export function calculateWeaponChargeDamage(calculation: NormalAttackCalculation
     attenuationEvidence: { status: "候補" as const, source: weapon.source },
     issues: [...(bladeSwap ? [enhanced ? "双剣の賦性はML30でも奥義ゲージ30・奥義ダメージ30%・上限15%を各1回と仮定" : "アナザーブレードの奥義性能は公開資料を基にした暫定値です"] : []),
       bout ? "取組時の極大奥義は倍率12、上限約290万を仮定"
+      : weapon.effect === "rose-wand" ? "ドミネイションフレアは3凸4.5倍・固定4000を仮定。火属性防御15%DOWNは180秒・基礎成功率95%を暫定採用"
       : weapon.effect ? weapon.name + "は解放段階別の倍率・固定4000を仮定。奥義効果の強度と共存関係は暫定"
       : weapon.chargeAttackDown ? "ティアマト・マグナ武器は解放段階別の奥義倍率・固定4000を仮定。戦闘では奥義枠の攻撃DOWN（180秒、基礎成功率100%）を判定"
       : isFreikugel(weapon.id) ? "命奪う弾丸は4凸12倍・5凸12.5倍、極大減衰は標準表の1.4倍・固定4000と仮定。強襲は奥義ターン込み4T"
+      : weapon.id === "1040118000" ? "神尽エクス・ミトラカルナは4凸4.5倍・5凸5.5倍、固定4000を暫定採用。完全回避1回を反映。奥義の累積連撃率・上限UPは未計算"
+      : weapon.id === "1040805100" ? "朱雀翼弦は3凸4倍・4凸4.5倍、固定3000・自身の攻撃15%UP（奥義ターン含む4T）を暫定採用。3凸の強化量は未確認"
       : weapon.id === "1040705200" ? "インドラリムは固定4000、3凸以下の奥義倍率は仮定。奥義で自分のアビダメ40%UP、4凸は50%UPとアビ上限15%UP（4T）"
       : weapon.id === "1040422200" ? "狂飆と至高の祈りは5.5倍・固定4000と仮定。6倍説あり。バリア2000はトライアルで確認、回復量と弱体回復の順序は暫定"
       : weapon.forged ? weapon.name + "は公開資料の倍率" + weapon.multiplier + "倍、固定4000・標準奥義減衰を仮定。奥義名の接尾辞と追加効果は暫定"

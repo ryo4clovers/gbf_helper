@@ -147,7 +147,7 @@ test("Used Lignoid: break stalls full CT before enemy action, release consumes i
     const request = buildBattleTurnRequest(used, state, "normal", { secondsPerTurn: 9,
       turnDurations: trialDurations(used.request.enemy.name, "3"),
       characters: { 1: { rates: exampleRates(swings[i]) } },
-      reactionSettings: { target: targets[i] === null ? "auto" : String(targets[i]), dodge: { 0: 0 } } });
+      reactionSettings: { target: targets[i] === null ? "auto" : String(targets[i]), dodge: { 0: 0 }, undauntableChance: 0 } });
     const turn = calculateBattleTurn(request, () => 0.5);
     assert.equal(turn.secondsPerTurn, secondsPerTurn);
     assert.equal(turn.elapsedSeconds, rows.slice(0, i).reduce((sum, row) => sum + row[0], 0));
@@ -225,7 +225,7 @@ test("Rampart starts at Spartan ML20, affects the whole party once and leaves th
 });
 
 // Replay actual targets and outgoing totals with compatible per-hit rolls in thousandths.
-function replayNeutralTurn(used, state, [secondsPerTurn, mc, allies, ct, swings, hits], { undauntableChance } = {}) {
+function replayNeutralTurn(used, state, [secondsPerTurn, mc, allies, ct, swings, hits], { undauntableChance = 0 } = {}) {
   const turn = calculateBattleTurn(buildBattleTurnRequest(used, state, "normal", {
     secondsPerTurn, characters: { 1: { rates: exampleRates(swings || 1) } },
     reactionSettings: { target: hits.length > 1 ? "auto" : String(hits[0][0]), dodge: { 0: 0 }, undauntableChance },
@@ -455,29 +455,65 @@ test("Doctor, Elysian and dodge LB follow selected jobs, current HP and explicit
   assert.equal(mcTurn(used, initial, { undauntableChance: 100 }).incomingAttack.undauntableChance, undefined);
 });
 
-test("neutral T3 enters OD before 839, T4 dodge and Undauntable are per-hit, not party-wide", () => {
+test("Spartan trial: one Undauntable result per low strike, individual dodges and damage rolls", () => {
   const used = neutralUsedLignoid();
   const initial = createInitialBattleState(used);
   const attack = mcTurn(used, initial);
-  assert.equal(attack.incomingAttack.undauntableChance, undefined);
-  const draws = [(5 - 0.5) / 6, 5.5 / 101, 0.03];
+  assert.equal(attack.incomingAttack.undauntableChance, 15);
+  const draws = [(5 - 0.5) / 6, 5.5 / 101, 0.03, 0.15];
   const after = applyGeneratedTurn(initial, attack, [{ kind: "damage", actorPosition: 1, damage: 8_000_000 }],
     { rollEnemyAttack: true, random: () => draws.shift() });
   assert.equal(after.party[0].maxHp - after.party[0].hp, 839);
   assert.match(after.events.find(e => e.kind === "enemy-damage").note, /HP最大時防御UP・ランパート10%軽減・OD軽減1%/);
   after.actionState.enemyCt.current = 3;
-  // Force one dodge, one half-damage fire hit and eight unmitigated light hits.
-  // The test chance is a deterministic control, not a measured proc rate.
+  // The wind trial grouped all reduced hits in the same special. Force both outcomes
+  // here on the neutral dummy to check that the result survives element changes.
   const special = mcTurn(used, after, { undauntableChance: 50 });
-  draws.push(0.029, 0.5, 0.05, 82.5 / 101, 0.49);
-  for (let i = 0; i < 8; i++) draws.push(0.5, 0.75, 0.5, 0.5);
-  const next = applyGeneratedTurn(after, special, [], { rollEnemyAttack: true, random: () => draws.shift() });
-  assert.equal(draws.length, 0);
-  const events = next.events.filter(e => e.turn === special.turn && e.note?.includes("下段攻撃")).reverse();
-  assert.deepEqual(events.map(e => e.amount), [0, 414, ...Array(8).fill(535)]);
-  assert.match(events[0].note, /回避/);
-  assert.match(events[1].note, /窮地への抗拒50%カット/);
-  assert.equal(events.filter(e => e.note.includes("窮地への抗拒")).length, 1);
+  for (const [roll,half] of [[.4999,true],[.5,false]]) {
+    draws.push(0.029, 0.5, 0.05, 82.5 / 101, roll);
+    for (let i = 0; i < 8; i++) draws.push(0.5, 0.75, 0.5);
+    const next = applyGeneratedTurn(after, special, [], { rollEnemyAttack: true, random: () => {
+      assert.ok(draws.length,"unexpected extra draw");
+      return draws.shift();
+    } });
+    assert.equal(draws.length, 0);
+    const events = next.events.filter(e => e.turn === special.turn && e.note?.includes("下段攻撃")).reverse();
+    assert.match(events[0].note, /回避/);
+    assert.equal(events[1].amount,half ? 414 : 828);
+    assert.deepEqual(events.slice(2).map(e=>e.amount),Array(8).fill(half ? 268 : 535));
+    assert.equal(events.filter(e => e.note.includes("窮地への抗拒")).length,half ? 9 : 0);
+  }
+});
+
+test("Spartan trial: provisional 15% cut chance, override and simulation mode boundaries", () => {
+  const used = neutralUsedLignoid();
+  const state = createInitialBattleState(used);
+  for (const [mode,chance,roll,expected] of [
+    ["normal",undefined,.14999,501], ["normal",undefined,.15,1001],
+    ["upside",undefined,0,501], ["downside",undefined,0,1001],
+    ["upside",0,0,1001], ["downside",100,0,501],
+  ]) {
+    const turn = mcTurn(used,state,{undauntableChance:chance,dodge:{0:0}},mode);
+    const result = applyGeneratedTurn(state,turn,[],{enemyAttack:{damage:1001},random:()=>roll});
+    assert.equal(result.events.find(e=>e.kind==="enemy-damage").amount,expected);
+  }
+});
+
+test("Spartan trial: a triple attack shares one cut roll and the next turn rolls again", () => {
+  const used = neutralUsedLignoid();
+  used.request.enemy.elementCode = "4";
+  let state = createInitialBattleState(used);
+  for (const half of [true, false]) {
+    const attack = mcTurn(used, state, { undauntableChance: 50, enemyTA: 100, dodge: { 0: 0 } });
+    let count = 0;
+    state = applyGeneratedTurn(state, attack, [], {
+      rollEnemyAttack: true, random: () => { count++; return half ? .4999 : .5; },
+    });
+    const hits = state.events.filter(e => e.turn === attack.turn && e.kind === "enemy-damage");
+    assert.equal(hits.length, 3);
+    assert.deepEqual(hits.map(e => e.note.includes("窮地への抗拒")), [half, half, half]);
+    assert.equal(count, 4); // three damage rolls, one cut roll
+  }
 });
 
 test("a shield preserves Doctor until HP actually drops in the middle of a special", () => {
@@ -503,7 +539,7 @@ test("neutral Used Lignoid resolves affinity, crest reductions and charge separa
   let state = createInitialBattleState(used);
   function attack(slot, swings, rolls) {
     const request = buildBattleTurnRequest(used, state, "normal", {
-      ...settings, characters: { 1: { rates: exampleRates(swings) } }, reactionSettings: { target: String(slot) },
+      ...settings, characters: { 1: { rates: exampleRates(swings) } }, reactionSettings: { target: String(slot), undauntableChance: 0 },
     });
     const turn = calculateBattleTurn(request, () => 0.5);
     const randoms = rolls.flatMap(([element, roll]) => [(element - 0.5) / 6, (roll - 949.5) / 101]);

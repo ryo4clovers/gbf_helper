@@ -31,7 +31,7 @@ export const manatura = {
   qilin: attack("黒麒麟・ダブル",40,1,5,[1,92500],[1.5,100000],"6"),
   coco: attack("ココ＆ミミ",33,0,2,[1,170000],[1.5,235000]),
   hexa: attack("天元たる六色の理・ダブル",100,5,6,[1.5,295000],[2,350000]),
-  octavia: attack("絡繰オクタヴィア3.5号",40,1,4,[1.5,185000],[2,225000],"2"),
+  octavia: attack("絡繰オクタヴィアちゃん3.5号",40,1,4,[1.5,185000],[2,225000],"2"),
 } satisfies Record<string, Manatura>;
 export type ManaturaKey = keyof typeof manatura;
 export const manaturaKeys = Object.keys(manatura) as [ManaturaKey, ...ManaturaKey[]];

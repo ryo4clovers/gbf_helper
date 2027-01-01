@@ -7,16 +7,17 @@ import { characterStatProfile } from "@gbf/calculator/character/characterCatalog
 import { partyChargeGains } from "./partyCharge.js";
 import { fireRounds } from "./bulletMagazine.js";
 import { chargeGain, resolveWeaponAttackSequence } from "@gbf/calculator/damage/normal/weaponAttackSequence.js";
+import { protagonistChargeLimit } from "./turnSpending.js";
 import { drainEnemyCt } from "./enemyCt.js";
 import { createSelectableJobCatalog } from "@gbf/calculator/catalog/jobCatalogView.js";
 import { parseCalculatorDeckConfig } from "@gbf/calculator/deck/calculatorDeckConfig.js";
 import { companionWeapon } from "@gbf/calculator/weapon/weaponChargeAttack.js";
-import { reduceRed } from "./manatura.js";
+import { shortenWizardStandby } from "./manatura.js";
 import { calculateProfileDamage } from "@gbf/calculator/damage/ability/automaticAbilityDamage.js";
 import { BEAST_FANG_ATTENUATION } from "@gbf/calculator/damage/ability/beastFangDamage.js";
 import { resolveDamageCalculationRequest, type NormalAttackCalculationRequest } from "@gbf/calculator/damage/normal/normalAttackCalculationRequest.js";
 import { mysticCast } from "@gbf/calculator/protagonist/mystic.js";
-import { requiresAmmunition, fixedMainSkill, emblemMainSkill, forgedWeapon, ipetam, bladeResonance, tempestCost, classFiveCompanion, classFiveMainSkill, ensembleCost, equippedWeaponAction, jobAbilityName, jobCategories, splittingSpirit } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
+import { requiresAmmunition, fixedMainSkill, emblemMainSkill, forgedWeapon, ipetam, moraleCharge, bladeResonance, tempestCost, classFiveCompanion, classFiveMainSkill, ensembleCost, equippedWeaponAction, jobAbilityName, jobCategories, splittingSpirit, wizardInitialTurn } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
 import { consumeFighterOriginGauge, FIGHTER_ORIGIN_ID } from "@gbf/calculator/protagonist/fighterOriginState.js";
 import type { DeckSnapshot } from "@gbf/calculator/types/index.js";
 import { countWeaponAbilityHits } from "@gbf/calculator/weapon/weaponEventRules.js";
@@ -27,7 +28,7 @@ import { bountyWeapon, rollBounty } from "./bounty.js";
 import { debuffRoll, putDebuff, repeatingDebuffs, lightningKinds, songKinds, breakKinds, draftKinds, leadAttackKinds, rhythmKinds, type BattleMode } from "./battleDebuffs.js";
 import { weaponAbilities } from "./weaponAutomaticAbilities.js";
 import { damageProfiles, lines, ninja, lead, valkyrie, robin } from "./jobDamageProfiles.js";
-import { activeStats, augmentMagia, battleScar, consumeFocus, gainDance, grantStats, jobGaugeBoost, spearAxeSource, spearAxeCount, trainedJobSkill, type DefenseBuffSettings } from "./statBuffs.js";
+import { activeStats, augmentMagia, battleScar, consumeFocus, gainDance, grantStats, jobGaugeBoost, shorted, spearAxeSource, spearAxeCount, trainedJobSkill, type DefenseBuffSettings } from "./statBuffs.js";
 
 // Published frequencies are observations, not the game's actual selection weights.
 function openingShot(plus: boolean, mode: BattleMode, random: () => number) {
@@ -92,7 +93,7 @@ export function countSurplus(casts: NonNullable<BattleActionState["weaponCasts"]
 
 export function castWeaponAbility(id: string, calculation: (afterBounty?: number) => NormalAttackCalculationRequest, deck: DeckSnapshot,
   state: BattleActionState, gauge: number, hp: number | undefined,
-  debuffs: ReturnType<typeof import("./weaponDebuffs.js").planDebuffs>, warnings: Set<string>, defeated: number[],
+  debuffs: ReturnType<typeof import("./weaponDebuffs.js").planDebuffs>, warnings: Set<string>, defeated: number[], lineup: number[],
   mode: BattleMode, random: () => number, target?: number,
   settings: DefenseBuffSettings = {},
   withJobCritical: (input: NormalAttackCalculationRequest, element?: string) => NormalAttackCalculationRequest = input => input, command?: string, enemyBuffCount = 0) {
@@ -153,7 +154,7 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
       ...(maneuver === "protect" ? { phalanxCut: 50 as const } : {}) };
   }
   if (id === "204621" && casts.ranger) action = { ...action, initialTurn: casts.ranger.standby };
-  if (id === "204210" && casts.wizardBurst) action = { ...action, initialTurn: casts.wizardBurst };
+  if (casts.wizardBurst && action.initialTurn) action = { ...action, initialTurn: wizardInitialTurn(id, action.initialTurn, casts.wizardBurst) };
   if (id === "203541" && casts.boutStandby) action = { ...action, initialTurn: casts.boutStandby };
   if (turn < (action.initialTurn ?? 1)) throw new Error(entry.name + "は" + action.initialTurn + "ターン目から使用可能です");
   if (action.once && casts.readyOnTurn[id]) throw new Error(entry.name + "は再使用不可です");
@@ -233,11 +234,11 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
   const spendCharge = (name: string, chargeCost: number) => events.push({
     kind: "effect", actorPosition: 0, name, effect: "charge-ready", value: gauge - chargeCost, chargeCost,
   });
-  if (id === "204621") effect("他のアビリティを再使用可能・以降毎ターン終了時に弱体アビリティ再使用");
+  if (id === "204621") effect("他のアビリティが再使用可能・以降毎ターン終了時に弱体アビリティが再使用可能（再使用不可を除く）");
   const apsaras = id === "class4-apsaras:fixed:1";
   const spears = apsaras ? spearAxeCount(deck) : 0;
   const dance = (slot: number) => activeStats(state, slot, turn).find(b => b.frame === "dance")?.amount ?? 0;
-  const dancers = [0, ...deck.characters.filter(c => c.position === "front").map(c => c.slot)].filter(s => !defeated.includes(s));
+  const dancers = lineup.filter(s => !defeated.includes(s));
   const auxiliary = companionWeapon(deck);
   if ((id === "200521" || id === "200541" || id === "202951") && !auxiliary) throw new Error("第2枠に同属性の剣または刀が必要です");
   const repeat = spears >= 3 || (id === "203191" && casts.yashiori === 8) || (id === "200901" && activeStats(state, 0, turn).some(b => b.frame === "mounted" && b.amount >= 3)) || (id === "202601" && (casts.execution ?? 0) >= 7) || (id === "200561" && auxiliary) || (actionId === "203241" && dance(0) >= 7) ? 2 : Number(proc("1009")?.casts ?? 1);
@@ -370,7 +371,7 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
     if ((casts.talismans ?? 0) < 5) throw new Error("霊符5枚が必要です");
     casts.talismans! -= 5;
     effect("霊符5枚消費・残り" + casts.talismans + "枚");
-    warnings.add("霊符の陣は与ダメージ加算10万と追加攻撃の減衰が暫定。属性防御DOWNは同属性の累積枠、チェイン時カットは敵の基本属性で判定します。");
+    warnings.add("霊符の陣は与ダメージ加算10万と追加攻撃の減衰が暫定。属性防御DOWNは同属性の累積枠。チェイン時は主人公の有利属性の攻撃だけを30%カットする仮定です。");
   }
   if (id === "ex1-dancer:fixed:1" && forgedWeapon(main?.weaponId)?.family !== "arabesque") {
     casts.salsa = Math.min(10, (casts.salsa ?? 0) + 1);
@@ -397,8 +398,10 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
     if (classSkill === "ravdos") grant("ravdos-veil");
     effect("弱体無効1回・セラプティク・スタンス" + casts.therapy + "回", "party-veil");
   }
-  if (actionId === "200161" && target !== undefined)
-    events.push({ kind: "effect", actorPosition: target, name: name + "・ゲージ＋40%", effect: "target-charge", value: 40 });
+  if (actionId === "200161" && target !== undefined) {
+    const value = partyChargeGains(deck, state, 40)[target];
+    events.push({ kind: "effect", actorPosition: target, name: name + "・ゲージ＋" + value + "%", effect: "target-charge", value });
+  }
   if (id === "203041" && (casts.martialLevel ?? 0) < 5) throw new Error("武芸Lv5以上が必要です");
   if (id === "203041") warnings.add("孜孜忽忽の敵対心＋20、回復割合10%は暫定値です。被ダメージカウンターは敵1行動につき1回。修験の構えとの併用時は構えの反撃を優先する仮定です。");
   if (id === "203031") warnings.add("回生の極意の通常攻撃後ダメージは2倍×4、瀕死の判定はターン終了時のHP25%未満と仮定します。");
@@ -430,7 +433,7 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
   }
   if (id === "201641") {
     extendPartyBuffs(state,turn);
-    effect("ヨムスボルグ・既存の強化を1T延長");
+    effect("ヨムスボルグ・既存の強化を1T延長", "extend-shields");
     if (classSkill === "norden") grant("joms-flurry");
     for (const key of draw(["joms-charge","joms-cap","joms-element","joms-ability","joms-multi","joms-accuracy","shield"], 2, mode, random)) {
       if (key === "shield") events.push({ kind: "effect", actorPosition: 0, effect: "party-shield", value: 2000,
@@ -454,7 +457,7 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
       state.statBuffs = state.statBuffs?.filter(b => b.frame !== "tag");
       effect("タッグ解散");
     } else {
-      const partner = dancers.find(slot => slot > 0);
+      const partner = dancers[dancers.indexOf(0) + 1];
       if (!partner) throw new Error("タッグを組む前衛が必要です");
       casts.tagStart = turn;
       for (const slot of [0,partner]) grantStats(state,deck,defeated,"tag-start",settings,warnings,undefined,slot);
@@ -488,7 +491,7 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
       for (const note of grantStats(state, deck, defeated, "glory-strike", settings, warnings, undefined, slot)) effect(note);
   }
   if (id === "202891" && activeStats(state, 0, turn).some(b => b.frame === "arcane")) throw new Error("魔術結界を展開中です");
-  if (id === "202381") warnings.add("ブランシュラパンはヘヴンリィコールによる自動復活時に強化。セージの復活時はHP全回復。強化後の追加ダメージは暫定です。");
+  if (id === "202381") warnings.add("ブランシュラパンは自動復活時に1度強化。ヘヴンリィコールではHP全回復。武器による自動復活での強化と追加ダメージは暫定です。");
   if (id === "200181") {
     if (!companion?.energy) throw new Error("コンパニオンの起動が必要です");
     const gain = Math.min(10 + companion.tankChips - companion.energy, Math.floor((hp ?? 0) / 1000));
@@ -507,17 +510,15 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
       for (const note of grantStats(state, deck, defeated, "ties-" + band.length, settings, warnings, undefined, slot)) effect(note);
   }
   if (id === "ex1-drum-master:fixed:1" && forgedWeapon(main?.weaponId)?.family === "soulDrum")
-    effect("極点・奥義ゲージ＋20%", "charge-ready", Math.min(200, gauge + chargeGain(20,
+    effect("極点・奥義ゲージ＋20%", "charge-ready", Math.min(protagonistChargeLimit(protagonist.jobId), gauge + chargeGain(20,
       resolveWeaponAttackSequence(deck).gainModifier + jobGaugeBoost(state, turn))));
-  if (actionId === "3130" && forgedWeapon(main?.weaponId)?.family === "faust")
-    warnings.add("ファウスト装備時の士気向上は現行のジョブ別補正が未確認のため、未装備時の値で計算します。");
   if (id === "201051") {
     casts.ballroomUntil = turn + 6;
     effect("ボールルーム・敵味方DA50%・TA30%UP・味方追撃10%（6T）");
   }
   if (actionId === "7233") {
     if (hp === undefined) throw new Error("他心陣の計算には主人公の最大HPが必要です");
-    const result = splittingSpirit(hp, gauge, main?.weaponId);
+    const result = splittingSpirit(hp, gauge, main?.weaponId, shorted(state,0,turn));
     if (result.issue) throw new Error(name + "・" + result.issue);
     events.push({ kind: "effect", actorPosition: 0, effect: "charge-ready", hpCost: result.hpCost, value: result.charge,
       name: `${name}・HPを${result.hpCost}消費、奥義ゲージ${gauge}%→${result.charge}%` });
@@ -544,7 +545,7 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
     }
     casts.bladeEnergyCap = casts.bladeEnergy = cap;
     effect("剣気" + cap + "・全回復");
-    warnings.add("剣気の上限は" + cap + "、通常攻撃・奥義1行動につき1消費。固有の解放効果はウシュムガルの連撃強化のみ。被弾時の消費は未対応です。");
+    warnings.add("剣気の上限は" + cap + "、通常攻撃・奥義1行動につき1消費。固有の解放効果はウシュムガルの連撃強化のみ。防御効果はウシュムガルとタンザナイトブレイドのみ暫定対応です。");
   }
   if (blade) {
     casts.bladeEnergy = (casts.bladeEnergy ?? 0) - blade.cost;
@@ -590,6 +591,7 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
     const cost = Number(choice.key);
     if ((casts.rupies ?? 0) + cost > 100000) throw new Error("戦闘内の累計上限は10万ルピです");
     casts.rupies = (casts.rupies ?? 0) + cost;
+    state.protagonistHitCount++;
     const factor = mode === "downside" ? 0 : mode === "upside" ? 1 : random();
     effect("ルピフリップ・仮想" + cost + "ルピ消費", "rupies", cost + Math.floor(factor * bounty * cost));
     warnings.add("実際のルピは消費しません。トレハンLvによる無属性ダメージの増加は資料差があり、1～1＋Lv倍の一様分布を仮定します。");
@@ -687,7 +689,8 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
   }
   if (id === "202621") effect(debuffs.applyJobDebuff("sliceAccuracy"));
   if (id === "200641") {
-    if (casts.execution !== 10) throw new Error("執行Lv10が必要です");
+    if (casts.execution !== 10) throw new Error(protagonist.jobId === "260201"
+      ? "執行Lv10が必要です（トーメンターで獲得）" : "執行Lv10が必要です");
     casts.execution = 0;
     const spent = casts.gearSpent ??= {};
     for (const item of secretGear) if (spent[item.key]) spent[item.key]--;
@@ -695,9 +698,13 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
   }
   if (id === "200431") {
     const key = "ex2-magic-warrior:fixed:1";
-    if (casts.readyOnTurn[key] > turn) casts.readyOnTurn[key] = Math.max(turn, casts.readyOnTurn[key] - 2);
-    casts.circles = casts.circles?.map(n => n ? 2 : 0);
-    effect("付与済みの魔法陣を各1追加・エレメンタルキャストを2T短縮");
+    const shorter = Math.min(2, Math.max(0, (casts.readyOnTurn[key] ?? turn) - turn));
+    if (shorter) casts.readyOnTurn[key] -= shorter;
+    const added = casts.circles?.flatMap((n,i) => n === 1 ? ["火水土風光闇"[i]] : []) ?? [];
+    if (added.length) casts.circles = casts.circles?.map(n => n ? 2 : 0);
+    const note = added.length ? added.join("・") + "の魔法陣を各1追加" :
+      casts.circles?.some(Boolean) ? "付与済みの魔法陣は上限" : "魔法陣なし";
+    effect(note + (shorter ? "・エレメンタルキャストを" + shorter + "T短縮" : "・短縮対象なし"));
   }
   if (magic?.penalty) grant("stance-end");
   if (id === "class4-shieldsworn:fixed:1") {
@@ -747,11 +754,12 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
   }
   if (actionId === "201001") {
     for (const key of Object.keys(casts.readyOnTurn)) if (key !== id) delete casts.readyOnTurn[key];
-    effect("他のアビリティが再使用可能・ゲージ＋50%", "charge-ready", Math.min(100,gauge + 50));
+    const gain = chargeGain(50, resolveWeaponAttackSequence(deck).gainModifier + jobGaugeBoost(state, turn));
+    effect("他のアビリティが再使用可能・ゲージ＋" + gain + "%", "charge-ready", Math.min(100,gauge + gain));
   }
   if (actionId === "7010") effect(name + "・自分の解除可能な弱体を全回復", "self-clear");
   if (actionId === "201631") {
-    const gain = chargeGain(100, resolveWeaponAttackSequence(deck).gainModifier);
+    const gain = chargeGain(100, resolveWeaponAttackSequence(deck).gainModifier + jobGaugeBoost(state, turn));
     effect(name + "・奥義ゲージ＋" + gain + "%", "charge-ready", Math.min(100, gauge + gain));
     if (classSkill === "norden") {
       casts.recastCharge = true;
@@ -883,7 +891,7 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
   if (id === "3335" && !(emblemSkill === "chanteuse" && main?.emblem === "天聖")) effect("奥義ゲージ上昇量35%DOWN（3T）", "abyss-down", 35);
   if (id === "3334") warnings.add("死の祝福はAF軽減後のターンダメージを回復に変換。オーバーヒートの対象可否、活性との順序は暫定です。");
   if (id === "203881")
-    warnings.add("活性は基礎値。アビリティ以外の回復補正は一部未対応。回避率UPは6%ずつと仮定。");
+    warnings.add("活性は各人の回復性能を反映します。回避率UPは6%ずつと仮定。");
   if (id === "201871") {
     casts.overtrance = turn + 6;
     if (classSkill === "cometa") grant("cometa-trance");
@@ -936,7 +944,10 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
     warnings.add("エーテル・ゼノグロシアは主人公とアニラ・グリームニルの対応ダメージアビを再使用可能にします。冴手はセンチネルと同じく本体合計の20%を1回加算と仮定します。");
   }
   if (id === "204220" && beforeCrests === 10) grant("high-double");
-  if (id === "200411") casts.circles?.fill(0);
+  if (id === "200411") {
+    if (!casts.circles?.some(Boolean)) effect("魔法陣なし・追撃付与なし");
+    casts.circles?.fill(0);
+  }
   if (actionId === "1422" || actionId === "200991") {
     const accuracy = actionId === "1422" ? 90 : 100;
     effect(debuffs.applyJobDebuff("mistAttack", accuracy));
@@ -978,9 +989,12 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
     const successes = result.successes;
     const gain = Math.min(successes, room);
     bountyAfterRolls = before + gain;
+    const previousSurplus = casts.surplus ?? 0;
     countSurplus(casts, before, successes);
     const detail = result.rolls.map(r => (Math.round(r.chance * 100) / 100) + "%" + (r.success ? "成功" : "失敗")).join("、");
     effect("トレハン" + count + "回・Lv" + before + "→" + (before + gain) + "（" + (result.assumed ? "仮定・" : "") + detail + "）", "bounty", gain);
+    if ((casts.surplus ?? 0) > previousSurplus) effect("トレハンプラスLv" + previousSurplus + "→" + casts.surplus);
+    if (before + count > 9) warnings.add("トレハンプラスは通常トレハンの判定を暫定使用。プラスLv別の成功率と追加ドロップは未反映です。");
     if (result.assumed) warnings.add("基礎値未指定のトレハンは下振れで失敗、通常・上振れでは耐性のみ反映します。");
     else if (protagonist.jobId === "140401" || actionId === "203131")
       warnings.add("トレハンは指定した検証値とジョブ成長を加算し、直前Lvと専用耐性で判定。未指定の固有補正は加算しません。");
@@ -1081,7 +1095,7 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
     let multiplier = pile?.multiplier ?? (od ? profile.odMultiplier ?? profile.multiplier : profile.multiplier);
     if (id === "200401") {
       multiplier = Math.min(10, (casts.circles?.reduce((s,n) => s + n, 0) ?? 0) * 2);
-      if (!multiplier) throw new Error("魔法陣が必要です");
+      if (!multiplier) throw new Error(protagonist.jobId === "210201" ? "魔法陣が必要です（魔法戦士で獲得）" : "魔法陣が必要です");
     }
     if (id === "200021") {
       const swords = deck.weapons.filter(w => w.weaponKindCode === "1" || w.weaponKindCode === "10").length;
@@ -1139,12 +1153,18 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
     const bane = blast && state.weaponDebuffs?.find(e => e.kind === "aetherBane");
     if (bane) warnings.add("エーテルフラップは攻撃前のLv×10万を各減衰点に加算する仮定。固有倍率の変化は未計算です。");
     const measured = profile.odMultiplier !== undefined || (profile.slow && profile.steps !== undefined) ||
-      ["1096", "4500", "1300", "class3-hermit:fixed:1"].includes(actionId);
+      ["1096", "4500", "1300", "203141", "class3-hermit:fixed:1"].includes(actionId);
     const resolveDamage = (request: NormalAttackCalculationRequest) => calculateProfileDamage(withJobCritical(request, hitElementCode), actionId, {
       name, multiplier, focusPercent: consumeFocus(state), characterId: undefined,
       element: "character", hitElementCode, source: profile.source, multiplierStatus: "下書き",
       ...(measured ? { attenuationObservation: profile.source } : {}),
       attenuation: { id: actionId, name: entry.name + "（候補）", lines: staffCount || bane ? profile.lines.map(p => ({ ...p, threshold: p.threshold * (staffCount || 1) + (bane ? bane.count * 100000 : 0) })) : profile.lines } }, 0, "weapon-ability", hitCount);
+    let gainedGauge = gauge;
+    const gainTwenty = (source: string, fixed = false) => {
+      const gain = fixed ? 20 : chargeGain(20, resolveWeaponAttackSequence(deck).gainModifier + jobGaugeBoost(state, turn));
+      gainedGauge = Math.min(protagonistChargeLimit(protagonist.jobId), gainedGauge + gain);
+      effect(source + "・ゲージ＋" + gain + "%", "charge-ready", gainedGauge);
+    };
     for (let i = 1; i <= repeat; i++) {
       // A successful first Armor Break also affects the second cast from Hercules.
       const damage = resolveDamage(id === "6009" ? calculation(bountyAfterRolls) : i > 1 ? calculation() : input);
@@ -1193,7 +1213,7 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
           warnings.add("クアドルプル・ヘクスの各段の減衰と回復上限は資料差があります。");
         }
       }
-      if (id === "200561") effect("アーセガル・ゲージ＋20%", "charge-ready", Math.min(100, gauge + 20 * i));
+      if (id === "200561") gainTwenty("アーセガル");
       if (actionId === "1000" || actionId === "4122") effect(debuffs.applyJobDebuff(actionId === "1000" ? "armorDefense" : "rainAttack"));
       if (actionId === "1096") effect(debuffs.applyJobDebuff("armorDefenseII"));
       if (id === "2081" && emblemSkill === "demonic" && main?.emblem === "天聖") effect(debuffs.applyJobDebuff("armorDefenseII", 90));
@@ -1209,14 +1229,14 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
       if (actionId === "200981") {
         const ct = state.enemyCt;
         if (ct?.current && debuffs.slowLands() && drainEnemyCt(ct))
-          effect("敵CT吸収・ゲージ＋20%", "charge-ready", Math.min(100, gauge + 20 * i));
+          gainTwenty("敵CT吸収", true);
         else effect("敵CT吸収なし");
       }
       if (hasSpear && (profile === lead || profile === valkyrie || apsaras)) heal(10, 750, 0);
       if (hasSpear && forged.stage !== "replica" && actionId === "4512") gravity();
       if (apsaras) {
         effect("ブレイク状態を維持（推定）", "extend-break", 60);
-        if (spears >= 2) effect("雷光水明・ゲージ＋20%", "charge-ready", Math.min(100, gauge + 20 * i));
+        if (spears >= 2) gainTwenty("雷光水明");
         grant(id);
       }
       if (actionId === "4121") effect(debuffs.applyJobDebuff("rainAttackII"));
@@ -1329,10 +1349,11 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
     }
     if (id === "class4-yamato:fixed:1" && settings.omenRequirement) {
       casts.yashiori = Math.min(8, (casts.yashiori ?? 0) + 1);
-      const required = Math.floor(settings.omenRequirement * (plus ? 70 : 80) / 100);
+      const before = casts.omen?.required ?? settings.omenRequirement;
+      const required = Math.max(0, before - Math.ceil(settings.omenRequirement * (plus ? 30 : 20) / 100));
       if (casts.omen) casts.omen.required = required;
-      effect("予兆解除条件 " + settings.omenRequirement + "→" + required + "・八塩折Lv" + casts.yashiori);
-      warnings.add("予兆は入力された数値の軽減のみ。予兆の発生・成否と八塩折の追加効果、減衰の詳細は未検証です。");
+      effect("予兆解除条件 " + before + "→" + required + "・八塩折Lv" + casts.yashiori);
+      warnings.add("手入力した数値予兆を対象にします。複数ターンの予兆、特殊な解除条件、減衰の詳細は未検証です。");
     }
     if (id === "class5-boogeyman:fixed:1") {
       if (awakenedSkill === "lux") grant("lux-parabellum");
@@ -1361,7 +1382,7 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
     if (id === "202961") {
       effect(debuffs.applyJobDebuff("astrapsAttack"));
       effect(debuffs.applyJobDebuff("astrapsDefense"));
-      effect(name + "・ゲージ＋20%", "charge-ready", Math.min(100, gauge + 20));
+      gainTwenty(name);
     }
     if (id === "202981") effect(name + "・弱体無効1回", "party-veil");
     if (id === "203681") {
@@ -1371,8 +1392,7 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
     if (id === "203951") {
       effect(debuffs.applyJobDebuff("dawn"));
       casts.dawnStacks = (casts.dawnStacks ?? 0) + 1;
-      const gain = chargeGain(20, resolveWeaponAttackSequence(deck).gainModifier);
-      effect(name + "・ゲージ＋" + gain + "%", "charge-ready", Math.min(100, gauge + gain));
+      gainTwenty(name);
       warnings.add("ドーンブレイクは無窮の蒼剣後の通常攻撃ごとに抽選し、被ダメージ時にも1ターン1回発動。敵対心は累積回数のみ。");
     }
     if (id === "204061") {
@@ -1450,10 +1470,7 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
       if (mainKind === "3") effect("槍・ブレイク中のみ時間延長（推定）", "extend-break", profile === lead ? 30 : 60);
       if (mainKind === "4") effect("斧・OD中のみモードゲージ減少（推定）", "reduce-mode", profile === lead ? 150000 : 300000);
     }
-    if (actionId === "4100") {
-      const gain = chargeGain(20, resolveWeaponAttackSequence(deck).gainModifier + jobGaugeBoost(state, turn));
-      effect(name + "・奥義ゲージ＋" + gain + "%", "charge-ready", Math.min(100, gauge + gain));
-    }
+    if (actionId === "4100") gainTwenty(name);
     if (pile) {
       for (const note of grantStats(state, deck, defeated, actionId, settings, warnings, pile)) effect(note);
       effect("オーバーヒート・ターン終了時に最大HPの" + pile.overheat + "%減少（1T）", "overheat", pile.overheat);
@@ -1585,13 +1602,17 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
     effect(debuffs.applyJobDebuff(kind, actionId === "3341" ? 90 : undefined));
     if (actionId === "3341" && protagonist.jobId === "270201") warnings.add("祭囃子は単独参戦を仮定し、味方全体に攻防5%UP（3T）。");
   }
-  if (actionId === "3130") partyCharge(protagonist.jobId === "200201" ? 10 : 5);
+  if (actionId === "3130") {
+    const value = moraleCharge(protagonist.jobId, main?.weaponId);
+    if (value === 16) warnings.add("ファウスト装備時の士気向上は公開資料から自パーティ16%を暫定採用。");
+    partyCharge(value);
+  }
   if (wizard || warlockPlus || id === "class5-manadiver:fixed:1" || id === "201861") {
     const label = grantCrest(state, deck, deck.protagonist.elementCode ?? "", defeated);
     if (label) effect("味方全体に" + label + "＋1");
     if (protagonist.jobId === "130501" && (state.allyBuffs?.[0]?.[crestId]?.count ?? 0) > beforeCrests) {
-      reduceRed(casts,turn,true);
-      effect("自属性刻印増加・ダメージアビリティの再使用間隔1T短縮");
+      shortenWizardStandby(casts);
+      effect("自属性刻印増加・ダメージアビリティの初回待機1T短縮");
     }
     if (id === "201861") {
       if (classSkill === "cometa") grant("cometa-triad");
@@ -1658,7 +1679,8 @@ export function castWeaponAbility(id: string, calculation: (afterBounty?: number
   if (id === "class3-gladiator:fixed:1" || id === "class4-chrysaor:fixed:1") {
     if (!companionWeapon(deck)) throw new Error("第2枠に同属性の剣または刀が必要です");
     casts.bladeSwap = true;
-    const gain = swap ? Number(swap.chargeGain) : plus && id === "class4-chrysaor:fixed:1" ? 30 : 0;
+    const base = swap ? Number(swap.chargeGain) : plus && id === "class4-chrysaor:fixed:1" ? 30 : 0;
+    const gain = chargeGain(base, resolveWeaponAttackSequence(deck).gainModifier + jobGaugeBoost(state, turn));
     effect(name + "・次の奥義をコンパニオンに変更" + (gain ? "・ゲージ＋" + gain + "%" : ""),
       "charge-ready", Math.min(100, gauge + gain));
   }

@@ -1,3 +1,4 @@
+import { blackCharm } from "@gbf/calculator/protagonist/mystic.js";
 import { maneuvers } from "@gbf/calculator/protagonist/mechanic.js";
 import type { Payload } from "@gbf/ui/payload";
 import { boutSkills, equippedWeaponAction, jobAbilityName, jobCategories } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
@@ -44,10 +45,10 @@ export function autoAction(state: Payload, context: AbilityContext, slot: Return
   const member = state.party.find((m: Payload) => m.slot === slot.position && m.id === slot.actorId);
   if (!member || !slot.supported || !slot.category || !slot.configurable) return;
   if (!!state.actionState?.weaponCasts?.bout !== slot.key.startsWith("job/bout-")) return;
-  // Older setups lack resolved weapon types. Leave these casts manual until the formation is reopened.
-  const { action } = battleAbility(state, member, slot.index,
-    context.hasCompanion === undefined ? { ...context, hasCompanion: false } : context);
-  // Colmillos becomes a zero-turn cancel command only after activation.
+  const { action } = battleAbility(state, member, slot.index, context);
+  // Full auto starts these stances but leaves cancellation to the player.
+  if (action?.abilityId === blackCharm && context.deck.protagonist.masterLevel >= 30 &&
+    state.actionState?.weaponCasts?.mystic?.active) return;
   if (action?.abilityId === "200041" && state.actionState?.statBuffs?.some((b: Payload) =>
     !b.slot && b.frame === "colmillos" && b.expiresOnTurn > state.turn)) return;
   if (action?.abilityId === "222341" || action?.abilityId === "203651") return;

@@ -34,6 +34,23 @@ function config(weaponId: string, level = 250, skillLevel = 25, summonId?: strin
   };
 }
 
+test("Falsehood: explicit skill 1726 supplies echo and gauge penalty at Lv200 on all twelve Opus weapons", () => {
+  for (const [, weaponId] of rows) {
+    for (const level of [199, 200]) {
+      const input = config(weaponId, level, 20);
+      input.weapons[0].skill3Id = "1726";
+      const { deck, issues } = resolveCalculatorDeckConfig(input);
+      assert.equal(issues.some(i => i.path === "weapons.0.skill3Id"), false, weaponId);
+      assert.deepEqual(deck.weapons[0].skills?.filter(s => s.sourceKey === "skill3").map(s => s.id), ["1726"], weaponId);
+      const effects = deck.effectiveWeaponSkillEffects!.filter(e => e.sourceSkillId === "1726");
+      assert.deepEqual(effects.map(e => [e.kind, e.effectiveAmountPercent]), level === 200
+        ? [["passive-pursuit", 20], ["charge-bar-gain-down", 100]] : [], weaponId);
+    }
+  }
+  const original = resolveCalculatorDeckConfig(config("1040310600", 200, 20)).deck;
+  assert.equal(original.weapons[0].skills?.find(s => s.sourceKey === "skill3")?.id, "502");
+});
+
 for (const [id, weaponId, element, group, matching, other] of rows) {
   test("Apotheosis " + id + " applies three effects once with the correct element and aura", () => {
     const effects = catalog.skills.get(id)!.effects;

@@ -2,9 +2,10 @@ import { type MechanicAction, maneuvers, companionAction } from "@gbf/calculator
 import { resolveCharacterModelId } from "@gbf/calculator/character/characterIdentity.js";
 import { ANILA } from "@gbf/calculator/character/windSupport.js";
 import { windAbilities, windAbilityIssue, type WindAbilityId } from "@gbf/calculator/character/windAbilities.js";
-import { crestByElement } from "@gbf/battle/weaponBuffs.js";
+import { crestByElement, openingCrestElement } from "@gbf/battle/weaponBuffs.js";
+import { shorted } from "@gbf/battle/statBuffs.js";
 import { mysticCast } from "@gbf/calculator/protagonist/mystic.js";
-import { requiresAmmunition, emblemMainSkill, isWasserspeier, boutSkills, tempestCost, bladeResonance, ensembleCost, spiritSeals, equippedWeaponAction, jobAbilityName, splittingSpirit } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
+import { grandeDaBonus, requiresAmmunition, emblemMainSkill, isWasserspeier, boutSkills, tempestCost, bladeResonance, ensembleCost, spiritSeals, equippedWeaponAction, jobAbilityName, splittingSpirit, wizardInitialTurn } from "@gbf/calculator/protagonist/weaponAbilityActions.js";
 import { abilityIssue } from "@gbf/calculator/protagonist/protagonistAbilities.js";
 import type { Payload } from "@gbf/ui/payload";
 import { ilsaNames } from "../shared/fullAuto.js";
@@ -21,16 +22,25 @@ export type AbilityContext = {
   harpMembers?: string[];
   omenRequirement?: number;
   mechanicAction?: MechanicAction;
+  manatura?: string;
 };
 
 export function isIlsa(member: Payload) {
   return resolveCharacterModelId(member.id) === "3040456000";
 }
 
-// Manual buttons and full auto must check the same live state, including shared cooldowns.
+// At least one participant must be in front. Any selected reserve must be ready to enter.
+export function tacticsTargets(state: Payload, first?: number) {
+  const reserves = state.reserves ?? [];
+  const alive = [...state.party, ...reserves].filter(m => m.hp > 0 && m.hasStats !== false);
+  if (first === undefined) return alive.length > 1 ? alive : [];
+  const fromBack = reserves.some((m: Payload) => m.slot === first);
+  return alive.filter(m => m.slot !== first && !(fromBack && reserves.includes(m)));
+}
 
+// Manual buttons and full auto must check the same live state, including shared cooldowns.
 export function battleAbility(state: Payload, member: Payload, index: number,
-  { deck, protagonistAbilities, fighterEnabled, formationFighterLoadout, mechanicAction, hasCompanion, mainWeaponKind, initialLancerLevel, harpMembers, omenRequirement }: AbilityContext) {
+  { deck, protagonistAbilities, fighterEnabled, formationFighterLoadout, mechanicAction, hasCompanion, mainWeaponKind, initialLancerLevel, harpMembers, omenRequirement, manatura }: AbilityContext) {
   const number = index + 1;
   const fighter = state.actionState?.fighterOrigin,
     fa = fighter?.abilities;
@@ -79,16 +89,23 @@ export function battleAbility(state: Payload, member: Payload, index: number,
     if (weaponAction) {
       const diptych = a.id === "200551";
       const main = deck.weapons.find((w: Payload) => w.position === "main");
+      let wizardBurst = state.actionState?.weaponCasts?.wizardBurst;
+      if (state.turn === 1 && !wizardBurst && deck.protagonist.jobId === "130501" && weaponAction.initialTurn) {
+        const stone = deck.summons?.find((s: Payload) => s.position === "main");
+        const crest = stone && openingCrestElement(stone.summonId,stone.uncapLevel,stone.level);
+        wizardBurst = 6 - Number(!!crest && crest === deck.protagonist.elementCode) - Number(manatura === "hexa");
+      }
       const ready = diptych && !(isWasserspeier(main?.weaponId) && main?.emblem === "天聖" && deck.protagonist.jobId === "300301") ? 3 :
         a.id === "204621" ? state.actionState?.weaponCasts?.ranger?.standby ?? 31 :
-        a.id === "204210" ? state.actionState?.weaponCasts?.wizardBurst ?? 6 :
-        a.id === "203541" ? state.actionState?.weaponCasts?.boutStandby ?? weaponAction.initialTurn ?? 11 : weaponAction.initialTurn ?? 1;
+        a.id === "203541" ? state.actionState?.weaponCasts?.boutStandby ?? weaponAction.initialTurn ?? 11 :
+        wizardInitialTurn(a.id, weaponAction.initialTurn, wizardBurst);
       const remaining = Math.max(0, (state.actionState?.weaponCasts?.readyOnTurn[a.id] ?? ready) - state.turn);
       const cost = diptych ? 20 : weaponAction.chargeCost ?? 0;
       const parts = state.actionState?.weaponCasts?.companion;
       const maneuver = a.id === "ex1-mechanic:fixed:2" ? maneuvers[parts ? companionAction(parts) : mechanicAction ?? "attack"] : undefined;
       const requiresCompanion = diptych || a.id === "202951" || a.id === "200521" || a.id === "200541" || a.id === "class4-chrysaor:fixed:1" || a.id === "class3-gladiator:fixed:1";
-      const conversion = (weaponAction.actionId ?? a.id) === "7233" ? splittingSpirit(member.hp, member.charge, main?.weaponId) : undefined;
+      const conversion = (weaponAction.actionId ?? a.id) === "7233" ? splittingSpirit(member.hp, member.charge, main?.weaponId,
+        deck.protagonist.jobId === "130501" || shorted(state.actionState,0,state.turn)) : undefined;
       const resonance = (weaponAction.actionId ?? a.id) === "ex1-sword-saint:fixed:2" && bladeResonance(deck.weapons.find((w: Payload) => w.position === "main")?.weaponId);
       const crests = state.actionState?.allyBuffs?.[0]?.[crestByElement[deck.protagonist.elementCode]]?.count ?? 0;
       const seals = spiritSeals(deck.protagonist.jobId, state.actionState?.weaponCasts?.talismans);
@@ -99,7 +116,7 @@ export function battleAbility(state: Payload, member: Payload, index: number,
         (a.id === "202751" && deck.characters.some((c:Payload) => resolveCharacterModelId(c.characterId) === "3030182000") ? "ルリア編成中" : "") ||
         (switchSelf && !reserve ? "サブが必要" : "") ||
         (switchSelf && !reserve?.hasStats && reserve?.hasStats !== undefined ? "サブのHP・ATKを設定" : "") ||
-        (a.id === "6205" && !reserve && !state.party.some((m:Payload) => m.slot && m.hp) ? "交代相手が必要" : "") ||
+        (a.id === "6205" && !tacticsTargets(state).length ? reserve ? "サブのHP・ATKを設定" : "交代相手が必要" : "") ||
         (deck.protagonist.abilityIds?.includes("202511") ? "ヒール・タイム発動中" : "") ||
         (a.id === "203891" && (state.actionState?.weaponCasts?.arpa ?? 0) < arpaCost ?
           `アルパ${state.actionState?.weaponCasts?.arpa ?? 0}/${arpaCost}・FCで増加` : "") ||
@@ -123,7 +140,8 @@ export function battleAbility(state: Payload, member: Payload, index: number,
         (a.id === "1143" && state.actionState?.weaponCasts?.chaosUntil > (state.actionState?.elapsedSeconds ?? 0) ? "フィールド展開中" : "") ||
         (a.id === "202891" && state.actionState?.statBuffs?.some((b: Payload) => b.frame === "arcane") ? "魔術結界展開中" : "") ||
         (resonance && (state.actionState?.weaponCasts?.bladeEnergy ?? 0) < resonance.cost ? "剣気" + resonance.cost + "必要" : "") ||
-        (a.id === "200641" && state.actionState?.weaponCasts?.execution !== 10 ? "執行Lv10必要" : "") ||
+        (a.id === "200641" && state.actionState?.weaponCasts?.execution !== 10 ?
+          deck.protagonist.jobId === "260201" ? "執行Lv10必要・トーメンターで獲得" : "執行Lv10必要" : "") ||
         (a.id === "202991" && state.party.some((p: Payload) => p.hp > 0 && p.charge < 30) ? "全員のゲージ30%以上必要" : "") ||
         (a.id === "203021" && !state.party.some((p: Payload) => p.slot && p.hp && harpMembers?.includes(p.id)) ? "楽器得意の仲間が必要" : "") ||
         (a.id === "200181" && member.hp < 1000 ? "HP1000必要" : "") ||
@@ -131,6 +149,7 @@ export function battleAbility(state: Payload, member: Payload, index: number,
         ((a.id === "ex1-mechanic:fixed:2" || a.id === "200181") && !state.actionState?.weaponCasts?.companion?.energy ? "起動が必要" : "") ||
         (maneuver && parts?.energy < maneuver.energy ? "EN" + maneuver.energy + "必要" : "") ||
         (a.id === "202481" && !state.actionState?.weaponCasts?.circles?.every((n: number) => n > 0) ? "全属性の魔法陣が必要" : "") ||
+        (a.id === "200401" && deck.protagonist.jobId === "210201" ? "魔法陣が必要・魔法戦士で獲得" : "") ||
         (a.id === "200401" && !state.actionState?.weaponCasts?.circles?.some(Boolean) && (state.turn > 1 || (deck.protagonist.masterLevel ?? 0) < 20 || state.actionState?.weaponCasts?.circles) ? "魔法陣が必要" : "") ||
         (a.id === "202141" && state.actionState?.weaponCasts?.yashiori !== 8 ? "八塩折Lv8が必要" : "") ||
         (["202141","203181","class4-yamato:fixed:1"].includes(a.id) && state.actionState?.weaponCasts?.interruptedTurn === state.turn ? "予兆中断済み" : "") ||
@@ -138,7 +157,9 @@ export function battleAbility(state: Payload, member: Payload, index: number,
         (a.id === "202211" && mainWeaponKind !== "8" ? "メインに弓が必要" : "") ||
         (a.id === "203401" && mainWeaponKind !== "3" ? "メインに槍が必要" : "") ||
         (a.id === "203411" && mainWeaponKind !== "6" ? "メインに銃が必要" : "") ||
-        (a.id === "200701" && (state.actionState || emblemMainSkill(deck.protagonist.jobId, main?.weaponId) !== "helmholtz") && !state.actionState?.statBuffs?.some((b: Payload) => b.frame === "feedback") ? "魂の解放が必要" : "") ||
+        (a.id === "200701" && (state.actionState || emblemMainSkill(deck.protagonist.jobId, main?.weaponId) !== "helmholtz") &&
+          !state.actionState?.statBuffs?.some((b: Payload) => b.frame === "feedback" && b.amount > 0 &&
+            state.party.some((ally: Payload) => ally.slot === b.slot && ally.hp > 0)) ? "魂の解放が必要" : "") ||
         (a.id === "203041" && (state.actionState?.weaponCasts?.martialLevel ?? 0) < 5 ? "武芸Lv5必要" : "") ||
         (a.id === "203531" && member.hp <= Math.floor(member.maxHp * tempestCost(deck.weapons.find((w: Payload) => w.position === "main")?.weaponId) / 100) ? "消費HPが不足" : "") ||
         (a.id === "ex1-dancer:fixed:1" && member.maxHp === 1 ? "最大HPが1のため使用不可" : "") ||
@@ -148,7 +169,8 @@ export function battleAbility(state: Payload, member: Payload, index: number,
         (a.id === "class5-mariachi:fixed:1" && !hasCompanion ? "同属性の楽器2本が必要" : "") ||
         (a.id === "203443" && seals < 7 ? (deck.protagonist.jobId === "150401" ? `霊符${seals}/7枚` : "霊符7枚必要・陰陽師で獲得") : "") ||
         (a.id === "class5-onmyoji:fixed:1" && seals < 5 ? `霊符${seals}/5枚` : "") ||
-        (requiresCompanion && hasCompanion === false ? "第2枠に同属性の剣か刀が必要" : "") ||
+        (requiresCompanion && !hasCompanion ? hasCompanion === undefined && deck.weapons.some((w: Payload) => w.position === "grid" && w.slot === 2)
+          ? "第2枠の確認には編成画面から開き直してください" : "第2枠に同属性の剣か刀が必要" : "") ||
         (a.id === "201021" && state.party.some((p: Payload) => p.hp > 0 &&
           !state.actionState?.statBuffs?.some((b: Payload) => b.slot === p.slot && b.frame === "dance" && b.amount === 10)) ? "全員舞踏Lv10必要" : "") ||
         (weaponAction.once && state.actionState?.weaponCasts?.readyOnTurn[a.id] ? "使用済み" : "") ||
@@ -159,7 +181,10 @@ export function battleAbility(state: Payload, member: Payload, index: number,
         : a.id === "203443" && state.actionState?.weaponCasts?.realm === 2 ? "五行封印" : a.name;
       label = jobAbilityName(a.id, name, deck.protagonist.masterLevel, deck.protagonist.jobLevel) + (reason ? "（" + reason + "）" : "");
       title = reason || weaponAction.description || (weaponAction.mainWeapon === "1040115700" ? "雷神の威光と基本使用間隔のみ計算" : "武器連動・再使用間隔を計算。アビリティ本体の効果は一部対応");
-      if (!reason && conversion) title += `。HPを${conversion.hpCost}消費、奥義ゲージ${member.charge}%→${conversion.charge}%`;
+      if (!reason && mainWeaponKind && (weaponAction.actionId ?? a.id) === "266")
+        title = `味方全体のDA率＋${grandeDaBonus(deck.protagonist.jobId, mainWeaponKind)}ポイント（3T）`;
+      if (!reason && conversion) title = `HPを${conversion.hpCost}消費、奥義ゲージ${member.charge}%→${conversion.charge}%` +
+        (conversion.charge === member.charge ? "（上昇不可）" : "");
       if (!blocked && !reason) action = { kind: "weapon-ability", abilityId: a.id, ...(switchSelf ? {exchange: [0, reserve.slot]} : {}) };
     } else if (fighterEnabled && id) {
       const loadout = formationFighterLoadout;

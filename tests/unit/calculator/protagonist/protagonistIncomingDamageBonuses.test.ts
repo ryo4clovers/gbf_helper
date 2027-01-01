@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculateNormalAttackFromRequest } from "../../../../packages/calculator/damage/normal/normalAttackCalculationRequest.js";
+import { calculateNormalAttackFromRequest, resolveDamageCalculationRequest } from "../../../../packages/calculator/damage/normal/normalAttackCalculationRequest.js";
 import { resolveProtagonistIncomingDamageBonuses } from "../../../../packages/calculator/protagonist/protagonistIncomingDamageBonuses.js";
 
 function request(levels?: Record<string, number>, modifiers?: Record<string, unknown>, elementCode = "1") {
@@ -14,6 +14,24 @@ function request(levels?: Record<string, number>, modifiers?: Record<string, unk
     enemy: { elementCode, defense: 10 }, modifiers,
   };
 }
+
+test("Triple Zero: the main aura stays after losing wings, only additional defense gets the automatic bonus", () => {
+  const calc = (position: string, uncapLevel: number, lost = false, total = false) => {
+    const base = request({}, { protagonistDefensePercent: 5, incomingDamageModifierMode: total ? "total" : "additional" });
+    const input = { ...base, battleEffects: { perpetuityBuffPercent: 4, ...(lost ? { tripleZeroLost: true } : {}) },
+      deckConfig: { ...base.deckConfig, summons: [{ position, slot: position === "main" ? 1 : 2,
+        level: 100, uncapLevel, summonId: "2040425000" }] } };
+    const { result } = calculateNormalAttackFromRequest(input);
+    return [result.attackPower.totalElementalSummonAuraPercent,
+      resolveDamageCalculationRequest(input).calculationInput.battleEffects?.perpetuityBuffPercent,
+      result.incomingDamage?.baseDefensePercent, result.summonDamageEffects.amplificationPercent];
+  };
+  assert.deepEqual(calc("main", 4), [120, 40, 65, 10]);
+  assert.deepEqual(calc("main", 4, false, true), [120, 40, 5, 10]);
+  assert.deepEqual(calc("main", 4, true), [120, 4, 5, 0]);
+  assert.deepEqual(calc("main", 3), [0, 4, 5, 0]);
+  assert.deepEqual(calc("grid", 4), [0, 4, 5, 0]);
+});
 
 test("API-only resolves every defense LB and all six elemental LB tiers at each star", () => {
   for (let level = 0; level <= 3; level++) {

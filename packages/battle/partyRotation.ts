@@ -49,16 +49,29 @@ export function exchangeMembers(state: BattleState, { id, slots }: Exchange) {
   if (!first?.hp || !second?.hp || a === b || (id !== "6205" && (a !== 0 || y < 0)))
     throw Error("交代できる生存メンバーを選択してください");
   if (i >= 0 && j >= 0) [front[i],front[j]] = [b,a];
-  else if (x >= 0 && y >= 0) [reserves[x],reserves[y]] = [second,first];
+  else if (x >= 0 && y >= 0) throw Error("サブ同士は交代できません");
   else {
     const [outgoing, incoming, position, sub] = i >= 0 ? [first,second,i,y] as const : [second,first,j,x] as const;
     if (position < 0 || sub < 0) throw Error("交代位置が不正です");
     enter(state, incoming);
     front[position] = incoming.slot;
     if (state.selectedPartyId === outgoing.id) state.selectedPartyId = incoming.id;
+    if (id !== "202751") {
+      // Moving to the back clears status effects but retains charge and cooldowns.
+      const action = state.actionState!;
+      action.statBuffs = action.statBuffs?.filter((b: Member) => b.slot !== outgoing.slot);
+      for (const map of [action.allyBuffs, action.healingEchoes, action.assassin?.counterUntil])
+        if (map) delete map[outgoing.slot];
+      outgoing.buffs = [];
+      outgoing.debuffs = [];
+      delete outgoing.shield;
+      delete outgoing.veil;
+    }
     if (outgoing.slot) {
       leave(state, outgoing);
       reserves[sub] = outgoing;
+      // Tactical Relocation preserves original formation priority, even for the second reserve.
+      if (id === "6205") reserves.sort((a, b) => a.slot - b.slot);
     } else {
       reserves.splice(sub, 1);
       rotation.away = { id, hp: outgoing.hp, replacement: incoming.slot,
@@ -112,7 +125,7 @@ export function rotateAfterTurn(state: BattleState, log: (message: string) => vo
     const away = rotation.away;
     const due = away?.until !== undefined && state.turn >= away.until && slot === away.replacement;
     if (member.hp && !due) continue;
-    if (away && (due || slot === away.replacement || !reserves.length)) {
+    if (away && (away.id === "6205" || away.id === "6200" || due || slot === away.replacement || !reserves.length)) {
       retire(state, member);
       if (member.hp) reserves.unshift(member);
       const hero = state.party[0];

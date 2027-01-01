@@ -5,9 +5,11 @@ import { abilityProgressSchema } from "../../character/abilityProgress.js";
 import { characterElementReductions } from "../../character/characterLimitBonuses.js";
 import { divineStampBookEnabled } from "../../character/characterIdentity.js";
 import { incomingAttackPower, rampartReduction } from "../common/incomingDamageCalculator.js";
+import { hasTwelveWings } from "../../summon/tripleZero.js";
 import { USED_LIGNOID_ATTACK } from "../common/incomingDamageBase.js";
 import { resolveRingOfDeathSettings, ringOfDeathDamageModifiers, RING_OF_DEATH_WARNING } from "../../environment/ringOfDeath.js";
 import { characterStatProfile } from "../../character/characterCatalogView.js";
+import { characterWeaponTraits } from "../../character/characterCombatProfiles.js";
 import { z } from "zod";
 import { resolveWeaponEvents, weaponSkillStateSchema } from "../../weapon/weaponSkillEvents.js";
 import { calculateBattleHp } from "../common/battleHpCalculator.js";
@@ -71,6 +73,7 @@ export const normalAttackCalculationRequestSchema = z
       elementAttackPercent: optionalPercent,
       criticalDamageBonusPercent: optionalPercent,
       defeatedPositions: z.array(z.number().int().min(0).max(5)).max(5).optional(),
+      tripleZeroLost: z.literal(true).optional(),
       allyDebuffed: z.boolean().optional(),
       criticalSupplementalDamage: z.number().finite().min(0).max(1_000_000).optional(),
       damageCapPercent: optionalPercent,
@@ -200,6 +203,7 @@ export interface NormalAttackCalculationResponse {
   schemaVersion: 1;
   warnings?: string[];
   harpMembers?: string[];
+  swordOrKatanaMembers?: string[];
   doctorChargeModifiers?: Record<number, number>;
   battleHp: ReturnType<typeof calculateBattleHp>;
   weaponEvents?: ReturnType<typeof resolveWeaponEvents>;
@@ -258,6 +262,35 @@ export function applyTrialRestrictions(request: z.output<typeof normalAttackCalc
   request.modifiers.extinctionCrestElementAttackPercent = 0;
   request.modifiers.extinctionCrestDoubleAttackRatePercent = 0;
   request.modifiers.extinctionCrestTripleAttackRatePercent = 0;
+}
+
+// Apply once, before switching to a character's view of the deck. The King's aura also affects allies.
+function enemyConditionSupports(input: DamageCalculationInput, enemyMaxHp?: number) {
+  const job = input.deck.protagonist.job;
+  const effects = input.battleEffects;
+  if (!job || !effects || effects.defeatedPositions?.includes(0)) return effects;
+  const bounty = effects.enemyBountyLevel ?? 0;
+  const count = Math.min(10, effects.enemyDebuffCount ?? 0);
+  const unique = effects.uniqueBuffPercent ?? 0;
+  if (job.masterId === "140401" && bounty) return { ...effects, uniqueBuffPercent: unique + bounty };
+  if (input.attacker) return effects;
+  if (bounty && ["140001", "140101", "140201", "140301"].includes(job.masterId)) {
+    const bonus = { ...effects, uniqueBuffPercent: unique + bounty };
+    if (job.masterId === "140301" && (job.masterLevel ?? 0) >= 20 && bounty >= 9)
+      bonus.supportSkillSupplementalDamage = Math.max(effects.supportSkillSupplementalDamage ?? 0,
+        Math.min(100000, Math.floor((enemyMaxHp ?? 10000000) / 100)));
+    return bonus;
+  }
+  if (!count) return effects;
+  if (["170001", "170101", "170201", "170301"].includes(job.masterId))
+    return { ...effects, uniqueBuffPercent: unique + 5 };
+  if (job.masterId === "440301") return { ...effects, uniqueBuffPercent: unique + 2 * count };
+  if (job.masterId === "170501" && (job.level ?? 0) >= 20) return {
+    ...effects, perpetuityBuffPercent: (effects.perpetuityBuffPercent ?? 0) + 5 * count,
+    abilityBuffPercent: (effects.abilityBuffPercent ?? 0) + 10 * count,
+    jobAbilityCapPercent: (effects.jobAbilityCapPercent ?? 0) + 5 * count,
+  };
+  return effects;
 }
 
 /** Shared, side-effect-free facade used by the local Web UI and the MCP tool. */
@@ -432,6 +465,12 @@ export function resolveDamageCalculationRequest(input: unknown) {
       resolution.protagonistAbilityCompletion, request.modifiers, request.attacker !== undefined),
   };
 
+  calculationInput.battleEffects = enemyConditionSupports(calculationInput, request.enemy.maxHp);
+  const effects = calculationInput.battleEffects;
+  if (!request.attacker && hasTwelveWings(resolution.deck.summons, effects?.tripleZeroLost, effects?.defeatedPositions)) {
+    calculationInput.battleEffects = { ...effects, perpetuityBuffPercent: (effects?.perpetuityBuffPercent ?? 0) + 36 };
+    if (!fixedDefense) calculationInput.incomingDamage!.defensePercent += 60;
+  }
   // Use the level at the start of the hit for both battle and standalone previews.
   const spirit = !request.attacker && resolution.deck.protagonist.job?.masterId === FIGHTER_ORIGIN_ID
     ? request.fighterSpiritLevel ?? 0 : 0;
@@ -475,6 +514,9 @@ export function calculateNormalAttackFromRequest(input: unknown,
       : {}),
     ...(resolution.deck.protagonist.job?.masterId === "270301" ? { harpMembers: parseCalculatorDeckConfig(request.deckConfig).characters
       .filter(c => characterStatProfile(c.characterId)?.weaponKinds.includes("9")).map(c => c.characterId) } : {}),
+    ...(resolution.deck.protagonist.job?.masterId === "230301" ? { swordOrKatanaMembers: parseCalculatorDeckConfig(request.deckConfig).characters
+      .filter(c => (characterStatProfile(c.characterId) ?? characterWeaponTraits(c.characterId)).weaponKinds
+        .some(kind => kind === "1" || kind === "10")).map(c => c.characterId) } : {}),
     ...(positionWeaponEffects?.length ? { positionWeaponEffects } : {}),
     battleHp: calculateBattleHp(resolution.deck, supportSummon, calculationInput.divineStampBookEnabled, calculationInput.accountBonuses?.ringOfDeath?.hpEnabled),
     result: calculateNormalAttackDamage(calculationInput, {
